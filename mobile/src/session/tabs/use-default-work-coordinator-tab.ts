@@ -1,16 +1,9 @@
+import { workCoordinatorKey } from '../../../../src/shared/work-items/work-coordinator-key'
 import { useEffect, useState } from 'react'
 import { filePreviewTextRead } from '../../files/preview/mobile-file-preview-operations'
 import { resolveMobileNativeChatSessionId } from '../native-chat/conversation/mobile-native-chat-eligibility'
 import type { MobileSessionTab } from './mobile-session-tabs'
 import type { MobileSessionTabSwitchingModel } from './use-mobile-session-tab-switching'
-
-export function workCoordinatorKey(content: string) {
-  return (
-    /^- Orca 主控：`((?:orca:(?:chat|terminal):)?[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})`。/m.exec(
-      content
-    )?.[1] ?? null
-  )
-}
 
 export function workCoordinatorTab(tabs: readonly MobileSessionTab[], key: string) {
   const [prefix, kind, id] = key.split(':')

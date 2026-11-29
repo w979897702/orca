@@ -1,3 +1,5 @@
+import { useWorkCoordinatorBinding } from './model/use-work-coordinator-binding'
+import { isCoordinatorTab } from './model/work-coordinator-binding'
 import React, { useCallback, useMemo } from 'react'
 import { useTabStripOverflowNavigation } from './strip/tab-strip-overflow-navigation'
 import { useTabStripDragScrollHandlers } from './strip/tab-strip-drag-scroll'
@@ -110,10 +112,18 @@ function TabBarInner(props: TabBarProps): React.JSX.Element {
   // Each chat asks for the bot on its own host, as its row does, so a mixed-host group never borrows another's Home.
   // Null on a strip no bot calls home (any Git worktree, bots off), which then skips the walk over its tabs.
   const homeBotFor = useMemo(() => homeBotLookupFor(bots, worktreeId), [bots, worktreeId])
-  const pinnedHomeId = useMemo(
-    () => findPinnedHomeTabId(projectedItems.orderedItems, homeBotFor),
-    [projectedItems.orderedItems, homeBotFor]
-  )
+  const coordinator = useWorkCoordinatorBinding(worktreeId)
+  const pinnedHomeId = useMemo(() => {
+    if (homeBotFor || !coordinator) {
+      return findPinnedHomeTabId(projectedItems.orderedItems, homeBotFor)
+    }
+    return (
+      projectedItems.orderedItems.find((item) => {
+        const tab = runtime.unifiedTabByVisibleId.get(item.unifiedTabId)
+        return tab && isCoordinatorTab(tab, coordinator)
+      })?.id ?? null
+    )
+  }, [projectedItems.orderedItems, homeBotFor, coordinator, runtime.unifiedTabByVisibleId])
   // Why memoized: dnd-kit re-renders every tab in a context whose items array changes identity.
   const orderedItems = useMemo(
     () => withPinnedHomeFirst(projectedItems.orderedItems, pinnedHomeId, itemIdOf),

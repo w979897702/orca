@@ -3,7 +3,12 @@ import { readBots, readBotsEnabled } from '@/lib/bot-catalog'
 import type { Bot } from '../../../../shared/bot-types'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import { findBotByWorkspace } from './bot-workspace'
-import { withBotHomeFirstTabIds, type HomeBotLookup } from '../tab-bar/model/pinned-home-tab'
+import { currentCoordinatorTab } from '../tab-bar/model/work-coordinator-binding'
+import {
+  withPinnedHomeFirst,
+  withBotHomeFirstTabIds,
+  type HomeBotLookup
+} from '../tab-bar/model/pinned-home-tab'
 
 /**
  * The bot whose home `worktreeId` is, asked per tab host; null when no bot on any host calls it home, so the strip
@@ -34,9 +39,14 @@ export function displayedTabOrder(
 ): string[] {
   const listed = new Set(tabOrder)
   const unlisted = groupTabs.filter((tab) => !listed.has(tab.id)).map((tab) => tab.id)
-  return withBotHomeFirstTabIds(
-    unlisted.length === 0 ? tabOrder : [...tabOrder, ...unlisted],
-    groupTabs,
-    homeBotFor
-  )
+  const ids = unlisted.length === 0 ? tabOrder : [...tabOrder, ...unlisted]
+  if (homeBotFor) {
+    return withBotHomeFirstTabIds(ids, groupTabs, homeBotFor)
+  }
+  const candidates = groupTabs.filter(currentCoordinatorTab)
+  if (!candidates.length) {
+    return ids
+  }
+  const coordinatorId = ids.find((id) => candidates.some((tab) => tab.id === id))
+  return withPinnedHomeFirst(ids, coordinatorId ?? null, (id) => id)
 }
