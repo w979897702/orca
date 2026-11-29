@@ -313,6 +313,7 @@ export function useHostWorktreeActions(args: {
   return {
     ...worktreeDelete,
     ...rowWrites,
+    clientForRow,
     handleRemoveHost,
     leaveHost,
     navigateFromHostList,

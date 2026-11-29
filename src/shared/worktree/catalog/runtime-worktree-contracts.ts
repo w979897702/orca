@@ -41,6 +41,8 @@ export type RuntimeWorktreeAgentRow = {
   address?: string
   /** The host's Orca id for this agent's conversation (a chat's /clear root); old hosts omit it. */
   orcaSessionId?: string
+  /** 旧版主控绑定使用提供方的会话 ID。 */
+  providerSessionId?: string
   parentPaneKey: string | null
   state: AgentStatusState
   workingMode?: AgentWorkingMode

@@ -5,3 +5,15 @@ export function workCoordinatorKey(content: string) {
     )?.[1] ?? null
   )
 }
+
+export function matchesWorkCoordinator(
+  key: string,
+  kind: 'terminal' | 'chat',
+  entityId: string | undefined,
+  providerSessionId?: string
+): boolean {
+  return (
+    key === providerSessionId ||
+    (entityId !== undefined && (key === entityId || key === `orca:${kind}:${entityId}`))
+  )
+}

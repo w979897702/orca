@@ -1,3 +1,5 @@
+import { WorkspaceReplyUnreadDot } from './WorkspaceReplyUnreadDot'
+import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { memo } from 'react'
 import {
   Bell,
@@ -69,6 +71,7 @@ type Props = {
   /** A rename the desktop hasn't taken yet; the row keeps its real name and points to this one. */
   unsavedName?: string
   /** The paired computer, for a bot row's usage-limit stops. */
+  clientForRow?: (item: Worktree) => RpcClient | null
   pairedHostId?: string | null
   /** Swipe right marks it read or unread; absent where that can't be written. */
   onToggleRead?: (item: Worktree) => void
@@ -93,6 +96,7 @@ function WorktreeListRowComponent({
   onLongPress,
   onToggleLineage,
   unsavedName,
+  clientForRow,
   pairedHostId = null,
   onToggleRead,
   pinned = false,
@@ -189,6 +193,9 @@ function WorktreeListRowComponent({
       />
     )
   }
+
+  const replyClient =
+    statusLive && item.agents?.some((agent) => agent.activity?.unread) ? clientForRow?.(item) : null
 
   return (
     <SwipeRowActions
@@ -296,6 +303,13 @@ function WorktreeListRowComponent({
               >
                 {item.displayName || item.repo}
               </Text>
+              {pairedHostId && replyClient ? (
+                <WorkspaceReplyUnreadDot
+                  item={item}
+                  pairedHostId={pairedHostId}
+                  client={replyClient}
+                />
+              ) : null}
               {/* A bot's worker line has no room for PR marks; the desktop drops them there too. */}
               {!view.botWorkspace && cardDetails.pr && item.linkedPR && (
                 <View style={styles.prBadge}>

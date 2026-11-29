@@ -1,3 +1,4 @@
+import { matchesWorkCoordinator } from '../../../../../shared/work-items/work-coordinator-key'
 import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
 
 export type CoordinatorBinding = { key: string; host: NonNullable<Tab['executionHostId']> }
@@ -23,11 +24,7 @@ export function isCoordinatorTab(tab: Tab, binding: CoordinatorBinding): boolean
     return false
   }
   const kind = tab.contentType === 'terminal' ? 'terminal' : 'chat'
-  return (
-    binding.key === `orca:${kind}:${tab.entityId}` ||
-    binding.key === tab.entityId ||
-    binding.key === tab.aiVaultTitle?.sessionId
-  )
+  return matchesWorkCoordinator(binding.key, kind, tab.entityId, tab.aiVaultTitle?.sessionId)
 }
 
 export function currentCoordinatorTab(tab: Tab): boolean {

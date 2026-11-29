@@ -137,7 +137,8 @@ export function HostWorkspaceList({
   const { groupBy, agentActivityDisplayMode } = state.view
   const { toggleCollapsed, toggleWorktreeLineage } = settings
   const { setActionTarget } = state
-  const { openWorktreeSession, openNewWorktreeModal, setWorktreeUnread, togglePin } = actions
+  const { clientForRow, openWorktreeSession, openNewWorktreeModal, setWorktreeUnread, togglePin } =
+    actions
   const canCreate = connState === 'connected' && !isReadOnly
   const { pinnedIds } = state
   // The writes change identity with every catalog read; rows keep one callback so a poll that
@@ -212,6 +213,7 @@ export function HostWorkspaceList({
             onLongPress={item.botHome === true || view.botFacts ? undefined : setActionTarget}
             onToggleLineage={toggleWorktreeLineage}
             unsavedName={unsavedRename(renameDrafts, hostId, item)}
+            clientForRow={clientForRow}
             pairedHostId={hostId ?? null}
             // worktree.set resolves git worktrees only, so a folder workspace offers no swipe.
             {...(swipeable(item, view)
@@ -237,6 +239,7 @@ export function HostWorkspaceList({
       repoLookById,
       groupBy,
       agentActivityDisplayMode,
+      clientForRow,
       openWorktreeSession,
       statusLive,
       setActionTarget,

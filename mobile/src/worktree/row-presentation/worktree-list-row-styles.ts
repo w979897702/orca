@@ -40,6 +40,12 @@ export const worktreeListRowStylesSheet = themedStyleSheet((colors) => ({
     marginRight: spacing.sm,
     gap: 4
   },
+  unreadReplyDot: {
+    width: 7,
+    height: 7,
+    borderRadius: radii.pill,
+    backgroundColor: colors.accentBlue
+  },
   unreadBell: {
     marginTop: 2
   },
