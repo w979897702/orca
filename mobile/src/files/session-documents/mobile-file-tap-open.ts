@@ -3,6 +3,7 @@ import type { RuntimeNativeChatFileContext } from '../../../../src/shared/native
 import type { RuntimeTerminalPathResolution } from '../../../../src/shared/terminal/runtime-terminal-file-path'
 import { filesystemPathToFileUri } from '../../../../src/shared/file-links/file-uri-path'
 import { createMobileFilePreviewHref } from '../preview/mobile-file-preview-route'
+import { mobileFileMediaMime } from '../media/mobile-file-media'
 import { classifyMobileArtifact } from '../preview/mobile-artifact-kind'
 import { fileTapOpenRun } from './mobile-file-tap-operations'
 import { terminalArtifactPathResolve as fileTapPathResolve } from '../preview/mobile-file-preview-operations'
@@ -182,6 +183,14 @@ async function openResolvedMobileFileTap<T extends FileTapSessionTab>(
   const resolvedWorktreeName =
     resolvedWorktreeId === options.worktreeId ? options.worktreeName : undefined
 
+  const chatOrigin = options.nativeChatContext
+    ? {
+        nativeChatTab: options.nativeChatContext.tabId,
+        nativeChatSession: options.nativeChatContext.sessionId,
+        originWorktreeId: options.worktreeId
+      }
+    : {}
+
   if (resolved.openTarget?.kind === 'absolute-file') {
     options.triggerOpenFeedback()
     options.pushPreviewRoute(
@@ -196,12 +205,7 @@ async function openResolvedMobileFileTap<T extends FileTapSessionTab>(
         ...(options.terminalHandle && options.terminalHandle.trim().length > 0
           ? { terminal: options.terminalHandle }
           : {}),
-        ...(options.nativeChatContext
-          ? {
-              nativeChatTab: options.nativeChatContext.tabId,
-              nativeChatSession: options.nativeChatContext.sessionId
-            }
-          : {}),
+        ...chatOrigin,
         name: displayNameFromPath(resolved.openTarget.absolutePath),
         ...(target.line !== null ? { line: String(target.line) } : {}),
         ...(target.column !== null ? { column: String(target.column) } : {}),
@@ -227,13 +231,19 @@ async function openResolvedMobileFileTap<T extends FileTapSessionTab>(
         worktreeId: resolvedWorktreeId,
         source: 'worktree',
         relativePath: openedPath,
+        ...chatOrigin,
         name: displayNameFromPath(openedPath),
         ...(target.line !== null ? { line: String(target.line) } : {}),
         ...(target.column !== null ? { column: String(target.column) } : {}),
         ...(resolvedWorktreeName ? { worktreeName: resolvedWorktreeName } : {})
       })
     )
-  if (resolvedWorktreeId !== options.worktreeId || target.line !== null || target.column !== null) {
+  if (
+    resolvedWorktreeId !== options.worktreeId ||
+    target.line !== null ||
+    target.column !== null ||
+    (options.nativeChatContext && mobileFileMediaMime(openedPath)?.startsWith('video/'))
+  ) {
     pushWorktreePreview()
     return
   }

@@ -1,5 +1,10 @@
 import { refreshTerminalArtifactSourceAfterGrantFailure } from '../terminal-artifacts/mobile-terminal-artifact-grant-refresh'
 import * as z from 'zod'
+import { previewStoreKey } from '../markdown/workspace-preview-store'
+import {
+  readPageDeviceStore,
+  type PageDeviceStoreWriteOp
+} from '../../mobile-web-shell/bridge/page-storage/page-device-store'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
 import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-operations'
@@ -85,7 +90,8 @@ export async function downloadMobileFileMedia(
   media: MobileFileMedia,
   sink: MobileMediaSink,
   signal: AbortSignal,
-  onProgress: (bytes: number, total: number) => void
+  onProgress: (bytes: number, total: number) => void,
+  executionHost?: string | null
 ): Promise<string> {
   const params = { worktree: `id:${media.worktreeId}`, relativePath: media.relativePath }
   const options = { failWhenDisconnected: true, timeoutMs: 30_000 }
@@ -128,10 +134,43 @@ export async function downloadMobileFileMedia(
     if (stat.size > MOBILE_MEDIA_MAX_BYTES) {
       throw new Error('Files larger than 256 MB cannot be previewed on mobile')
     }
+    // 手机缓存按配对主机隔离。先验证文件访问权，临时授权更新后仍可复用同一版本。
+    const store =
+      media.mimeType.startsWith('video/') && stat.size <= 32 * 1024 * 1024
+        ? readPageDeviceStore()
+        : null
+    const cacheKey = store?.available()
+      ? previewStoreKey(
+          'video-v1',
+          executionHost ?? '',
+          media.worktreeId,
+          artifact ? 'artifact' : 'worktree',
+          artifact?.absolutePath ?? media.relativePath,
+          String(stat.size),
+          String(stat.mtime),
+          String(stat.ctime ?? '')
+        )
+      : null
+    const pending: PageDeviceStoreWriteOp[] = []
     let offset = 0
     while (offset < stat.size) {
       checkDownloadActive(signal)
       const length = Math.min(MOBILE_MEDIA_CHUNK_BYTES, stat.size - offset)
+      const key = cacheKey && cacheKey + ':' + offset
+      if (store && key) {
+        const cached = await store.read('cache', [key])
+        checkDownloadActive(signal)
+        const value = cached.status === 'ok' && cached.values[0]
+        if (value) {
+          const bytes = decodeBase64Bytes(value)
+          if (bytes.byteLength === length) {
+            sink.append(bytes)
+            offset += length
+            onProgress(offset, stat.size)
+            continue
+          }
+        }
+      }
       const chunk = chunkRead.interpret(
         artifact
           ? await artifactChunk.request(
@@ -151,6 +190,9 @@ export async function downloadMobileFileMedia(
       ) {
         throw new Error('File changed during download. Retry the preview')
       }
+      if (key && chunk.bytesRead === length) {
+        pending.push({ key, value: chunk.contentBase64 })
+      }
       sink.append(bytes)
       offset += chunk.bytesRead
       onProgress(offset, stat.size)
@@ -164,6 +206,10 @@ export async function downloadMobileFileMedia(
       (stat.ctime !== undefined && latest.ctime !== stat.ctime)
     ) {
       throw new Error('File changed during download. Retry the preview')
+    }
+    if (store && pending.length) {
+      await store.write('cache', pending)
+      checkDownloadActive(signal)
     }
     return sink.finish()
   } catch (error) {

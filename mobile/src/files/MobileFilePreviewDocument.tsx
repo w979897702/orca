@@ -310,12 +310,11 @@ export function MobileFilePreviewDocument({ route }: { route: MobileFilePreviewR
     }
   }, [canSaveArtifact, client, draftContent, previewSource, savedContent])
 
-  // Unmount retires pending saves; a refused back keeps the document and its save alive.
-  const leave = useCallback(() => router.back(), [router])
   const editDraftKey = filePreviewEditDraftKey(previewSource, previewParams?.hostId, executionHost)
   const { confirmingDiscard, requestBack, stay, discard } = useMobileFilePreviewBack({
     hasUnsavedDraft: hasUnsavedTerminalArtifactDraft,
-    leave,
+    router,
+    previewParams,
     onDiscard: () => editDraftKey && dropDocumentEditDraft(editDraftKey)
   })
 

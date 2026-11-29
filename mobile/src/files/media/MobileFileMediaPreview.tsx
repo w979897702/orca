@@ -1,3 +1,4 @@
+import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-host'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
@@ -28,6 +29,7 @@ export function MobileFileMediaPreview(props: Props) {
 }
 
 function MediaDownload({ media, client, title }: Props) {
+  const executionHost = useWorkspaceExecutionHost()
   const styles = useThemedStyles(filePreviewStylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
@@ -48,7 +50,8 @@ function MediaDownload({ media, client, title }: Props) {
             media,
             sink,
             controller.signal,
-            (bytes, total) => setState({ bytes, total })
+            (bytes, total) => setState({ bytes, total }),
+            executionHost
           )
           if (!controller.signal.aborted) {
             setState({ uri })
@@ -69,7 +72,7 @@ function MediaDownload({ media, client, title }: Props) {
       controller.abort()
       sink?.dispose()
     }
-  }, [client, media, relativePath, mimeType, attempt])
+  }, [client, media, relativePath, mimeType, attempt, executionHost])
   if (!client) {
     return (
       <View style={styles.state}>
