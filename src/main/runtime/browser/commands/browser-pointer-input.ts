@@ -1,3 +1,4 @@
+import type { ExpectedPointerGeometry } from '../../../../shared/rpc-contract/browser/browser-params'
 import type { BrowserCommandTargetParams } from './browser-command-contracts'
 import type { RuntimeBrowserCommandTargets } from './browser-command-targets'
 import { clampOptionalNumber } from '../screencast/browser-screencast-budget'
@@ -35,11 +36,19 @@ export class RuntimeBrowserPointerInput {
       .mouseMove(params.x, params.y, target.worktreeId, target.browserPageId)
   }
 
-  async browserMouseDown(params: BrowserMouseButtonParams): Promise<unknown> {
+  async browserMouseDown(
+    params: BrowserMouseButtonParams & { expectedGeometry?: ExpectedPointerGeometry }
+  ): Promise<unknown> {
     const target = await this.targets.resolveBrowserCommandTarget(params)
     return this.targets
       .requireAgentBrowserBridge()
-      .mouseDown(params.button, target.worktreeId, target.browserPageId, params.modifiers)
+      .mouseDown(
+        params.button,
+        target.worktreeId,
+        target.browserPageId,
+        params.modifiers,
+        params.expectedGeometry
+      )
   }
 
   async browserMouseClick(

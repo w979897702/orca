@@ -17,6 +17,14 @@ Choosing what to look at, cheapest first:
 - To read page text, run `exec --command "read"` (the page as Markdown) or a plain `snapshot` (the whole tree with its text).
 - `screenshot` saves a PNG of the visible page and prints its path; open that file to see the page. In Orca's desktop browser its pixels are CSS pixels, so x/y read off it work with `ORCA mouse`. `full-screenshot` saves the whole page the same way. `--annotate` labels each control with its ref, and `--if-changed` saves nothing when the page looks the same as last time.
 
+截图定位后，可在同一页先执行 `mouse move`，再用 `mouse down --expect-geometry` 校验位置并按下。请把示例中的数值换成截图时的 CSS 像素值。
+
+```sh
+orca mouse down --page "$page" --expect-geometry '{"width":1602,"height":949,"scrollX":0,"scrollY":0,"point":{"x":1072,"y":164},"element":{"selector":"#start-media-video","rect":{"x":0,"y":24,"width":1602,"height":901}}}' --json
+```
+
+宽高用顶层页面的 `innerWidth` 和 `innerHeight`。`point` 填上一次 `mouse move` 实际使用的视口坐标。需要核对元素时，用 `getBoundingClientRect()` 填写 `element.rect`，否则可省略 `element`。Orca 桌面视口截图已经使用 CSS 像素；若使用设备像素原图，先按该图实际的像素与 CSS 尺寸比例换算。各字段按原值精确比较。几何变化或无法读取时返回 browser_geometry_mismatch，重新截图定位。直接调用 RPC 时，使用 `browser.mouseDownGuarded`，传入 `page` 和 `expectedGeometry`。旧主机不支持时应停止。页面仍可能在读取布局与 Chromium 处理输入之间变化，操作结果须从后续画面确认。
+
 Common commands:
 
 ```text

@@ -101,6 +101,7 @@ export const DESKTOP_BROWSER_BRIDGE_METHODS: ReadonlySet<string> = new Set([
   'browser.keyboardInsertText',
   'browser.mouseMove',
   'browser.mouseDown',
+  'browser.mouseDownGuarded',
   'browser.mouseUp',
   'browser.mouseClick',
   'browser.mouseWheel',

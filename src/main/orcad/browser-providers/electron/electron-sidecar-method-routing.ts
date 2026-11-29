@@ -21,7 +21,13 @@ const RUNTIME_METHOD_NAMES: Record<string, string> = {
   browserNetworkLog: 'browser.network'
 }
 
-export function electronSidecarRuntimeMethodName(browserMethod: string): string {
+export function electronSidecarRuntimeMethodName(
+  browserMethod: string,
+  params: Record<string, unknown>
+): string {
+  if (browserMethod === 'browserMouseDown' && params.expectedGeometry !== undefined) {
+    return 'browser.mouseDownGuarded'
+  }
   const named = RUNTIME_METHOD_NAMES[browserMethod]
   if (named) {
     return named

@@ -23,6 +23,7 @@ import {
   getRequiredStringFlag,
   getRequiredStringFlagAllowingEmpty
 } from '../arguments/flags'
+import { RuntimeClientError } from '../runtime/connection/types'
 import { getBrowserCommandTarget } from './browser-command-target'
 
 const checkHandler =
@@ -190,7 +191,24 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
   'mouse down': async ({ flags, client, cwd, json }) => {
     const button = getOptionalStringFlag(flags, 'button')
     const target = await getBrowserCommandTarget(flags, cwd, client)
-    const result = await client.call<unknown>('browser.mouseDown', { button, ...target })
+    let expectedGeometry: unknown
+    if (flags.has('expect-geometry')) {
+      const raw = getRequiredStringFlag(flags, 'expect-geometry')
+      try {
+        expectedGeometry = JSON.parse(raw)
+      } catch {
+        throw new RuntimeClientError('invalid_argument', '--expect-geometry 需要有效的 JSON')
+      }
+    }
+    // 独立方法名确保旧主机拒绝受校验的按下。
+    const result =
+      expectedGeometry === undefined
+        ? await client.call<unknown>('browser.mouseDown', { button, ...target })
+        : await client.call<unknown>('browser.mouseDownGuarded', {
+            button,
+            ...target,
+            expectedGeometry
+          })
     printResult(result, json, () => `Mouse button ${button ?? 'left'} pressed`)
   },
   'mouse up': async ({ flags, client, cwd, json }) => {

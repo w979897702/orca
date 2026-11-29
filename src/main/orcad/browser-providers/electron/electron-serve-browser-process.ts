@@ -227,7 +227,7 @@ export class ElectronServeBrowserProcess {
     const requestedPageId = typeof original.page === 'string' ? original.page : undefined
     const requestedIndex = typeof original.index === 'number' ? original.index : undefined
     let targetPage: ElectronSidecarPage | undefined
-    let rpcMethod = electronSidecarRuntimeMethodName(method)
+    let rpcMethod = electronSidecarRuntimeMethodName(method, original)
     if (method === 'browserTabCreate' && requestedPageId) {
       const existing = this.tabs.find(requestedPageId)
       if (existing) {

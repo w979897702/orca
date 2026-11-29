@@ -1,3 +1,5 @@
+import type { ExpectedPointerGeometry } from '../../../../shared/rpc-contract/browser/browser-params'
+import { assertPointerGeometry } from '../../cdp/input/pointer-geometry'
 import { BrowserWindow } from 'electron'
 import type { ResolvedBrowserCommandTarget } from '../session-routing/agent-browser-command-target'
 import { BrowserError } from '../../browser-error'
@@ -46,7 +48,8 @@ export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBrid
       params: CdpPointerEventParams
       press?: boolean
       result: T
-    }
+    },
+    expectedGeometry?: ExpectedPointerGeometry
   ): Promise<T> {
     const wc = this.getWebContents(target.webContentsId)
     if (!wc || wc.isDestroyed()) {
@@ -67,6 +70,10 @@ export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBrid
       await this.browserManager.showAgentPointer(wc, params)
       if (press) {
         releaseFocusGuard = await this.focusPageForPress(wc, target.webContentsId)
+      }
+      if (expectedGeometry) {
+        assertExpectedPageUrlForStep()
+        await assertPointerGeometry(wc, state, expectedGeometry)
       }
       assertExpectedPageUrlForStep()
       if (
@@ -155,29 +162,36 @@ export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBrid
     button?: string,
     worktreeId?: string,
     browserPageId?: string,
-    modifiers?: BrowserMouseModifier[]
+    modifiers?: BrowserMouseModifier[],
+    expectedGeometry?: ExpectedPointerGeometry
   ): Promise<unknown> {
     return this.enqueuePageAction(
       worktreeId,
       browserPageId,
       async (sessionName, target) =>
-        this.dispatchPointerEvent(sessionName, target, 'press the pointer', (state) => {
-          const cdpButton = normalizeCdpPointerButton(button)
-          pressCdpPointerButton(state, cdpButton)
-          return {
-            press: true,
-            params: {
-              type: 'mousePressed',
-              x: state.x,
-              y: state.y,
-              button: cdpButton,
-              buttons: state.buttons,
-              clickCount: state.clickCount,
-              modifiers: cdpMouseModifierMask(modifiers)
-            },
-            result: { pressed: true }
-          }
-        }),
+        this.dispatchPointerEvent(
+          sessionName,
+          target,
+          'press the pointer',
+          (state) => {
+            const cdpButton = normalizeCdpPointerButton(button)
+            pressCdpPointerButton(state, cdpButton)
+            return {
+              press: true,
+              params: {
+                type: 'mousePressed',
+                x: state.x,
+                y: state.y,
+                button: cdpButton,
+                buttons: state.buttons,
+                clickCount: state.clickCount,
+                modifiers: cdpMouseModifierMask(modifiers)
+              },
+              result: { pressed: true }
+            }
+          },
+          expectedGeometry
+        ),
       { ensureSession: false }
     )
   }

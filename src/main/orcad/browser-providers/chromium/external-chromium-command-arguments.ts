@@ -59,7 +59,7 @@ export function externalChromiumCommandArguments(
     case 'browserMouseMove':
       return ['mouse', 'move', text('x'), text('y')]
     case 'browserMouseDown':
-      return ['mouse', 'down', ...optional('button')]
+      return params.expectedGeometry === undefined ? ['mouse', 'down', ...optional('button')] : null
     case 'browserMouseClick':
       if (
         params.radius != null ||

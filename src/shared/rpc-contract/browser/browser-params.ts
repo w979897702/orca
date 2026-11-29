@@ -107,6 +107,22 @@ export const MouseButton = lazyZodSchema(() =>
   })
 )
 
+export const GuardedMouseDown = lazyZodSchema(() => {
+  const point = z.object({ x: z.number(), y: z.number() })
+  const size = { width: z.number().positive(), height: z.number().positive() }
+  return MouseButton.extend({
+    page: z.string().min(1),
+    expectedGeometry: z.object({
+      ...size,
+      scrollX: z.number(),
+      scrollY: z.number(),
+      point,
+      element: z.object({ selector: z.string().min(1), rect: point.extend(size) }).optional()
+    })
+  })
+})
+export type ExpectedPointerGeometry = z.infer<typeof GuardedMouseDown>['expectedGeometry']
+
 export const MouseWheel = lazyZodSchema(() =>
   ExpectUrlBrowserTarget.extend({
     dy: z.custom<number>((v) => typeof v === 'number', {
