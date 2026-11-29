@@ -76,36 +76,6 @@ export function WorktreeCardTitleStatusProvider({
   card: WorktreeCardController
   children: React.ReactNode
 }): React.JSX.Element {
-  const value = useMemo<TitleStatus | null>(
-    () =>
-      card.coordinator && {
-        offline: card.isRuntimeDisconnected || card.isSshDisconnected,
-        exceptions: NO_EXCEPTIONS,
-        unread: card.coordinator.unread,
-        lineageStatus: null,
-        at: card.worktree.lastActivityAt || null,
-        resolveTargets: () => []
-      },
-    [
-      card.coordinator,
-      card.isRuntimeDisconnected,
-      card.isSshDisconnected,
-      card.worktree.lastActivityAt
-    ]
-  )
-  if (value) {
-    return <TitleStatusContext.Provider value={value}>{children}</TitleStatusContext.Provider>
-  }
-  return <AggregatedCardTitleStatus card={card}>{children}</AggregatedCardTitleStatus>
-}
-
-function AggregatedCardTitleStatus({
-  card,
-  children
-}: {
-  card: WorktreeCardController
-  children: React.ReactNode
-}): React.JSX.Element {
   const { worktree, showInlineAgentList, lineageCollapsed, lineageDescendantIdentities } = card
   const agents = card.inlineAgentRows
   const signals = useSlotAgentSignals(agents)
@@ -137,11 +107,16 @@ function AggregatedCardTitleStatus({
     [visibleAgentTargets, worktree]
   )
   const workspaceUnread = useAppStore(selectWorkspaceUnread)
+  const scopedUnread = card.coordinatorUnread != null
   const slot = titleRowSlot({
     offline,
-    lines: signals.allSignals,
-    collapsedLineage,
-    workspaceUnread: workspaceUnread ? { manual: markedByUser } : null,
+    lines: scopedUnread
+      ? signals.allSignals.filter((line) => line.kind !== 'unread')
+      : signals.allSignals,
+    collapsedLineage: scopedUnread
+      ? collapsedLineage.filter((line) => line.kind !== 'unread')
+      : collapsedLineage,
+    workspaceUnread: !scopedUnread && workspaceUnread ? { manual: markedByUser } : null,
     ownLinesShown: linesShown,
     lastActivityAt,
     lineageLatestAt: lineage.latestAt
@@ -181,7 +156,9 @@ function AggregatedCardTitleStatus({
   const at = slot.kind === 'status' ? slot.at : null
   // Why: a collapsed parent rolls up its children's unread agent lines, so each child must show
   // the same dot even when the line is visible, or expanding hides where the unread came from.
-  const unread = titleRowUnread({ lines: signals.allSignals, collapsedLineage, workspaceUnread })
+  const unread =
+    card.coordinatorUnread ??
+    titleRowUnread({ lines: signals.allSignals, collapsedLineage, workspaceUnread })
   const lineageStatus = lineageLaneStatus(collapsedLineage)
   const value = useMemo<TitleStatus>(
     () => ({ offline, exceptions, unread, lineageStatus, at, resolveTargets }),

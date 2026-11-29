@@ -1,4 +1,4 @@
-import { useCoordinatorCardStatus } from '../activity/use-coordinator-card-status'
+import { useCoordinatorCardUnread } from '../activity/use-coordinator-card-status'
 import { useCallback } from 'react'
 import { useWorkspaceReferenceDetails } from '../review/use-workspace-reference-details'
 import { getReadonlyWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
@@ -17,8 +17,8 @@ import { useAutoNameFailure } from '../identity/use-auto-name-failure'
 
 export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
   const { worktree, repo, compactLine, renameRowKey } = props
-  const coordinator = useCoordinatorCardStatus(worktree)
-  const cardUnread = coordinator?.unread ?? worktree.isUnread
+  const coordinatorUnread = useCoordinatorCardUnread(worktree)
+  const cardUnread = coordinatorUnread ?? worktree.isUnread
   const foundation = useWorktreeCardFoundation({ worktree, repo, compactLine, renameRowKey })
   const review = useWorktreeCardReviewDetails({
     worktree,
@@ -207,7 +207,7 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     showDeleteQuickAction,
     ...workspaceActions,
     ...secondary,
-    coordinator,
+    coordinatorUnread,
     showUnreadEmphasis: showStatus && cardUnread
   }
 }
