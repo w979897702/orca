@@ -1,3 +1,4 @@
+import { refreshTerminalArtifactSourceAfterGrantFailure } from '../terminal-artifacts/mobile-terminal-artifact-grant-refresh'
 import * as z from 'zod'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
@@ -9,43 +10,62 @@ import { decodeBase64Bytes } from '../../transport/encryption/base64-byte-codec'
 export const MOBILE_MEDIA_CHUNK_BYTES = 384 * 1024
 export const MOBILE_MEDIA_MAX_BYTES = 256 * 1024 * 1024
 
+const statResult = rpcResultVariant(
+  'media-file-stat',
+  z.looseObject({
+    size: z.number().int().nonnegative(),
+    isDirectory: z.boolean(),
+    mtime: z.number().finite(),
+    ctime: z.number().finite().optional()
+  })
+)
+const chunkResult = rpcResultVariant(
+  'media-file-chunk',
+  z.looseObject({
+    contentBase64: z
+      .string()
+      .max((MOBILE_MEDIA_CHUNK_BYTES * 4) / 3)
+      .regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
+    bytesRead: z.number().int().min(0).max(MOBILE_MEDIA_CHUNK_BYTES),
+    eof: z.boolean()
+  })
+)
 export const mobileFileStatRead = bindDeferredRpcOperation(
   defineRpcOperation({
-    name: 'files.media-preview-stat',
+    name: 'files.stat.media-preview',
     method: 'files.stat',
     acceptance: 'require-result-or-throw-message',
     barrier: 'after-caller-barrier',
-    read: rpcResultVariant(
-      'media-file-stat',
-      z.looseObject({
-        size: z.number().int().nonnegative(),
-        isDirectory: z.boolean(),
-        mtime: z.number().finite(),
-        ctime: z.number().finite().optional()
-      })
-    )
+    read: statResult
   })
 )
 const chunkRead = bindDeferredRpcOperation(
   defineRpcOperation({
-    name: 'files.media-preview-chunk',
+    name: 'files.readChunk.media-preview',
     method: 'files.readChunk',
     acceptance: 'require-result-or-throw-message',
     barrier: 'after-caller-barrier',
-    read: rpcResultVariant(
-      'media-file-chunk',
-      z.looseObject({
-        contentBase64: z
-          .string()
-          .max((MOBILE_MEDIA_CHUNK_BYTES * 4) / 3)
-          .regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
-        bytesRead: z.number().int().min(0).max(MOBILE_MEDIA_CHUNK_BYTES),
-        eof: z.boolean()
-      })
-    )
+    read: chunkResult
   })
 )
-
+const artifactStat = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'files.statTerminalArtifact.media-preview',
+    method: 'files.statTerminalArtifact',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: statResult
+  })
+)
+const artifactChunk = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'files.readTerminalArtifactChunk.media-preview',
+    method: 'files.readTerminalArtifactChunk',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: chunkResult
+  })
+)
 export type MobileMediaSink = {
   append(bytes: Uint8Array): void
   finish(): string
@@ -69,9 +89,31 @@ export async function downloadMobileFileMedia(
 ): Promise<string> {
   const params = { worktree: `id:${media.worktreeId}`, relativePath: media.relativePath }
   const options = { failWhenDisconnected: true, timeoutMs: 30_000 }
+  let artifact = media.artifact
+  const grantParams = (source: NonNullable<typeof artifact>) => ({
+    worktree: params.worktree,
+    grantId: source.grantId,
+    absolutePath: source.absolutePath
+  })
+  const statRequest = () =>
+    artifact
+      ? artifactStat.request(client, grantParams(artifact), options)
+      : mobileFileStatRead.request(client, params, options)
   try {
     checkDownloadActive(signal)
-    const statReply = await mobileFileStatRead.request(client, params, options)
+    let statReply = await statRequest()
+    if (artifact && !statReply.ok) {
+      const fresh = await refreshTerminalArtifactSourceAfterGrantFailure(
+        client,
+        artifact,
+        statReply.error,
+        { isCurrent: () => !signal.aborted }
+      )
+      if (fresh) {
+        artifact = fresh
+        statReply = await statRequest()
+      }
+    }
     if (
       !statReply.ok &&
       isMobileMethodUnavailableError(statReply.error.code, statReply.error.message)
@@ -91,7 +133,13 @@ export async function downloadMobileFileMedia(
       checkDownloadActive(signal)
       const length = Math.min(MOBILE_MEDIA_CHUNK_BYTES, stat.size - offset)
       const chunk = chunkRead.interpret(
-        await chunkRead.request(client, { ...params, offset, length }, options)
+        artifact
+          ? await artifactChunk.request(
+              client,
+              { ...grantParams(artifact), offset, length },
+              options
+            )
+          : await chunkRead.request(client, { ...params, offset, length }, options)
       )
       checkDownloadActive(signal)
       const bytes = decodeBase64Bytes(chunk.contentBase64)
@@ -107,9 +155,7 @@ export async function downloadMobileFileMedia(
       offset += chunk.bytesRead
       onProgress(offset, stat.size)
     }
-    const latest = mobileFileStatRead.interpret(
-      await mobileFileStatRead.request(client, params, options)
-    )
+    const latest = mobileFileStatRead.interpret(await statRequest())
     checkDownloadActive(signal)
     if (
       latest.isDirectory ||

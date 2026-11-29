@@ -19,7 +19,7 @@ type Props = { media: MobileFileMedia; client: MobileFilePreviewRpcSender | null
 
 export function MobileFileMediaPreview(props: Props) {
   const { worktreeId, relativePath, mimeType } = props.media
-  const key = JSON.stringify([worktreeId, relativePath, mimeType])
+  const key = JSON.stringify([worktreeId, relativePath, mimeType, props.media.artifact?.grantId])
   return mimeType === PDF_MIME_TYPE ? (
     <MobilePdfPreview key={key} media={props.media} />
   ) : (
@@ -32,7 +32,7 @@ function MediaDownload({ media, client, title }: Props) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
   const locale = useMobileUiLocale()
-  const { worktreeId, relativePath, mimeType } = media
+  const { relativePath, mimeType } = media
   const [state, setState] = useState<State>({ bytes: 0, total: 0 })
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -45,7 +45,7 @@ function MediaDownload({ media, client, title }: Props) {
           sink = createMobileMediaSink(relativePath, mimeType)
           const uri = await downloadMobileFileMedia(
             client,
-            { worktreeId, relativePath, mimeType },
+            media,
             sink,
             controller.signal,
             (bytes, total) => setState({ bytes, total })
@@ -69,7 +69,7 @@ function MediaDownload({ media, client, title }: Props) {
       controller.abort()
       sink?.dispose()
     }
-  }, [client, worktreeId, relativePath, mimeType, attempt])
+  }, [client, media, relativePath, mimeType, attempt])
   if (!client) {
     return (
       <View style={styles.state}>

@@ -1,5 +1,5 @@
 import { terminalArtifactPreviewMatchesBase } from '../terminal-artifacts/mobile-file-preview-editability'
-import { mobileFileMedia } from '../media/mobile-file-media'
+import { mobileArtifactMedia, mobileFileMedia } from '../media/mobile-file-media'
 import { classifyMobileArtifact } from './mobile-artifact-kind'
 import type { RpcAcceptedResult } from '../../transport/rpc/rpc-accepted-result'
 import type { RpcFailure, RpcResponse } from '../../transport/rpc/rpc-wire-types'
@@ -144,7 +144,7 @@ export async function loadMobileFilePreview(
       ? mobileFileMedia(worktreeIdOrSource, relativePath)
       : worktreeIdOrSource.source === 'worktree'
         ? mobileFileMedia(worktreeIdOrSource.worktreeId, worktreeIdOrSource.relativePath)
-        : null
+        : mobileArtifactMedia(worktreeIdOrSource)
   if (media) {
     return { status: 'ready', kind: 'media', media }
   }
