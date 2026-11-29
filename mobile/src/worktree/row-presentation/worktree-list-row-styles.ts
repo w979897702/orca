@@ -37,17 +37,13 @@ export const worktreeListRowStylesSheet = themedStyleSheet((colors) => ({
     width: WORKTREE_ROW_LAYOUT.indicatorWidth,
     alignItems: 'center',
     paddingTop: 6,
-    marginRight: spacing.sm,
-    gap: 4
+    marginRight: spacing.sm
   },
   unreadReplyDot: {
     width: 7,
     height: 7,
     borderRadius: radii.pill,
     backgroundColor: colors.accentBlue
-  },
-  unreadBell: {
-    marginTop: 2
   },
   worktreeMain: {
     flex: 1
@@ -62,9 +58,6 @@ export const worktreeListRowStylesSheet = themedStyleSheet((colors) => ({
     fontWeight: '600',
     color: colors.textPrimary,
     flexShrink: 1
-  },
-  worktreeNameUnread: {
-    fontWeight: '700'
   },
   textReadOnly: {
     opacity: 0.5

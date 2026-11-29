@@ -1,16 +1,7 @@
 import { WorkspaceReplyUnreadDot } from './WorkspaceReplyUnreadDot'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { memo } from 'react'
-import {
-  Bell,
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  GitBranch,
-  Pin,
-  PinOff
-} from 'lucide-react-native'
+import { ChevronDown, ChevronRight, Eye, EyeOff, GitBranch, Pin, PinOff } from 'lucide-react-native'
 import { Pressable, Text, View } from 'react-native'
 import type { MobileRenderableRepoIcon } from '../../host-screen/host-screen-reply-schema'
 import { triggerMediumImpact } from '../../platform/haptics/haptics'
@@ -248,17 +239,8 @@ function WorktreeListRowComponent({
           delayLongPress={400}
         >
           <View style={styles.indicatorCol}>
-            <AgentSpinner
-              status={status === 'active' || status === 'done' ? null : status}
-              workingMode={item.workingMode}
-            />
-            {item.unread && (
-              <Bell
-                size={10}
-                color={colors.statusAmber}
-                fill={colors.statusAmber}
-                style={styles.unreadBell}
-              />
+            {status === 'working' && item.workingMode !== 'monitoring' && (
+              <AgentSpinner status="working" />
             )}
           </View>
 
@@ -294,11 +276,7 @@ function WorktreeListRowComponent({
                 <BotLineAgentMore others={lineAgent.others} needsYou={lineAgent.othersNeedYou} />
               ) : null}
               <Text
-                style={[
-                  styles.worktreeName,
-                  item.unread && styles.worktreeNameUnread,
-                  isReadOnly && styles.textReadOnly
-                ]}
+                style={[styles.worktreeName, isReadOnly && styles.textReadOnly]}
                 numberOfLines={1}
               >
                 {item.displayName || item.repo}
