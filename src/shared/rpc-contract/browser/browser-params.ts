@@ -124,7 +124,14 @@ export const GuardedMouseDown = lazyZodSchema(() => {
 export const GuardedMouseClick = lazyZodSchema(() =>
   GuardedMouseDown.pick({ page: true, worktree: true, expectedGeometry: true, expectUrl: true })
     .required({ expectUrl: true })
-    .extend({ mode: z.enum(['single', 'double']) })
+    .extend({
+      mode: z.enum(['single', 'double']),
+      holdMs: z.number().int().min(0).max(1000).optional()
+    })
+    .refine((p) => p.mode === 'single' || p.holdMs === undefined, {
+      message: '双击不支持 holdMs',
+      path: ['holdMs']
+    })
 )
 export type GuardedMouseClickParams = z.infer<typeof GuardedMouseClick>
 export type ExpectedPointerGeometry = z.infer<typeof GuardedMouseDown>['expectedGeometry']

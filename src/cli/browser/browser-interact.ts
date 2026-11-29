@@ -18,6 +18,7 @@ import { resolveRepoPathArgument } from '../projects/repo-path-arguments'
 import { printResult } from '../output/command-result-output'
 import {
   getOptionalNumberFlag,
+  getOptionalNonNegativeIntegerFlag,
   getOptionalStringFlag,
   getRequiredFiniteNumber,
   getRequiredStringFlag,
@@ -219,6 +220,7 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
     const result = await client.call<{ completedClicks: number }>('browser.mouseClickGuarded', {
       ...target,
       expectedGeometry,
+      holdMs: getOptionalNonNegativeIntegerFlag(flags, 'hold-ms'),
       mode
     })
     printResult(result, json, (value) => `已完成 ${value.completedClicks} 次点击`)

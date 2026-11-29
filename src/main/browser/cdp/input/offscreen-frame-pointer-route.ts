@@ -233,7 +233,8 @@ async function sendToRoute(
 export async function sendOffscreenPagePointerInput(
   webContents: WebContents,
   send: GuestSessionCdpSender,
-  params: Record<string, unknown>
+  params: Record<string, unknown>,
+  retryLostSession = true
 ): Promise<unknown> {
   const { type, x, y } = params
   if (typeof x !== 'number' || typeof y !== 'number') {
@@ -255,7 +256,7 @@ export async function sendOffscreenPagePointerInput(
   try {
     result = await sendToRoute(webContents, send, route, params, point)
   } catch (error) {
-    if (!isSessionGone(error)) {
+    if (!retryLostSession || !isSessionGone(error)) {
       throw error
     }
     // Only the dead session is replaced, so a live one is never orphaned by a rejected event.

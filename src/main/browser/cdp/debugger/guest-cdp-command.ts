@@ -28,7 +28,8 @@ export function sendGuestCdpCommand(
   guest: WebContents,
   method: string,
   params?: Record<string, unknown>,
-  sessionId?: string
+  sessionId?: string,
+  beforePointerSend?: (type: unknown) => void
 ): Promise<unknown> {
   const send = (): Promise<unknown> => {
     // Check and send in one task: isCrashed flips in the task that removes the view.
@@ -44,18 +45,22 @@ export function sendGuestCdpCommand(
       rawMethod: string,
       rawParams?: Record<string, unknown>,
       rawSessionId?: string
-    ): Promise<unknown> =>
-      Promise.resolve(
+    ): Promise<unknown> => {
+      if (rawMethod === 'Input.dispatchMouseEvent') {
+        beforePointerSend?.(rawParams?.type)
+      }
+      return Promise.resolve(
         rawSessionId === undefined
           ? guest.debugger.sendCommand(rawMethod, rawParams)
           : guest.debugger.sendCommand(rawMethod, rawParams, rawSessionId)
       )
+    }
     return trackRemoteCliInput(guest.id, method, params, () =>
       method === 'Input.dispatchMouseEvent' &&
       sessionId === undefined &&
       params &&
       guest.isOffscreen()
-        ? sendOffscreenPagePointerInput(guest, sendRaw, params)
+        ? sendOffscreenPagePointerInput(guest, sendRaw, params, !beforePointerSend)
         : sendRaw(method, params, sessionId)
     )
   }
