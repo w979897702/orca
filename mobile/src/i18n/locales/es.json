@@ -5748,6 +5748,12 @@
       "inProgress": "En curso",
       "inReview": "En revisión",
       "pinned": "Fijados"
+    },
+    "workspaceStatus": {
+      "todo": "Por hacer",
+      "inProgress": "En curso",
+      "inReview": "En revisión",
+      "done": "Hecho"
     }
   },
   "mobileWebShell": {

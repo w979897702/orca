@@ -2126,6 +2126,9 @@
     "browserUse": {
       "teamDisabled": "Browser Use is turned off by your team."
     },
+    "keepAwake": {
+      "teamDisabled": "Keep computer awake is turned off by your team."
+    },
     "artifacts": {
       "teamDisabled": "Artifact sharing is turned off by your team."
     },
@@ -6443,9 +6446,7 @@
                   "sessionsGroupedByWorkspace": "Terminal sessions are grouped by workspace.",
                   "noTerminalSessions": "No terminal sessions yet.",
                   "ariaLabel": "Resource Manager, {{sessions}}",
-                  "ariaLabelWithSpaceScan": "Resource Manager, {{sessions}}, {{spaceScan}}",
-                  "appMemory": "Orca app memory: {{memory}}",
-                  "appMemoryAndSessions": "Orca app memory {{memory}} (Orca’s own processes, not terminals or agent CLIs), {{sessions}}"
+                  "ariaLabelWithSpaceScan": "Resource Manager, {{sessions}}, {{spaceScan}}"
                 }
               }
             }
@@ -6454,6 +6455,10 @@
             "active": "Active",
             "inactive": "Inactive",
             "ariaLabel": "{{title}}, {{status}}",
+            "tooltipOn": "Keep computer awake: On",
+            "tooltipAutoActive": "Keep computer awake: Active",
+            "tooltipAutoIdle": "Keep computer awake: Idle",
+            "tooltipOff": "Keep computer awake: Off",
             "onDescription": "Keep this computer awake continuously",
             "autoDescription": "Stay awake while an agent is working",
             "offDescription": "Allow normal system sleep behavior"
@@ -11413,7 +11418,7 @@
             "4355f18ac6": "memory",
             "9c4d5f0894": "manager",
             "c690a15849": "resource",
-            "81ef5abc2f": "Show CPU, memory, terminal sessions, and workspace disk usage in the status bar.",
+            "81ef5abc2f": "Open Resource Manager from the status bar to view CPU, memory, terminal sessions, and workspace disk usage.",
             "fe192b060e": "host",
             "f4997e0f8a": "connection",
             "a278406ed5": "remote",
@@ -11527,11 +11532,7 @@
             "c29089716e": "Kimi usage",
             "96e32c1118": "MiniMax usage",
             "e8d2710689": "Muse usage",
-            "aff6e6afdf": "IDE font",
-            "statusBarMemory": {
-              "title": "Show memory in status bar",
-              "description": "Show Orca’s app memory next to the Resource Manager icon. Updates every 30 seconds while the window is focused."
-            }
+            "aff6e6afdf": "IDE font"
           }
         },
         "auto": {
@@ -22592,7 +22593,8 @@
         "unavailable": "No preview for this page."
       },
       "workers": {
-        "stopUnconfirmed": "Orca couldn’t confirm the worker stopped."
+        "stopUnconfirmed": "Orca couldn’t confirm the worker stopped.",
+        "stopHelperUnconfirmed": "Orca couldn’t confirm a helper of {{agent}} stopped."
       },
       "connectorAsker": {
         "anApp": "An app",
@@ -25911,8 +25913,6 @@
       "refresh": "Refresh accounts",
       "upgrade": "If accounts do not appear, update or restart the Orca host.",
       "system": "System default",
-      "active": "Active",
-      "select": "Select",
       "remove": "Remove",
       "removeTitle": "Remove managed account?",
       "removeDescription": "Stop agents using this profile first. Removal deletes its saved credentials and conversation data. Your system login stays unchanged.",
@@ -25955,6 +25955,16 @@
       "cancel": "Cancel",
       "save": "Save",
       "unsupportedHost": "Update Orca on {{host}} to change this setting there."
+    },
+    "lastSignedInTooltip": "Last signed in: {{value0}}",
+    "search": {
+      "placeholder": "Search accounts…",
+      "ariaLabel": "Search accounts",
+      "noMatches": "No accounts match “{{value0}}”",
+      "resultsStatus": "{{value0}} of {{value1}} accounts",
+      "matchCount": "{{value0}} of {{value1}}",
+      "clear": "Clear search",
+      "clearButton": "Clear"
     }
   },
   "fileSearch": {
@@ -30963,7 +30973,9 @@
       "continuesTip": "Continues automatically at {{time}}",
       "hitTip": "{{agent}} hit its usage limit · resets {{time}}",
       "continuesShort": "Continues {{time}}",
-      "rowLine": "Usage limit · {{time}}",
+      "reachedTitle": "Usage limit reached",
+      "resumesDetail": "Resumes {{time}}",
+      "resetsDetail": "Resets {{time}}",
       "hitShort": "Hit limit",
       "stoppedCount": "{{count}} stopped"
     },

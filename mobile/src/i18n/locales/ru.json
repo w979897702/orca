@@ -5904,6 +5904,12 @@
       "inProgress": "В работе",
       "inReview": "На проверке",
       "pinned": "Закреплено"
+    },
+    "workspaceStatus": {
+      "todo": "К выполнению",
+      "inProgress": "В работе",
+      "inReview": "На проверке",
+      "done": "Готово"
     }
   },
   "mobileWebShell": {
