@@ -25,6 +25,14 @@ orca mouse down --page "$page" --expect-geometry '{"width":1602,"height":949,"sc
 
 宽高用顶层页面的 `innerWidth` 和 `innerHeight`。`point` 填上一次 `mouse move` 实际使用的视口坐标。需要核对元素时，用 `getBoundingClientRect()` 填写 `element.rect`，否则可省略 `element`。Orca 桌面视口截图已经使用 CSS 像素；若使用设备像素原图，先按该图实际的像素与 CSS 尺寸比例换算。各字段按原值精确比较。几何变化或无法读取时返回 browser_geometry_mismatch，重新截图定位。直接调用 RPC 时，使用 `browser.mouseDownGuarded`，传入 `page` 和 `expectedGeometry`。旧主机不支持时应停止。页面仍可能在读取布局与 Chromium 处理输入之间变化，操作结果须从后续画面确认。
 
+光标移到目标点后，在同一页用 `mouse click` 执行受校验的左键单击或双击。`--mode` 取 `single` 或 `double`，`--expect-geometry` 使用与 `mouse down` 相同的 JSON 格式。
+
+```sh
+orca mouse click --page "$page" --expect-url "$url" --expect-geometry "$geometry" --mode double --json
+```
+
+直接调用 RPC 时，使用 `browser.mouseClickGuarded`，传入 `{page, expectUrl, expectedGeometry, mode}`。每次按下前都会校验页面 URL 和几何状态。首击前校验失败时，页面不会收到鼠标事件，可重新截图定位。派发开始后中断时，命令返回 `browser_click_incomplete`。第一击可能已经生效，应先观察页面再决定下一步。`completedClicks` 表示已经完成按下和释放的点击次数，单击成功为 1，双击成功为 2。旧主机不支持该方法时应停止操作。
+
 Common commands:
 
 ```text

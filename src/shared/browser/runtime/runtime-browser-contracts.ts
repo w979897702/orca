@@ -347,6 +347,8 @@ export type BrowserErrorCode =
   | 'browser_tab_changed'
   | 'browser_owner_unavailable'
   | 'browser_geometry_mismatch'
+  | 'browser_pointer_busy'
+  | 'browser_click_incomplete'
   | 'browser_stale_ref'
   | 'browser_ref_not_found'
   | 'browser_navigation_failed'

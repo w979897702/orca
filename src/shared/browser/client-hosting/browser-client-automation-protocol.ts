@@ -60,6 +60,7 @@ export const BROWSER_CLIENT_AUTOMATION_METHODS = [
   'browser.mouseMove',
   'browser.mouseDown',
   'browser.mouseDownGuarded',
+  'browser.mouseClickGuarded',
   'browser.mouseClick',
   'browser.mouseUp',
   'browser.mouseWheel',

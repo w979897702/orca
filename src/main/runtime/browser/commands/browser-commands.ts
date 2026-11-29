@@ -57,6 +57,7 @@ export class RuntimeBrowserCommands {
   readonly browserKeyboardInsertText: RuntimeBrowserPointerInput['browserKeyboardInsertText']
   readonly browserMouseMove: RuntimeBrowserPointerInput['browserMouseMove']
   readonly browserMouseDown: RuntimeBrowserPointerInput['browserMouseDown']
+  readonly browserMouseClickGuarded: RuntimeBrowserPointerInput['browserMouseClickGuarded']
   readonly browserMouseClick: RuntimeBrowserPointerInput['browserMouseClick']
   readonly browserMouseUp: RuntimeBrowserPointerInput['browserMouseUp']
   readonly browserMouseWheel: RuntimeBrowserPointerInput['browserMouseWheel']
@@ -196,6 +197,7 @@ export class RuntimeBrowserCommands {
     this.browserKeyboardInsertText = pointer.browserKeyboardInsertText.bind(pointer)
     this.browserMouseMove = pointer.browserMouseMove.bind(pointer)
     this.browserMouseDown = pointer.browserMouseDown.bind(pointer)
+    this.browserMouseClickGuarded = pointer.browserMouseClickGuarded.bind(pointer)
     this.browserMouseClick = pointer.browserMouseClick.bind(pointer)
     this.browserMouseUp = pointer.browserMouseUp.bind(pointer)
     this.browserMouseWheel = pointer.browserMouseWheel.bind(pointer)

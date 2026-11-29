@@ -160,6 +160,13 @@ export const BROWSER_ADVANCED_COMMAND_SPECS: CommandSpec[] = withBrowserPageTarg
     allowedFlags: [...GLOBAL_FLAGS, 'button', 'expect-geometry', 'worktree']
   },
   {
+    path: ['mouse', 'click'],
+    summary: '校验页面和几何后，在当前指针位置执行左键单击或双击',
+    usage:
+      'orca mouse click --page <id> --expect-url <url> --expect-geometry <json> --mode <single|double> [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'expect-geometry', 'mode', 'worktree']
+  },
+  {
     path: ['mouse', 'up'],
     summary: 'Release mouse button',
     usage: 'orca mouse up [--button <left|right|middle>] [--worktree <selector>] [--json]',

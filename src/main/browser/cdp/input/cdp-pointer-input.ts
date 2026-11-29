@@ -6,7 +6,7 @@ import {
   cdpPointerButtonFromMask
 } from './cdp-pointer-targets'
 
-const MULTI_CLICK_INTERVAL_MS = 500
+export const MULTI_CLICK_INTERVAL_MS = 500
 const MULTI_CLICK_SLOP_PX = 2
 
 type LastPointerClick = {
@@ -56,7 +56,11 @@ export function cdpPointerStateFor(
 }
 
 // Chromium needs clickCount 2 on the second press to emit dblclick.
-export function trackCdpClickCount(state: CdpPointerState, button: CdpPointerButton): number {
+export function trackCdpClickCount(
+  state: CdpPointerState,
+  button: CdpPointerButton,
+  explicitCount?: number
+): number {
   const now = Date.now()
   const previous = state.lastClick
   const repeated =
@@ -65,7 +69,7 @@ export function trackCdpClickCount(state: CdpPointerState, button: CdpPointerBut
     Math.abs(previous.x - state.x) <= MULTI_CLICK_SLOP_PX &&
     Math.abs(previous.y - state.y) <= MULTI_CLICK_SLOP_PX &&
     now - previous.at <= MULTI_CLICK_INTERVAL_MS
-  const count = repeated ? (previous.count >= 3 ? 1 : previous.count + 1) : 1
+  const count = explicitCount ?? (repeated ? (previous.count >= 3 ? 1 : previous.count + 1) : 1)
   state.lastClick = { button, x: state.x, y: state.y, at: now, count }
   return count
 }
@@ -78,10 +82,14 @@ export function assertFinitePointerValues(values: Record<string, number>): void 
   }
 }
 
-export function pressCdpPointerButton(state: CdpPointerState, button: CdpPointerButton): void {
+export function pressCdpPointerButton(
+  state: CdpPointerState,
+  button: CdpPointerButton,
+  explicitCount?: number
+): void {
   state.button = button
   state.buttons |= cdpPointerButtonMask(button)
-  state.clickCount = trackCdpClickCount(state, button)
+  state.clickCount = trackCdpClickCount(state, button, explicitCount)
 }
 
 export function releaseCdpPointerButton(state: CdpPointerState, button: CdpPointerButton): void {

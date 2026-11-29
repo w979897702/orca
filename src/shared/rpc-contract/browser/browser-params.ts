@@ -121,6 +121,12 @@ export const GuardedMouseDown = lazyZodSchema(() => {
     })
   })
 })
+export const GuardedMouseClick = lazyZodSchema(() =>
+  GuardedMouseDown.pick({ page: true, worktree: true, expectedGeometry: true, expectUrl: true })
+    .required({ expectUrl: true })
+    .extend({ mode: z.enum(['single', 'double']) })
+)
+export type GuardedMouseClickParams = z.infer<typeof GuardedMouseClick>
 export type ExpectedPointerGeometry = z.infer<typeof GuardedMouseDown>['expectedGeometry']
 
 export const MouseWheel = lazyZodSchema(() =>

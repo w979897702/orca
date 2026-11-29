@@ -146,6 +146,7 @@ export const FLAG_HELP_TEXT: Record<string, string> = {
   amount: '--amount <pixels>      Scroll distance in pixels',
   index: '--index <n>            Tab index to switch to',
   page: '--page <id>            Stable browser page id from `orca tab list --json`',
+  'expect-geometry': '--expect-geometry <json> 截图时的视口、滚动位置、指针坐标和可选元素矩形',
   'expect-url':
     '--expect-url <url>     Fail before acting unless the page is at this exact absolute URL',
   profile: '--profile <id>        Browser profile id',

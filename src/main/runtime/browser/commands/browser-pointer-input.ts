@@ -1,4 +1,7 @@
-import type { ExpectedPointerGeometry } from '../../../../shared/rpc-contract/browser/browser-params'
+import type {
+  ExpectedPointerGeometry,
+  GuardedMouseClickParams
+} from '../../../../shared/rpc-contract/browser/browser-params'
 import type { BrowserCommandTargetParams } from './browser-command-contracts'
 import type { RuntimeBrowserCommandTargets } from './browser-command-targets'
 import { clampOptionalNumber } from '../screencast/browser-screencast-budget'
@@ -49,6 +52,13 @@ export class RuntimeBrowserPointerInput {
         params.modifiers,
         params.expectedGeometry
       )
+  }
+
+  async browserMouseClickGuarded(params: GuardedMouseClickParams): Promise<unknown> {
+    const target = await this.targets.resolveBrowserCommandTarget(params)
+    return this.targets
+      .requireAgentBrowserBridge()
+      .mouseClickGuarded(params, target.worktreeId, target.browserPageId)
   }
 
   async browserMouseClick(

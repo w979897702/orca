@@ -1,3 +1,5 @@
+import type { GuardedMouseClickParams } from '../../../../shared/rpc-contract/browser/browser-params'
+import { dispatchGuardedClicks } from '../../cdp/input/guarded-pointer-click'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 import type { BrowserMouseModifier } from '../../cdp/input/cdp-pointer-targets'
@@ -29,6 +31,31 @@ const AgentBrowserDevice = lazyZodSchema(() =>
 )
 
 export abstract class AgentBrowserBridgeMouseCommands extends AgentBrowserBridgePointerCommands {
+  async mouseClickGuarded(
+    params: GuardedMouseClickParams,
+    worktreeId?: string,
+    browserPageId?: string
+  ): Promise<unknown> {
+    return this.enqueuePageAction(
+      worktreeId,
+      browserPageId,
+      async (_session, target) => {
+        const wc = this.requireTargetWebContents(target)
+        const lease = acquireElectronDebugger(wc)
+        let releaseFocus = (): void => {}
+        try {
+          await this.waitForPagePaint(wc, wc.id)
+          releaseFocus = await this.focusPageForPress(wc, wc.id)
+          return await dispatchGuardedClicks(wc, params)
+        } finally {
+          releaseFocus()
+          lease.release()
+        }
+      },
+      { ensureSession: false }
+    )
+  }
+
   async mouseClick(
     x: number,
     y: number,

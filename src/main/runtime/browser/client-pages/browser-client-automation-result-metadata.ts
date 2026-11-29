@@ -35,6 +35,7 @@ const ACTION_RECEIPTS = new Set<BrowserClientAutomationMethod>([
   'browser.mouseMove',
   'browser.mouseDown',
   'browser.mouseDownGuarded',
+  'browser.mouseClickGuarded',
   'browser.mouseClick',
   'browser.mouseUp',
   'browser.mouseWheel',

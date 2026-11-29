@@ -98,6 +98,7 @@ const BROWSER_COMMAND_NAMES = [
   'browserMouseMove',
   'browserMouseDown',
   'browserMouseClick',
+  'browserMouseClickGuarded',
   'browserMouseUp',
   'browserMouseWheel',
   'browserDropFiles',

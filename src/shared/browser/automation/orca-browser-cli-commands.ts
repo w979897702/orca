@@ -39,6 +39,7 @@ export const ORCA_BROWSER_CLI_COMMAND_KEYS = {
     'inserttext',
     'mouse move',
     'mouse down',
+    'mouse click',
     'mouse up',
     'mouse wheel',
     'find',

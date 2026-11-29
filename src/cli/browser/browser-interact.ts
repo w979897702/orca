@@ -26,6 +26,15 @@ import {
 import { RuntimeClientError } from '../runtime/connection/types'
 import { getBrowserCommandTarget } from './browser-command-target'
 
+function readExpectedGeometry(flags: Map<string, string | boolean>): unknown {
+  const raw = getRequiredStringFlag(flags, 'expect-geometry')
+  try {
+    return JSON.parse(raw)
+  } catch {
+    throw new RuntimeClientError('invalid_argument', '--expect-geometry 需要有效的 JSON')
+  }
+}
+
 const checkHandler =
   (checked: boolean): CommandHandler =>
   async ({ flags, client, cwd, json }) => {
@@ -191,15 +200,7 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
   'mouse down': async ({ flags, client, cwd, json }) => {
     const button = getOptionalStringFlag(flags, 'button')
     const target = await getBrowserCommandTarget(flags, cwd, client)
-    let expectedGeometry: unknown
-    if (flags.has('expect-geometry')) {
-      const raw = getRequiredStringFlag(flags, 'expect-geometry')
-      try {
-        expectedGeometry = JSON.parse(raw)
-      } catch {
-        throw new RuntimeClientError('invalid_argument', '--expect-geometry 需要有效的 JSON')
-      }
-    }
+    const expectedGeometry = flags.has('expect-geometry') ? readExpectedGeometry(flags) : undefined
     // 独立方法名确保旧主机拒绝受校验的按下。
     const result =
       expectedGeometry === undefined
@@ -210,6 +211,17 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
             expectedGeometry
           })
     printResult(result, json, () => `Mouse button ${button ?? 'left'} pressed`)
+  },
+  'mouse click': async ({ flags, client, cwd, json }) => {
+    const expectedGeometry = readExpectedGeometry(flags)
+    const mode = getRequiredStringFlag(flags, 'mode')
+    const target = await getBrowserCommandTarget(flags, cwd, client)
+    const result = await client.call<{ completedClicks: number }>('browser.mouseClickGuarded', {
+      ...target,
+      expectedGeometry,
+      mode
+    })
+    printResult(result, json, (value) => `已完成 ${value.completedClicks} 次点击`)
   },
   'mouse up': async ({ flags, client, cwd, json }) => {
     const button = getOptionalStringFlag(flags, 'button')

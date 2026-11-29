@@ -12,6 +12,7 @@ import {
   DialogAccept,
   Geolocation,
   InterceptEnable,
+  GuardedMouseClick,
   GuardedMouseDown,
   MouseButton,
   MouseWheel,
@@ -101,6 +102,12 @@ export const BROWSER_EXTRA_METHODS = [
     permission: 'workspace',
     params: GuardedMouseDown,
     handler: async (params, { runtime }) => runtime.browserMouseDown(params)
+  }),
+  defineMethod({
+    name: 'browser.mouseClickGuarded',
+    permission: 'workspace',
+    params: GuardedMouseClick,
+    handler: async (params, { runtime }) => runtime.browserMouseClickGuarded(params)
   }),
   defineMethod({
     name: 'browser.mouseClick',
