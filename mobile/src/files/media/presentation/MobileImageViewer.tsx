@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentType } from 'react'
+import { useEffect, useRef, type ReactNode, type ComponentType } from 'react'
 import {
   Animated,
   Easing,
@@ -33,16 +33,7 @@ export type ImageViewerActionsProps = {
 }
 
 /** Full-screen pinch, drag and double-tap zoom for chat and Markdown images, and Mermaid diagrams. */
-export function MobileImageViewer({
-  uri,
-  label,
-  size,
-  upscale,
-  actions: Actions,
-  onPrevious,
-  onNext,
-  onClose
-}: {
+type ImageViewerProps = {
   uri: string
   label: string
   /** A drawing's own size; raster images measure themselves. */
@@ -55,12 +46,22 @@ export function MobileImageViewer({
   onPrevious?: (() => void) | null
   onNext?: (() => void) | null
   onClose: () => void
-}): React.JSX.Element {
+}
+
+export function MobileImageViewer(props: ImageViewerProps) {
+  return <MobileMediaViewer {...props} />
+}
+
+export function MobileMediaViewer(
+  props: ImageViewerProps | { children: ReactNode; onClose: () => void }
+) {
+  const image = 'uri' in props ? props : null
+  const { actions: Actions, onPrevious, onNext } = image ?? {}
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const insets = useWindowSafeAreaInsets()
-  const { style, stageStyle, close } = useViewerPresence(onClose)
+  const { style, stageStyle, close } = useViewerPresence(props.onClose)
   // In the web shell, system Back reaches the shell's claim stack, not this Modal: without a claim it closes the sheet underneath.
   useBackClaim(() => {
     close()
@@ -70,14 +71,18 @@ export function MobileImageViewer({
     <Modal visible transparent animationType="none" onRequestClose={close}>
       <Animated.View style={[styles.backdrop, style]}>
         <Animated.View style={[styles.stage, stageStyle]}>
-          <MobilePanZoomImage
-            key={uri}
-            uri={uri}
-            label={label}
-            size={size}
-            upscale={upscale}
-            onDismiss={close}
-          />
+          {'children' in props ? (
+            props.children
+          ) : (
+            <MobilePanZoomImage
+              key={props.uri}
+              uri={props.uri}
+              label={props.label}
+              size={props.size}
+              upscale={props.upscale}
+              onDismiss={close}
+            />
+          )}
         </Animated.View>
         {onPrevious !== undefined || onNext !== undefined ? (
           <>
@@ -106,13 +111,17 @@ export function MobileImageViewer({
           ]}
           onPress={close}
           accessibilityRole="button"
-          accessibilityLabel={t('chat.nativeChatImageViewer.closeImage', 'Close image')}
+          accessibilityLabel={
+            image
+              ? t('chat.nativeChatImageViewer.closeImage', 'Close image')
+              : t('common.close', 'Close')
+          }
         >
           <X size={22} color={colors.textPrimary} strokeWidth={2} />
         </Pressable>
-        {Actions ? (
+        {Actions && image ? (
           <Actions
-            uri={uri}
+            uri={image.uri}
             buttonStyle={[
               styles.close,
               {

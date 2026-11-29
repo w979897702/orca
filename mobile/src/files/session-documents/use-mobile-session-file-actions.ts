@@ -25,7 +25,7 @@ export function useMobileSessionFileActions(scope: MobileSessionTerminalSendActi
     fetchSessionTabs,
     getSendCompletionGeneration
   } = scope
-  const { handleFileTap, handleNativeChatFileTap } = useMobileFileTapHandlers<MobileSessionTab>({
+  const actions = useMobileFileTapHandlers<MobileSessionTab>({
     client,
     hostId,
     worktreeId,
@@ -50,10 +50,7 @@ export function useMobileSessionFileActions(scope: MobileSessionTerminalSendActi
     onResumedTerminal: switchTab
   })
 
-  return {
-    handleFileTap,
-    handleNativeChatFileTap
-  }
+  return actions
 }
 
 export type MobileSessionFileActionsModel = MobileSessionTerminalSendActionsModel &

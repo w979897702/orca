@@ -1,6 +1,11 @@
 import { isCommittedChatAttachmentCandidate } from '../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
-import { createMobileFilePreviewHref } from '../preview/mobile-file-preview-route'
-import { useCallback, useLayoutEffect, useRef, type MutableRefObject } from 'react'
+import { classifyMobileArtifact } from '../preview/mobile-artifact-kind'
+import { mobileFileMediaMime } from '../media/mobile-file-media'
+import {
+  createMobileFilePreviewHref,
+  type MobileFilePreviewRouteParams
+} from '../preview/mobile-file-preview-route'
+import { useCallback, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react'
 import type { ParsedFileLinkLocation } from '../../../../src/shared/file-links/file-link-location'
 import { hostStackRouteHref } from '../../navigation/host-stack-navigation'
 import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-host'
@@ -36,10 +41,7 @@ type MobileFileTapHandlerOptions<T extends FileTapSessionTab> = {
 // Share stable dispatch-time handlers and activation sequence so newer terminal/chat file taps supersede in-flight opens.
 export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
   options: MobileFileTapHandlerOptions<T>
-): {
-  handleFileTap: (handle: string, candidates: readonly ParsedFileLinkLocation[]) => void
-  handleNativeChatFileTap: (pathText: string, cwd?: string) => void
-} {
+) {
   const {
     activeHandleRef,
     client,
@@ -63,6 +65,10 @@ export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
   const router = useWorkspaceRouteHandoff()
   const routerRef = useRef(router)
   const executionHost = useWorkspaceExecutionHost()
+  const [chatMedia, setChatMedia] = useState<MobileFilePreviewRouteParams | null>(null)
+  useLayoutEffect(() => {
+    setChatMedia(null)
+  }, [hostId, executionHost, worktreeId, originPaneKey, nativeChatSessionId])
   const authorityRef = useRef(createClientAuthorityEpoch())
   const optionsRef = useRef(options)
   const activationSeqRef = useRef(0)
@@ -199,7 +205,19 @@ export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
         nativeChatSessionId && nativeChatTabId
           ? { tabId: nativeChatTabId, sessionId: nativeChatSessionId }
           : null,
-      pushPreviewRoute: (href) => routerRef.current.push(href),
+      pushPreviewRoute: (href) => {
+        const path = href.params.absolutePath ?? href.params.relativePath ?? ''
+        const kind = classifyMobileArtifact(path)
+        if (
+          kind === 'image' ||
+          kind === 'vector' ||
+          mobileFileMediaMime(path)?.startsWith('video/')
+        ) {
+          setChatMedia(href.params)
+        } else {
+          routerRef.current.push(href)
+        }
+      },
       // Chat only: terminal output is full of bare directory paths, so a mis-tap there would jump workspaces.
       openWorkspace: (linkedWorktreeId) =>
         routerRef.current.push(
@@ -232,5 +250,10 @@ export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
     })
   }, [])
 
-  return { handleFileTap, handleNativeChatFileTap }
+  return {
+    handleFileTap,
+    handleNativeChatFileTap,
+    chatMedia,
+    closeChatMedia: () => setChatMedia(null)
+  }
 }

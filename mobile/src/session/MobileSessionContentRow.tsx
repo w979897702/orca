@@ -1,3 +1,4 @@
+import { MobileChatMediaPreview } from '../files/media/MobileChatMediaPreview'
 import { useContext } from 'react'
 import { View, Text, Pressable } from 'react-native'
 import { AlertTriangle, X } from 'lucide-react-native'
@@ -65,6 +66,14 @@ export function MobileSessionContentRow({ controller }: { controller: MobileSess
         ) : null}
         <MobileDictationLiveContext.Provider value={dictationLive}>
           <MobileSessionActiveContent controller={controller} />
+          {controller.chatMedia && (
+            <MobileChatMediaPreview
+              key={JSON.stringify(controller.chatMedia)}
+              params={controller.chatMedia}
+              client={controller.client}
+              onClose={controller.closeChatMedia}
+            />
+          )}
           {/* Why: translate instead of resize so keyboard toggles don't trigger a server-side PTY viewport change. */}
           <MobileSessionCommandDock controller={controller} />
         </MobileDictationLiveContext.Provider>
