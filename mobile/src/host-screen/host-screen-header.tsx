@@ -1,5 +1,6 @@
+import HostWorkBoard from './work-board/HostWorkBoard'
 import { useOpenMobileSession } from '../session/use-open-mobile-session'
-import { lazy, Suspense, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Pressable, Text, type HostInstance } from 'react-native'
 import {
   CalendarClock,
@@ -36,8 +37,6 @@ import { HostSharedLinksSheet } from './host-shared-links-sheet'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import { MCP_SERVERS_RUNTIME_CAPABILITY } from '../../../src/shared/mcp-servers/mcp-servers'
 import { useRouteCapability } from '../worktree/execution-hosts/use-route-capability'
-
-const HostWorkBoard = lazy(() => import('./work-board/HostWorkBoard'))
 
 function isErrorVerdict(v: ConnectionVerdict): boolean {
   return isConnectionOutage(v) || v.kind === 'auth-failed'
@@ -274,22 +273,20 @@ export function HostScreenHeader({
         onClose={() => setMenuOpen(false)}
       />
       {boardOpen && hostId ? (
-        <Suspense fallback={null}>
-          <HostWorkBoard
-            key={hostId}
-            hostId={hostId}
-            client={controller.client}
-            hostName={hostDisplay.title}
-            connected={!disconnected}
-            authFailed={connState === 'auth-failed'}
-            reconnect={controller.reconnect}
-            onOpen={(worktreeId, paneKey) => {
-              setBoardOpen(false)
-              openSession({ hostId, worktreeId, paneKey })
-            }}
-            onBack={() => setBoardOpen(false)}
-          />
-        </Suspense>
+        <HostWorkBoard
+          key={hostId}
+          hostId={hostId}
+          client={controller.client}
+          hostName={hostDisplay.title}
+          connected={!disconnected}
+          authFailed={connState === 'auth-failed'}
+          reconnect={controller.reconnect}
+          onOpen={(worktreeId, paneKey) => {
+            setBoardOpen(false)
+            openSession({ hostId, worktreeId, paneKey })
+          }}
+          onBack={() => setBoardOpen(false)}
+        />
       ) : null}
       {listsBots ? (
         <HostSharedLinksSheet
