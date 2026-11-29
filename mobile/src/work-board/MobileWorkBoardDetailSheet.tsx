@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { GitBranch } from 'lucide-react-native'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
@@ -15,13 +16,17 @@ import {
   statusDotColor,
   workBoardPriorityLabel,
   workBoardStatusLabel,
+  type OpenWorkBoardCoordinator,
+  type WorkBoardCoordinator,
   type MobileWorkBoardItem
 } from './work-board-model'
 
 export function MobileWorkBoardDetailSheet({
   item,
+  onOpenCoordinator,
   onClose
 }: {
+  onOpenCoordinator?: OpenWorkBoardCoordinator
   item: MobileWorkBoardItem | null
   onClose: () => void
 }) {
@@ -44,6 +49,13 @@ export function MobileWorkBoardDetailSheet({
             {item.title}
           </Text>
 
+          {item.coordinator ? (
+            <CoordinatorRow
+              key={item.coordinator.sessionId}
+              target={item.coordinator}
+              open={onOpenCoordinator}
+            />
+          ) : null}
           <SectionHeader title={t('workBoard.detail.properties', 'Details')} first />
           <ListGroup>
             <ListRow key="id" title={t('workBoard.detail.id', 'ID')} value={item.identifier} />
@@ -101,6 +113,60 @@ export function MobileWorkBoardDetailSheet({
         </View>
       ) : null}
     </BottomDrawer>
+  )
+}
+
+function CoordinatorRow({
+  target,
+  open
+}: {
+  target: WorkBoardCoordinator
+  open?: OpenWorkBoardCoordinator
+}) {
+  const t = useMobileTranslation()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+  const request = useRef<symbol | null>(null)
+  useEffect(
+    () => () => {
+      request.current = null
+    },
+    []
+  )
+  const press = async () => {
+    if (!open || request.current) {
+      return
+    }
+    const token = Symbol()
+    request.current = token
+    const current = () => request.current === token
+    setBusy(true)
+    setError(undefined)
+    try {
+      await open(target, current)
+    } catch (err) {
+      if (current()) {
+        setError(err instanceof Error ? err.message : String(err))
+      }
+    } finally {
+      if (current()) {
+        request.current = null
+        setBusy(false)
+      }
+    }
+  }
+  return (
+    <ListGroup>
+      <ListRow
+        title={t('workBoard.detail.openCoordinator', 'Open coordinator chat')}
+        subtitle={error}
+        navigates
+        accent
+        busy={busy}
+        disabled={!open}
+        onPress={() => void press()}
+      />
+    </ListGroup>
   )
 }
 

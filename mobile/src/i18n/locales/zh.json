@@ -8415,6 +8415,8 @@
       "none": "无优先级"
     },
     "detail": {
+      "openCoordinator": "跳转到主控会话",
+      "coordinatorClosed": "主控标签已关闭。",
       "properties": "任务属性",
       "id": "编号",
       "status": "状态",

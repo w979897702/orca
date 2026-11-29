@@ -7,17 +7,21 @@ const launcher = 'http://127.0.0.1:47837'
 const displayedBoard = lazyZodSchema(() =>
   z.object({
     items: z.array(
-      mobileWorkBoardItem.omit({ group: true, repos: true, modifiedRepos: true }).extend({
-        groupName: mobileWorkBoardItem.shape.group,
-        workspaceGitStatus: z
-          .object({
-            repositories: z
-              .array(z.object({ name: z.string(), hasChanges: z.boolean().nullable() }))
-              .optional()
-          })
-          .optional(),
-        display: z.object({ status: mobileWorkBoardItem.shape.status }).optional()
-      })
+      mobileWorkBoardItem
+        .omit({ group: true, repos: true, modifiedRepos: true, coordinator: true })
+        .extend({
+          orcaCoordinator: z.string().nullish(),
+          orcaSessions: z.array(mobileWorkBoardItem.shape.coordinator.unwrap()).nullish(),
+          groupName: mobileWorkBoardItem.shape.group,
+          workspaceGitStatus: z
+            .object({
+              repositories: z
+                .array(z.object({ name: z.string(), hasChanges: z.boolean().nullable() }))
+                .optional()
+            })
+            .optional(),
+          display: z.object({ status: mobileWorkBoardItem.shape.status }).optional()
+        })
     )
   })
 )
@@ -46,18 +50,23 @@ async function readBoard() {
   return {
     items: displayedBoard
       .parse(snapshot)
-      .items.map(({ groupName, display, workspaceGitStatus, ...item }) => {
-        const repositories = workspaceGitStatus?.repositories ?? []
-        return {
-          ...item,
-          group: groupName,
-          status: display?.status ?? item.status,
-          repos: repositories.map((repo) => repo.name),
-          modifiedRepos: repositories
-            .filter((repo) => repo.hasChanges === true)
-            .map((repo) => repo.name)
+      .items.map(
+        ({ groupName, display, workspaceGitStatus, orcaCoordinator, orcaSessions, ...item }) => {
+          const repositories = workspaceGitStatus?.repositories ?? []
+          return {
+            ...item,
+            coordinator: orcaSessions?.find(
+              (session) => `orca:${session.kind}:${session.sessionId}` === orcaCoordinator
+            ),
+            group: groupName,
+            status: display?.status ?? item.status,
+            repos: repositories.map((repo) => repo.name),
+            modifiedRepos: repositories
+              .filter((repo) => repo.hasChanges === true)
+              .map((repo) => repo.name)
+          }
         }
-      })
+      )
   }
 }
 

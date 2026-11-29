@@ -1,3 +1,5 @@
+import type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
+export type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
 import type { Translate } from '../i18n/mobile-i18n'
 import type { MobilePalette } from '../theme/mobile-theme'
 
@@ -9,24 +11,19 @@ export const WORK_BOARD_STATUSES = [
 ] as const
 
 export type MobileWorkBoardStatus = (typeof WORK_BOARD_STATUSES)[number]
-export type MobileWorkBoardPriority = 'none' | 'low' | 'medium' | 'high' | 'urgent'
-
-export type MobileWorkBoardItem = {
-  id: string
-  identifier: string
-  title: string
-  status: MobileWorkBoardStatus
-  priority: MobileWorkBoardPriority
-  group: string | null
-  repos: readonly string[]
-  modifiedRepos?: readonly string[]
-}
+export type MobileWorkBoardPriority = MobileWorkBoardItem['priority']
+export type WorkBoardCoordinator = NonNullable<MobileWorkBoardItem['coordinator']>
+export type OpenWorkBoardCoordinator = (
+  target: WorkBoardCoordinator,
+  current: () => boolean
+) => Promise<void>
 
 export type MobileWorkBoardProps = {
   items: readonly MobileWorkBoardItem[]
   loading: boolean
   error: string | null
   onRefresh: () => void
+  onOpenCoordinator?: OpenWorkBoardCoordinator
   onBack: () => void
   disconnected?: boolean
   hostName?: string | null

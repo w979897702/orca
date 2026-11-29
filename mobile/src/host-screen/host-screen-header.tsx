@@ -1,3 +1,4 @@
+import { useOpenMobileSession } from '../session/use-open-mobile-session'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { Pressable, Text, type HostInstance } from 'react-native'
 import {
@@ -145,6 +146,7 @@ export function HostScreenHeader({
   } = controller
   const moreRef = useRef<HostInstance>(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const openSession = useOpenMobileSession()
   const [boardOpen, setBoardOpen] = useState(false)
   const [sharedLinksOpen, setSharedLinksOpen] = useState(false)
   // The computer's own bot links, once it lists bots; a server's live under that server's account.
@@ -281,6 +283,10 @@ export function HostScreenHeader({
             connected={!disconnected}
             authFailed={connState === 'auth-failed'}
             reconnect={controller.reconnect}
+            onOpen={(worktreeId, paneKey) => {
+              setBoardOpen(false)
+              openSession({ hostId, worktreeId, paneKey })
+            }}
             onBack={() => setBoardOpen(false)}
           />
         </Suspense>

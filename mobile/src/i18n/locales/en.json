@@ -8562,6 +8562,8 @@
       "none": "None"
     },
     "detail": {
+      "openCoordinator": "Open coordinator chat",
+      "coordinatorClosed": "The coordinator tab is no longer open.",
       "properties": "Details",
       "id": "ID",
       "status": "Status",

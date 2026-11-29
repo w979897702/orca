@@ -1,3 +1,6 @@
+import { structuredAgentSessionPaneKey } from '../../../../src/shared/agent-session/view/structured-agent-session-projection'
+import { makePaneKey } from '../../../../src/shared/workspace-layout/stable-pane-id'
+import { structuredOpenTabs } from '../../session/native-chat/agent-session/mobile-structured-session-open-rpc'
 import { Modal } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
 import { mobileWorkBoardSnapshot } from '../../../../src/shared/work-items/mobile-work-board'
@@ -14,6 +17,7 @@ export default function HostWorkBoard({
   hostName,
   authFailed,
   reconnect,
+  onOpen,
   onBack
 }: {
   hostId: string
@@ -22,6 +26,7 @@ export default function HostWorkBoard({
   hostName: string
   authFailed: boolean
   reconnect: (() => void) | null
+  onOpen: (worktreeId: string, paneKey: string) => void
   onBack: () => void
 }) {
   const t = useMobileTranslation()
@@ -69,6 +74,40 @@ export default function HostWorkBoard({
           } else {
             reconnect?.()
           }
+        }}
+        onOpenCoordinator={async (target, current) => {
+          if (!client) {
+            throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
+          }
+          const reply = await structuredOpenTabs.request(
+            client,
+            { worktree: 'id:' + target.worktreeId },
+            { failWhenDisconnected: true, timeoutMs: 8000 }
+          )
+          if (!current()) {
+            return
+          }
+          if (!reply.ok) {
+            throw new Error(reply.error.message)
+          }
+          const tabs = structuredOpenTabs.interpret(reply).tabs
+          const tab = tabs.find((row) =>
+            target.kind === 'chat'
+              ? row.type === 'agent-session' && row.sessionId === target.sessionId
+              : row.type === 'terminal' &&
+                (row.parentTabId ?? row.id) === target.sessionId &&
+                typeof row.leafId === 'string'
+          )
+          if (!tab || (target.kind === 'terminal' && typeof tab.leafId !== 'string')) {
+            throw new Error(
+              t('workBoard.detail.coordinatorClosed', 'The coordinator tab is no longer open.')
+            )
+          }
+          const paneKey =
+            target.kind === 'terminal' && typeof tab.leafId === 'string'
+              ? makePaneKey(target.sessionId, tab.leafId)
+              : structuredAgentSessionPaneKey(tab.id, target.sessionId)
+          onOpen(target.worktreeId, paneKey)
         }}
         onBack={onBack}
       />

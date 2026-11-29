@@ -55,6 +55,7 @@ export function MobileWorkBoard({
   loading,
   error,
   onRefresh,
+  onOpenCoordinator,
   onBack,
   disconnected,
   hostName
@@ -405,7 +406,11 @@ export function MobileWorkBoard({
         )}
       </View>
 
-      <MobileWorkBoardDetailSheet item={selectedItem} onClose={() => setSelectedItemId(null)} />
+      <MobileWorkBoardDetailSheet
+        onOpenCoordinator={disconnected ? undefined : onOpenCoordinator}
+        item={selectedItem}
+        onClose={() => setSelectedItemId(null)}
+      />
     </SafeAreaView>
   )
 }

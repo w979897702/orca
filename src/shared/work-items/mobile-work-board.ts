@@ -10,6 +10,13 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
     priority: z.enum(['none', 'low', 'medium', 'high', 'urgent']),
     group: z.string().nullable(),
     repos: z.array(z.string()),
+    coordinator: z
+      .object({
+        kind: z.enum(['chat', 'terminal']),
+        sessionId: z.string().min(1),
+        worktreeId: z.string().min(1)
+      })
+      .optional(),
     modifiedRepos: z.array(z.string()).optional()
   })
 )
@@ -17,3 +24,5 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
 export const mobileWorkBoardSnapshot = lazyZodSchema(() =>
   z.object({ items: z.array(mobileWorkBoardItem) })
 )
+
+export type MobileWorkBoardItem = z.infer<typeof mobileWorkBoardItem>
