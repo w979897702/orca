@@ -17,6 +17,7 @@ type LinkedDetails = ReturnType<typeof useWorktreeCardLinkedDetails>
 type ReviewDetails = ReturnType<typeof useWorktreeCardReviewDetails>
 
 export function useWorktreeCardWorkspaceActions({
+  cardUnread,
   worktree,
   lineageChildCount,
   lineageCollapsed,
@@ -29,7 +30,7 @@ export function useWorktreeCardWorkspaceActions({
   folderWorkspaceId,
   isDeleting,
   showDeleteQuickAction
-}: Pick<
+}: { cardUnread: boolean } & Pick<
   ResolvedWorktreeCardProps,
   | 'worktree'
   | 'lineageChildCount'
@@ -65,7 +66,7 @@ export function useWorktreeCardWorkspaceActions({
     },
     [folderWorkspaceId, worktree.hostId, showDeleteQuickAction, worktree.id]
   )
-  const unreadTooltip = getUnreadToggleTooltip(worktree.isUnread)
+  const unreadTooltip = getUnreadToggleTooltip(cardUnread)
   const showLineageChildChip = lineageChildCount > 0 && onLineageToggle !== undefined
   const lineageChildAriaLabel = showLineageChildChip
     ? lineageCollapsed

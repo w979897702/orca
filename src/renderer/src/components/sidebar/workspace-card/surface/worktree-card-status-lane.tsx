@@ -36,7 +36,10 @@ export function WorktreeCardStatusLane({
         worktreeId={card.worktree.id}
         showStatus={card.showStatus}
         showUnreadAction={showUnreadAction}
-        isUnread={card.worktree.isUnread || rolledUpUnread || sleepingMail}
+        status={card.coordinator?.status}
+        isUnread={
+          card.coordinator?.unread ?? (card.worktree.isUnread || rolledUpUnread || sleepingMail)
+        }
         lineageStatus={lineageStatus}
         unreadTooltip={card.unreadTooltip}
         onPointerDown={card.stopQuickActionPointerPropagation}

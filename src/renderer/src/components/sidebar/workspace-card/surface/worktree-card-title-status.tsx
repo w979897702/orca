@@ -76,6 +76,36 @@ export function WorktreeCardTitleStatusProvider({
   card: WorktreeCardController
   children: React.ReactNode
 }): React.JSX.Element {
+  const value = useMemo<TitleStatus | null>(
+    () =>
+      card.coordinator && {
+        offline: card.isRuntimeDisconnected || card.isSshDisconnected,
+        exceptions: NO_EXCEPTIONS,
+        unread: card.coordinator.unread,
+        lineageStatus: null,
+        at: card.worktree.lastActivityAt || null,
+        resolveTargets: () => []
+      },
+    [
+      card.coordinator,
+      card.isRuntimeDisconnected,
+      card.isSshDisconnected,
+      card.worktree.lastActivityAt
+    ]
+  )
+  if (value) {
+    return <TitleStatusContext.Provider value={value}>{children}</TitleStatusContext.Provider>
+  }
+  return <AggregatedCardTitleStatus card={card}>{children}</AggregatedCardTitleStatus>
+}
+
+function AggregatedCardTitleStatus({
+  card,
+  children
+}: {
+  card: WorktreeCardController
+  children: React.ReactNode
+}): React.JSX.Element {
   const { worktree, showInlineAgentList, lineageCollapsed, lineageDescendantIdentities } = card
   const agents = card.inlineAgentRows
   const signals = useSlotAgentSignals(agents)

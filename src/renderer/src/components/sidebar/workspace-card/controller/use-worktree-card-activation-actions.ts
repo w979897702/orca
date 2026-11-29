@@ -18,6 +18,7 @@ type Foundation = ReturnType<typeof useWorktreeCardFoundation>
 type LinkedDetails = ReturnType<typeof useWorktreeCardLinkedDetails>
 
 export function useWorktreeCardActivationActions({
+  cardUnread,
   worktree,
   repo,
   affiliateListMode,
@@ -32,7 +33,7 @@ export function useWorktreeCardActivationActions({
   updateWorktreeMeta,
   setWorkspaceUnreadByUser,
   openModal
-}: Pick<
+}: { cardUnread: boolean } & Pick<
   WorktreeCardProps,
   | 'worktree'
   | 'repo'
@@ -202,9 +203,9 @@ export function useWorktreeCardActivationActions({
     (event: React.MouseEvent<HTMLButtonElement>) => {
       event.preventDefault()
       event.stopPropagation()
-      setWorkspaceUnreadByUser(worktree.id, !worktree.isUnread, worktree.hostId ?? 'local')
+      setWorkspaceUnreadByUser(worktree.id, !cardUnread, worktree.hostId ?? 'local')
     },
-    [worktree.hostId, worktree.id, worktree.isUnread, setWorkspaceUnreadByUser]
+    [worktree.hostId, worktree.id, cardUnread, setWorkspaceUnreadByUser]
   )
 
   return {
