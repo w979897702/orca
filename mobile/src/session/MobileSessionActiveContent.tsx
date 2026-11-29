@@ -1,7 +1,8 @@
+import { useChatImageSource } from './native-chat/use-chat-image-source'
 import { MobileSessionBotIdentity } from './native-chat/MobileSessionBotIdentity'
 import { MobileBotCardHostProvider } from './native-chat/transcript/bot-cards/MobileBotCardHostProvider'
 import { nativeChatTerminalRunner } from './native-chat/native-chat-terminal-runner'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { computeActiveTerminalKeyboardLift } from '../terminal/keyboard/terminal-keyboard-avoidance-lift'
 import {
   terminalPaneDirection,
@@ -29,6 +30,7 @@ import { useOpenUrlInOrca } from '../browser/tab-navigation/use-open-url-in-orca
 import { useMobileTerminalLinkOpen } from '../terminal/session/links/use-mobile-terminal-link-open'
 import { useWorkspaceExecutionHost } from '../navigation/workspace-execution-host'
 import { useOpenHostAccounts } from '../accounts/use-open-mobile-accounts'
+import { useChatAccountSignIn } from '../accounts/sign-in/use-chat-account-sign-in'
 import { useHostProfile } from '../host-catalog/use-host-profile'
 import { useHostDisplay } from '../host-descriptors/use-host-display'
 import { FileReader } from '../files/session-documents/MobileSessionFileReader'
@@ -74,9 +76,7 @@ export function MobileSessionActiveContent({
     toastMessage,
     handleTerminalInteraction,
     handleTerminalTap,
-    browserScreencastSupported,
     showToast,
-    nativeChatSendError,
     nativeChatOverlayInputLockReason,
     nativeChatController,
     dictation,
@@ -115,11 +115,8 @@ export function MobileSessionActiveContent({
     activeMarkdownTab,
     activeFileTab,
     activeBrowserTab,
-    activePendingTerminalTab,
     isPendingTerminalRecoveryParked,
-    retryPendingTerminalRecovery,
-    showLoadingState,
-    showEmptyState
+    retryPendingTerminalRecovery
   } = controller
   const { keyboardLift, activeTerminalKeyboardLift, toastAnimatedStyle } =
     useMobileSessionContentKeyboardLift(controller)
@@ -128,13 +125,16 @@ export function MobileSessionActiveContent({
   const hostProfile = useHostProfile(hostId)
   const hostTitle = useHostDisplay(hostProfile).title
   const nativeChatHostOutage = useMobileSessionNativeChatHostOutage(controller, hostTitle, t)
-  const imageSessionId = resolveMobileNativeChatSessionId(controller.activeSessionTab)
-  const cacheScope = JSON.stringify([executionHost, imageSessionId])
-  const nativeChatImageSource = useMemo(
-    () => (client ? { client, hostId, worktreeId, cacheScope } : undefined),
-    [client, hostId, worktreeId, cacheScope]
-  )
+  const nativeChatImageSource = useChatImageSource(controller, executionHost)
   const openNativeChatAccounts = useOpenHostAccounts(controller.router, hostId)
+  // Accounts open on the paired host, so a chat another server runs offers none.
+  const chatAccounts = useChatAccountSignIn({
+    client,
+    onPairedHost: executionHost === undefined,
+    hostName: hostTitle,
+    onSignedIn: showToast,
+    openAccounts: openNativeChatAccounts
+  })
   const navigateToSender = useCallback(
     (senderWorktreeId: string, paneKey: string) => {
       const execution = executionHost ? `&executionHost=${encodeURIComponent(executionHost)}` : ''
@@ -157,12 +157,12 @@ export function MobileSessionActiveContent({
     activeFileTab?.diffSource === 'staged' || activeFileTab?.diffSource === 'unstaged'
   const toast = renderAnimatedToast(toastMessage, toastAnimatedStyle)
   const content =
-    showLoadingState || showEmptyState || showOfflineState ? (
+    controller.showLoadingState || controller.showEmptyState || showOfflineState ? (
       <MobileSessionContentState
         connState={presentedConnState}
         hostName={hostTitle}
         lastTabs={controller.visibleTabs.length > 0 ? { hostId, worktreeId } : null}
-        loading={showLoadingState}
+        loading={controller.showLoadingState}
         creating={controller.createTabBusy}
         createError={createError}
         onReconnect={forceReconnectHost ? () => void forceReconnectHost(hostId) : null}
@@ -238,7 +238,7 @@ export function MobileSessionActiveContent({
           client={client}
           worktreeId={worktreeId}
           tab={activeBrowserTab}
-          screencastSupported={browserScreencastSupported}
+          screencastSupported={controller.browserScreencastSupported}
           hostSupport={controller.browserHostSupport}
           keyboardLift={keyboardLift}
           bottomInset={controller.insets.bottom}
@@ -246,7 +246,7 @@ export function MobileSessionActiveContent({
         />
         {toast}
       </View>
-    ) : activePendingTerminalTab ? (
+    ) : controller.activePendingTerminalTab ? (
       isPendingTerminalRecoveryParked ? (
         <MobileStateView
           icon={CircleAlert}
@@ -263,7 +263,7 @@ export function MobileSessionActiveContent({
         <MobileStateView
           loading
           title={
-            activePendingTerminalTab.title ||
+            controller.activePendingTerminalTab.title ||
             t('session.activeContent.loadingTerminal', 'Loading terminal')
           }
         />
@@ -359,8 +359,8 @@ export function MobileSessionActiveContent({
                     onMicPressIn={handleDictationPressIn}
                     onMicPressOut={handleDictationPressOut}
                     inputLockReason={nativeChatOverlayInputLockReason}
-                    sendErrorMessage={nativeChatSendError.message}
-                    onClearSendError={nativeChatSendError.clear}
+                    sendErrorMessage={controller.nativeChatSendError.message}
+                    onClearSendError={controller.nativeChatSendError.clear}
                     sendSurfaceId={controller.nativeChatScopeKey ?? ''}
                     sessionId={resolveMobileNativeChatSessionId(controller.activeSessionTab)}
                     getSendCompletionGeneration={controller.getSendCompletionGeneration}
@@ -371,10 +371,9 @@ export function MobileSessionActiveContent({
                     linkOpenMode={controller.linkOpenMode}
                     hostOutage={nativeChatHostOutage}
                     onRunInTerminal={nativeChatTerminalRunner(controller)}
-                    // Accounts open on the paired host, so a chat another server runs offers none.
-                    onOpenAccounts={
-                      executionHost === undefined ? openNativeChatAccounts : undefined
-                    }
+                    onOpenAccounts={chatAccounts.openAccounts}
+                    accountSignIn={chatAccounts.accountSignIn}
+                    onToast={controller.showToast}
                   />
                 </MobileSessionBotIdentity>
               </MobileBotCardHostProvider>
@@ -382,6 +381,7 @@ export function MobileSessionActiveContent({
           </MobileAgentMessageProvider>
         </MobileNativeChatDictationPreviewContext.Provider>
         {terminalLinks.terminalLinkSheet}
+        {chatAccounts.sheet}
         {toast}
       </View>
     )

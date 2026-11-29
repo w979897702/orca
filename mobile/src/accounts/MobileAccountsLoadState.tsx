@@ -1,10 +1,14 @@
+import { Text } from 'react-native'
+import { formatOfflineAsOfTime } from '../components/host-connection/offline-as-of-time'
+import { stylesSheet } from './mobile-accounts-screen-styles'
+import { useThemedStyles } from '../theme/themed-styles'
 import { CircleAlert } from 'lucide-react-native'
 import {
   MobileLoadErrorState,
   MobileOfflineState,
   MobileStateView
 } from '../components/feedback/MobileStateView'
-import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
 import type { ConnectionState } from '../transport/connection/connection-state'
 
 /** Accounts before its first snapshot: connecting, offline, re-pair, failed load or loading. */
@@ -63,5 +67,18 @@ export function MobileAccountsLoadState({
   }
   return (
     <MobileStateView loading title={t('accounts.screen.loadingAccounts', 'Loading accounts…')} />
+  )
+}
+
+export function AccountSnapshotTime({ readAt }: { readAt: number }) {
+  const t = useMobileTranslation()
+  const locale = useMobileUiLocale()
+  const styles = useThemedStyles(stylesSheet)
+  return (
+    <Text style={styles.footerHintText}>
+      {t('components.hostOfflineBanner.asOf', 'As of {{time}}', {
+        time: formatOfflineAsOfTime(readAt, t, locale)
+      })}
+    </Text>
   )
 }

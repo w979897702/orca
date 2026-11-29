@@ -1,5 +1,5 @@
 import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-host'
-import { structuredAgentSessionPaneKey } from '../../../../src/shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane-address'
 import { mobileFileMediaMime } from '../media/mobile-file-media'
 import type { MobileFilePreviewRouteParams } from './mobile-file-preview-route'
 import { useShellSessionHandoff, type RouteHandoff } from '../../navigation/route-handoff'
@@ -83,7 +83,7 @@ function useFilePreviewLeave(router: RouteHandoff, params: MobileFilePreviewRout
       params: {
         hostId: params.hostId,
         worktreeId,
-        paneKey: structuredAgentSessionPaneKey(params.nativeChatTab, params.nativeChatSession),
+        paneKey: chatPaneKey(params.nativeChatSession),
         [SESSION_PANE_INTENT_PARAM]: nextPaneIntent(),
         ...(executionHost ? { executionHost } : {})
       }

@@ -1,4 +1,4 @@
-import { structuredAgentSessionPaneKey } from '../../../../src/shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane-address'
 import { makePaneKey } from '../../../../src/shared/workspace-layout/stable-pane-id'
 import { structuredOpenTabs } from '../../session/native-chat/agent-session/mobile-structured-session-open-rpc'
 import { Modal } from 'react-native'
@@ -106,7 +106,7 @@ export default function HostWorkBoard({
           const paneKey =
             target.kind === 'terminal' && typeof tab.leafId === 'string'
               ? makePaneKey(target.sessionId, tab.leafId)
-              : structuredAgentSessionPaneKey(tab.id, target.sessionId)
+              : chatPaneKey(target.sessionId)
           onOpen(target.worktreeId, paneKey)
         }}
         onBack={onBack}

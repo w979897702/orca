@@ -1,6 +1,6 @@
 import { useAppStore } from '@/store'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
-import { structuredAgentSessionStatusPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-tab'
+import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import {
   ORCHESTRATION_SESSION_WORKERS_METHOD,
   type OrchestrationSessionWorkersResult
@@ -11,7 +11,7 @@ export async function readWorkBoardActivity(key: string) {
   const terminal = key.startsWith('orca:terminal:')
   const statuses = useAppStore.getState().agentStatusByPaneKey
   const row = chat
-    ? statuses.get(structuredAgentSessionStatusPaneKey(key.slice('orca:chat:'.length)))
+    ? statuses.get(chatPaneKey(key.slice('orca:chat:'.length)))
     : Array.from(statuses.values()).find(
         (entry) =>
           !entry.connectionId &&

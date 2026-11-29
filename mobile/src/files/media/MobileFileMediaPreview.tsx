@@ -51,7 +51,7 @@ function MediaDownload({ media, client, title }: Props) {
             sink,
             controller.signal,
             (bytes, total) => setState({ bytes, total }),
-            executionHost
+            { executionHost }
           )
           if (!controller.signal.aborted) {
             setState({ uri })

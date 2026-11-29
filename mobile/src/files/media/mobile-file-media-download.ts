@@ -85,13 +85,23 @@ export class MobileMediaHostOutdatedError extends Error {
   }
 }
 
+// Typed so the shell can name the limit to the page; retrying cannot help.
+export class MobileMediaTooLargeError extends Error {
+  constructor() {
+    super('Files larger than 256 MB cannot be previewed on mobile')
+    this.name = 'MobileMediaTooLargeError'
+  }
+}
+
 export async function downloadMobileFileMedia(
   client: MobileFilePreviewRpcSender,
-  media: MobileFileMedia,
+  media: Pick<MobileFileMedia, 'worktreeId' | 'relativePath'> &
+    Partial<Pick<MobileFileMedia, 'artifact' | 'mimeType'>>,
   sink: MobileMediaSink,
   signal: AbortSignal,
   onProgress: (bytes: number, total: number) => void,
-  executionHost?: string | null
+  /** A file being shared may be empty; a preview has nothing to play then. */
+  download: { allowEmpty?: boolean; executionHost?: string | null } = {}
 ): Promise<string> {
   const params = { worktree: `id:${media.worktreeId}`, relativePath: media.relativePath }
   const options = { failWhenDisconnected: true, timeoutMs: 30_000 }
@@ -128,21 +138,21 @@ export async function downloadMobileFileMedia(
     }
     const stat = mobileFileStatRead.interpret(statReply)
     checkDownloadActive(signal)
-    if (stat.isDirectory || stat.size === 0) {
+    if (stat.isDirectory || (stat.size === 0 && !download.allowEmpty)) {
       throw new Error('This file has no playable media')
     }
     if (stat.size > MOBILE_MEDIA_MAX_BYTES) {
-      throw new Error('Files larger than 256 MB cannot be previewed on mobile')
+      throw new MobileMediaTooLargeError()
     }
     // 手机缓存按配对主机隔离。先验证文件访问权，临时授权更新后仍可复用同一版本。
     const store =
-      media.mimeType.startsWith('video/') && stat.size <= 32 * 1024 * 1024
+      media.mimeType?.startsWith('video/') && stat.size <= 32 * 1024 * 1024
         ? readPageDeviceStore()
         : null
     const cacheKey = store?.available()
       ? previewStoreKey(
           'video-v1',
-          executionHost ?? '',
+          download.executionHost ?? '',
           media.worktreeId,
           artifact ? 'artifact' : 'worktree',
           artifact?.absolutePath ?? media.relativePath,
