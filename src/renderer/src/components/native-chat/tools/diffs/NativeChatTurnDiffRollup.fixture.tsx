@@ -66,7 +66,7 @@ export const opened = defineFixture({
   width: 560,
   render: () => <NativeChatTurnDiffRollup diff={diff} />,
   interact: (frame) => {
-    frame.querySelector<HTMLButtonElement>('button')?.click()
+    frame.querySelector<HTMLButtonElement>('button[aria-expanded]')?.click()
   }
 })
 export const hideShown = defineFixture({
@@ -106,7 +106,9 @@ export const completedTranscript = defineFixture({ width: 560, render: () => <Tr
 export const completedTranscriptOpened = defineFixture({
   width: 560,
   render: () => <Transcript />,
-  interact: (frame) => {
+  interact: async (frame) => {
+    frame.querySelector<HTMLButtonElement>('button[aria-expanded]:has(.tabular-nums)')?.click()
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
     frame.querySelector<HTMLButtonElement>('button[title$="greeting.ts"]')?.click()
   }
 })
