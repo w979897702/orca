@@ -29,10 +29,6 @@ import { composerInputStylesSheet as inputStylesSheet } from '../../../component
 import { MobileNativeChatComposerSendSlot } from './delivery/MobileNativeChatComposerSendSlot'
 import { useMobileNativeChatComposerSend } from './delivery/use-mobile-native-chat-composer-send'
 import { MobileNativeChatEditActions } from './field/MobileNativeChatEditActions'
-import {
-  MobileNativeChatContextLimitLine,
-  mobileNativeChatContextNearLimit
-} from './commands/MobileNativeChatContextUsage'
 import { mobileNativeChatComposerModes } from './commands/mobile-native-chat-composer-modes'
 import type { MobileNativeChatSendIntent } from './delivery/mobile-native-chat-send'
 import { MobileNativeChatComposerMic } from './dictation/MobileNativeChatComposerMic'
@@ -229,14 +225,11 @@ export function MobileNativeChatComposer({
 
   const modes = mobileNativeChatComposerModes({
     options: sessionOptions?.controller,
-    structured: structured !== null,
     editing: editSession !== undefined,
-    offline,
     goalMenu: goal.menu,
     goalActive: goal.chip !== null,
     commands: menu.commands,
     contextUsage,
-    onSend,
     fieldRef
   })
   const mic = onMicPress ? (
@@ -249,7 +242,7 @@ export function MobileNativeChatComposer({
   ) : null
   const micLive = micActive || micStarting === true || micProcessing === true
   const dictationFailed = useMobileNativeChatDictationFailed()
-  // Idle and empty, the composer is one pill; focus, a draft, an attachment, an open picker or a context warning keeps it whole.
+  // Idle and empty, the composer is one pill; focus, a draft, an attachment, or an open picker keeps it whole.
   const collapsed =
     !editSession &&
     !focused &&
@@ -259,8 +252,7 @@ export function MobileNativeChatComposer({
     !micLive &&
     !dictationFailed &&
     picker == null &&
-    menu.rows.length === 0 &&
-    !mobileNativeChatContextNearLimit(modes.context.usage)
+    menu.rows.length === 0
   const collapse = useMobileNativeChatComposerCollapse(collapsed)
   const followUp = goal.sendFollowUp(sendFollowUp)
   const headChord = goal.holdsFollowUp ? undefined : steerHead
@@ -283,7 +275,6 @@ export function MobileNativeChatComposer({
             style={[styles.barContent, collapsed && styles.barContentPill]}
             onLayout={collapse.onContentLayout}
           >
-            {collapsed ? null : <MobileNativeChatContextLimitLine {...modes.context} />}
             <MobileNativeChatComposerAttachments
               images={attachments}
               files={files}

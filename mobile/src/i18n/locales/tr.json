@@ -362,9 +362,7 @@
     },
     "contextUsage": {
       "title": "Bağlam",
-      "left": "Bağlamın %{{percent}} kadarı kaldı",
-      "used": "%{{percent}} kullanıldı",
-      "compact": "Sıkıştır"
+      "used": "%{{percent}} kullanıldı"
     },
     "composerAttachments": {
       "attachedImage": "Ekli görsel",

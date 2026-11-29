@@ -3288,9 +3288,7 @@
     },
     "contextUsage": {
       "title": "Context",
-      "left": "{{percent}}% context left",
-      "used": "{{percent}}% used",
-      "compact": "Compact"
+      "used": "{{percent}}% used"
     },
     "composerAttachments": {
       "file": "File",

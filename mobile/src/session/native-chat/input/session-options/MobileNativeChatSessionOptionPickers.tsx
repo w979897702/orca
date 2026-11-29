@@ -215,7 +215,6 @@ export function MobileNativeChatSessionOptionPickers({
       }
     })
   }
-  const compact = context?.onCompact
 
   return (
     <View style={styles.pillSlot}>
@@ -360,17 +359,7 @@ export function MobileNativeChatSessionOptionPickers({
                     ) : null}
                   </>
                 ) : null}
-                <MobileNativeChatContextSection
-                  usage={context?.usage ?? null}
-                  {...(compact
-                    ? {
-                        onCompact: () => {
-                          closePicker()
-                          compact()
-                        }
-                      }
-                    : {})}
-                />
+                <MobileNativeChatContextSection usage={context?.usage ?? null} />
               </>
             )}
           </View>
