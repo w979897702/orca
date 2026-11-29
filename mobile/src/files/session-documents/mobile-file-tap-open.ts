@@ -3,7 +3,6 @@ import type { RuntimeNativeChatFileContext } from '../../../../src/shared/native
 import type { RuntimeTerminalPathResolution } from '../../../../src/shared/terminal/runtime-terminal-file-path'
 import { filesystemPathToFileUri } from '../../../../src/shared/file-links/file-uri-path'
 import { createMobileFilePreviewHref } from '../preview/mobile-file-preview-route'
-import { mobileFileMediaMime } from '../media/mobile-file-media'
 import { classifyMobileArtifact } from '../preview/mobile-artifact-kind'
 import { fileTapOpenRun } from './mobile-file-tap-operations'
 import { terminalArtifactPathResolve as fileTapPathResolve } from '../preview/mobile-file-preview-operations'
@@ -37,6 +36,7 @@ export type OpenMobileFileTapOptions<T extends FileTapSessionTab> = {
   worktreeName?: string
   terminalHandle?: string | null
   cwd?: string | null
+  chatOrigin?: { originWorktreeId: string; originPaneKey?: string }
   nativeChatContext?: RuntimeNativeChatFileContext | null
   // Every reading of the tapped text; like desktop, the longest that exists opens.
   candidates: readonly ParsedFileLinkLocation[]
@@ -183,13 +183,15 @@ async function openResolvedMobileFileTap<T extends FileTapSessionTab>(
   const resolvedWorktreeName =
     resolvedWorktreeId === options.worktreeId ? options.worktreeName : undefined
 
-  const chatOrigin = options.nativeChatContext
-    ? {
-        nativeChatTab: options.nativeChatContext.tabId,
-        nativeChatSession: options.nativeChatContext.sessionId,
-        originWorktreeId: options.worktreeId
-      }
-    : {}
+  const chatOrigin = {
+    ...options.chatOrigin,
+    ...(options.nativeChatContext
+      ? {
+          nativeChatTab: options.nativeChatContext.tabId,
+          nativeChatSession: options.nativeChatContext.sessionId
+        }
+      : {})
+  }
 
   if (resolved.openTarget?.kind === 'absolute-file') {
     options.triggerOpenFeedback()
@@ -242,7 +244,7 @@ async function openResolvedMobileFileTap<T extends FileTapSessionTab>(
     resolvedWorktreeId !== options.worktreeId ||
     target.line !== null ||
     target.column !== null ||
-    (options.nativeChatContext && mobileFileMediaMime(openedPath)?.startsWith('video/'))
+    options.chatOrigin
   ) {
     pushWorktreePreview()
     return

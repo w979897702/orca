@@ -1,6 +1,5 @@
 import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-host'
 import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane-address'
-import { mobileFileMediaMime } from '../media/mobile-file-media'
 import type { MobileFilePreviewRouteParams } from './mobile-file-preview-route'
 import { useShellSessionHandoff, type RouteHandoff } from '../../navigation/route-handoff'
 import { stringifyRouteHref } from '../../navigation/route-href'
@@ -69,12 +68,10 @@ function useFilePreviewLeave(router: RouteHandoff, params: MobileFilePreviewRout
   const localSession = useSessionScreenHandlers(params?.hostId, worktreeId)
   const shell = useShellSessionHandoff()
   return useCallback(() => {
-    if (
-      !worktreeId ||
-      !params?.nativeChatTab ||
-      !params.nativeChatSession ||
-      !mobileFileMediaMime(params.absolutePath ?? params.relativePath ?? '')?.startsWith('video/')
-    ) {
+    const paneKey =
+      params?.originPaneKey ??
+      (params?.nativeChatSession ? chatPaneKey(params.nativeChatSession) : undefined)
+    if (!params || !worktreeId || !paneKey) {
       router.back()
       return
     }
@@ -83,7 +80,7 @@ function useFilePreviewLeave(router: RouteHandoff, params: MobileFilePreviewRout
       params: {
         hostId: params.hostId,
         worktreeId,
-        paneKey: chatPaneKey(params.nativeChatSession),
+        paneKey,
         [SESSION_PANE_INTENT_PARAM]: nextPaneIntent(),
         ...(executionHost ? { executionHost } : {})
       }

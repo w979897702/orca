@@ -1,3 +1,4 @@
+import { sessionTabPaneKey } from '../../../../src/shared/remote-runtime/session-graph/session-tab-pane-key'
 import { useMobileFileTapHandlers } from './use-mobile-file-tap-handlers'
 import { resolveMobileNativeChatSessionId } from '../../session/native-chat/conversation/mobile-native-chat-eligibility'
 import { useProvideSessionScreenHandlers } from '../../session/session-screen-handlers'
@@ -30,6 +31,7 @@ export function useMobileSessionFileActions(scope: MobileSessionTerminalSendActi
     worktreeId,
     worktreeName: routeWorktreeName,
     nativeChatSessionId: resolveMobileNativeChatSessionId(activeSessionTab),
+    originPaneKey: sessionTabPaneKey(activeSessionTab),
     structuredAttachments: activeSessionTab?.type === 'agent-session',
     activeHandleRef,
     terminalCwdRef,

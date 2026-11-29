@@ -5,6 +5,7 @@ import { useMemo, useState, useEffect, useCallback } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { AttachmentTextScrollView } from './AttachmentTextScrollView'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useMobileFilePreviewBack } from '../preview/use-mobile-file-preview-back'
 import { useWorkspaceRouteHandoff } from '../../navigation/workspace-route-handoff'
 import { useWorkspaceClient } from '../../worktree/execution-hosts/use-workspace-client'
 import { createAttachmentTextPreviewHook } from '../../../../src/shared/attachment-text/use-attachment-text-preview'
@@ -29,6 +30,11 @@ export function MobileChatAttachmentPreview({ params }: { params: MobileFilePrev
   const locale = intlLocaleFor(useMobileUiLocale())
   const { client, state } = useWorkspaceClient(params.hostId)
   const router = useWorkspaceRouteHandoff()
+  const { requestBack } = useMobileFilePreviewBack({
+    hasUnsavedDraft: false,
+    router,
+    previewParams: params
+  })
   const clipboard = useClipboardWriter()
   const path = params.absolutePath ?? ''
   const connectedAt = client?.getLastConnectedAt()
@@ -86,7 +92,7 @@ export function MobileChatAttachmentPreview({ params }: { params: MobileFilePrev
         <View style={styles.topBar}>
           {action(t('common.back', 'Back'), false, () => {
             source.dispose()
-            router.back()
+            requestBack()
           })}
           <View style={styles.titleBlock}>
             <Text numberOfLines={1} style={styles.title}>

@@ -17,6 +17,7 @@ type MobileFileTapHandlerOptions<T extends FileTapSessionTab> = {
   hostId: string
   worktreeId: string
   worktreeName?: string
+  originPaneKey?: string
   structuredAttachments?: boolean
   nativeChatSessionId: string | null
   activeHandleRef: MutableRefObject<string | null>
@@ -49,6 +50,7 @@ export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
     getSendCompletionGeneration,
     hostId,
     nativeChatSessionId,
+    originPaneKey,
     structuredAttachments,
     openBrowser,
     scheduleDelayedAction,
@@ -78,6 +80,7 @@ export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
       getSendCompletionGeneration,
       hostId,
       nativeChatSessionId,
+      originPaneKey,
       structuredAttachments,
       openBrowser,
       scheduleDelayedAction,
@@ -98,6 +101,7 @@ export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
     getSendCompletionGeneration,
     hostId,
     nativeChatSessionId,
+    originPaneKey,
     structuredAttachments,
     openBrowser,
     router,
@@ -168,6 +172,7 @@ export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
           hostId: current.hostId,
           worktreeId: current.worktreeId,
           source: 'chatAttachment',
+          originPaneKey: current.originPaneKey,
           absolutePath: pathText
         })
       )
@@ -187,6 +192,7 @@ export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
       hostId: current.hostId,
       worktreeId: current.worktreeId,
       worktreeName: current.worktreeName,
+      chatOrigin: { originWorktreeId: current.worktreeId, originPaneKey: current.originPaneKey },
       pathText,
       ...(cwd ? { cwd } : {}),
       nativeChatContext:

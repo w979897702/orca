@@ -12,6 +12,7 @@ export type MobileFilePreviewRouteParams = {
   terminal?: string
   pathText?: string
   cwd?: string
+  originPaneKey?: string
   originWorktreeId?: string
   nativeChatTab?: string
   nativeChatSession?: string
@@ -40,6 +41,7 @@ type RawPreviewRouteParams = {
   terminal?: MobileFilePreviewParamValue
   pathText?: MobileFilePreviewParamValue
   cwd?: MobileFilePreviewParamValue
+  originPaneKey?: MobileFilePreviewParamValue
   originWorktreeId?: MobileFilePreviewParamValue
   nativeChatTab?: MobileFilePreviewParamValue
   nativeChatSession?: MobileFilePreviewParamValue
@@ -82,6 +84,7 @@ export function normalizeMobileFilePreviewRouteParams(
             worktreeId,
             source,
             absolutePath,
+            originPaneKey: optionalSingleParam(params.originPaneKey),
             name: optionalSingleParam(params.name)
           }
         }
@@ -108,6 +111,7 @@ export function normalizeMobileFilePreviewRouteParams(
         terminal: optionalSingleParam(params.terminal),
         pathText: optionalSingleParam(params.pathText),
         cwd: optionalSingleParam(params.cwd),
+        originPaneKey: optionalSingleParam(params.originPaneKey),
         originWorktreeId: optionalSingleParam(params.originWorktreeId),
         nativeChatTab: optionalSingleParam(params.nativeChatTab),
         nativeChatSession: optionalSingleParam(params.nativeChatSession),
@@ -131,6 +135,7 @@ export function normalizeMobileFilePreviewRouteParams(
       worktreeId,
       relativePath,
       source: 'worktree',
+      originPaneKey: optionalSingleParam(params.originPaneKey),
       originWorktreeId: optionalSingleParam(params.originWorktreeId),
       nativeChatTab: optionalSingleParam(params.nativeChatTab),
       nativeChatSession: optionalSingleParam(params.nativeChatSession),
