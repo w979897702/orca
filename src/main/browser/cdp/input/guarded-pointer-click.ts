@@ -13,6 +13,12 @@ import {
 } from './cdp-pointer-input'
 import { assertPointerGeometry } from './pointer-geometry'
 
+async function waitUntil(deadline: number): Promise<void> {
+  while (performance.now() < deadline) {
+    await delay(Math.ceil(deadline - performance.now()))
+  }
+}
+
 export async function dispatchGuardedClicks(wc: WebContents, params: GuardedMouseClickParams) {
   const state = cdpPointerStateFor(wc, activeRpcBrowserPagePicker())
   if (state.buttons !== 0) {
@@ -43,6 +49,7 @@ export async function dispatchGuardedClicks(wc: WebContents, params: GuardedMous
     assertExpectedPageUrlForStep()
   }
   const count = params.mode === 'double' ? 2 : 1
+  const minimumHoldMs = params.doubleTiming?.holdMs ?? params.holdMs
   let firstPressAt = 0
   let completedClicks = 0
   let dispatchStarted = false
@@ -92,11 +99,8 @@ export async function dispatchGuardedClicks(wc: WebContents, params: GuardedMous
       try {
         await sendPointer('mousePressed')
         confirmedAt = performance.now()
-        if (params.holdMs !== undefined) {
-          const deadline = confirmedAt + params.holdMs
-          while (performance.now() < deadline) {
-            await delay(Math.ceil(deadline - performance.now()))
-          }
+        if (minimumHoldMs !== undefined) {
+          await waitUntil(confirmedAt + minimumHoldMs)
         }
       } finally {
         // 按下的回执可能丢失。只向原文档释放一次，几何变化不妨碍清理。
@@ -107,6 +111,9 @@ export async function dispatchGuardedClicks(wc: WebContents, params: GuardedMous
         }
       }
       completedClicks++
+      if (clickCount === 1 && params.doubleTiming) {
+        await waitUntil(performance.now() + params.doubleTiming.gapMs)
+      }
     }
     return { completedClicks, released: true, ...(heldMs !== undefined && { heldMs }) }
   } catch (error) {
@@ -115,6 +122,7 @@ export async function dispatchGuardedClicks(wc: WebContents, params: GuardedMous
     }
     throw new BrowserError('browser_click_incomplete', '组合点击未完成，请先核对页面状态。', {
       completedClicks,
+      released: state.buttons === 0,
       buttonMayBeDown: state.buttons !== 0,
       releaseAttempted,
       causeCode: error instanceof BrowserError ? error.code : 'browser_cdp_error'

@@ -146,6 +146,7 @@ export const FLAG_HELP_TEXT: Record<string, string> = {
   amount: '--amount <pixels>      Scroll distance in pixels',
   index: '--index <n>            Tab index to switch to',
   page: '--page <id>            Stable browser page id from `orca tab list --json`',
+  'double-timing': '--double-timing <json> 双击每次按住和两击之间的等待时间（holdMs、gapMs）',
   'hold-ms': '--hold-ms <ms>         左键单击按住时长，0–1000 毫秒',
   'expect-geometry': '--expect-geometry <json> 截图时的视口、滚动位置、指针坐标和可选元素矩形',
   'expect-url':

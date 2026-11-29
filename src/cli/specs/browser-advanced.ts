@@ -163,8 +163,15 @@ export const BROWSER_ADVANCED_COMMAND_SPECS: CommandSpec[] = withBrowserPageTarg
     path: ['mouse', 'click'],
     summary: '校验页面和几何后，在当前指针位置执行左键单击或双击',
     usage:
-      'orca mouse click --page <id> --expect-url <url> --expect-geometry <json> --mode <single|double> [--hold-ms <ms>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'expect-geometry', 'mode', 'hold-ms', 'worktree']
+      'orca mouse click --page <id> --expect-url <url> --expect-geometry <json> --mode <single|double> [--hold-ms <ms>] [--double-timing <json>] [--json]',
+    allowedFlags: [
+      ...GLOBAL_FLAGS,
+      'expect-geometry',
+      'mode',
+      'hold-ms',
+      'double-timing',
+      'worktree'
+    ]
   },
   {
     path: ['mouse', 'up'],

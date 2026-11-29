@@ -126,11 +126,19 @@ export const GuardedMouseClick = lazyZodSchema(() =>
     .required({ expectUrl: true })
     .extend({
       mode: z.enum(['single', 'double']),
-      holdMs: z.number().int().min(0).max(1000).optional()
+      holdMs: z.number().int().min(0).max(1000).optional(),
+      doubleTiming: z
+        .object({ holdMs: z.number().int().nonnegative(), gapMs: z.number().int().nonnegative() })
+        .refine((t) => t.holdMs + t.gapMs < 500, '双击按住和间隔之和必须小于 500 毫秒')
+        .optional()
     })
     .refine((p) => p.mode === 'single' || p.holdMs === undefined, {
       message: '双击不支持 holdMs',
       path: ['holdMs']
+    })
+    .refine((p) => p.mode === 'double' || p.doubleTiming === undefined, {
+      message: '单击不支持 doubleTiming',
+      path: ['doubleTiming']
     })
 )
 export type GuardedMouseClickParams = z.infer<typeof GuardedMouseClick>

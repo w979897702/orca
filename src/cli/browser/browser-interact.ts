@@ -27,12 +27,12 @@ import {
 import { RuntimeClientError } from '../runtime/connection/types'
 import { getBrowserCommandTarget } from './browser-command-target'
 
-function readExpectedGeometry(flags: Map<string, string | boolean>): unknown {
-  const raw = getRequiredStringFlag(flags, 'expect-geometry')
+function readMouseJsonFlag(flags: Map<string, string | boolean>, name: string): unknown {
+  const raw = getRequiredStringFlag(flags, name)
   try {
     return JSON.parse(raw)
   } catch {
-    throw new RuntimeClientError('invalid_argument', '--expect-geometry 需要有效的 JSON')
+    throw new RuntimeClientError('invalid_argument', `--${name} 需要有效的 JSON`)
   }
 }
 
@@ -201,7 +201,9 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
   'mouse down': async ({ flags, client, cwd, json }) => {
     const button = getOptionalStringFlag(flags, 'button')
     const target = await getBrowserCommandTarget(flags, cwd, client)
-    const expectedGeometry = flags.has('expect-geometry') ? readExpectedGeometry(flags) : undefined
+    const expectedGeometry = flags.has('expect-geometry')
+      ? readMouseJsonFlag(flags, 'expect-geometry')
+      : undefined
     // 独立方法名确保旧主机拒绝受校验的按下。
     const result =
       expectedGeometry === undefined
@@ -214,12 +216,15 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
     printResult(result, json, () => `Mouse button ${button ?? 'left'} pressed`)
   },
   'mouse click': async ({ flags, client, cwd, json }) => {
-    const expectedGeometry = readExpectedGeometry(flags)
+    const expectedGeometry = readMouseJsonFlag(flags, 'expect-geometry')
     const mode = getRequiredStringFlag(flags, 'mode')
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<{ completedClicks: number }>('browser.mouseClickGuarded', {
       ...target,
       expectedGeometry,
+      doubleTiming: flags.has('double-timing')
+        ? readMouseJsonFlag(flags, 'double-timing')
+        : undefined,
       holdMs: getOptionalNonNegativeIntegerFlag(flags, 'hold-ms'),
       mode
     })
