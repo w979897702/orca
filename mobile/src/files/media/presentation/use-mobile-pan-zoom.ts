@@ -53,7 +53,12 @@ export function useMobilePanZoom(
   const [manualView, setManualView] = useState<PanZoomView | null>(null)
   const pointers = useRef(new Map<number, PanZoomPoint>())
   const pinch = useRef<Pinch | null>(null)
-  const tap = useRef<{ start: PanZoomPoint; moved: boolean } | null>(null)
+  const tap = useRef<{
+    start: PanZoomPoint
+    moved: boolean
+    panToTop: number
+    view: PanZoomView | null
+  } | null>(null)
   const lastTap = useRef<Tap | null>(null)
 
   const [pull, setPull] = useState<PanZoomPoint | null>(null)
@@ -144,12 +149,12 @@ export function useMobilePanZoom(
       if (pointers.current.size > 0 || !tap.current) {
         return
       }
-      const { start, moved } = tap.current
+      const { start, moved, panToTop } = tap.current
       tap.current = null
       const point = local(event)
       const dx = point.x - start.x
       const dy = point.y - start.y
-      if (onDismiss && fitted && dy > 120 && dy > 2 * Math.abs(dx)) {
+      if (onDismiss && dy - panToTop > 120 && dy > 2 * Math.abs(dx)) {
         onDismiss()
         return
       }
@@ -191,7 +196,14 @@ export function useMobilePanZoom(
           lastTap.current = null
           setPull(null)
         }
-        tap.current = pointers.current.size === 1 ? { start: point, moved: false } : null
+        const offset =
+          view &&
+          geometry &&
+          getPanZoomViewOffset(view, geometry.viewport, geometry.fitScale * view.zoom)
+        tap.current =
+          pointers.current.size === 1
+            ? { start: point, moved: false, panToTop: Math.max(0, -(offset?.y ?? 0)), view }
+            : null
         pinch.current = pointers.current.size === 2 ? pinchOf([...pointers.current.values()]) : null
       },
       onPointerMove: (event) => {
@@ -230,11 +242,28 @@ export function useMobilePanZoom(
         if (pointers.current.size !== 1) {
           return
         }
-        if (onDismiss && fitted && tap.current) {
+        if (onDismiss && tap.current) {
           const x = point.x - tap.current.start.x
           const y = point.y - tap.current.start.y
-          if (tap.current.moved) {
-            setPull({ x, y })
+          if (fitted) {
+            if (tap.current.moved) {
+              setPull({ x, y })
+            }
+          } else if (tap.current.view) {
+            const from = tap.current.view
+            setManualView(
+              panView(
+                from,
+                { x, y },
+                geometry.fitScale * from.zoom,
+                geometry.content,
+                geometry.viewport
+              )
+            )
+            const overscroll = y - tap.current.panToTop
+            setPull(
+              overscroll > TAP_SLOP_PX && y > 2 * Math.abs(x) ? { x: 0, y: overscroll } : null
+            )
           }
           return
         }
@@ -255,7 +284,7 @@ export function useMobilePanZoom(
       onPointerUp: endPointer,
       onPointerCancel: endPointer
     }
-  }, [geometry, fitted, onDismiss])
+  }, [geometry, fitted, onDismiss, view])
 
   const scale = geometry && view ? geometry.fitScale * view.zoom : 0
   return {
