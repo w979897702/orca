@@ -1,3 +1,4 @@
+import { cachedChatImage, peekChatImage } from './chat-image-memory-cache'
 import { buildImageDataUri } from '../../../../../src/shared/file-preview/image-data-uri'
 import { isAgentSessionAttachmentStorePath } from '../../../../../src/shared/agent-session/agent-session-attachments'
 import { PrioritySemaphore } from '../../../../../src/shared/concurrency/priority-semaphore'
@@ -41,6 +42,8 @@ const hostImageRead = bindDeferredRpcOperation(
 export type MobileNativeChatImageSource = {
   client: RpcClient
   worktreeId: string
+  hostId?: string
+  cacheScope?: string
 }
 
 // A phone holds the whole image as a data URI string, so it pages fewer bytes than a desktop does.
@@ -63,7 +66,33 @@ async function withImageReadSlot<T>(signal: AbortSignal, read: () => Promise<T>)
 const TOO_LARGE = Symbol('too large for one reply')
 
 // Null on any failure, including older hosts that refuse these methods to phones: the row keeps its placeholder.
-export async function readHostChatImage(
+function imageKey(source: MobileNativeChatImageSource, path: string, row?: string) {
+  return JSON.stringify([
+    source.hostId,
+    source.cacheScope,
+    source.worktreeId,
+    isAgentSessionAttachmentStorePath(path) ? null : row,
+    path
+  ])
+}
+export function peekHostChatImage(source: MobileNativeChatImageSource, path: string, row?: string) {
+  return peekChatImage(source.client, imageKey(source, path, row))
+}
+export function readHostChatImage(
+  source: MobileNativeChatImageSource,
+  path: string,
+  signal: AbortSignal,
+  row?: string
+) {
+  return cachedChatImage(
+    source.client,
+    source.hostId,
+    imageKey(source, path, row),
+    signal,
+    (sharedSignal) => fetchHostChatImage(source, path, sharedSignal)
+  )
+}
+async function fetchHostChatImage(
   { client, worktreeId }: MobileNativeChatImageSource,
   path: string,
   signal: AbortSignal

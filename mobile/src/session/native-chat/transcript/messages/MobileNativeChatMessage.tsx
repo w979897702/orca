@@ -386,6 +386,7 @@ function MobileNativeChatMessageImpl({
                     viewedImages.map((image) => (
                       <Prose
                         key={image.path}
+                        rowKey={message.id}
                         block={image}
                         text=""
                         fontScale={fontScale}

@@ -128,9 +128,11 @@ export function MobileSessionActiveContent({
   const hostProfile = useHostProfile(hostId)
   const hostTitle = useHostDisplay(hostProfile).title
   const nativeChatHostOutage = useMobileSessionNativeChatHostOutage(controller, hostTitle, t)
+  const imageSessionId = resolveMobileNativeChatSessionId(controller.activeSessionTab)
+  const cacheScope = JSON.stringify([executionHost, imageSessionId])
   const nativeChatImageSource = useMemo(
-    () => (client ? { client, worktreeId } : undefined),
-    [client, worktreeId]
+    () => (client ? { client, hostId, worktreeId, cacheScope } : undefined),
+    [client, hostId, worktreeId, cacheScope]
   )
   const openNativeChatAccounts = useOpenHostAccounts(controller.router, hostId)
   const navigateToSender = useCallback(

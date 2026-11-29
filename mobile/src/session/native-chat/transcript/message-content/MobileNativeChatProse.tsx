@@ -17,6 +17,7 @@ import { MobileNativeChatRowOverlaysContext } from '../message-actions/mobile-na
 import { MobileNativeChatMarkdownRowKeyContext } from '../viewport/mobile-native-chat-disclosure-store'
 import {
   isRenderableImageUri,
+  peekHostChatImage,
   readHostChatImage,
   type MobileNativeChatImageSource
 } from '../../visual/mobile-native-chat-image-preview'
@@ -73,10 +74,15 @@ export function Prose({
     (href: string, alt: string): React.ReactNode => {
       const image = mobileNativeChatMarkdownImageBlock(href, alt)
       return image ? (
-        <ImageAttachment block={image} fontScale={fontScale} onLongPress={onLongPress} />
+        <ImageAttachment
+          rowKey={rowKey}
+          block={image}
+          fontScale={fontScale}
+          onLongPress={onLongPress}
+        />
       ) : null
     },
-    [fontScale, onLongPress]
+    [fontScale, onLongPress, rowKey]
   )
   if (isTextBlock(block)) {
     if (isAgentSessionHostStatusPresentation(block.presentation)) {
@@ -123,17 +129,26 @@ export function Prose({
     )
   }
   if (isImageRefBlock(block)) {
-    return <ImageAttachment block={block} fontScale={fontScale} onLongPress={onLongPress} />
+    return (
+      <ImageAttachment
+        rowKey={rowKey}
+        block={block}
+        fontScale={fontScale}
+        onLongPress={onLongPress}
+      />
+    )
   }
   return null
 }
 
 // Host paths cannot load on the phone; the chat's host reads them, and a refused read stays a placeholder.
 function ImageAttachment({
+  rowKey,
   block,
   fontScale,
   onLongPress
 }: {
+  rowKey?: string
   block: NativeChatImageRefBlock
   fontScale: number
   onLongPress?: () => void
@@ -145,6 +160,7 @@ function ImageAttachment({
   const renderable = isRenderableImageUri(direct) ? direct : null
   const hostPath = !renderable && imageSource && block.path ? block.path : null
   const [hostRead, setHostRead] = useState<{
+    rowKey?: string
     source: MobileNativeChatImageSource
     path: string
     uri: string | null
@@ -154,18 +170,26 @@ function ImageAttachment({
       return
     }
     const unmounted = new AbortController()
-    void readHostChatImage(imageSource, hostPath, unmounted.signal).then((uri) => {
+    void readHostChatImage(imageSource, hostPath, unmounted.signal, rowKey).then((uri) => {
       if (!unmounted.signal.aborted) {
-        setHostRead({ source: imageSource, path: hostPath, uri })
+        setHostRead({ rowKey, source: imageSource, path: hostPath, uri })
       }
     })
     return () => unmounted.abort()
-  }, [imageSource, hostPath])
+  }, [imageSource, hostPath, rowKey])
   const read =
-    hostPath && hostRead?.path === hostPath && hostRead.source === imageSource ? hostRead : null
-  const uri = renderable ?? read?.uri
+    hostPath &&
+    hostRead?.path === hostPath &&
+    hostRead.source === imageSource &&
+    hostRead.rowKey === rowKey
+      ? hostRead
+      : null
+  const uri =
+    renderable ??
+    read?.uri ??
+    (imageSource && hostPath ? peekHostChatImage(imageSource, hostPath, rowKey) : null)
   const label = block.alt ?? t('chat.nativeChatProse.attachedImage', 'Attached image')
-  if (hostPath && !read) {
+  if (hostPath && !read && !uri) {
     return <View style={styles.imageThumb} accessibilityLabel={label} />
   }
   if (!uri) {
