@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "Orca",
+    "name": "Orca 本地版",
     "slug": "orca-mobile",
     "version": "0.0.71",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "scheme": "orca",
+    "scheme": "orca-guihuajiu",
     "newArchEnabled": true,
     "experiments": {
       "reactCompiler": true
@@ -31,7 +31,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.stably.orca.mobile",
+      "bundleIdentifier": "local.guihuajiu.orca.mobile",
       "buildNumber": "1",
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
