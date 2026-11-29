@@ -2,6 +2,11 @@ import {
   protectBrowserGuestMedia,
   registerBrowserSessionNotificationGrant
 } from '../../guest-lifecycle/manager/registration/browser-guest-discard-protection'
+import {
+  getLastBrowserGuestInputInSession,
+  isRecentBrowserGuestInput
+} from '../../guest-lifecycle/input/browser-guest-input-gesture'
+import { isAgentInjectingInput } from '../../cdp/input/agent-input-injection'
 import { isRemoteCliDrivenGuest } from '../../desktop-browser-bridge/remote-cli-driven-workspaces'
 import { browserManager } from '../../guest-lifecycle/manager/browser-manager'
 import type { Session } from 'electron'
@@ -100,9 +105,24 @@ export function installBrowserSessionPermissionHandlers(
   // Electron answers every File System Access grant here, overriding Chromium's own;
   // the user's pick or drop is the consent, and handles a site stores keep their access.
   const grantsFileSystem = options.fileSystemAccess !== false
-  const isAutoGranted = (permission: string): boolean =>
-    isAutoGrantedBrowserSessionPermission(permission) ||
-    (grantsFileSystem && permission === 'fileSystem')
+  const isAutoGranted = (permission: string, guest: Electron.WebContents | null): boolean => {
+    if (permission === 'pointerLock') {
+      // 自动化点击和刷新都不能代替用户在前台网页中的实际操作。
+      const input = getLastBrowserGuestInputInSession(sess)
+      return (
+        !!guest &&
+        guest.isFocused() &&
+        !isAgentInjectingInput(guest) &&
+        input?.guestWebContentsId === guest.id &&
+        !input.byAgent &&
+        isRecentBrowserGuestInput(input.at, Date.now())
+      )
+    }
+    return (
+      isAutoGrantedBrowserSessionPermission(permission) ||
+      (grantsFileSystem && permission === 'fileSystem')
+    )
+  }
   const siteMemory =
     options.sitePermissions === 'session'
       ? sessionBrowserSitePermissions(partition)
@@ -144,7 +164,7 @@ export function installBrowserSessionPermissionHandlers(
     const mediaRequest = 'mediaTypes' in details ? details : undefined
     const sitePermissions = browserSitePermissionsFor(permission, mediaRequest?.mediaTypes)
     if (!sitePermissions) {
-      const allowed = isAutoGranted(permission)
+      const allowed = isAutoGranted(permission, webContents)
       if (!allowed) {
         notifyDenied()
       }
@@ -220,7 +240,7 @@ export function installBrowserSessionPermissionHandlers(
       }
       return allowed
     }
-    return isAutoGranted(permission)
+    return isAutoGranted(permission, webContents)
   })
   installBrowserWebAuthnAccessHandlers(sess)
 }

@@ -9,8 +9,6 @@ const AUTO_GRANTED_BROWSER_PERMISSIONS = new Set([
   'clipboard-sanitized-write',
   // Chromium requests this even though Electron's permission union omits it.
   'persistent-storage',
-  // Chromium still requires user activation for pointer lock.
-  'pointerLock',
   // Match Orca's unpartitioned third-party cookie policy; request and check must agree.
   // This also grants unpartitioned localStorage/IndexedDB handles, unlike ambient globals.
   // Revisit if partitioning becomes configurable: Electron does not persist a STORAGE_ACCESS grant.
