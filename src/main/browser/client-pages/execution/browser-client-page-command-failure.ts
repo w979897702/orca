@@ -1,5 +1,6 @@
 import {
   truncateBrowserClientAutomationErrorMessage,
+  type GuardedClickImeReceipt,
   type BrowserClientAutomationResult as BrowserClientHostCommandResult
 } from '../../../../shared/browser/client-hosting/browser-client-automation-protocol'
 import type { BrowserExpectedUrlMismatch } from '../../../../shared/browser/client-hosting/browser-expected-url'
@@ -7,15 +8,21 @@ import { RemoteRuntimeClientError } from '../../../../shared/remote-runtime/remo
 
 export class BrowserClientPageCommandError extends Error {
   readonly expectedUrlMismatch?: BrowserExpectedUrlMismatch
+  readonly guardedClickImeReceipt?: GuardedClickImeReceipt
   /** The browser command's own message, so the host can show it with the code. */
   readonly detail?: string
 
   constructor(
     message: string,
-    options?: ErrorOptions & { expectedUrlMismatch?: BrowserExpectedUrlMismatch; detail?: string }
+    options?: ErrorOptions & {
+      expectedUrlMismatch?: BrowserExpectedUrlMismatch
+      guardedClickImeReceipt?: GuardedClickImeReceipt
+      detail?: string
+    }
   ) {
     super(message, options)
     this.expectedUrlMismatch = options?.expectedUrlMismatch
+    this.guardedClickImeReceipt = options?.guardedClickImeReceipt
     this.detail = options?.detail
   }
 }
@@ -46,10 +53,13 @@ export function browserClientPageCommandFailure(
         ? error.message
         : undefined
   const errorMessage = detail ? truncateBrowserClientAutomationErrorMessage(detail) : undefined
+  const receipt =
+    error instanceof BrowserClientPageCommandError ? error.guardedClickImeReceipt : undefined
   return {
     status: 'failed',
     errorCode: browserClientPageCommandFailureCode(error, signal),
     ...(errorMessage ? { errorMessage } : {}),
+    ...(receipt ? { guardedClickImeReceipt: receipt } : {}),
     ...(mismatch ? { expectedUrlMismatch: mismatch } : {})
   }
 }

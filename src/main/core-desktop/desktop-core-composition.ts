@@ -16,6 +16,7 @@ import {
   LOCAL_CLI_RPC_CALLER
 } from '../runtime/rpc/callers/rpc-caller-identity'
 import { BrowserExpectedUrlMismatch } from '../../shared/browser/client-hosting/browser-expected-url'
+import { readGuardedClickImeReceipt } from '../../shared/browser/client-hosting/browser-client-automation-protocol'
 import { BrowserClientPageCommandError } from '../browser/client-pages/execution/browser-client-page-command-failure'
 import { startCodexHooks } from '../codex/hooks/reconciliation/codex-hook-reconcile'
 import { hydrateAgentCliShellPath } from '../agent-hooks/installation/local-agent-cli-presence'
@@ -193,6 +194,11 @@ function startBrowserAutomation(
       const mismatch = BrowserExpectedUrlMismatch.safeParse(response.error.data)
       throw new BrowserClientPageCommandError(response.error.code, {
         expectedUrlMismatch: mismatch.success ? mismatch.data : undefined,
+        guardedClickImeReceipt: readGuardedClickImeReceipt(
+          method,
+          response.error.code,
+          response.error.data
+        ),
         detail: response.error.message
       })
     }

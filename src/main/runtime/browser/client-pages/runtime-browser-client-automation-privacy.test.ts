@@ -2,7 +2,10 @@ import { expect, it } from 'vitest'
 import { routeRuntimeBrowserClientAutomation } from './runtime-browser-client-automation'
 import type { RuntimeBrowserPageRegistry } from './runtime-browser-page-registry'
 import type { BrowserHostLeaseRegistry } from '../../browser-host/leases/browser-host-lease-registry'
-import type { BrowserClientAutomationResult } from '../../../../shared/browser/client-hosting/browser-client-automation-protocol'
+import {
+  BrowserClientAutomationResult,
+  readGuardedClickImeReceipt
+} from '../../../../shared/browser/client-hosting/browser-client-automation-protocol'
 import {
   BrowserClientPageCommandError,
   browserClientPageCommandFailure
@@ -43,6 +46,31 @@ async function legacyResponse(
 function legacyReply(method: string, value: unknown) {
   return legacyResponse(method, { status: 'completed', value })
 }
+
+it('托管页往返保留可重试的零派发回执，旧端缺少证据时不补写回执', async () => {
+  const method = 'browser.mouseClickGuarded'
+  const code = 'browser_user_composing'
+  const data = {
+    retryable: true,
+    dispatched: false,
+    completedClicks: 0,
+    released: true,
+    buttonMayBeDown: false
+  }
+  const guardedClickImeReceipt = readGuardedClickImeReceipt(method, code, {
+    ...data,
+    pageText: 'private'
+  })
+  const failure = browserClientPageCommandFailure(
+    new BrowserClientPageCommandError(code, { guardedClickImeReceipt }),
+    new AbortController().signal
+  )
+  const wire = BrowserClientAutomationResult.parse(JSON.parse(JSON.stringify(failure)))
+  await expect(legacyResponse(method, wire)).rejects.toHaveProperty('data', data)
+  await expect(
+    legacyResponse(method, { status: 'failed', errorCode: code })
+  ).rejects.toHaveProperty('data', undefined)
+})
 
 function failed(detail: string) {
   return browserClientPageCommandFailure(

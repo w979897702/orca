@@ -181,13 +181,14 @@ export abstract class AgentBrowserBridgeQueue extends AgentBrowserBridgeActionEf
                         () => this.livePageUrls(target),
                         deliver
                       )
-                const act = (): Promise<T> =>
+                const runAction = (): Promise<T> =>
                   reportEffects
                     ? runWithActionEffects(
                         this.actionEffectsHost(worktreeId, pageId, session),
                         guarded
                       )
                     : guarded()
+                const act = () => options.beforePageAction?.(target).then(runAction) ?? runAction()
                 return origin.bridged
                   ? this.runHostCommand(session, target.webContentsId, gate, origin, act)
                   : act()

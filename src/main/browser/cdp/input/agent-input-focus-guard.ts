@@ -6,6 +6,7 @@ import { BrowserError } from '../../browser-error'
 
 /** Await pane readiness, then release when input ends to restore the user's focus. */
 export type AgentInputFocusGuard = () => Promise<() => void>
+export type AgentInputFocusGuardMode = 'hold' | 'check-guarded-click'
 
 export const AGENT_INPUT_FOCUS_GUARD_CHANNEL = 'browser:agentInputFocusGuard'
 export const AGENT_INPUT_FOCUS_GUARD_READY_CHANNEL = 'browser:agentInputFocusGuardReady'
@@ -33,16 +34,26 @@ export function focusGuardUnavailableError(
 }
 
 // Blur commits unfinished IME text; refuse input instead of deferring it into a later composition (#28700).
-function userComposingError(): BrowserError {
+function userComposingError(mode: AgentInputFocusGuardMode): BrowserError {
   return new BrowserError(
     'browser_user_composing',
-    'The user is typing with an input method in Orca, so the input was not sent to keep their unfinished text. Retry in a moment.'
+    'The user is typing with an input method in Orca, so the input was not sent to keep their unfinished text. Retry in a moment.',
+    mode === 'check-guarded-click'
+      ? {
+          retryable: true,
+          dispatched: false,
+          completedClicks: 0,
+          released: true,
+          buttonMayBeDown: false
+        }
+      : { stepDispatched: false }
   )
 }
 
 export async function guardPaneFocusForAgentInput(
   renderer: WebContents,
-  browserPageId: string
+  browserPageId: string,
+  mode: AgentInputFocusGuardMode = 'hold'
 ): Promise<() => void> {
   const token = randomUUID()
   const startedAt = performance.now()
@@ -65,7 +76,12 @@ export async function guardPaneFocusForAgentInput(
     }
     const timer = setTimeout(() => finish('unavailable'), PANE_READY_TIMEOUT_MS)
     ipcMain.on(AGENT_INPUT_FOCUS_GUARD_READY_CHANNEL, onReady)
-    renderer.send(AGENT_INPUT_FOCUS_GUARD_CHANNEL, { browserPageId, token, active: true })
+    renderer.send(AGENT_INPUT_FOCUS_GUARD_CHANNEL, {
+      browserPageId,
+      token,
+      active: true,
+      checkOnly: mode === 'check-guarded-click'
+    })
   })
   let released = false
   const release = (): void => {
@@ -73,14 +89,14 @@ export async function guardPaneFocusForAgentInput(
       return
     }
     released = true
-    if (!renderer.isDestroyed()) {
+    if (mode === 'hold' && !renderer.isDestroyed()) {
       renderer.send(AGENT_INPUT_FOCUS_GUARD_CHANNEL, { browserPageId, token, active: false })
     }
   }
   if (answer !== 'ready') {
     release()
     throw answer === 'composing'
-      ? userComposingError()
+      ? userComposingError(mode)
       : focusGuardUnavailableError('no_pane_answer', performance.now() - startedAt)
   }
   return release

@@ -171,9 +171,9 @@ export function registerBrowserStateIpcBridge(
     unsubs.push(unsubscribeAgentViewport)
   }
   const unsubscribeAgentInputFocusGuard = window.api.browser.onAgentInputFocusGuard?.(
-    ({ browserPageId, token, active }) => {
+    ({ browserPageId, token, active, checkOnly }) => {
       if (active) {
-        const answer = beginAgentInputFocusGuard(browserPageId, token)
+        const answer = beginAgentInputFocusGuard(browserPageId, token, checkOnly)
         window.api.browser.agentInputFocusGuardReady(token, answer === 'composing')
       } else {
         endAgentInputFocusGuard(token)

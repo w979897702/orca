@@ -129,6 +129,43 @@ export const BrowserClientAutomationCommand = lazyZodSchema(() =>
 )
 export type BrowserClientAutomationCommand = z.infer<typeof BrowserClientAutomationCommand>
 
+// 只转发守护点击的组字回执，页面或调试器附带的其他错误数据应留在本机。
+const GuardedClickImeReceipt = lazyZodSchema(() => {
+  const released = { released: z.literal(true), buttonMayBeDown: z.literal(false) }
+  const interrupted = {
+    releaseAttempted: z.literal(false),
+    causeCode: z.literal('browser_user_composing')
+  }
+  return z.discriminatedUnion('completedClicks', [
+    z.object({
+      ...released,
+      completedClicks: z.literal(0),
+      dispatched: z.literal(false),
+      retryable: z.literal(true),
+      releaseAttempted: interrupted.releaseAttempted.optional(),
+      causeCode: interrupted.causeCode.optional()
+    }),
+    z.object({ ...released, ...interrupted, completedClicks: z.literal(1) })
+  ])
+})
+export type GuardedClickImeReceipt = z.infer<typeof GuardedClickImeReceipt>
+
+export function readGuardedClickImeReceipt(
+  method: string,
+  code: string,
+  data: unknown
+): GuardedClickImeReceipt | undefined {
+  if (
+    method !== 'browser.mouseClickGuarded' ||
+    (code !== 'browser_user_composing' && code !== 'browser_click_incomplete')
+  ) {
+    return undefined
+  }
+  const parsed = GuardedClickImeReceipt.safeParse(data)
+  const expectedCause = code === 'browser_click_incomplete' ? 'browser_user_composing' : undefined
+  return parsed.success && parsed.data.causeCode === expectedCause ? parsed.data : undefined
+}
+
 export const BrowserClientAutomationResult = lazyZodSchema(() =>
   z.discriminatedUnion('status', [
     z.object({
@@ -150,7 +187,8 @@ export const BrowserClientAutomationResult = lazyZodSchema(() =>
         .min(1)
         .max(BROWSER_CLIENT_AUTOMATION_ERROR_MESSAGE_MAX_LENGTH)
         .optional(),
-      expectedUrlMismatch: BrowserExpectedUrlMismatch.optional()
+      expectedUrlMismatch: BrowserExpectedUrlMismatch.optional(),
+      guardedClickImeReceipt: GuardedClickImeReceipt.optional()
     })
   ])
 )

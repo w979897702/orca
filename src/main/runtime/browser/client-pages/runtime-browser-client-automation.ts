@@ -5,7 +5,10 @@ import { actOnRuntimeBrowserInitialization } from './runtime-browser-page-initia
 import { isSameBrowserUrl } from '../../../../shared/browser/client-hosting/browser-expected-url'
 import type { BrowserExecutionHostKeyResolution } from './runtime-browser-client-page-adoption'
 import { BrowserError } from '../../../browser/browser-error'
-import { BrowserClientAutomationMethod } from '../../../../shared/browser/client-hosting/browser-client-automation-protocol'
+import {
+  BrowserClientAutomationMethod,
+  readGuardedClickImeReceipt
+} from '../../../../shared/browser/client-hosting/browser-client-automation-protocol'
 import {
   browserClientPageRefusal,
   readableBrowserClientPageRefusal
@@ -158,9 +161,21 @@ async function issueOnClientPage(
   }
   const result = await issued.result
   if (result.status === 'failed') {
-    throw result.expectedUrlMismatch
-      ? browserExpectedUrlMismatchError(result.expectedUrlMismatch)
-      : browserClientNavigationFailure(method, params, result.errorCode, result.errorMessage)
+    if (result.expectedUrlMismatch) {
+      throw browserExpectedUrlMismatchError(result.expectedUrlMismatch)
+    }
+    const error = browserClientNavigationFailure(
+      method,
+      params,
+      result.errorCode,
+      result.errorMessage
+    )
+    const receipt = readGuardedClickImeReceipt(
+      method,
+      result.errorCode,
+      result.guardedClickImeReceipt
+    )
+    throw receipt ? new BrowserError(error.code, error.message, receipt) : error
   }
   return redactClientBrowserAutomationResult(method, result.value, params)
 }

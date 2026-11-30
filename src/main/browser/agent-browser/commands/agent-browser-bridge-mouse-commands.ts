@@ -1,5 +1,9 @@
 import type { GuardedMouseClickParams } from '../../../../shared/rpc-contract/browser/browser-params'
-import { dispatchGuardedClicks } from '../../cdp/input/guarded-pointer-click'
+import {
+  dispatchGuardedClicks,
+  idlePointerForGuardedClick
+} from '../../cdp/input/guarded-pointer-click'
+import { isEmbeddedGuest } from '../../cdp/input/guest-direct-key-input'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 import type { BrowserMouseModifier } from '../../cdp/input/cdp-pointer-targets'
@@ -42,17 +46,23 @@ export abstract class AgentBrowserBridgeMouseCommands extends AgentBrowserBridge
       async (_session, target) => {
         const wc = this.requireTargetWebContents(target)
         const lease = acquireElectronDebugger(wc)
-        let releaseFocus = (): void => {}
         try {
           await this.waitForPagePaint(wc, wc.id)
-          releaseFocus = await this.focusPageForPress(wc, wc.id)
-          return await dispatchGuardedClicks(wc, params)
+          return await dispatchGuardedClicks(wc, params, () => this.focusPageForPress(wc, wc.id))
         } finally {
-          releaseFocus()
           lease.release()
         }
       },
-      { ensureSession: false }
+      {
+        ensureSession: false,
+        beforePageAction: async (target) => {
+          const wc = this.requireTargetWebContents(target)
+          idlePointerForGuardedClick(wc)
+          if (isEmbeddedGuest(wc)) {
+            await this.browserManager.guardUserFocusForAgentInput(wc.id, 'check-guarded-click')
+          }
+        }
+      }
     )
   }
 

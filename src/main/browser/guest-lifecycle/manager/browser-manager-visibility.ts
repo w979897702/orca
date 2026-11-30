@@ -2,6 +2,7 @@ import { webContents } from 'electron'
 import { rendererPublicationThrottle } from '../../../window/visibility/renderer-publication-throttle'
 import { BrowserManagerState } from './browser-manager-state'
 import {
+  type AgentInputFocusGuardMode,
   focusGuardUnavailableError,
   guardPaneFocusForAgentInput
 } from '../../cdp/input/agent-input-focus-guard'
@@ -332,7 +333,10 @@ export abstract class BrowserManagerVisibility extends BrowserManagerState {
   }
 
   // Agent input moves Chromium focus into the guest; the pane restores the user's focus.
-  guardUserFocusForAgentInput(guestWebContentsId: number): Promise<() => void> {
+  guardUserFocusForAgentInput(
+    guestWebContentsId: number,
+    mode?: AgentInputFocusGuardMode
+  ): Promise<() => void> {
     const browserPageId = this.resolveBrowserTabIdForGuestWebContentsId(guestWebContentsId)
     if (!browserPageId) {
       return Promise.reject(focusGuardUnavailableError('missing_page'))
@@ -341,7 +345,7 @@ export abstract class BrowserManagerVisibility extends BrowserManagerState {
     if (!renderer) {
       return Promise.reject(focusGuardUnavailableError('missing_renderer'))
     }
-    return guardPaneFocusForAgentInput(renderer, browserPageId)
+    return guardPaneFocusForAgentInput(renderer, browserPageId, mode)
   }
 }
 

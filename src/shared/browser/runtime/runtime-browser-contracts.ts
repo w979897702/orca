@@ -348,6 +348,7 @@ export type BrowserErrorCode =
   | 'browser_owner_unavailable'
   | 'browser_geometry_mismatch'
   | 'browser_pointer_busy'
+  | 'browser_user_composing'
   | 'browser_click_incomplete'
   | 'browser_stale_ref'
   | 'browser_ref_not_found'

@@ -7,6 +7,7 @@ import { sendGuestCdpCommand } from '../debugger/guest-cdp-command'
 import { assertExpectedPageUrlForStep } from './browser-expected-page-url'
 import {
   cdpPointerStateFor,
+  type CdpPointerState,
   MULTI_CLICK_INTERVAL_MS,
   pressCdpPointerButton,
   releaseCdpPointerButton
@@ -19,11 +20,20 @@ async function waitUntil(deadline: number): Promise<void> {
   }
 }
 
-export async function dispatchGuardedClicks(wc: WebContents, params: GuardedMouseClickParams) {
+export function idlePointerForGuardedClick(wc: WebContents): CdpPointerState {
   const state = cdpPointerStateFor(wc, activeRpcBrowserPagePicker())
   if (state.buttons !== 0) {
     throw new BrowserError('browser_pointer_busy', '鼠标按钮尚未释放。')
   }
+  return state
+}
+
+export async function dispatchGuardedClicks(
+  wc: WebContents,
+  params: GuardedMouseClickParams,
+  focusForPress: () => Promise<() => void>
+) {
+  const state = idlePointerForGuardedClick(wc)
   const frame = wc.mainFrame
   let documentLost = false
   const invalidate = (): void => {
@@ -55,12 +65,15 @@ export async function dispatchGuardedClicks(wc: WebContents, params: GuardedMous
   let dispatchStarted = false
   let releaseAttempted = false
   let heldMs: number | undefined
+  let releaseFocus: (() => void) | undefined
   wc.on('did-start-navigation', navigation)
   wc.on('did-navigate', invalidate)
   wc.debugger.on('detach', invalidate)
   try {
     for (let clickCount = 1; clickCount <= count; clickCount++) {
       releaseAttempted = false
+      // 首帧、效果快照或双击间隔内，用户都可能开始新一轮组字。
+      releaseFocus = await focusForPress()
       await assertPointerGeometry(wc, state, params.expectedGeometry)
       checkDocument()
       const event = { ...params.expectedGeometry.point, button: 'left', clickCount }
@@ -111,23 +124,35 @@ export async function dispatchGuardedClicks(wc: WebContents, params: GuardedMous
         }
       }
       completedClicks++
+      releaseFocus()
+      releaseFocus = undefined
       if (clickCount === 1 && params.doubleTiming) {
         await waitUntil(performance.now() + params.doubleTiming.gapMs)
       }
     }
     return { completedClicks, released: true, ...(heldMs !== undefined && { heldMs }) }
   } catch (error) {
-    if (!dispatchStarted) {
+    const composingBeforePress =
+      !dispatchStarted && error instanceof BrowserError && error.code === 'browser_user_composing'
+    if (!dispatchStarted && !composingBeforePress) {
       throw error
     }
-    throw new BrowserError('browser_click_incomplete', '组合点击未完成，请先核对页面状态。', {
-      completedClicks,
-      released: state.buttons === 0,
-      buttonMayBeDown: state.buttons !== 0,
-      releaseAttempted,
-      causeCode: error instanceof BrowserError ? error.code : 'browser_cdp_error'
-    })
+    throw new BrowserError(
+      'browser_click_incomplete',
+      composingBeforePress
+        ? '准备点击时用户开始组字，尚未派发鼠标输入，组字结束后可直接重试。'
+        : '组合点击未完成，请先核对页面状态。',
+      {
+        ...(composingBeforePress && { retryable: true, dispatched: false }),
+        completedClicks,
+        released: state.buttons === 0,
+        buttonMayBeDown: state.buttons !== 0,
+        releaseAttempted,
+        causeCode: error instanceof BrowserError ? error.code : 'browser_cdp_error'
+      }
+    )
   } finally {
+    releaseFocus?.()
     wc.off('did-start-navigation', navigation)
     wc.off('did-navigate', invalidate)
     wc.debugger.off('detach', invalidate)

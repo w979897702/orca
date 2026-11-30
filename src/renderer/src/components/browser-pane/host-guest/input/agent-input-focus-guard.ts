@@ -10,7 +10,7 @@ const ABANDONED_GUARD_MS = 30_000
 
 const releasesByToken = new Map<string, () => void>()
 // Refuse agent presses and guest focus moves during composition; either ends the user's unfinished text.
-let composingElement: EventTarget | null = null
+let composingElement: Element | null = null
 // Overlapping guards share the first user element; later activeElement values may belong to agent-focused guests.
 let inFlight = 0
 let userElement: Element | null = null
@@ -28,7 +28,11 @@ export function isAgentInputMovingFocus(): boolean {
 }
 
 function isUserComposing(): boolean {
-  return composingElement !== null && composingElement === document.activeElement
+  return (
+    composingElement?.isConnected === true &&
+    composingElement === document.activeElement &&
+    document.hasFocus()
+  )
 }
 
 /** Tracks the window's open IME composition, by the terminal tracker's rules; returns the unsubscribe. */
@@ -37,62 +41,69 @@ export function watchUserComposition(): () => void {
     return () => {}
   }
   const onStart = (event: Event): void => {
-    composingElement = event.target
+    if (event.target instanceof Element) {
+      composingElement = event.target
+    }
   }
   // Nonempty updates can begin composition without start; Sogou/fcitx empty updates do not end an open candidate popup.
   const onUpdate = (event: Event): void => {
     if (event instanceof CompositionEvent && event.data !== '') {
-      composingElement = event.target
+      onStart(event)
     }
   }
-  const onEnd = (): void => {
+  const clear = (): void => {
     composingElement = null
+  }
+  const onEnd = (event: Event): void => {
+    if (event.target === composingElement) {
+      clear()
+    }
   }
   // Non-composing input clears missed endings; composition-owned Cangjie Backspace must keep the guard active.
   const onInput = (event: Event): void => {
     if (!(event instanceof InputEvent && event.isComposing)) {
-      composingElement = null
+      onEnd(event)
     }
   }
   const listeners: [string, (event: Event) => void][] = [
     ['compositionstart', onStart],
     ['compositionupdate', onUpdate],
     ['compositionend', onEnd],
-    ['input', onInput]
+    ['input', onInput],
+    ['focusout', onEnd]
   ]
   for (const [type, listener] of listeners) {
     document.addEventListener(type, listener, true)
   }
+  window.addEventListener('blur', clear)
   return () => {
     for (const [type, listener] of listeners) {
       document.removeEventListener(type, listener, true)
     }
-    composingElement = null
+    window.removeEventListener('blur', clear)
+    clear()
   }
 }
 
 /** Refuses the input while the user composes; otherwise holds their focus until the input ends. */
 export function beginAgentInputFocusGuard(
   browserPageId: string,
-  token: string
+  token: string,
+  checkOnly = false
 ): 'ready' | 'composing' {
-  if (isUserComposing()) {
+  const webview = webviewRegistry.get(browserPageId) ?? findBrowserClientPageWebview(browserPageId)
+  if (!webview?.isConnected) {
+    return 'ready'
+  }
+  const alreadyFocused = document.activeElement === webview
+  // 已连接的 webview 即使 display:none，Chromium 也会在按下时把焦点移入它。
+  if (!alreadyFocused && isUserComposing()) {
     return 'composing'
   }
-  guardUserFocus(browserPageId, token)
-  return 'ready'
-}
-
-function guardUserFocus(browserPageId: string, token: string): void {
-  const webview = webviewRegistry.get(browserPageId) ?? findBrowserClientPageWebview(browserPageId)
-  if (!webview) {
-    return
+  if (checkOnly || (alreadyFocused && inFlight === 0)) {
+    return 'ready'
   }
   if (inFlight === 0) {
-    // Why: a user already typing in this page keeps it; the input lands where they are.
-    if (document.activeElement === webview) {
-      return
-    }
     userElement = document.activeElement
   }
   inFlight += 1
@@ -116,6 +127,7 @@ function guardUserFocus(browserPageId: string, token: string): void {
       settle()
     }, LATE_FOCUS_RECHECK_MS)
   })
+  return 'ready'
 }
 
 export function endAgentInputFocusGuard(token: string): void {

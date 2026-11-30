@@ -5,6 +5,13 @@ export const BROWSER_AGENT_CURSOR_CHANNEL = 'browser:agentCursor'
 export const BROWSER_AGENT_CURSOR_ARRIVED_CHANNEL = 'browser:agentCursorArrived'
 export const BROWSER_AGENT_VIEWPORT_CHANNEL = 'browser:agentViewportApplied'
 
+export type BrowserAgentInputFocusGuardEvent = {
+  browserPageId: string
+  token: string
+  active: boolean
+  checkOnly?: boolean
+}
+
 export type BrowserAgentActivityEvent = {
   browserPageId: string
   worktreeId: string | null

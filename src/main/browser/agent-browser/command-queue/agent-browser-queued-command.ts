@@ -1,3 +1,5 @@
+import type { ResolvedBrowserCommandTarget } from '../session-routing/agent-browser-command-target'
+
 export type QueuedCommand = {
   execute: () => Promise<unknown>
   resolve: (value: unknown) => void
@@ -5,6 +7,8 @@ export type QueuedCommand = {
 }
 
 export type EnqueueTargetedCommandOptions = {
+  /** 在当前页面的队列中检查，先于效果快照和文件选择器的 CDP 命令。 */
+  beforePageAction?: (target: ResolvedBrowserCommandTarget) => Promise<void>
   ensureSession?: boolean
   /** Page actions report what they caused when an agent runs them. */
   reportEffects?: boolean

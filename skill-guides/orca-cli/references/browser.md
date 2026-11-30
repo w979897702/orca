@@ -35,6 +35,8 @@ orca mouse click --page "$page" --expect-url "$url" --expect-geometry "$geometry
 
 单击需要按住时，传入 `--hold-ms 100`（RPC 字段 `holdMs`，整数范围 0–1000）。省略该参数，收到按下确认后就开始释放。传入后，成功回执中的 `heldMs` 是按下确认到请求释放之间的实测毫秒数。双击显式传入该参数会在派发前报错。连接旧主机时，请检查回执中的 `heldMs` 是否达到请求时长。若缺少该字段，先观察页面，不要重放点击。
 
+如果用户正在同一 Orca 窗口用输入法组字，点击已连接的后台网页也可能打断输入。`mouse click` 会在准备页面前返回 `browser_user_composing`。错误数据中的 `dispatched: false`、`completedClicks: 0`、`released: true`、`buttonMayBeDown: false` 和 `retryable: true` 表示本次没有派发鼠标输入，组字结束后可在原连接上直接重试，无需补发 `mouse up`。如果用户在命令准备期间或两击之间开始组字，命令返回 `browser_click_incomplete`，其 `causeCode` 为 `browser_user_composing`。仅在 `retryable: true` 时整体重试。
+
 双击可传 `--double-timing '{"holdMs":90,"gapMs":90}'`，对应 RPC 字段 `doubleTiming`。两击各自从按下确认起至少按住 `holdMs` 毫秒，第一击释放确认后至少等 `gapMs` 毫秒，再重新校验 URL 和截图几何。两个字段都必须是非负整数，之和须小于 500。派发第二次按下前，若距第一次按下已满 500 毫秒，命令停止，返回 `browser_click_incomplete`。第一击已完成、第二击尚未派发时，错误数据含 `completedClicks: 1`、`released: true` 和 `causeCode`。省略该参数时使用原有快速双击，单击传入该参数会在派发前报错。使用前请确认 CLI 和运行时都已更新。
 
 按下后即使几何状态变化，仍须释放。Orca 仅在原文档和 URL 仍匹配时尝试释放一次。`browser_click_incomplete` 的 `releaseAttempted` 表示当前一击是否尝试过释放，`buttonMayBeDown` 表示按钮可能仍处于按下状态。
