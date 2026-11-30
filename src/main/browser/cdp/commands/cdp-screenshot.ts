@@ -15,8 +15,7 @@ import { readCaptureViewport, type CaptureViewport } from './cdp-capture-scale'
 export const SCREENSHOT_TIMEOUT_MS = 8000
 // Probe offsets leave time for the original capture to finish before the deadline.
 const FRAME_PROBE_OFFSETS_MS = [250, 750, 1750, 3750]
-// No clip: the probe's frame answers the pending capture too, and a clip shifts it by scrollY.
-const FRAME_PROBE_PARAMS = { format: 'jpeg', quality: 1 }
+const FRAME_PROBE_RECT = { x: 0, y: 0, width: 1, height: 1 }
 const FALLBACK_CAPTURE_TIMEOUT_MS = 1000
 const OPTIONAL_MEASURE_TIMEOUT_MS = 1000
 export const SCREENSHOT_TIMEOUT_MESSAGE =
@@ -132,59 +131,68 @@ export function captureUntilDrawn(
       probes.forEach(clearTimeout)
       settle()
     }
-    const send = (
-      requestParams: Record<string, unknown>
-    ): Promise<{ data?: string } | undefined> | null => {
+    const prepare = (): boolean => {
       if (webContents.isDestroyed()) {
         finish(() => reject(new Error('WebContents destroyed')))
-        return null
+        return false
       }
       if (!webContents.debugger.isAttached()) {
         finish(() => reject(new Error('Debugger detached')))
-        return null
+        return false
       }
       try {
         // Recheck access because navigation can leave the SSH host’s admitted pages between probes.
         assertRemoteCliPageAccess(webContents.id)
       } catch (error) {
         finish(() => reject(error))
-        return null
+        return false
       }
       try {
         webContents.invalidate()
       } catch {
         // Guest teardown can reject repaint requests; still try CDP.
       }
-      return holdPaintUntilCdpCaptureSettles(webContents, holdPaint, () =>
-        sendGuestCdpCommand(webContents, 'Page.captureScreenshot', requestParams)
-      ).then((result) => {
-        const data = isRecord(result) ? result.data : undefined
-        return typeof data === 'string' ? { data } : undefined
-      })
+      return true
+    }
+    const probe = async (): Promise<void> => {
+      if (!prepare()) {
+        return
+      }
+      // 并发 CDP 截图会留下临时视口缩放，后续点击随之偏移。原生取一像素即可触发绘制。
+      await holdPaintUntilSettled(holdPaint, () =>
+        captureOffscreenPage(webContents, () =>
+          readRemoteCliAdmittedPage(webContents.id, () =>
+            webContents.capturePage(FRAME_PROBE_RECT, { stayHidden: true })
+          )
+        )
+      )
     }
     const deadline = setTimeout(() => finish(() => resolve(null)), SCREENSHOT_TIMEOUT_MS)
     let probes: NodeJS.Timeout[] = []
     let captureSent = false
     const sendCapture = (): void => {
-      if (captureSent || settled) {
+      if (captureSent || settled || !prepare()) {
         return
       }
       captureSent = true
-      send(params)?.then(
-        (result) => finish(() => resolve(result?.data ? { data: result.data } : null)),
+      void holdPaintUntilCdpCaptureSettles(webContents, holdPaint, () =>
+        sendGuestCdpCommand(webContents, 'Page.captureScreenshot', params)
+      ).then(
+        (result) => {
+          const data = isRecord(result) ? result.data : undefined
+          finish(() => resolve(typeof data === 'string' && data ? { data } : null))
+        },
         (error: unknown) =>
           finish(() => reject(error instanceof Error ? error : new Error(String(error))))
       )
     }
     if (params.clip || params.captureBeyondViewport) {
-      // A probe sent during a clipped or beyond-viewport capture leaves its emulation applied
-      // afterwards; one sent just before is safe, and the emulation change then draws the frame.
-      // Wait for its frame too: a capture pending beside it is answered with that unclipped frame.
+      // 裁切会改变绘制区域，先让页面画一帧，再请求裁切内容。
       probes = [setTimeout(sendCapture, FRAME_PROBE_OFFSETS_MS[0])]
-      send(FRAME_PROBE_PARAMS)?.then(sendCapture, sendCapture)
+      void probe().then(sendCapture, sendCapture)
     } else {
       probes = FRAME_PROBE_OFFSETS_MS.map((offsetMs) =>
-        setTimeout(() => send(FRAME_PROBE_PARAMS)?.catch(() => {}), offsetMs)
+        setTimeout(() => void probe().catch(() => {}), offsetMs)
       )
       sendCapture()
     }
