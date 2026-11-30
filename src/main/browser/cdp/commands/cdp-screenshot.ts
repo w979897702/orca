@@ -250,8 +250,8 @@ export async function captureScreenshot(
       const viewport = await measureCaptureViewport(webContents, OPTIONAL_MEASURE_TIMEOUT_MS).catch(
         () => null
       )
-      if (viewport?.emulatedDensity) {
-        // Chromium copies an emulated ratio's full pixel count from the smaller drawn surface and tiles it.
+      if (viewport && viewport.scale < 1) {
+        // 仅在绘制表面容不下请求的像素时缩小裁区。放大裁区会让后续帧的内容错位。
         screenshotParams.clip = { ...viewport.viewport, scale: viewport.scale }
       }
     }

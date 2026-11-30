@@ -34,8 +34,6 @@ export type CaptureViewport = {
   pixelsPerCssPixel: number
   /** Device pixels the page really draws; one capture must not ask for more. */
   surface: { width: number; height: number } | null
-  /** True when the page's device pixel ratio is emulated and differs from its drawn surface. */
-  emulatedDensity: boolean
 }
 
 /**
@@ -90,7 +88,6 @@ export function readCaptureViewport(
     contentHeight: Math.ceil(cssContentSize.height),
     scale,
     pixelsPerCssPixel: (scale * drawnRatio) / zoom,
-    surface,
-    emulatedDensity
+    surface
   }
 }
