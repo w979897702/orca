@@ -2697,6 +2697,10 @@
       "finishFailed": "O Orca não conseguiu fazer isso."
     },
     "notifications": {
+      "webhook": {
+        "label": "URL do webhook para notificações (Bark / Apple Watch)",
+        "description": "Também envia as notificações da área de trabalho via POST para este URL (por exemplo, do Bark) para alertar você no iPhone e no Apple Watch. Deixe em branco para desativar."
+      },
       "perfNotices": {
         "disk": {
           "label": "Disco quase cheio",

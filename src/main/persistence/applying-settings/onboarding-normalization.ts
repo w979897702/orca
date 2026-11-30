@@ -57,6 +57,8 @@ export function normalizeNotificationSettings(value: unknown): NotificationSetti
     ),
     terminalBell: booleanOr(candidate.terminalBell, defaults.terminalBell),
     suppressWhenFocused: booleanOr(candidate.suppressWhenFocused, defaults.suppressWhenFocused),
+    webhookUrl:
+      typeof candidate.webhookUrl === 'string' ? candidate.webhookUrl.trim() : defaults.webhookUrl,
     customSoundId,
     customSoundPath:
       typeof candidate.customSoundPath === 'string'

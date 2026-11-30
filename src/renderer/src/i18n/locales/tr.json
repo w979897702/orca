@@ -1603,6 +1603,10 @@
       "finishFailed": "Orca bu işlemi yapamadı."
     },
     "notifications": {
+      "webhook": {
+        "label": "Bildirim webhook URL’si (Bark / Apple Watch)",
+        "description": "iPhone ve Apple Watch’unuzda uyarı almak için masaüstü bildirimlerini POST ile bu URL’ye de gönderir (ör. Bark). Kapatmak için boş bırakın."
+      },
       "perfNotices": {
         "disk": {
           "label": "Disk dolmak üzere",

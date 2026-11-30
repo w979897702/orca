@@ -1909,6 +1909,10 @@
       "finishFailed": "Orca 無法執行此操作。"
     },
     "notifications": {
+      "webhook": {
+        "label": "推播 Webhook 網址（Bark / Apple Watch）",
+        "description": "透過 POST 將桌面通知一併傳送到這個網址（例如 Bark），即可在 iPhone 和 Apple Watch 上收到提醒。留白即可停用。"
+      },
       "perfNotices": {
         "disk": {
           "label": "磁碟空間即將用盡",

@@ -30,10 +30,10 @@ function renderUnreadClassicSlot(status: WorktreeStatus): HTMLElement {
   ).container
 }
 
-it('keeps the working spinner, with an unread dot, on an unread classic card', () => {
+it('运行中的经典卡片显示运行圈，隐藏未读蓝点', () => {
   const container = renderUnreadClassicSlot('working')
   expect(container.querySelector('button [data-agent-spinner]')).not.toBeNull()
-  expect(container.querySelector('button [data-worktree-unread-alert]')).not.toBeNull()
+  expect(container.querySelector('button [data-worktree-unread-alert]')).toBeNull()
 })
 
 it('keeps the question glyph, with an unread dot, on an unread classic card waiting on permission', () => {

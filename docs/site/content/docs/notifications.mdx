@@ -6,7 +6,9 @@ Orca runs agents, not just terminals, so it knows when an agent actually finishe
 
 ## Agent-finished pings
 
-When an agent transitions from working to idle, Orca fires a notification — system notification, sound, and a chip on the worktree.
+Orca sends a desktop notification when an agent finishes a turn in a session you aren't viewing and marks it unread. Permission requests and questions can also notify you while you are viewing the session, subject to **Suppress while focused**. Dispatched workers report to their coordinator. Their completions and questions stay out of your unread list and notifications.
+
+In a Work workspace with a registered coordinator, only the coordinator tab sends desktop notifications. Other ordinary tabs can still show unread activity.
 
 ## Persistent bell
 
@@ -21,6 +23,8 @@ Right-click a notification to mark unread — useful when you've triaged somethi
 ## Tuning
 
 Turn off specific categories (system, sound, chip-only) under [Settings → Notifications](/docs/settings).
+
+To forward desktop notifications to your iPhone and Apple Watch, enter your Bark device URL (such as `https://api.day.app/<device_key>`) under **Push webhook URL (Bark / Apple Watch)**. You can also use an HTTP or HTTPS webhook that accepts JSON. Each delivered desktop notification sends its title and body with group `Orca` and level `timeSensitive`. Choose **Send test notification** to try it, or clear the URL to turn forwarding off.
 
 ## Custom sounds
 

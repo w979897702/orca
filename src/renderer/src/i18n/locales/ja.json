@@ -1038,6 +1038,10 @@
       "finishFailed": "Orca はその操作を実行できませんでした。"
     },
     "notifications": {
+      "webhook": {
+        "label": "プッシュ通知の Webhook URL（Bark / Apple Watch）",
+        "description": "デスクトップ通知をこの URL（Bark など）にも POST して、iPhone と Apple Watch に通知します。空欄にすると無効になります。"
+      },
       "perfNotices": {
         "disk": {
           "label": "ディスクの空き容量不足",

@@ -13,8 +13,12 @@ import {
 import { translateMain } from '../i18n/main-i18n'
 import { reserveNotificationCooldown } from '../../shared/notifications/notification-burst-cooldown'
 import { toHostSessionPaneKey } from '../../shared/workspace-layout/terminal-surface-id'
-import { isNotificationSourceEnabled } from '../../shared/notifications/notification-source-gate'
+import {
+  isNotificationSourceEnabled,
+  notificationAlertState
+} from '../../shared/notifications/notification-source-gate'
 import { notificationDeliveryId } from '../../shared/notifications/notification-delivery-id'
+import { sendWebhookNotification } from './webhook-notification-delivery'
 
 type NativeNotificationReservation = {
   isCurrent: () => boolean
@@ -80,6 +84,9 @@ export function createNotificationDeliveryService(
       }
       if (result.delivered) {
         deps.recordAnnounced?.(request)
+        if (settings.webhookUrl) {
+          void sendWebhookNotification(settings.webhookUrl, options)
+        }
       }
       return result
     }
@@ -110,11 +117,8 @@ export function createNotificationDeliveryService(
         request.notificationSourceId !== undefined &&
         settings.mutedNotificationSourceIds.includes(request.notificationSourceId)
       // Machine mutes leave mobile eligibility and its cooldown unchanged.
-      const desktopAllowed = isNotificationSourceEnabled(
-        settings,
-        request.source,
-        request.agentState
-      )
+      const alertState = notificationAlertState(request)
+      const desktopAllowed = isNotificationSourceEnabled(settings, request.source, alertState)
 
       let notificationOptions: ReturnType<typeof buildNotificationOptions> | undefined
       const readNotificationOptions = (): ReturnType<typeof buildNotificationOptions> => {
@@ -141,12 +145,7 @@ export function createNotificationDeliveryService(
         if (
           reserveNotificationCooldown(
             recentMobileNotifications,
-            JSON.stringify([
-              desktopAllowed,
-              request.source,
-              request.agentState,
-              dedupeKeyFor(request)
-            ]),
+            JSON.stringify([desktopAllowed, request.source, alertState, dedupeKeyFor(request)]),
             deps.now()
           )
         ) {
@@ -167,7 +166,7 @@ export function createNotificationDeliveryService(
             ...(request.executionHost ? { executionHost: request.executionHost } : {}),
             ...(request.notificationId ? { notificationId: request.notificationId } : {}),
             // Push needs real agent state to distinguish input/completion and silence running agents.
-            ...(request.agentState ? { agentState: request.agentState } : {}),
+            ...(alertState ? { agentState: alertState } : {}),
             ...(request.attentionKey ? { attentionKey: request.attentionKey } : {}),
             ...(request.structuredOrigin ? { structuredOrigin: request.structuredOrigin } : {})
           })

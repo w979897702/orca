@@ -20,6 +20,7 @@ export type NotificationSettings = {
   agentNeedsInput: boolean
   terminalBell: boolean
   suppressWhenFocused: boolean
+  webhookUrl: string
   customSoundId:
     | 'system'
     | 'none'
@@ -102,6 +103,8 @@ export type NotificationDispatchRequest = {
   isActiveWorktree?: boolean
   agentType?: AgentType
   agentState?: AgentStatusState
+  /** 失败的回合也可能留下待答问题；投递使用输入提醒开关，正文仍说明失败原因。 */
+  awaitingUser?: true
   agentPrompt?: string
   agentToolName?: string
   agentToolInput?: string

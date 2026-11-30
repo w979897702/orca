@@ -205,9 +205,8 @@ export function WorktreeCardStatusSlot({
     newCardStyle && isUnread
       ? t('workspace.activity.unreadLabel', '{{status}} · Unread', { status: reviewLabel })
       : reviewLabel
-  // The lane holds the card's only unread dot (agent rows and the folded pill draw none), so it
-  // stays on over working/permission glyphs; the corner ring keeps it legible against them.
-  const showNewCardUnreadAlert = newCardStyle && isUnread && showStatus
+  const showUnreadDot = isUnread && showStatus && status !== 'working'
+  const showNewCardUnreadAlert = newCardStyle && showUnreadDot
   const reviewStaleProps = isReviewStale
     ? { ref: observeOffscreenAnimation, onAnimationStart: handleShimmerAnimationStart }
     : undefined
@@ -283,7 +282,7 @@ export function WorktreeCardStatusSlot({
         // The classic card's status lane is 16px; match it so titles stay aligned.
         className={cn(!newCardStyle && 'size-4 p-0', className)}
       />,
-      newCardStyle && isUnread
+      showNewCardUnreadAlert
     )
   }
 
@@ -301,8 +300,7 @@ export function WorktreeCardStatusSlot({
     ? t('auto.components.sidebar.WorktreeCardStatusSlot.markAsRead', 'Mark as read')
     : t('auto.components.sidebar.WorktreeCardStatusSlot.markAsUnread', 'Mark as unread')
   const statusTooltipLabel = vmState ? getVmStateLabel(vmState, t) : passiveStatusLabel
-  // A running or blocked turn is newer than the prior turn's unread, so it keeps its glyph and the bell becomes a dot.
-  // Monitoring keeps the bell: that turn has ended and its result is waiting for the user.
+  // 运行和审批各有状态图标，鼠标悬停后仍可标为已读。
   const showsUnreadBell =
     isUnread && !(showStatus && !vmState && (status === 'working' || status === 'permission'))
   const tooltip =
@@ -374,14 +372,16 @@ export function WorktreeCardStatusSlot({
                 {isUnread ? (
                   <>
                     <FilledBellIcon className="absolute size-[13px] text-unread-bell opacity-0 drop-shadow-sm transition-opacity group-hover/unread:opacity-100 group-focus-within/unread:opacity-100" />
-                    <span
-                      data-worktree-unread-alert=""
-                      className={cn(
-                        unreadAlertDotClassName,
-                        'transition-opacity group-hover/unread:opacity-0 group-focus-within/unread:opacity-0'
-                      )}
-                      aria-hidden="true"
-                    />
+                    {showUnreadDot && (
+                      <span
+                        data-worktree-unread-alert=""
+                        className={cn(
+                          unreadAlertDotClassName,
+                          'transition-opacity group-hover/unread:opacity-0 group-focus-within/unread:opacity-0'
+                        )}
+                        aria-hidden="true"
+                      />
+                    )}
                   </>
                 ) : (
                   <Bell className="absolute size-3 text-muted-foreground/40 opacity-0 transition-opacity group-hover/unread:opacity-100 group-focus-within/unread:opacity-100" />

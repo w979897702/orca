@@ -39,8 +39,8 @@ import {
 } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { isBotAttentionSilenced } from '../../../../../../shared/bot-notifications'
 import { isWorktreeNotificationDeliveryMuted } from '@/attention/worktree-notification-mute'
-import { canonicalOrchestrationForRow } from '@/runtime/agent-orchestration/visible-agent-orchestration'
-import { isCoordinatorOnlyChatNews } from '../../../../../../shared/orchestration/workers/dispatched-worker-attention'
+import { mutesNonCoordinatorTab } from '@/components/tab-bar/model/work-coordinator-binding'
+import { isDispatchedWorkerPane } from '@/runtime/agent-orchestration/visible-agent-orchestration'
 import { getNotificationWorkspaceLabels } from '@/attention/notification-workspace-labels'
 import { createStructuredAttentionSurface } from './structured-attention-surface'
 import type { StructuredTab } from '../status/structured-agent-session-tabs'
@@ -101,18 +101,21 @@ function dispatchStructuredAttention(
       reason: 'agent-completion',
       // A prompt earns unread like a settled turn, as the hook lane's blocked row does.
       settlesTurn: true,
+      needsInput: edge.type === 'prompt' || edge.completion.awaitingUser === true,
       // Host journal edges prove fresh activity even without a rendered transcript; still require current tab ownership.
       hasFreshActivityEvidence: true,
-      coordinatorOnlyNews: isCoordinatorOnlyChatNews(edge, news.agentState, () =>
-        canonicalOrchestrationForRow(state, paneKey)
-      )
+      coordinatorOnlyNews: isDispatchedWorkerPane(state, paneKey)
     },
     createStructuredAttentionSurface(state)
   )
   if (!decision.admitted) {
     // A worker's finish raises no unread and a chat has no PTY, so stamp Recent here (#50660).
     // A remote or environment-owned worker is left to its owning host, as the PTY path skips remote mirrors.
-    if (decision.cause === 'coordinator-only-news' && subscriptionTarget?.kind === 'local') {
+    if (
+      decision.cause === 'coordinator-only-news' &&
+      edge.type === 'completion' &&
+      subscriptionTarget?.kind === 'local'
+    ) {
       noteWorktreeAgentActivity(state, tab.worktreeId)
     }
     return
@@ -130,6 +133,7 @@ function dispatchStructuredAttention(
       const deliveryState = useAppStore.getState()
       if (
         isWorktreeNotificationDeliveryMuted(deliveryState, request.workspaceId) ||
+        mutesNonCoordinatorTab(request.workspaceId, () => tab) ||
         (botHome !== null && isWorktreeNotificationDeliveryMuted(deliveryState, botHome))
       ) {
         return
@@ -160,6 +164,9 @@ function dispatchStructuredAttention(
           isActiveWorktree: request.workspaceIsActive,
           ...(row?.agentType ? { agentType: row.agentType } : {}),
           agentState: news.agentState,
+          ...(edge.type === 'completion' && edge.completion.awaitingUser
+            ? { awaitingUser: true }
+            : {}),
           ...(news.outcome ? { agentTurnOutcome: news.outcome } : {}),
           ...(edge.type === 'completion' && edge.completion.failure
             ? { agentFailure: edge.completion.failure }

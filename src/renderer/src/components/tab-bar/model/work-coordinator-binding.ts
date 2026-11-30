@@ -31,3 +31,14 @@ export function currentCoordinatorTab(tab: Tab): boolean {
   const entries = bindings.get(tab.worktreeId)
   return !!entries && Array.from(entries).some((binding) => isCoordinatorTab(tab, binding))
 }
+
+export function mutesNonCoordinatorTab(
+  worktreeId: string,
+  readTab: () => Tab | undefined
+): boolean {
+  if (!bindings.has(worktreeId)) {
+    return false
+  }
+  const tab = readTab()
+  return !tab || !currentCoordinatorTab(tab)
+}

@@ -9,9 +9,11 @@ export type AgentAttentionRequest = {
   reason: AgentAttentionUnreadReason
   /** Settled turns require address validation and decide unread; bare bell signals need only liveness proof. */
   settlesTurn: boolean
+  /** 正在查看的会话也可请求输入，随后由主进程应用专注和静音设置。 */
+  needsInput?: boolean
   /** Out-of-band proof the subject just produced work, used when no live session is visible. */
   hasFreshActivityEvidence: boolean
-  /** A dispatched worker finished: its coordinator gets the result, so the person gets nothing. */
+  /** 子 Worker 的事件由主控接收。 */
   coordinatorOnlyNews?: boolean
 }
 
@@ -42,7 +44,7 @@ export type AgentAttentionDecision =
   | {
       admitted: true
       unread: AgentAttentionUnreadWrite | null
-      delivery: AgentAttentionDeliveryRequest
+      delivery: AgentAttentionDeliveryRequest | null
     }
 
 export type AgentAttentionSink = {
@@ -51,7 +53,6 @@ export type AgentAttentionSink = {
   requestDelivery: (request: AgentAttentionDeliveryRequest) => void
 }
 
-/** Reject superseded surfaces entirely. Viewed surfaces may deliver attention but receive no unread marker; adapter facts keep admission separate from visibility. */
 export function resolveAgentAttention(
   request: AgentAttentionRequest,
   surface: AgentAttentionSurface
@@ -98,7 +99,7 @@ export function resolveAgentAttention(
   return {
     admitted: true,
     unread: viewed ? null : { workspaceId, subjectKey, groupId, reason: request.reason },
-    delivery
+    delivery: viewed && !request.needsInput ? null : delivery
   }
 }
 
@@ -113,5 +114,7 @@ export function applyAgentAttention(
   if (decision.unread !== null) {
     sink.unread(decision.unread)
   }
-  sink.requestDelivery(decision.delivery)
+  if (decision.delivery !== null) {
+    sink.requestDelivery(decision.delivery)
+  }
 }

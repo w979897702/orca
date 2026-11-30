@@ -1758,6 +1758,10 @@
       "finishFailed": "Orca konnte das nicht ausführen."
     },
     "notifications": {
+      "webhook": {
+        "label": "Webhook-URL für Push-Mitteilungen (Bark / Apple Watch)",
+        "description": "Sendet Desktop-Benachrichtigungen zusätzlich per POST an diese URL (z. B. Bark), damit du sie auf deinem iPhone und deiner Apple Watch erhältst. Zum Deaktivieren leer lassen."
+      },
       "perfNotices": {
         "disk": {
           "label": "Festplatte fast voll",

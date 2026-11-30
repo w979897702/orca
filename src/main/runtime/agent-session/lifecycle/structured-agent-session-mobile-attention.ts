@@ -10,13 +10,16 @@ import {
 } from '../../../../shared/agent-session/view/agent-session-attention'
 import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentStatusOrchestrationContext } from '../../../../shared/agent-status/contracts/agent-status-types'
-import { isCoordinatorOnlyChatNews } from '../../../../shared/orchestration/workers/dispatched-worker-attention'
+import { isCoordinatorOnlyNews } from '../../../../shared/orchestration/workers/dispatched-worker-attention'
 import type {
   NotificationDispatchRequest,
   NotificationSettings
 } from '../../../../shared/notifications/notification-settings-types'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
-import { isNotificationSourceEnabled } from '../../../../shared/notifications/notification-source-gate'
+import {
+  isNotificationSourceEnabled,
+  notificationAlertState
+} from '../../../../shared/notifications/notification-source-gate'
 import {
   folderWorkspaceKey,
   parseWorkspaceKey
@@ -149,10 +152,7 @@ export function createStructuredAttentionMobileDelivery(
       const { scope, sessionId } = edge.type === 'prompt' ? edge.prompt : edge.completion
       // The host has no window tab id; the phone matches this session-derived key to the chat.
       const paneKey = chatPaneKey(sessionId)
-      if (
-        deps.isMuted(scope, news) ||
-        isCoordinatorOnlyChatNews(edge, news.agentState, () => deps.readOrchestration(paneKey))
-      ) {
+      if (deps.isMuted(scope, news) || isCoordinatorOnlyNews(deps.readOrchestration(paneKey))) {
         return
       }
       const settings = deps.readNotificationSettings()!
@@ -163,6 +163,9 @@ export function createStructuredAttentionMobileDelivery(
         worktreeId: scope.workspaceId,
         ...readLabels(deps, scope),
         agentState: news.agentState,
+        ...(edge.type === 'completion' && edge.completion.awaitingUser
+          ? { awaitingUser: true }
+          : {}),
         ...(news.outcome ? { agentTurnOutcome: news.outcome } : {}),
         ...(edge.type === 'completion' && edge.completion.failure
           ? { agentFailure: edge.completion.failure }
@@ -180,11 +183,8 @@ export function createStructuredAttentionMobileDelivery(
         getRuntimeDesktopSurface().translateNotification
       )
       // Apply the desktop fan-out preferences to phone delivery too.
-      const desktopAllowed = isNotificationSourceEnabled(
-        settings,
-        'agent-task-complete',
-        news.agentState
-      )
+      const alertState = notificationAlertState(request)
+      const desktopAllowed = isNotificationSourceEnabled(settings, request.source, alertState)
       deps.dispatch({
         type: 'notification',
         emittedAt: (deps.now ?? Date.now)(),
@@ -198,7 +198,7 @@ export function createStructuredAttentionMobileDelivery(
         ...(structuredAttentionOrigin(edge)
           ? { structuredOrigin: structuredAttentionOrigin(edge) }
           : {}),
-        agentState: news.agentState
+        agentState: alertState
       })
     },
     reconcile: deps.reconcile

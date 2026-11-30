@@ -15,6 +15,7 @@ import {
   structuredAgentSessionTabId
 } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 import { StructuredAgentSessionAttentionBridge } from './StructuredAgentSessionAttentionBridge'
+import { registerCoordinator } from '@/components/tab-bar/model/work-coordinator-binding'
 
 const listeners = new Set<StructuredAgentSessionTurnCompletionListener>()
 vi.mock('@/runtime/native-chat/status/structured-agent-session-turn-completion-feed', () => ({
@@ -27,17 +28,20 @@ vi.mock('@/runtime/native-chat/status/structured-agent-session-turn-completion-f
   })
 }))
 // Delivery is the OS notification IPC.
+const deliveries = vi.hoisted(() => new Set<string>())
 vi.mock('@/attention/agent-attention-notification-delivery', () => ({
-  deliverAgentAttentionNotification: () => {},
+  deliverAgentAttentionNotification: (request: { paneKey: string }) =>
+    deliveries.add(request.paneKey),
   readAgentAttentionNotificationSound: () => undefined
 }))
 
 afterEach(() => {
   cleanup()
+  deliveries.clear()
   vi.useRealTimers()
 })
 
-function complete(sessionId: string, completedAt: number): void {
+function complete(sessionId: string, completedAt: number, awaitingUser?: true): void {
   for (const listener of listeners) {
     listener({
       type: 'completion',
@@ -51,6 +55,7 @@ function complete(sessionId: string, completedAt: number): void {
         sessionId,
         turnId: `turn-${completedAt}`,
         outcome: 'success',
+        awaitingUser,
         completedAt
       }
     })
@@ -116,4 +121,39 @@ it('leaves an environment-owned worker to its owning host', () => {
 
   act(() => complete('worker-session', 1))
   expect(readStamp()).toBe(1)
+})
+
+it('已绑定的 Work 工作区只从主控标签投递，普通标签保留未读，子 Worker 的提问保持静默', () => {
+  const worktreeId = 'repo::/a'
+  mountWorker('local')
+  const chat = (id: string) =>
+    makeStructuredChatTab({ id: structuredAgentSessionTabId(id), entityId: id, worktreeId })
+  act(() => {
+    useAppStore.setState((state) => ({
+      unifiedTabsByWorktree: {
+        [worktreeId]: [
+          ...state.unifiedTabsByWorktree[worktreeId],
+          chat('coordinator'),
+          chat('peer')
+        ]
+      }
+    }))
+  })
+  const unregister = registerCoordinator(worktreeId, {
+    key: 'orca:chat:coordinator',
+    host: 'local'
+  })
+  try {
+    act(() => {
+      complete('worker-session', 1, true)
+      complete('peer', 2, true)
+      complete('coordinator', 3)
+    })
+    expect(Object.keys(useAppStore.getState().unreadAgentCompletionPanes).sort()).toEqual(
+      [chatPaneKey('coordinator'), chatPaneKey('peer')].sort()
+    )
+    expect([...deliveries]).toEqual([chatPaneKey('coordinator')])
+  } finally {
+    unregister()
+  }
 })

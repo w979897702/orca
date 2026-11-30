@@ -1,7 +1,16 @@
 import { isAgentNeedsInputAlert } from './mobile-push-alert'
-import type { HostNotificationSettings } from './notification-settings-types'
+import type {
+  HostNotificationSettings,
+  NotificationDispatchRequest
+} from './notification-settings-types'
 
 type SourceGateSettings = HostNotificationSettings
+
+export function notificationAlertState(
+  request: Pick<NotificationDispatchRequest, 'agentState' | 'awaitingUser'>
+): NotificationDispatchRequest['agentState'] {
+  return request.awaitingUser ? 'blocked' : request.agentState
+}
 
 /** The desktop's per-source preferences; paired phones receive an alert only when this allows it. */
 export function isNotificationSourceEnabled(

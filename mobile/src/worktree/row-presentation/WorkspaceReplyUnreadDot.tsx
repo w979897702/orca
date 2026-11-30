@@ -19,7 +19,7 @@ function workspaceHasUnreadReply(
   binding: string | null
 ) {
   return agents.some((agent) => {
-    if (!agent.activity?.unread) {
+    if (agent.state === 'working' || !agent.activity?.unread) {
       return false
     }
     if (!binding) {

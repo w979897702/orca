@@ -185,8 +185,11 @@ function WorktreeListRowComponent({
     )
   }
 
+  const showWorkingRing = status === 'working' && item.workingMode !== 'monitoring'
   const replyClient =
-    statusLive && item.agents?.some((agent) => agent.activity?.unread) ? clientForRow?.(item) : null
+    !showWorkingRing && statusLive && item.agents?.some((agent) => agent.activity?.unread)
+      ? clientForRow?.(item)
+      : null
 
   return (
     <SwipeRowActions
@@ -239,9 +242,7 @@ function WorktreeListRowComponent({
           delayLongPress={400}
         >
           <View style={styles.indicatorCol}>
-            {status === 'working' && item.workingMode !== 'monitoring' && (
-              <AgentSpinner status="working" />
-            )}
+            {showWorkingRing && <AgentSpinner status="working" />}
           </View>
 
           <View style={styles.worktreeMain}>

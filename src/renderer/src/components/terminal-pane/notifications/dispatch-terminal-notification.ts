@@ -1,4 +1,5 @@
 import {
+  findTerminalNotificationTab,
   resolveTerminalNotificationOwner,
   type TerminalNotificationBinding
 } from '../../../attention/notification-subject-owner'
@@ -9,20 +10,17 @@ import {
 } from '../../../../../shared/notifications/notification-source'
 import { useAppStore } from '../../../store/index'
 import { isWorktreeNotificationDeliveryMuted } from '@/attention/worktree-notification-mute'
+import { mutesNonCoordinatorTab } from '@/components/tab-bar/model/work-coordinator-binding'
+import { getPaneKeyTabId } from './terminal-notification-liveness'
 import { resolveExplicitTerminalTitleAgentType as resolveCommittedTitleAgentType } from '../../../../../shared/agent-status/title/terminal-title-agent-type'
 import { buildAgentNotificationId } from '../../../../../shared/agent-status/presentation/agent-notification-id'
 import { agentMainAgentVerdict } from '../../../../../shared/agent-status/lifecycle/agent-main-agent-verdict'
 import { shareCompatibleTitleIdentityGroup } from '../../../../../shared/agent-status/title/agent-title-owner'
 import { isFreshNonDoneAgentStatus } from '../../../../../shared/agent-status/contracts/agent-status-freshness'
-import type {
-  AgentStatusEntry,
-  AgentStatusState
-} from '../../../../../shared/agent-status/contracts/agent-status-types'
-import {
-  isCoordinatorOnlyNews,
-  withApprovalTitle
-} from '../../../../../shared/orchestration/workers/dispatched-worker-attention'
-import { canonicalOrchestrationForRow } from '../../../runtime/agent-orchestration/visible-agent-orchestration'
+import type { AgentStatusEntry } from '../../../../../shared/agent-status/contracts/agent-status-types'
+import { detectAgentStatusFromTitle } from '../../../../../shared/agent-status/title/agent-title-status'
+import { isAgentNeedsInputAlert } from '../../../../../shared/notifications/mobile-push-alert'
+import { isDispatchedWorkerPane } from '../../../runtime/agent-orchestration/visible-agent-orchestration'
 import { isSupersededAgentCompletionSnapshot } from '../agent-completion/agent-completion-snapshot-staleness'
 import { isAutoApprovedAntigravityPermission } from './antigravity-auto-approved-permission'
 import type {
@@ -44,15 +42,6 @@ import {
 import { recordAgentFinishDropped } from '@/attention/agent-finish-drop-breadcrumb'
 
 const AGENT_NOTIFICATION_SNAPSHOT_MAX_AGE_MS = 10_000
-
-/** Only a hook row proves a finish its coordinator hears about; a title waiting for approval outranks one. */
-function completionTurnState(
-  event: TerminalNotificationEvent,
-  agentStatus: Pick<AgentStatusEntry, 'state'> | undefined
-): AgentStatusState | undefined {
-  // A title-only stop, or an agent that died mid-turn, reported to no one, so the person hears it.
-  return withApprovalTitle(agentStatus?.state, event.terminalTitle)
-}
 
 function agentSnapshotMatchesExplicitTitle(
   snapshot: { agentType?: string | null } | undefined,
@@ -161,20 +150,23 @@ export function dispatchTerminalNotification(
   }
   const agentNotificationStateStartedAt =
     eventAgentStatusSnapshot?.stateStartedAt ?? freshStoredAgentStatus?.stateStartedAt
+  const agentState =
+    event.source === 'agent-task-complete' &&
+    event.agentCompletionSource !== 'process-exit' &&
+    event.terminalTitle &&
+    detectAgentStatusFromTitle(event.terminalTitle) === 'permission'
+      ? 'blocked'
+      : agentStatus?.state
   const attentionDecision = resolveAgentAttention(
     {
       subject: { workspaceId: worktreeId, surfaceKey: event.paneKey },
       reason: event.source === 'agent-task-complete' ? 'agent-completion' : 'terminal-bell',
       settlesTurn: event.source === 'agent-task-complete',
+      needsInput: isAgentNeedsInputAlert(event.source, agentState),
       // Fresh accepted hooks can arrive before inactive-worktree PTY hydration; title/BEL-only completion still requires live surface evidence.
       hasFreshActivityEvidence: Boolean(agentStatus),
       coordinatorOnlyNews:
-        event.source === 'agent-task-complete' &&
-        isCoordinatorOnlyNews(completionTurnState(event, agentStatus), () =>
-          event.paneKey === undefined
-            ? undefined
-            : canonicalOrchestrationForRow(state, event.paneKey)
-        )
+        event.paneKey !== undefined && isDispatchedWorkerPane(state, event.paneKey)
     },
     createTerminalAttentionSurface(state)
   )
@@ -198,7 +190,6 @@ export function dispatchTerminalNotification(
   const agentSnapshot = agentStatus
     ? {
         agentType: agentStatus.agentType,
-        agentState: agentStatus.state,
         agentPrompt: agentStatus.prompt,
         agentToolName: agentStatus.toolName,
         agentToolInput: agentStatus.toolInput,
@@ -233,6 +224,7 @@ export function dispatchTerminalNotification(
         notificationSourceId: notificationSourceForOwner(owner, state),
         terminalTitle: event.terminalTitle,
         isActiveWorktree: request.workspaceIsActive,
+        agentState,
         ...agentSnapshot
       },
       sound,
@@ -242,7 +234,15 @@ export function dispatchTerminalNotification(
 
   // Why: per-worktree mute stops at the interruptions (OS banner, sound, mobile
   // push, tray dot); the unread writes above the delivery still run.
-  const deliveryMuted = isWorktreeNotificationDeliveryMuted(state, worktreeId)
+  const deliveryMuted =
+    isWorktreeNotificationDeliveryMuted(state, worktreeId) ||
+    mutesNonCoordinatorTab(worktreeId, () =>
+      findTerminalNotificationTab(
+        state,
+        worktreeId,
+        event.paneKey && getPaneKeyTabId(event.paneKey)
+      )
+    )
   applyAgentAttention(attentionDecision, {
     unread: state.markAgentAttentionUnread,
     requestDelivery: deliveryMuted ? () => {} : requestDelivery

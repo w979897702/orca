@@ -155,6 +155,16 @@ export const getNotificationsPaneSearchEntries = createLocalizedCatalog(() => [
   },
   {
     title: translate(
+      'settings.notifications.webhook.label',
+      'Push webhook URL (Bark / Apple Watch)'
+    ),
+    description: translate(
+      'settings.notifications.webhook.description',
+      'Also POST desktop notifications to this URL (e.g. Bark) to alert your iPhone and Apple Watch. Leave empty to disable.'
+    )
+  },
+  {
+    title: translate(
       'auto.components.settings.notifications.search.8517a2dd51',
       'Notification sound'
     ),

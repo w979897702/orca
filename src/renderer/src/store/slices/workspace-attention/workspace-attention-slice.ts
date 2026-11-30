@@ -31,6 +31,7 @@ import { getResolvedExecutionHostIdForWorktree } from '@/lib/workspace/ownership
 import { getAgentPaneExecutionHost } from '../agent-status/pane-authority/agent-pane-execution-host'
 import { isExecutionHostForWorktree } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
 import { isTabOnScreen } from '@/attention/agent-auto-ack-targets'
+import { isDispatchedWorkerPane } from '@/runtime/agent-orchestration/visible-agent-orchestration'
 import { isWorkspaceNotificationMutedBySidebarFilters } from '@/attention/hidden-workspace-notification-mute'
 import { runtimeStatusSubscriptionsFor } from '@/store/slices/runtime-status/views/runtime-status-subscriptions'
 import { getTerminalTabOwnerWorktreeId } from '../../terminals/ownership/terminal-tab-owner-index'
@@ -127,15 +128,19 @@ export const createWorkspaceAttentionSlice: StateCreator<
     unreadTerminalPanes: {},
     unreadAgentCompletionPanes: {},
     markTerminalBell: ({ worktreeId, tabId, paneKey }) => {
+      const state = get()
       // Why: a bell on the tab on screen is already read; marking it would persist the flag
       // true then false, and a remote owner turns each persist into an RPC.
-      if (isTabOnScreen(get(), worktreeId, tabId, 'terminal')) {
+      if (
+        isTabOnScreen(state, worktreeId, tabId, 'terminal') ||
+        isDispatchedWorkerPane(state, paneKey)
+      ) {
         return
       }
       // Why here too: the bell's marker is written before its delayed banner reaches the attention policy.
       if (
         isWorkspaceNotificationMutedBySidebarFilters(
-          get(),
+          state,
           runtimeStatusSubscriptionsFor(api).readStatuses(),
           worktreeId
         )

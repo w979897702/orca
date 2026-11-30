@@ -9,10 +9,7 @@ import { agentMainAgentVerdict } from '../../../../shared/agent-status/lifecycle
 import { buildAgentNotificationId } from '../../../../shared/agent-status/presentation/agent-notification-id'
 import type { AgentStatusIpcPayload } from '../../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import type { AgentStatusOrchestrationContext } from '../../../../shared/agent-status/contracts/agent-status-types'
-import {
-  isCoordinatorOnlyNews,
-  withApprovalTitle
-} from '../../../../shared/orchestration/workers/dispatched-worker-attention'
+import { isCoordinatorOnlyNews } from '../../../../shared/orchestration/workers/dispatched-worker-attention'
 import { reserveNotificationCooldown } from '../../../../shared/notifications/notification-burst-cooldown'
 import { isNotificationSourceEnabled } from '../../../../shared/notifications/notification-source-gate'
 import type {
@@ -46,7 +43,6 @@ export type TerminalAgentPhonePushDeps = {
   readWorkspaceLabels: (worktreeId: string, paneKey: string) => TerminalAgentWorkspaceLabels
   isWorkspaceMuted: (worktreeId: string) => boolean
   readOrchestration: (paneKey: string) => AgentStatusOrchestrationContext | undefined
-  readTerminalTitle: (paneKey: string) => string | null
   readHookRow: (paneKey: string) => AgentStatusIpcPayload | null
   translate?: (key: string, fallback: string) => string
   dispatch: (event: MobileNotificationDispatchEvent) => void
@@ -208,11 +204,7 @@ export class TerminalAgentPhonePush {
     if (
       this.deps.hasWindow() ||
       this.deps.isWorkspaceMuted(decided.worktreeId) ||
-      (paneKey &&
-        isCoordinatorOnlyNews(
-          withApprovalTitle(agentState, this.deps.readTerminalTitle(paneKey)),
-          () => this.deps.readOrchestration(paneKey)
-        ))
+      (paneKey && isCoordinatorOnlyNews(this.deps.readOrchestration(paneKey)))
     ) {
       return
     }

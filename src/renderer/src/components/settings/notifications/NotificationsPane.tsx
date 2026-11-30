@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { Button } from '../../ui/button'
+import { Input } from '../../ui/input'
+import { SettingsRow } from '../form-controls/SettingsFormControls'
 import { BellRing, Bot, EyeOff, MessageCircleQuestion, Siren } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import {
@@ -48,6 +50,8 @@ export function NotificationsPane({
   const t = useTranslate()
   const notificationSettings = settings.notifications
   const notificationSettingsRef = useRef(notificationSettings)
+  const [webhookDraft, setWebhookDraft] = useState<string | null>(null)
+  const webhookSave = useRef<Promise<void> | undefined>(undefined)
   const [macPermissionState, setMacPermissionState] = useMacNotificationPermissionState(
     notificationSettings.enabled
   )
@@ -95,7 +99,21 @@ export function NotificationsPane({
     }
   }
 
+  const commitWebhookUrl = (text: string): void => {
+    const webhookUrl = text.trim()
+    if (webhookUrl === notificationSettingsRef.current.webhookUrl) {
+      setWebhookDraft(null)
+      return
+    }
+    setWebhookDraft(webhookUrl)
+    webhookSave.current = updateNotificationSettings({ webhookUrl }).finally(() => {
+      setWebhookDraft((draft) => (draft === webhookUrl ? null : draft))
+    })
+  }
+
   const handleSendTestNotification = async (): Promise<void> => {
+    // 点击测试按钮也会让输入框失焦，先等这次保存完成。
+    await webhookSave.current
     useAppStore.getState().recordFeatureInteraction('notifications')
     const showsMacPermissionCard = macPermissionState !== null
     const outcome = await sendNotificationSettingsTestNotification(
@@ -244,6 +262,33 @@ export function NotificationsPane({
             void updateNotificationSettings({
               suppressWhenFocused: !notificationSettings.suppressWhenFocused
             })
+          }
+        />
+
+        <SettingsRow
+          htmlFor="notification-webhook-url"
+          label={t('settings.notifications.webhook.label', 'Push webhook URL (Bark / Apple Watch)')}
+          description={t(
+            'settings.notifications.webhook.description',
+            'Also POST desktop notifications to this URL (e.g. Bark) to alert your iPhone and Apple Watch. Leave empty to disable.'
+          )}
+          control={
+            <Input
+              id="notification-webhook-url"
+              type="url"
+              autoComplete="off"
+              spellCheck={false}
+              className="w-72 max-w-full"
+              value={webhookDraft ?? notificationSettings.webhookUrl}
+              disabled={!notificationSettings.enabled}
+              onChange={(event) => setWebhookDraft(event.currentTarget.value)}
+              onBlur={(event) => commitWebhookUrl(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.currentTarget.blur()
+                }
+              }}
+            />
           }
         />
 

@@ -34,6 +34,10 @@ export function useCoordinatorCardUnread(worktree: Worktree) {
     }
     const pane = markerTabPaneKey(s, marker)
     const entry = s.agentStatusByPaneKey.get(pane)
+    const status = entry && mainAgentState(entry)
+    if (status === 'working') {
+      return false
+    }
     return (
       terminalTabHasUnreadActivity({
         terminalTabId: marker.id,
@@ -41,9 +45,7 @@ export function useCoordinatorCardUnread(worktree: Worktree) {
         unreadTerminalTabs: s.unreadTerminalTabs,
         unreadAgentCompletionPanes: s.unreadAgentCompletionPanes
       }) ||
-      (entry !== undefined &&
-        mainAgentState(entry) === 'done' &&
-        isAgentSubjectUnread(readAgentRowTurnRecords(s), pane))
+      (status === 'done' && isAgentSubjectUnread(readAgentRowTurnRecords(s), pane))
     )
   })
 }

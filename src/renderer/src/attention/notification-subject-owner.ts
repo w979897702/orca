@@ -115,6 +115,16 @@ export type TerminalNotificationOwnerOptions = {
   allowRemoteWorkspaceFallback?: boolean
 }
 
+export function findTerminalNotificationTab(
+  state: Pick<SubjectOwnerState, 'unifiedTabsByWorktree'>,
+  workspaceId: string,
+  tabId: string | null | undefined
+): Tab | undefined {
+  return state.unifiedTabsByWorktree?.[workspaceId]?.find(
+    (tab) => tab.contentType === 'terminal' && (tab.entityId === tabId || tab.id === tabId)
+  )
+}
+
 export function resolveTerminalNotificationOwner(
   state: SubjectOwnerState,
   workspaceId: string,
@@ -126,11 +136,7 @@ export function resolveTerminalNotificationOwner(
     return subject.workspaceOwner
   }
   const pane = subject.paneKey ? parsePaneKey(subject.paneKey) : null
-  const notificationTab = state.unifiedTabsByWorktree?.[workspaceId]?.find(
-    (candidate) =>
-      candidate.contentType === 'terminal' &&
-      (candidate.entityId === pane?.tabId || candidate.id === pane?.tabId)
-  )
+  const notificationTab = findTerminalNotificationTab(state, workspaceId, pane?.tabId)
   const terminalTab = state.tabsByWorktree?.[workspaceId]?.find((tab) => tab.id === pane?.tabId)
   const layout = pane ? state.terminalLayoutsByTabId?.[pane.tabId] : undefined
   const tabPtys = pane ? state.ptyIdsByTabId?.[pane.tabId] : undefined
