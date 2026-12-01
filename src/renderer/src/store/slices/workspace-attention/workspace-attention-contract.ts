@@ -37,6 +37,9 @@ export type WorkspaceAttentionSlice = {
   unreadAgentCompletionPanes: Record<string, StoredAgentAttentionUnread>
   /** A BEL arrived from a pane's PTY, mounted or parked. */
   markTerminalBell: (target: TerminalPaneAttentionTarget) => void
+  subscribeUnreadTerminalBells: (
+    listener: (target: TerminalPaneAttentionTarget) => void
+  ) => () => void
   /** An admitted, unviewed agent completion or prompt (terminal or structured chat). */
   markAgentAttentionUnread: (write: AgentAttentionUnreadWrite) => void
   /** Read all markers of tabs shown in a focused, present window. screenArrived includes tab/workspace/host/focus changes and settles flags even without removed markers. */

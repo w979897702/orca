@@ -1,3 +1,4 @@
+import { isLoopbackHttpUrl } from '../../../../src/shared/workspace/ports/localhost-worktree-labels'
 import type { MobileBrowserViewMode } from '../screencast/browser-screencast-request-parameters'
 
 const BROWSER_VIEW_MODE_STATE_LIMIT = 40
@@ -18,7 +19,8 @@ export function getInitialMobileBrowserViewMode(
 function defaultMobileBrowserViewMode(url: string): MobileBrowserViewMode {
   try {
     const parsed = new URL(url)
-    return parsed.protocol === 'file:' && /\.html?$/i.test(parsed.pathname) ? 'mobile' : 'web'
+    const isHtml = /\.html?$/i.test(parsed.pathname)
+    return isHtml && (parsed.protocol === 'file:' || isLoopbackHttpUrl(url)) ? 'mobile' : 'web'
   } catch {
     return 'web'
   }

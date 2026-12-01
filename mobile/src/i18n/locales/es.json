@@ -285,7 +285,9 @@
       "addressPlaceholder": "Busca o introduce una dirección"
     },
     "pageMenu": {
-      "desktopSite": "Sitio de escritorio"
+      "desktopSite": "Sitio de escritorio",
+      "localFastPreview": "Cambiar a la vista previa local rápida",
+      "remoteBrowser": "Cambiar al navegador remoto"
     },
     "pageKeys": {
       "modified": "{{modifier}} {{key}}",

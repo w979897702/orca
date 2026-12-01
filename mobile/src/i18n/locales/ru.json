@@ -286,7 +286,9 @@
       "addressPlaceholder": "Поиск или адрес"
     },
     "pageMenu": {
-      "desktopSite": "Версия для компьютера"
+      "desktopSite": "Версия для компьютера",
+      "localFastPreview": "Переключиться на быстрый локальный просмотр",
+      "remoteBrowser": "Переключиться на удалённый браузер"
     },
     "pageKeys": {
       "modified": "{{modifier}} {{key}}",

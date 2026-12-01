@@ -96,7 +96,7 @@ private final class MobileWebShellSchemeHandler: NSObject, WKURLSchemeHandler {
       fail(urlSchemeTask, key)
       return
     }
-    if path == MobileWebShellChatVisualFrame.path {
+    if MobileWebShellChatVisualFrame.serves(path) {
       let data = MobileWebShellChatVisualFrame.document
       guard
         let response = Self.makeResponse(
@@ -523,8 +523,8 @@ final class MobileWebShellDocument: NSObject, WKNavigationDelegate, WKUIDelegate
     requestPath(url) == "/"
   }
 
-  private func isChatVisualFrameUrl(_ url: URL?) -> Bool {
-    requestPath(url) == MobileWebShellChatVisualFrame.path
+  private func isPreviewFrameUrl(_ url: URL?) -> Bool {
+    MobileWebShellChatVisualFrame.serves(requestPath(url))
   }
 
   private func requestPath(_ url: URL?) -> String? {
@@ -547,7 +547,7 @@ final class MobileWebShellDocument: NSObject, WKNavigationDelegate, WKUIDelegate
       url: navigationAction.request.url?.absoluteString,
       isMainFrame: isMainFrame,
       isDocumentUrl: isDocumentUrl(navigationAction.request.url),
-      isChatVisualFrameUrl: isChatVisualFrameUrl(navigationAction.request.url),
+      isChatVisualFrameUrl: isPreviewFrameUrl(navigationAction.request.url),
       isShellLoad: loadState.isShellLoad,
       hasGesture: navigationAction.navigationType == .linkActivated,
       isDownload: isDownload
@@ -571,7 +571,7 @@ final class MobileWebShellDocument: NSObject, WKNavigationDelegate, WKUIDelegate
     guard navigationResponse.isForMainFrame else {
       let url = navigationResponse.response.url
       let allowed = url?.absoluteString == MobileWebShellNavigationPolicy.inlineDocumentUrl ||
-        isChatVisualFrameUrl(url)
+        isPreviewFrameUrl(url)
       decisionHandler(allowed ? .allow : .cancel)
       return
     }

@@ -278,7 +278,9 @@
       "addressPlaceholder": "搜索或输入网址"
     },
     "pageMenu": {
-      "desktopSite": "桌面版网站"
+      "desktopSite": "桌面版网站",
+      "localFastPreview": "切换为本地高速预览",
+      "remoteBrowser": "切换为远程浏览器"
     },
     "pageKeys": {
       "modified": "{{modifier}} {{key}}",

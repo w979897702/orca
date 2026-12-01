@@ -1,4 +1,5 @@
-import { Suspense } from 'react'
+import { Suspense, useLayoutEffect } from 'react'
+import { observeSidebarNotificationTransitions } from '@/attention/sidebar-status-notification-gate'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { AgentHibernationGate } from '../lib/agent-session/hibernation/AgentHibernationGate'
 import { AiVaultTabTitleSyncGate } from '../lib/agent-session/history/title-sync/AiVaultTabTitleSyncGate'
@@ -24,6 +25,7 @@ const AgentListVerdictPublisher = lazy(
 
 /** Isolate high-churn subscriptions from App rendering; services outlive their consuming surfaces. */
 export function AppBackgroundServices(): React.JSX.Element {
+  useLayoutEffect(observeSidebarNotificationTransitions, [])
   const workspaceSessionReady = useAppStore((s) => s.workspaceSessionReady)
   const dashboardPopoutEnabled = useAppStore(
     (s) => s.settings?.experimentalAgentDashboardPopout === true

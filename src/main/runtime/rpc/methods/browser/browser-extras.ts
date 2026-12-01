@@ -1,4 +1,6 @@
 import { defineMethod } from '../../core'
+import { fetchLoopbackResource } from './fetch-loopback-resource'
+import { FetchLoopbackResource } from '../../../../../shared/rpc-contract/browser/browser-loopback-resource'
 import { assertRpcClipboardTextWriteWithinLimit } from '../../clipboard/rpc-clipboard-text-validation'
 import {
   BrowserTarget,
@@ -37,6 +39,12 @@ import {
 } from '../../../../../shared/rpc-contract/browser/browser-core-params'
 
 export const BROWSER_EXTRA_METHODS = [
+  defineMethod({
+    name: 'browser.fetchLoopbackResource',
+    permission: 'workspace',
+    params: FetchLoopbackResource,
+    handler: (params, { signal }) => fetchLoopbackResource(params, signal)
+  }),
   defineMethod({
     name: 'browser.cookie.get',
     permission: 'workspace',

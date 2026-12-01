@@ -278,7 +278,9 @@
       "addressPlaceholder": "검색어 또는 주소 입력"
     },
     "pageMenu": {
-      "desktopSite": "데스크톱 사이트"
+      "desktopSite": "데스크톱 사이트",
+      "localFastPreview": "로컬 빠른 미리보기로 전환",
+      "remoteBrowser": "원격 브라우저로 전환"
     },
     "pageKeys": {
       "modified": "{{modifier}} {{key}}",

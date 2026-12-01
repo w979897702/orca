@@ -318,6 +318,7 @@ import {
   Upload,
   Wait
 } from './browser/browser-interaction-params'
+import { FetchLoopbackResource } from './browser/browser-loopback-resource'
 import { Screenshot, Snapshot } from './browser/browser-observation-params'
 import {
   ClipboardWrite,
@@ -1486,6 +1487,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'browser.exec': Exec,
   'browser.extensionList': ExtensionList,
   'browser.extensionReload': ExtensionReload,
+  'browser.fetchLoopbackResource': FetchLoopbackResource,
   'browser.fileChooserAnswer': FileChooserAnswer,
   'browser.fill': Fill,
   'browser.find': Find,

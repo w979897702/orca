@@ -1,4 +1,4 @@
-import { useCallback, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
+import { useCallback, useRef, type RefObject } from 'react'
 import { setBoundedScopeCacheEntry } from '../../../../../../src/shared/native-chat/input/composer/native-chat-scope-cache'
 import type { MobileNativeChatRowKeys } from '../projection/mobile-native-chat-row-keys'
 import {
@@ -45,22 +45,19 @@ export function useMobileNativeChatPlaceKeeper<S extends MobileNativeChatScrollN
   latest: RefObject<Committed>
   roots?: MobileNativeChatScrollRoots
   isFollowing: () => boolean
-  resting: () => boolean
+  mayCorrect: () => boolean
   write: (scroller: S, to: number) => void
-  setDrawn: Dispatch<SetStateAction<MobileNativeChatDrawn>>
-  onEndDistance: (fromEnd: number, byReader: boolean) => void
-  onPlaceRestored: (scope: string) => void
+  onPlaceRestored: (scope: string, following: boolean) => void
 }): {
   notePlace: (scroller: S) => void
-  keepPlace: (scroller: S) => void
-  forgetPlace: () => void
+  keepPlace: (scroller: S, readerDelta: number) => void
 } {
-  const { latest, roots, isFollowing, resting, write, setDrawn } = args
-  const { onEndDistance, onPlaceRestored } = args
+  const { latest, roots, isFollowing, mayCorrect, write, onPlaceRestored } = args
   const place = useRef<MobileNativeChatReadingUnit[] | null>(null)
   // The chat whose place `place` holds; until its saved place is put back, nothing may overwrite it.
   const placedScope = useRef<string | null>(null)
   const placedLayout = useRef(latest.current.layoutKey)
+  const readerMoved = useRef(false)
 
   // Keep one reading anchor so whole-pixel corrections cannot accumulate rounding drift.
   const notePlace = useCallback(
@@ -71,6 +68,7 @@ export function useMobileNativeChatPlaceKeeper<S extends MobileNativeChatScrollN
       }
       place.current = isFollowing() ? null : mobileNativeChatReadingPlace(s, rowKeys)
       placedLayout.current = layoutKey
+      readerMoved.current = false
       if (place.current) {
         // A return draws from just above the place, not every row drawn while reading further up.
         const head = mobileNativeChatRowAbove(s, DRAW_AHEAD_SCREENS * s.clientHeight)
@@ -89,61 +87,74 @@ export function useMobileNativeChatPlaceKeeper<S extends MobileNativeChatScrollN
     (s: S, scope: string) => {
       placedScope.current = scope
       placedLayout.current = latest.current.layoutKey
+      readerMoved.current = false
       const saved = savedPlaces.get(scope)
       const drift =
         saved && mobileNativeChatReadingDrift(saved.place, s, latest.current.rowKeys, roots)
       if (!saved || drift === undefined) {
         place.current = null
         savedPlaces.delete(scope)
+        write(s, s.scrollHeight)
+        onPlaceRestored(scope, true)
         return
       }
       place.current = saved.place
       write(s, s.scrollTop + drift)
-      setDrawn((was) =>
-        was.scope === scope ? was : { scope, firstKey: saved.firstKey, count: saved.count }
-      )
-      onEndDistance(Math.max(0, -s.scrollTop), false)
-      onPlaceRestored(scope)
+      onPlaceRestored(scope, false)
     },
-    [latest, onEndDistance, onPlaceRestored, roots, setDrawn, write]
+    [latest, onPlaceRestored, roots, write]
   )
 
   const keepPlace = useCallback(
-    (s: S) => {
+    (s: S, readerDelta: number) => {
       const { rowKeys, n, layoutKey } = latest.current
-      if (placedScope.current !== rowKeys.scope) {
-        // An empty chat shown meanwhile must not leave the last one placed, or a return would overwrite it.
+      if (n === 0) {
+        // 消息可能仍在加载，保留当前会话之前保存的位置。
         placedScope.current = null
-        if (n > 0) {
-          restorePlace(s, rowKeys.scope)
+        place.current = null
+        if (isFollowing()) {
+          write(s, s.scrollHeight)
         }
         return
       }
+      if (placedScope.current !== rowKeys.scope) {
+        restorePlace(s, rowKeys.scope)
+        return
+      }
       const held = place.current
-      const regrouped = placedLayout.current !== layoutKey
-      if (!held || isFollowing() || !(regrouped || resting())) {
+      if (isFollowing()) {
+        if (held) {
+          notePlace(s)
+        }
+        write(s, s.scrollHeight)
+        return
+      }
+      if (!held) {
         notePlace(s)
         return
       }
-      const drift = mobileNativeChatReadingDrift(held, s, rowKeys, roots) ?? 0
-      if (Math.abs(drift) >= 0.5) {
-        write(s, s.scrollTop + drift)
+      // 读者移动会改变锚点在屏幕上的目标位置；布局补偿只抵消剩余位移。
+      if (readerDelta !== 0) {
+        readerMoved.current = true
+        for (const unit of held) {
+          unit.top -= readerDelta
+        }
       }
-      // A regroup draws other parts: the line is re-read from them.
-      if (regrouped) {
+      const drift = mobileNativeChatReadingDrift(held, s, rowKeys, roots)
+      const regrouped = placedLayout.current !== layoutKey
+      if (drift === undefined || Math.abs(drift) >= 0.5) {
+        if (!regrouped && !mayCorrect()) {
+          return
+        }
+        if (drift !== undefined) {
+          write(s, s.scrollTop + drift)
+        }
+      }
+      if (readerMoved.current || regrouped || drift === undefined) {
         notePlace(s)
       }
     },
-    [isFollowing, latest, notePlace, resting, restorePlace, roots, write]
+    [isFollowing, latest, mayCorrect, notePlace, restorePlace, roots, write]
   )
-
-  const forgetPlace = useCallback(() => {
-    const { scope } = latest.current.rowKeys
-    place.current = null
-    placedScope.current = scope
-    placedLayout.current = latest.current.layoutKey
-    savedPlaces.delete(scope)
-  }, [latest])
-
-  return { notePlace, keepPlace, forgetPlace }
+  return { notePlace, keepPlace }
 }

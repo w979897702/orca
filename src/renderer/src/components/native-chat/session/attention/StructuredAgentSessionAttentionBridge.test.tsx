@@ -15,6 +15,8 @@ import {
   structuredAgentSessionTabId
 } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 import { StructuredAgentSessionAttentionBridge } from './StructuredAgentSessionAttentionBridge'
+import { observeSidebarNotificationTransitions } from '@/attention/sidebar-status-notification-gate'
+import { selectWorktreeActivityStatus } from '@/components/sidebar/workspace-card/activity/use-worktree-activity-status'
 import { registerCoordinator } from '@/components/tab-bar/model/work-coordinator-binding'
 
 const listeners = new Set<StructuredAgentSessionTurnCompletionListener>()
@@ -123,7 +125,7 @@ it('leaves an environment-owned worker to its owning host', () => {
   expect(readStamp()).toBe(1)
 })
 
-it('已绑定的 Work 工作区只从主控标签投递，普通标签保留未读，子 Worker 的提问保持静默', () => {
+it('已绑定的工作区只为主控的运行中转未读投递，普通标签保留未读', async () => {
   const worktreeId = 'repo::/a'
   mountWorker('local')
   const chat = (id: string) =>
@@ -143,17 +145,36 @@ it('已绑定的 Work 工作区只从主控标签投递，普通标签保留未�
     key: 'orca:chat:coordinator',
     host: 'local'
   })
+  const stop = observeSidebarNotificationTransitions()
+  const status = (value: 'working' | 'done') =>
+    useAppStore
+      .getState()
+      .setAgentStatus(
+        chatPaneKey('coordinator'),
+        { state: value, prompt: '测试', agentType: 'codex' },
+        'Chat',
+        undefined,
+        {
+          tabId: structuredAgentSessionTabId('coordinator'),
+          worktreeId
+        }
+      )
   try {
+    act(() => status('working'))
+    expect(selectWorktreeActivityStatus(useAppStore.getState(), worktreeId)).toBe('working')
     act(() => {
       complete('worker-session', 1, true)
       complete('peer', 2, true)
+      status('done')
       complete('coordinator', 3)
     })
+    await Promise.resolve()
     expect(Object.keys(useAppStore.getState().unreadAgentCompletionPanes).sort()).toEqual(
       [chatPaneKey('coordinator'), chatPaneKey('peer')].sort()
     )
     expect([...deliveries]).toEqual([chatPaneKey('coordinator')])
   } finally {
+    stop()
     unregister()
   }
 })

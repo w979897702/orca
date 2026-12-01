@@ -1,5 +1,4 @@
 import {
-  findTerminalNotificationTab,
   resolveTerminalNotificationOwner,
   type TerminalNotificationBinding
 } from '../../../attention/notification-subject-owner'
@@ -9,8 +8,6 @@ import {
   notificationSourceForOwner
 } from '../../../../../shared/notifications/notification-source'
 import { useAppStore } from '../../../store/index'
-import { isWorktreeNotificationDeliveryMuted } from '@/attention/worktree-notification-mute'
-import { mutesNonCoordinatorTab } from '@/components/tab-bar/model/work-coordinator-binding'
 import { getPaneKeyTabId } from './terminal-notification-liveness'
 import { resolveExplicitTerminalTitleAgentType as resolveCommittedTitleAgentType } from '../../../../../shared/agent-status/title/terminal-title-agent-type'
 import { buildAgentNotificationId } from '../../../../../shared/agent-status/presentation/agent-notification-id'
@@ -19,7 +16,6 @@ import { shareCompatibleTitleIdentityGroup } from '../../../../../shared/agent-s
 import { isFreshNonDoneAgentStatus } from '../../../../../shared/agent-status/contracts/agent-status-freshness'
 import type { AgentStatusEntry } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import { detectAgentStatusFromTitle } from '../../../../../shared/agent-status/title/agent-title-status'
-import { isAgentNeedsInputAlert } from '../../../../../shared/notifications/mobile-push-alert'
 import { isDispatchedWorkerPane } from '../../../runtime/agent-orchestration/visible-agent-orchestration'
 import { isSupersededAgentCompletionSnapshot } from '../agent-completion/agent-completion-snapshot-staleness'
 import { isAutoApprovedAntigravityPermission } from './antigravity-auto-approved-permission'
@@ -35,10 +31,7 @@ import {
   resolveAgentAttention,
   type AgentAttentionDeliveryRequest
 } from '../../../attention/agent-attention-policy'
-import {
-  deliverAgentAttentionNotification,
-  readAgentAttentionNotificationSound
-} from '../../../attention/agent-attention-notification-delivery'
+import { requestSidebarNotification } from '../../../attention/sidebar-status-notification-gate'
 import { recordAgentFinishDropped } from '@/attention/agent-finish-drop-breadcrumb'
 
 const AGENT_NOTIFICATION_SNAPSHOT_MAX_AGE_MS = 10_000
@@ -162,7 +155,6 @@ export function dispatchTerminalNotification(
       subject: { workspaceId: worktreeId, surfaceKey: event.paneKey },
       reason: event.source === 'agent-task-complete' ? 'agent-completion' : 'terminal-bell',
       settlesTurn: event.source === 'agent-task-complete',
-      needsInput: isAgentNeedsInputAlert(event.source, agentState),
       // Fresh accepted hooks can arrive before inactive-worktree PTY hydration; title/BEL-only completion still requires live surface evidence.
       hasFreshActivityEvidence: Boolean(agentStatus),
       coordinatorOnlyNews:
@@ -185,7 +177,6 @@ export function dispatchTerminalNotification(
 
   // Desktop settings are applied in main after independent mobile delivery.
 
-  const sound = readAgentAttentionNotificationSound(state.settings ?? {})
   // Reused pane keys must not expose a prior turn’s prompt without a fresh current snapshot.
   const agentSnapshot = agentStatus
     ? {
@@ -209,11 +200,12 @@ export function dispatchTerminalNotification(
 
   let requested = false
   const requestDelivery = (request: AgentAttentionDeliveryRequest): void => {
-    requested = true
     const owner = resolveTerminalNotificationOwner(state, worktreeId, event)
     const executionHost = notificationExecutionHostForOwner(owner)
-    deliverAgentAttentionNotification(
-      {
+    requested = requestSidebarNotification({
+      tabId: event.paneKey ? getPaneKeyTabId(event.paneKey) : null,
+      onResult: event.onDispatchResult,
+      notification: {
         source: event.source,
         ...(notificationId ? { notificationId } : {}),
         worktreeId: request.workspaceId,
@@ -226,26 +218,13 @@ export function dispatchTerminalNotification(
         isActiveWorktree: request.workspaceIsActive,
         agentState,
         ...agentSnapshot
-      },
-      sound,
-      event.onDispatchResult
-    )
+      }
+    })
   }
 
-  // Why: per-worktree mute stops at the interruptions (OS banner, sound, mobile
-  // push, tray dot); the unread writes above the delivery still run.
-  const deliveryMuted =
-    isWorktreeNotificationDeliveryMuted(state, worktreeId) ||
-    mutesNonCoordinatorTab(worktreeId, () =>
-      findTerminalNotificationTab(
-        state,
-        worktreeId,
-        event.paneKey && getPaneKeyTabId(event.paneKey)
-      )
-    )
   applyAgentAttention(attentionDecision, {
     unread: state.markAgentAttentionUnread,
-    requestDelivery: deliveryMuted ? () => {} : requestDelivery
+    requestDelivery
   })
   return requested
 }

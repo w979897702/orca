@@ -9,8 +9,6 @@ export type AgentAttentionRequest = {
   reason: AgentAttentionUnreadReason
   /** Settled turns require address validation and decide unread; bare bell signals need only liveness proof. */
   settlesTurn: boolean
-  /** 正在查看的会话也可请求输入，随后由主进程应用专注和静音设置。 */
-  needsInput?: boolean
   /** Out-of-band proof the subject just produced work, used when no live session is visible. */
   hasFreshActivityEvidence: boolean
   /** 子 Worker 的事件由主控接收。 */
@@ -88,18 +86,17 @@ export function resolveAgentAttention(
     subjectKey,
     workspaceIsActive: surface.isWorkspaceActive(workspaceId)
   }
-  if (!request.settlesTurn) {
-    return { admitted: true, unread: null, delivery }
-  }
-
   const viewed =
     subjectKey === null
       ? surface.isWorkspaceViewed(workspaceId)
       : surface.isSurfaceViewed({ workspaceId, surfaceKey: subjectKey })
   return {
     admitted: true,
-    unread: viewed ? null : { workspaceId, subjectKey, groupId, reason: request.reason },
-    delivery: viewed && !request.needsInput ? null : delivery
+    unread:
+      viewed || !request.settlesTurn
+        ? null
+        : { workspaceId, subjectKey, groupId, reason: request.reason },
+    delivery: viewed ? null : delivery
   }
 }
 

@@ -2,13 +2,11 @@
 title: Notifications & Inbox
 ---
 
-Orca runs agents, not just terminals, so it knows when an agent actually finishes versus when it's just paused. Notifications lean on that signal so you can queue three agents, walk away, and come back when the first one is done.
-
 ## Agent-finished pings
 
-Orca sends a desktop notification when an agent finishes a turn in a session you aren't viewing and marks it unread. Permission requests and questions can also notify you while you are viewing the session, subject to **Suppress while focused**. Dispatched workers report to their coordinator. Their completions and questions stay out of your unread list and notifications.
+Orca sends a desktop notification when the workspace changes from working to unread in the sidebar. If a turn finishes while another tab is still working, Orca waits. Reading the result cancels the pending notification. If the agent starts a new turn, only its new result can notify you. Permission requests, questions, and terminal bells follow the same sidebar rule.
 
-In a Work workspace with a registered coordinator, only the coordinator tab sends desktop notifications. Other ordinary tabs can still show unread activity.
+In a Work workspace with a registered coordinator, only the coordinator tab can trigger a notification. Other ordinary tabs can still show unread activity. Dispatched workers report directly to their coordinator. Viewing a session, restoring unread markers, and manually marking a workspace unread are silent.
 
 ## Persistent bell
 

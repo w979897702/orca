@@ -56,8 +56,6 @@ export class MobileNativeChatScrollMotion {
   private way = 0
   private lastTouchY: number | undefined
   private lastReaderScroll = 0
-  // Where browser anchoring also scrolls, require reader input to attribute movement to the reader.
-  private readonly browserMoves = !scrollWritesStopMomentum()
   private seen = 0
   private seenMax = Infinity
   // Until post-commit resize reconciliation, attribute movement to layout.
@@ -66,7 +64,10 @@ export class MobileNativeChatScrollMotion {
   private layouts = 0
   private own: number[] = []
 
-  constructor(initialTop = 0) {
+  constructor(
+    initialTop = 0,
+    private readonly browserMoves = !scrollWritesStopMomentum()
+  ) {
     this.seen = initialTop
   }
 
@@ -148,18 +149,18 @@ export class MobileNativeChatScrollMotion {
 
   reconciled(scrollTop: number, max: number): Moved {
     this.unreconciled = false
-    return this.account(scrollTop, max)
+    return this.scrolled(scrollTop, max)
   }
 
-  scrolled(scrollTop: number, max: number, placeMoved: () => boolean): Moved {
+  scrolled(scrollTop: number, max: number, placeMoved?: () => boolean): Moved {
     const moved = scrollTop - this.seen
-    const at = this.own.findIndex((target) => Math.abs(target - scrollTop) <= 1)
+    const at = this.own.indexOf(scrollTop)
     if (at !== -1) {
       this.own.splice(0, at + 1)
       ;[this.seen, this.seenMax] = [scrollTop, max]
       return { by: 'own', moved }
     }
-    if (Math.abs(moved) >= 0.5 && !this.touching && (this.unreconciled || placeMoved())) {
+    if (Math.abs(moved) >= 0.5 && !this.touching && (this.unreconciled || placeMoved?.())) {
       return { by: 'layout', moved }
     }
     return this.account(scrollTop, max)
@@ -169,15 +170,16 @@ export class MobileNativeChatScrollMotion {
   private account(scrollTop: number, max: number): Moved {
     const [from, fromMax, moved] = [this.seen, this.seenMax, scrollTop - this.seen]
     ;[this.seen, this.seenMax] = [scrollTop, max]
-    if (Math.abs(moved) < 0.5) {
+    if (moved === 0) {
       return { by: 'none', moved }
     }
     // A shorter-end clamp is layout movement; iOS overscroll beyond the old end is not.
     const clamped = Math.abs(scrollTop - max) < 0.5 && from > max + 0.5 && from <= fromMax + 0.5
-    if ((clamped && !this.touching) || (this.browserMoves && !this.intended(moved))) {
+    if (clamped || (this.browserMoves && !this.intended(moved))) {
       return { by: 'layout', moved }
     }
     this.lastReaderScroll = Date.now()
+    this.own = []
     return { by: 'reader', moved }
   }
 
@@ -187,16 +189,35 @@ export class MobileNativeChatScrollMotion {
     return recent && (this.way === 0 || Math.sign(moved) === this.way)
   }
 
+  write(
+    s: { scrollTop: number; scrollHeight: number; clientHeight: number },
+    offset: number
+  ): void {
+    const max = Math.max(0, s.scrollHeight - s.clientHeight)
+    const target = Math.max(0, Math.min(offset, max))
+    const previous = s.scrollTop
+    // WebKit 回弹时可能读到越界偏移；已经在目标边缘时保留原生回弹。
+    if (Math.abs(target - Math.max(0, Math.min(previous, max))) >= 0.5) {
+      s.scrollTop = target
+      if (s.scrollTop !== previous) {
+        this.seenMax = max
+        this.wrote(s.scrollTop)
+      }
+    }
+  }
+
   wrote(target: number): void {
-    this.own = [...this.own.slice(-7), target]
+    this.own.push(target)
     this.seen = target
   }
 
-  settled(): boolean {
-    return !this.touching && Date.now() - this.lastReaderScroll >= REST_MS
+  settled(restMs = REST_MS): boolean {
+    return !this.touching && Date.now() - this.lastReaderScroll >= restMs
   }
 
-  readonly mayCorrect = scrollWritesStopMomentum() ? () => this.settled() : () => true
+  readonly mayCorrect = scrollWritesStopMomentum()
+    ? (restMs?: number) => this.settled(restMs)
+    : () => true
 
   release(): void {
     this.touching = false

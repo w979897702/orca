@@ -1,11 +1,4 @@
-import {
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore
-} from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   playNativeChatTextReveal,
   receiveNativeChatText,
@@ -13,7 +6,6 @@ import {
   type NativeChatTextRevealFrames
 } from '../../../../../../src/shared/native-chat/transcript/row-content/native-chat-text-reveal'
 import { MobileNativeChatReplyRevealsContext } from '../tool-results/mobile-native-chat-reply-reveals'
-import { MobileNativeChatGrowthHoldContext } from '../viewport/mobile-native-chat-growth-hold'
 
 /** Phones spread each arrival over less time than desktop, so new words show sooner. */
 const REVEAL_MS = 180
@@ -58,8 +50,6 @@ export function useMobileNativeChatPacedText(
   paced: boolean
 ): MobileNativeChatPacedText {
   const chat = useContext(MobileNativeChatReplyRevealsContext)
-  const growth = useContext(MobileNativeChatGrowthHoldContext)
-  const held = useSyncExternalStore(growth.subscribe, growth.held, growth.held)
   const list = paced ? (chat ?? undefined) : undefined
   const immediate = list === undefined || list.reducedMotion
   const [initial] = useState(() =>
@@ -90,11 +80,7 @@ export function useMobileNativeChatPacedText(
   }, [text, streaming, immediate, list, rowKey])
 
   const behind = !immediate && shown < text.length
-  // Held, the reveal waits; its deadlines keep running, so it catches up in one step after.
   useEffect(() => {
-    if (held) {
-      return
-    }
     if (!behind) {
       if (!streaming) {
         list?.drawn.delete(rowKey)
@@ -111,7 +97,7 @@ export function useMobileNativeChatPacedText(
       FRAMES,
       REVEAL_MS
     )
-  }, [behind, text, list, rowKey, streaming, held])
+  }, [behind, text, list, rowKey, streaming])
 
   return immediate
     ? { text, revealing: false }

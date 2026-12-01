@@ -42,6 +42,7 @@ export function sessionScreenTabMountAdapters(
             setCreateError: (value) => {
               createError = typeof value === 'function' ? value(createError) : value
             },
+            sessionTabsRef: { current: [] },
             pendingBrowserFocusPageIdRef,
             handleCreateBrowserRef: { current: () => Promise.resolve(false) },
             browserScreencastSupportedRef: { current: screencastSupported },

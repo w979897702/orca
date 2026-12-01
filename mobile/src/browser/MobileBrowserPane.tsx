@@ -54,6 +54,7 @@ type MobileBrowserPaneProps = {
   bottomInset: number
   onToast: (message: string, durationMs?: number) => void
   bare?: boolean
+  onSwitchToLocalPreview?: () => void
   pageOverlay?: ReactNode
 }
 
@@ -76,6 +77,7 @@ export function MobileBrowserPane({
   bottomInset,
   onToast,
   bare,
+  onSwitchToLocalPreview,
   pageOverlay
 }: MobileBrowserPaneProps) {
   const [browserViewMode, setBrowserViewMode] = useState<MobileBrowserViewMode>(() =>
@@ -368,6 +370,7 @@ export function MobileBrowserPane({
   return (
     <MobileBrowserPaneView
       bare={bare}
+      onSwitchToLocalPreview={onSwitchToLocalPreview}
       pageOverlay={pageOverlay}
       addressFocused={addressFocused}
       addressValue={addressValue}

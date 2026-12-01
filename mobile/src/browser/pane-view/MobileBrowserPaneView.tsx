@@ -39,6 +39,7 @@ import { useThemedStyles } from '../../theme/themed-styles'
 type MobileBrowserPaneViewProps = {
   /** Just the page and typing, for a sign-in: no address, page buttons or ⋯. */
   bare?: boolean
+  onSwitchToLocalPreview?: () => void
   /** Drawn over the page's foot, e.g. a sheet's own toast where the screen's would sit under it. */
   pageOverlay?: ReactNode
   addressFocused: boolean
@@ -146,6 +147,7 @@ export function MobileBrowserPaneView(props: MobileBrowserPaneViewProps) {
   })
   const menuGroups = useMobileBrowserPageMenu({
     url: tab.url,
+    onSwitchToLocalPreview: props.onSwitchToLocalPreview,
     canGoForward: tab.canGoForward,
     controlsDisabled,
     browserViewMode,

@@ -278,7 +278,9 @@
       "addressPlaceholder": "検索またはアドレスを入力"
     },
     "pageMenu": {
-      "desktopSite": "デスクトップ用サイト"
+      "desktopSite": "デスクトップ用サイト",
+      "localFastPreview": "ローカル高速プレビューに切り替える",
+      "remoteBrowser": "リモートブラウザーに切り替える"
     },
     "pageKeys": {
       "modified": "{{modifier}} {{key}}",

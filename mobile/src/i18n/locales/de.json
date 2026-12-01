@@ -278,7 +278,9 @@
       "addressPlaceholder": "Suchen oder Adresse eingeben"
     },
     "pageMenu": {
-      "desktopSite": "Desktop-Website"
+      "desktopSite": "Desktop-Website",
+      "localFastPreview": "Zur schnellen lokalen Vorschau wechseln",
+      "remoteBrowser": "Zum Remote-Browser wechseln"
     },
     "pageKeys": {
       "modified": "{{modifier}} {{key}}",

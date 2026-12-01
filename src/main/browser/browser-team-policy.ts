@@ -37,6 +37,7 @@ const HUMAN_VIEWER_BROWSER_RPC_METHODS = new Set<string>([
   'browser.addWordToDictionary',
   'browser.saveImage',
   'browser.readImage',
+  'browser.fetchLoopbackResource',
   'browser.tabCreate',
   'browser.tabShow',
   'browser.tabClose',

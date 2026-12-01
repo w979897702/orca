@@ -5,7 +5,7 @@ import { isIP } from 'node:net'
 
 export type PinnedEndpoint = { address: string }
 
-function pinnedLookup(endpoints: PinnedEndpoint[]): LookupFunction {
+export function pinnedLookup(endpoints: PinnedEndpoint[]): LookupFunction {
   const addresses = endpoints.map(({ address }) => ({
     address,
     family: isIP(address.split('%')[0]) === 6 ? 6 : 4

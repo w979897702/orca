@@ -4,7 +4,8 @@ import { translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { MobileImageViewerActions } from '../../session/native-chat/visual/MobileImageViewerActions'
 import { svgMarkupDataUri } from '../../../../src/shared/file-preview/svg-document'
-import { loadMobileFilePreview } from '../preview/mobile-file-preview-request'
+import { loadChatMediaPreview } from './load-chat-media-preview'
+import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-host'
 import type { MobileFilePreviewResult } from '../preview/mobile-file-preview-response'
 import type { MobileFilePreviewRouteParams } from '../preview/mobile-file-preview-route'
 import { previewSourceFromRoute } from '../preview/mobile-file-preview-source'
@@ -22,14 +23,28 @@ export function MobileChatMediaPreview({
   onClose: () => void
 }) {
   const t = useMobileTranslation()
+  const executionHost = useWorkspaceExecutionHost()
   const [result, setResult] = useState<MobileFilePreviewResult | null>(null)
+  const [readingFile, setReadingFile] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const source = previewSourceFromRoute(params)
     let current = true
+    setReadingFile(false)
     setResult(null)
     if (client && source) {
-      void loadMobileFilePreview(client, source, undefined, { isCurrent: () => current }).then(
+      void loadChatMediaPreview(
+        client,
+        source,
+        params.hostId,
+        executionHost,
+        () => current,
+        () => {
+          if (current) {
+            setReadingFile(true)
+          }
+        }
+      ).then(
         (preview) => {
           if (current) {
             setResult(preview)
@@ -52,7 +67,7 @@ export function MobileChatMediaPreview({
     return () => {
       current = false
     }
-  }, [client, params, attempt])
+  }, [client, params, executionHost, attempt])
   const label = params.name ?? params.relativePath ?? params.absolutePath ?? ''
   if (result?.status === 'ready') {
     if (result.kind === 'image' || (result.kind === 'svg' && !result.truncated)) {
@@ -84,7 +99,7 @@ export function MobileChatMediaPreview({
           }
           onRetry={() => setAttempt((n) => n + 1)}
         />
-      ) : (
+      ) : readingFile || !client ? (
         <MobileStateView
           loading
           title={
@@ -93,7 +108,7 @@ export function MobileChatMediaPreview({
               : t('common.waitingForHost', 'Waiting for host…')
           }
         />
-      )}
+      ) : null}
     </MobileMediaViewer>
   )
 }

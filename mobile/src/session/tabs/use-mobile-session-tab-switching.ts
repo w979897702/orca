@@ -115,7 +115,7 @@ export function useMobileSessionTabSwitching(scope: MobileSessionKeyboardStateMo
   )
 
   const switchSessionTab = useCallback(
-    (tab: MobileSessionTab, options?: { activate?: boolean }) => {
+    (tab: MobileSessionTab, options?: { activate?: boolean; focusBrowserOnHost?: boolean }) => {
       tabChoice.explicit = true
       if (isCachedActiveDocumentRetap(tab, activeSessionTabId, { markdownDocs, fileDocs })) {
         return
@@ -189,7 +189,7 @@ export function useMobileSessionTabSwitching(scope: MobileSessionKeyboardStateMo
           worktree: `id:${worktreeId}`,
           tabId: tab.id,
           notifyClients: false,
-          navigation: 'caller',
+          navigation: tab.type === 'browser' && options?.focusBrowserOnHost ? 'host' : 'caller',
           intent: 'user'
         })
           .then(reportActivation)

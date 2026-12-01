@@ -1,4 +1,11 @@
-import { ArrowRight, Copy, ExternalLink, Monitor, ShieldAlert } from 'lucide-react-native'
+import {
+  ArrowRight,
+  Copy,
+  ExternalLink,
+  Monitor,
+  ShieldAlert,
+  Smartphone
+} from 'lucide-react-native'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../../platform/clipboard/clipboard'
 import { openExternalLink } from '../../platform/external-links/external-link'
@@ -11,6 +18,7 @@ import { isBlankBrowserUrl } from './browser-url'
 /** The bottom bar's ⋯: the page's less frequent controls, and a certificate warning's unsafe way past. */
 export function useMobileBrowserPageMenu({
   url,
+  onSwitchToLocalPreview,
   canGoForward,
   controlsDisabled,
   browserViewMode,
@@ -20,6 +28,7 @@ export function useMobileBrowserPageMenu({
   onToast
 }: {
   url: string
+  onSwitchToLocalPreview?: () => void
   canGoForward: boolean
   controlsDisabled: boolean
   browserViewMode: MobileBrowserViewMode
@@ -33,6 +42,16 @@ export function useMobileBrowserPageMenu({
   const blank = isBlankBrowserUrl(url)
   const externalUrl = blank ? null : phoneOpenableBrowserUrl(url)
   const page: ActionSheetAction[] = [
+    ...(onSwitchToLocalPreview
+      ? [
+          {
+            id: 'localFastPreview',
+            label: t('browser.pageMenu.localFastPreview', 'Switch to local fast preview'),
+            icon: Smartphone,
+            onPress: onSwitchToLocalPreview
+          }
+        ]
+      : []),
     ...(canGoForward
       ? [
           {

@@ -295,7 +295,7 @@ internal class MobileWebShellDocument(private val context: Context) {
       hasRangeHeader = request.requestHeaders.keys.any { it.equals("Range", ignoreCase = true) }
     )
     val path = resolveMobileWebShellRequestPath(parts, current.originHost) ?: return null
-    if (path == MOBILE_WEB_SHELL_CHAT_VISUAL_FRAME_PATH) {
+    if (isMobileWebShellPreviewFrame(path)) {
       val bytes = MOBILE_WEB_SHELL_CHAT_VISUAL_FRAME_DOCUMENT
       val headers = mobileWebShellResponseHeaders(path, bytes.size)
       return WebResourceResponse("text/html", "utf-8", 200, "OK", headers, ByteArrayInputStream(bytes))

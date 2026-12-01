@@ -52,8 +52,12 @@ type Props = {
   menuGroups: readonly (readonly ActionSheetAction[])[]
 }
 
+type PreviewProps = Pick<Props, 'url' | 'bottomInset' | 'loading' | 'reloadPage' | 'menuGroups'> & {
+  localPreview: true
+}
+
 /** Safari's bottom bar in the app's controls: back, the site with the keyboard and reload inside it, and ⋯. */
-export function MobileBrowserBottomBar(props: Props) {
+export function MobileBrowserBottomBar(props: Props | PreviewProps) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const menuAnchor = useRef<HostInstance>(null)
@@ -61,16 +65,11 @@ export function MobileBrowserBottomBar(props: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   // Cancel stays until the keyboard is down: iOS's late click at the tapped spot would otherwise open ⋯.
   const [editing, setEditing] = useState(false)
-  if (props.addressFocused && !editing) {
+  const local = 'localPreview' in props
+  if (!local && props.addressFocused && !editing) {
     setEditing(true)
-  } else if (!props.addressFocused && props.keyboardLift === 0 && editing) {
+  } else if (!local && !props.addressFocused && props.keyboardLift === 0 && editing) {
     setEditing(false)
-  }
-  const keyboard: BarButtonSpec = {
-    icon: Keyboard,
-    accessibilityLabel: t('browser.bottomBar.typeOnPage', 'Type on page'),
-    onPress: props.onKeyboard,
-    disabled: props.controlsDisabled
   }
   return (
     <View
@@ -78,18 +77,25 @@ export function MobileBrowserBottomBar(props: Props) {
         styles.bar,
         { paddingBottom: Math.max(props.bottomInset, spacing.sm) },
         // Editing the address rides the keyboard, as the session's other docks do.
-        editing && props.keyboardLift > 0
+        !local && editing && props.keyboardLift > 0
           ? { transform: [{ translateY: -props.keyboardLift - spacing.sm }] }
           : null
       ]}
     >
-      {props.bare ? (
+      {!local && props.bare ? (
         <View style={[styles.row, styles.rowEnd]}>
-          <BarButton button={keyboard} />
+          <BarButton
+            button={{
+              icon: Keyboard,
+              accessibilityLabel: t('browser.bottomBar.typeOnPage', 'Type on page'),
+              onPress: props.onKeyboard,
+              disabled: props.controlsDisabled
+            }}
+          />
         </View>
       ) : (
         <View style={styles.row}>
-          {!editing && props.canGoBack ? (
+          {!local && !editing && props.canGoBack ? (
             <BarButton
               button={{
                 icon: ChevronLeft,
@@ -99,8 +105,16 @@ export function MobileBrowserBottomBar(props: Props) {
               }}
             />
           ) : null}
-          <AddressPill {...props} inputRef={addressInputRef} />
-          {editing ? (
+          {local ? (
+            <View style={[styles.pill, styles.pillFieldReading, styles.previewPill]}>
+              <AddressLabel url={props.url} />
+              <ReloadButton stop={false} disabled={false} onPress={props.reloadPage} />
+              <MobileBrowserLoadProgress loading={props.loading} failed={false} />
+            </View>
+          ) : (
+            <AddressPill {...props} inputRef={addressInputRef} />
+          )}
+          {!local && editing ? (
             <BarButton
               button={{
                 icon: X,
@@ -161,8 +175,6 @@ function AddressPill({
       inputRef.current?.focus()
     }
   }, [focusWhenReady, controlsDisabled, inputRef])
-  const label = mobileBrowserAddressLabel(url)
-  const ReloadIcon = showStop ? X : RotateCw
   return (
     <View style={styles.pill}>
       <TextField
@@ -188,16 +200,7 @@ function AddressPill({
       />
       {addressFocused ? null : (
         <>
-          <View pointerEvents="none" style={styles.pillLabel}>
-            {label?.secure ? <Lock size={12} color={colors.textMuted} strokeWidth={2.4} /> : null}
-            <Text
-              style={[styles.pillText, !label && styles.pillPlaceholder]}
-              numberOfLines={1}
-              ellipsizeMode={label?.file ? 'middle' : 'tail'}
-            >
-              {label?.text ?? t('browser.bottomBar.addressPlaceholder', 'Search or enter address')}
-            </Text>
-          </View>
+          <AddressLabel url={url} />
           <Pressable
             style={({ pressed }) => [
               styles.pillSlot,
@@ -212,26 +215,67 @@ function AddressPill({
           >
             <Keyboard size={18} color={colors.textSecondary} strokeWidth={2} />
           </Pressable>
-          <Pressable
-            style={({ pressed }) => [
-              styles.pillSlot,
-              styles.pillSlotEnd,
-              pressed && styles.pressed,
-              controlsDisabled && styles.disabled
-            ]}
+          <ReloadButton
+            stop={showStop}
             disabled={controlsDisabled}
             onPress={showStop ? stopPage : reloadPage}
-            accessibilityRole="button"
-            accessibilityLabel={
-              showStop ? t('browser.paneView.stop', 'Stop') : t('browser.paneView.reload', 'Reload')
-            }
-          >
-            <ReloadIcon size={16} color={colors.textSecondary} strokeWidth={2.2} />
-          </Pressable>
+          />
         </>
       )}
       <MobileBrowserLoadProgress loading={loading} failed={loadFailed} />
     </View>
+  )
+}
+
+function AddressLabel({ url }: { url: string }) {
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const t = useMobileTranslation()
+  const label = mobileBrowserAddressLabel(url)
+  return (
+    <View pointerEvents="none" style={styles.pillLabel}>
+      {label?.secure ? <Lock size={12} color={colors.textMuted} strokeWidth={2.4} /> : null}
+      <Text
+        style={[styles.pillText, !label && styles.pillPlaceholder]}
+        numberOfLines={1}
+        ellipsizeMode={label?.file ? 'middle' : 'tail'}
+      >
+        {label?.text ?? t('browser.bottomBar.addressPlaceholder', 'Search or enter address')}
+      </Text>
+    </View>
+  )
+}
+
+function ReloadButton({
+  stop,
+  disabled,
+  onPress
+}: {
+  stop: boolean
+  disabled: boolean
+  onPress: () => void
+}) {
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const t = useMobileTranslation()
+  const Icon = stop ? X : RotateCw
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.pillSlot,
+        styles.pillSlotEnd,
+        pressed && styles.pressed,
+        disabled && styles.disabled
+      ]}
+      disabled={disabled}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={
+        stop ? t('browser.paneView.stop', 'Stop') : t('browser.paneView.reload', 'Reload')
+      }
+    >
+      <Icon size={16} color={colors.textSecondary} strokeWidth={2.2} />
+    </Pressable>
   )
 }
 
@@ -309,6 +353,10 @@ const stylesSheet = themedStyleSheet((colors) => ({
     minHeight: BAR_CONTROL_SIZE,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.lg
+  },
+  previewPill: {
+    borderRadius: radii.pill,
+    borderWidth: StyleSheet.hairlineWidth
   },
   pillFieldReading: {
     backgroundColor: colors.bgRaised,

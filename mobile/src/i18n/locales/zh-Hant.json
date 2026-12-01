@@ -278,7 +278,9 @@
       "addressPlaceholder": "搜尋或輸入網址"
     },
     "pageMenu": {
-      "desktopSite": "電腦版網站"
+      "desktopSite": "電腦版網站",
+      "localFastPreview": "切換為本機高速預覽",
+      "remoteBrowser": "切換為遠端瀏覽器"
     },
     "pageKeys": {
       "modified": "{{modifier}} {{key}}",

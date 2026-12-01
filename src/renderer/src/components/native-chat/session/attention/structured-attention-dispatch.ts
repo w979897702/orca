@@ -19,10 +19,7 @@ import {
   type StructuredAttentionRead
 } from '../../../../../../shared/agent-session/view/agent-session-attention'
 import { applyAgentAttention, resolveAgentAttention } from '@/attention/agent-attention-policy'
-import {
-  deliverAgentAttentionNotification,
-  readAgentAttentionNotificationSound
-} from '@/attention/agent-attention-notification-delivery'
+import { requestSidebarNotification } from '@/attention/sidebar-status-notification-gate'
 import { useAppStore } from '@/store'
 import { noteWorktreeAgentActivity } from '@/store/slices/worktrees/session/worktree-agent-activity'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
@@ -39,7 +36,6 @@ import {
 } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { isBotAttentionSilenced } from '../../../../../../shared/bot-notifications'
 import { isWorktreeNotificationDeliveryMuted } from '@/attention/worktree-notification-mute'
-import { mutesNonCoordinatorTab } from '@/components/tab-bar/model/work-coordinator-binding'
 import { isDispatchedWorkerPane } from '@/runtime/agent-orchestration/visible-agent-orchestration'
 import { getNotificationWorkspaceLabels } from '@/attention/notification-workspace-labels'
 import { createStructuredAttentionSurface } from './structured-attention-surface'
@@ -101,7 +97,6 @@ function dispatchStructuredAttention(
       reason: 'agent-completion',
       // A prompt earns unread like a settled turn, as the hook lane's blocked row does.
       settlesTurn: true,
-      needsInput: edge.type === 'prompt' || edge.completion.awaitingUser === true,
       // Host journal edges prove fresh activity even without a rendered transcript; still require current tab ownership.
       hasFreshActivityEvidence: true,
       coordinatorOnlyNews: isDispatchedWorkerPane(state, paneKey)
@@ -121,31 +116,25 @@ function dispatchStructuredAttention(
     return
   }
   const row = state.agentStatusByPaneKey.get(paneKey)
-  const sound = readAgentAttentionNotificationSound(state.settings ?? {})
   applyAgentAttention(decision, {
     unread: state.markAgentAttentionUnread,
     requestDelivery: (request) => {
-      // Unread writes can synchronously cause a genuine read before delivery.
-      if (promptWasRead()) {
-        return
-      }
-      // Per-worktree mute keeps the unread writes above but drops the interruption.
-      const deliveryState = useAppStore.getState()
-      if (
-        isWorktreeNotificationDeliveryMuted(deliveryState, request.workspaceId) ||
-        mutesNonCoordinatorTab(request.workspaceId, () => tab) ||
-        (botHome !== null && isWorktreeNotificationDeliveryMuted(deliveryState, botHome))
-      ) {
-        return
-      }
       // The receiving subscription identifies the paired source even when tab ownership is ambiguous.
       const owner =
         subscriptionTarget?.kind === 'environment'
           ? { executionHostId: null, runtimeEnvironmentId: subscriptionTarget.environmentId }
           : resolveNotificationTabOwner(state, tab)
       const executionHost = notificationExecutionHostForOwner(owner)
-      deliverAgentAttentionNotification(
-        {
+      requestSidebarNotification({
+        tabId: tab.id,
+        allowed: (current) =>
+          !promptWasRead() &&
+          (botHome === null || !isWorktreeNotificationDeliveryMuted(current, botHome)) &&
+          createStructuredAttentionSurface(current).hasLiveSession({
+            workspaceId: tab.worktreeId,
+            surfaceKey: paneKey
+          }),
+        notification: {
           source: 'agent-task-complete',
           surface: 'agent-session',
           // Shared phone/desktop ids let subject-based acknowledgment retire both notifications.
@@ -178,9 +167,8 @@ function dispatchStructuredAttention(
           ...(isSlackThreadSession(state, tab.worktreeId, sessionId)
             ? { agentRepliesInSlack: true as const }
             : {})
-        },
-        sound
-      )
+        }
+      })
     }
   })
 }

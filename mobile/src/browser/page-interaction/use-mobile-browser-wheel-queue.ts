@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, type Dispatch, type SetStateAction } from 'react'
+import { hostConnectionEpoch } from '../../query/host-status-query'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { BrowserScreencastFrameMetadata } from '../screencast/browser-screencast-protocol'
 import { browserPointerMove, browserPointerWheel } from './mobile-browser-command-operations'
@@ -11,12 +12,22 @@ import {
   type BrowserZoomState
 } from './browser-touch-geometry'
 
+// 手指在此范围内滑动时继续滚动原位置，移得更远时重新定位滚动区域。
+const WHEEL_POINTER_RADIUS_CSS_PX = 64
+
 type PendingWheelCommand = {
   base: BrowserPageParams
   point: BrowserPoint
   gestureId: number
   dx: number
   dy: number
+}
+
+type WheelPointerPosition = {
+  page: string
+  gestureId: number
+  point: BrowserPoint
+  connectionEpoch: string
 }
 
 type BrowserWheelQueueArgs = {
@@ -32,6 +43,7 @@ type BrowserWheelQueueArgs = {
 export function useMobileBrowserWheelQueue(args: BrowserWheelQueueArgs) {
   const { client, frameMetadataRef, layoutRef, pageParams, setError, zoomRef } = args
   const pendingWheelCommandRef = useRef<PendingWheelCommand | null>(null)
+  const lastMoveRef = useRef<WheelPointerPosition | null>(null)
   const wheelCommandInFlightRef = useRef(false)
   const commandGenerationRef = useRef(0)
   const commandsMountedRef = useRef(false)
@@ -42,6 +54,7 @@ export function useMobileBrowserWheelQueue(args: BrowserWheelQueueArgs) {
       commandsMountedRef.current = false
       commandGenerationRef.current += 1
       pendingWheelCommandRef.current = null
+      lastMoveRef.current = null
       wheelCommandInFlightRef.current = false
     }
   }, [client, pageParams])
@@ -59,17 +72,31 @@ export function useMobileBrowserWheelQueue(args: BrowserWheelQueueArgs) {
     const generation = commandGenerationRef.current
     void (async () => {
       try {
-        const moveReply = await browserPointerMove.request(client, {
-          ...pending.base,
-          x: pending.point.x,
-          y: pending.point.y
-        })
-        browserPointerMove.interpret(moveReply)
-        if (generation !== commandGenerationRef.current) {
-          return
+        const { base, gestureId, point } = pending
+        const lastMove = lastMoveRef.current
+        const connectionEpoch = hostConnectionEpoch(client)
+        if (
+          lastMove?.connectionEpoch !== connectionEpoch ||
+          lastMove.page !== base.page ||
+          lastMove.gestureId !== gestureId ||
+          Math.hypot(point.x - lastMove.point.x, point.y - lastMove.point.y) >
+            WHEEL_POINTER_RADIUS_CSS_PX ||
+          client.getState() !== 'connected'
+        ) {
+          lastMoveRef.current = null
+          const moveReply = await browserPointerMove.request(client, { ...base, ...point })
+          browserPointerMove.interpret(moveReply)
+          if (
+            generation !== commandGenerationRef.current ||
+            connectionEpoch !== hostConnectionEpoch(client) ||
+            client.getState() !== 'connected'
+          ) {
+            return
+          }
+          lastMoveRef.current = { page: base.page, gestureId, point, connectionEpoch }
         }
         const wheelReply = await browserPointerWheel.request(client, {
-          ...pending.base,
+          ...base,
           dx: pending.dx,
           dy: pending.dy
         })

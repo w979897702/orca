@@ -8,7 +8,7 @@ import {
 
 const AT_TAIL_SLOP = 80
 
-/** The page's list is anchored at its end, so it reports the reader's distance from it itself. */
+/** Web 列表自行区分读者滚动和程序写入，原生列表由拖动事件驱动。 */
 function listReportsGestures(): boolean {
   return Platform.OS !== 'web'
 }
@@ -50,8 +50,8 @@ export type MobileNativeChatTailFollow = {
   pageListProps: {
     ref: (list: MobileNativeChatListHandle | null) => void
     isFollowing: () => boolean
-    onEndDistance: (fromEnd: number, byReader: boolean) => void
-    onPlaceRestored: (scope: string) => void
+    onEndDistance: (fromEnd: number, byReader: boolean, readerDelta?: number) => void
+    onPlaceRestored: (scope: string, following: boolean) => void
   }
   showJumpToTail: boolean
   pinToTail: (event?: LayoutChangeEvent) => void
@@ -150,10 +150,11 @@ export function useMobileNativeChatTailFollow(args: {
 
   // Detach even on one-point reader moves; programmatic corrections must not alter intent.
   const onEndDistance = useCallback(
-    (fromEnd: number, byReader: boolean) => {
+    (fromEnd: number, byReader: boolean, readerDelta = 0) => {
       setAtTail(fromEnd <= AT_TAIL_SLOP)
       if (byReader) {
-        setFollowing(fromEnd <= 1)
+        // 向上慢拖的第一段可能不足 1px；只有滑向底部时才使用取整容差。
+        setFollowing(fromEnd <= 0 || (readerDelta >= 0 && fromEnd <= 1))
       }
     },
     [setAtTail, setFollowing]
@@ -237,11 +238,11 @@ export function useMobileNativeChatTailFollow(args: {
 
   // The list commits before this view's chat-change effect, so the scope says which chat it restored.
   const onPlaceRestored = useCallback(
-    (scope: string) => {
+    (scope: string, followsTail: boolean) => {
       restoredScopeRef.current = scope
       clearUserScrollSettle()
       userScrollActiveRef.current = false
-      setFollowing(false)
+      setFollowing(followsTail)
     },
     [clearUserScrollSettle, setFollowing]
   )

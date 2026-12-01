@@ -2232,7 +2232,9 @@
       "addressPlaceholder": "Search or enter address"
     },
     "pageMenu": {
-      "desktopSite": "Desktop site"
+      "desktopSite": "Desktop site",
+      "localFastPreview": "Switch to local fast preview",
+      "remoteBrowser": "Switch to remote browser"
     },
     "pageKeys": {
       "modified": "{{modifier}} {{key}}",

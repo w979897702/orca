@@ -23,10 +23,10 @@ export type MobileBrowserScreencastRequest = {
 export type MobileBrowserViewMode = 'web' | 'mobile'
 
 export const BROWSER_FRAME_FORMAT: BrowserScreencastFormat = 'jpeg'
-export const BROWSER_FRAME_QUALITY = 72
+export const BROWSER_FRAME_QUALITY = 85
 // Do not skip compositor frames: menus can be final static update; time throttling still bounds throughput.
 const BROWSER_FRAME_EVERY_NTH_FRAME = 1
-export const MOBILE_BROWSER_FRAME_MIN_INTERVAL_MS = 100
+export const MOBILE_BROWSER_FRAME_MIN_INTERVAL_MS = 50
 const BROWSER_MIN_FRAME_WIDTH = 320
 const BROWSER_MIN_FRAME_HEIGHT = 240
 const BROWSER_MAX_FRAME_WIDTH = 2400

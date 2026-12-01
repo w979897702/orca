@@ -17,7 +17,7 @@ const manifestSchema = z.object({
 export const previewStoreKey = (...scope: string[]) =>
   'preview:' + bytesToHex(sha256(JSON.stringify(scope)))
 
-export async function readWorkspacePreview(store: PageDeviceStore, key: string) {
+export async function readWorkspacePreview(store: Pick<PageDeviceStore, 'read'>, key: string) {
   const lookup = await store.read('cache', [key])
   const raw = lookup.status === 'ok' && lookup.values[0]
   if (!raw) {
@@ -47,7 +47,7 @@ export async function readWorkspacePreview(store: PageDeviceStore, key: string) 
 }
 
 export async function saveWorkspacePreview(
-  store: PageDeviceStore,
+  store: Pick<PageDeviceStore, 'write'>,
   key: string,
   version: string,
   value: string

@@ -64,7 +64,7 @@ export function useMobileNativeChatItemNavigation(args: {
   return navigation && ready && !navigation.pendingPrompt && row
     ? {
         rowKey: rowKeys.keyOf(row),
-        beforeScroll: tail.beginUserScroll,
+        beforeScroll: () => tail.pageListProps.onPlaceRestored(rowKeys.scope, false),
         complete: () => navigation.complete('landed')
       }
     : undefined

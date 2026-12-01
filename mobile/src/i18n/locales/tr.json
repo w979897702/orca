@@ -278,7 +278,9 @@
       "addressPlaceholder": "Arayın veya adres girin"
     },
     "pageMenu": {
-      "desktopSite": "Masaüstü sitesi"
+      "desktopSite": "Masaüstü sitesi",
+      "localFastPreview": "Hızlı yerel önizlemeye geç",
+      "remoteBrowser": "Uzak tarayıcıya geç"
     },
     "pageKeys": {
       "modified": "{{modifier}} {{key}}",

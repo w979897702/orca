@@ -285,7 +285,9 @@
       "addressPlaceholder": "Rechercher ou saisir une adresse"
     },
     "pageMenu": {
-      "desktopSite": "Version pour ordinateur"
+      "desktopSite": "Version pour ordinateur",
+      "localFastPreview": "Passer à l’aperçu local rapide",
+      "remoteBrowser": "Passer au navigateur distant"
     },
     "pageKeys": {
       "modified": "{{modifier}} {{key}}",

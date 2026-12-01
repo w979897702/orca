@@ -16,7 +16,7 @@ import type {
   MobileBrowserNavigationOptions
 } from './tabs/MobileBrowserTabActionSheet'
 import { isFileExistsErrorMessage } from '../files/mutation-ownership/file-exists-error'
-import type { MobileSessionTab } from './tabs/mobile-session-tabs'
+import type { MobileBrowserTab, MobileSessionTab } from './tabs/mobile-session-tabs'
 import type { MobileSessionTerminalCreateActionsModel } from '../terminal/session/creation/use-mobile-session-terminal-create-actions'
 
 const BROWSER_NAVIGATION_COMMANDS = {
@@ -36,6 +36,8 @@ export function useMobileSessionContentCreateActions(
     creatingMarkdown,
     setCreatingMarkdown,
     setCreateError,
+    sessionTabsRef,
+    switchSessionTab,
     pendingBrowserFocusPageIdRef,
     handleCreateBrowserRef,
     browserScreencastSupportedRef,
@@ -129,8 +131,23 @@ export function useMobileSessionContentCreateActions(
       return false
     }
 
-    setCreatingBrowser(true)
     setCreateError('')
+    if (!isBlankBrowserUrl(url)) {
+      const matches = sessionTabsRef.current.filter(
+        (tab): tab is MobileBrowserTab =>
+          tab.type === 'browser' &&
+          (!profileId || tab.browserProfileId === profileId) &&
+          normalizeBrowserUrl(tab.url) === url
+      )
+      const existing = matches.find((tab) => !tab.loadError) ?? matches[0]
+      if (existing) {
+        pendingBrowserFocusPageIdRef.current = null
+        switchSessionTab(existing, { focusBrowserOnHost: true })
+        return true
+      }
+    }
+
+    setCreatingBrowser(true)
     try {
       const response = await sessionBrowserTabCreate.request(
         client,

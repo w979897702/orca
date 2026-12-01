@@ -59,6 +59,7 @@ export const EXECUTION_HOST_METHODS = [
   'browser.certificate.proceed',
   'browser.dialogAccept',
   'browser.dialogDismiss',
+  'browser.fetchLoopbackResource',
   'browser.forward',
   'browser.goto',
   'browser.keyboardInsertText',

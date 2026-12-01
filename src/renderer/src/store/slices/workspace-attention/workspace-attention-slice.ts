@@ -2,7 +2,10 @@ import type { StateCreator } from 'zustand'
 import { chatPaneAddressTabId } from '../../../../../shared/agent-session/view/structured-agent-session-projection'
 import type { AgentAttentionUnreadReason } from '@/attention/agent-attention-contract'
 import type { AppState } from '../../types'
-import type { WorkspaceAttentionSlice } from './workspace-attention-contract'
+import type {
+  TerminalPaneAttentionTarget,
+  WorkspaceAttentionSlice
+} from './workspace-attention-contract'
 import {
   collectRemovedAttention,
   dismissReadNotifications,
@@ -46,6 +49,7 @@ export const createWorkspaceAttentionSlice: StateCreator<
   [],
   WorkspaceAttentionSlice
 > = (set, get, api) => {
+  const bellListeners = new Set<(target: TerminalPaneAttentionTarget) => void>()
   const markTabUnread = (tabId: string, reason: AgentAttentionUnreadReason): void => {
     const state = get()
     if (state.unreadTerminalTabs[tabId]) {
@@ -127,7 +131,14 @@ export const createWorkspaceAttentionSlice: StateCreator<
     unreadTerminalTabs: {},
     unreadTerminalPanes: {},
     unreadAgentCompletionPanes: {},
-    markTerminalBell: ({ worktreeId, tabId, paneKey }) => {
+    subscribeUnreadTerminalBells: (listener) => {
+      bellListeners.add(listener)
+      return () => {
+        bellListeners.delete(listener)
+      }
+    },
+    markTerminalBell: (target) => {
+      const { worktreeId, tabId, paneKey } = target
       const state = get()
       // Why: a bell on the tab on screen is already read; marking it would persist the flag
       // true then false, and a remote owner turns each persist into an RPC.
@@ -151,6 +162,9 @@ export const createWorkspaceAttentionSlice: StateCreator<
       markTabUnread(tabId, 'terminal-bell')
       if (paneAttentionEnabled()) {
         markPaneUnread(paneKey, 'terminal-bell')
+      }
+      if (get().unreadTerminalTabs[tabId]) {
+        bellListeners.forEach((listener) => listener(target))
       }
     },
     markAgentAttentionUnread: ({ workspaceId, subjectKey, groupId, reason }) => {

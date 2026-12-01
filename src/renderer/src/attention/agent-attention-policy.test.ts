@@ -5,16 +5,15 @@ import { applyAgentAttention, resolveAgentAttention } from './agent-attention-po
 
 function receiveTurn(
   viewed: boolean,
-  needsInput: boolean,
+  settlesTurn: boolean,
   orchestration?: AgentStatusOrchestrationContext
 ): string[] {
   const decision = resolveAgentAttention(
     {
       subject: { workspaceId: 'workspace', surfaceKey: 'pane' },
-      reason: 'agent-completion',
-      settlesTurn: true,
+      reason: settlesTurn ? 'agent-completion' : 'terminal-bell',
+      settlesTurn,
       hasFreshActivityEvidence: true,
-      needsInput,
       coordinatorOnlyNews: isCoordinatorOnlyNews(orchestration)
     },
     {
@@ -35,15 +34,15 @@ function receiveTurn(
   return events
 }
 
-it('完成时只有产生未读才投递，主控正在查看会话时仍可收到提问', () => {
+it('正在查看的会话不投递完成、提问或终端响铃', () => {
   const coordinator = { taskId: 'task', dispatchId: 'self' }
-  expect(receiveTurn(true, false)).toEqual([])
-  expect(receiveTurn(false, false, coordinator)).toEqual(['unread', 'delivery'])
-  expect(receiveTurn(true, true, coordinator)).toEqual(['delivery'])
+  expect(receiveTurn(true, true, coordinator)).toEqual([])
+  expect(receiveTurn(true, false, coordinator)).toEqual([])
+  expect(receiveTurn(false, true, coordinator)).toEqual(['unread', 'delivery'])
 })
 
-it('子 Worker 的完成和提问都只交给主控', () => {
+it('子 Worker 的消息只交给主控', () => {
   const worker = { taskId: 'task', dispatchId: 'child' }
-  expect(receiveTurn(false, false, { ...worker, parentPaneKey: 'coordinator' })).toEqual([])
+  expect(receiveTurn(false, true, { ...worker, parentPaneKey: 'coordinator' })).toEqual([])
   expect(receiveTurn(false, true, { ...worker, parentTerminalHandle: 'parent' })).toEqual([])
 })

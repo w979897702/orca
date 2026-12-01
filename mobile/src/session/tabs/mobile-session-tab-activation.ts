@@ -16,7 +16,7 @@ type MobileSessionTabActivationParams = {
   tabId: string
   leafId?: string
   notifyClients: false
-  navigation: 'caller'
+  navigation: 'caller' | 'host'
   /** Required so each call site declares whether a user asked for this. */
   intent: TabActivationIntent
 }

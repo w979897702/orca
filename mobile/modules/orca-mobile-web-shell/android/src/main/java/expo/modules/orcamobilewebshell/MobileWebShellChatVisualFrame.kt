@@ -1,13 +1,15 @@
 package expo.modules.orcamobilewebshell
 
-/** The one subframe document the shell serves: chat visuals run their scripts here, under this
- * response's policy instead of the page's. The page posts the built visual; it nests it in a
- * srcdoc child. Keep in sync with Swift and mobile-native-chat-visual-frame-contract.ts. */
+/** 聊天图表和本地 HTML 共用隔离框架，只有本地预览允许媒体。 */
 internal const val MOBILE_WEB_SHELL_CHAT_VISUAL_FRAME_PATH = "/chat-visual-frame"
+internal const val MOBILE_WEB_SHELL_LOCAL_HTML_FRAME_PATH = "/local-html-preview-frame"
+
+internal fun isMobileWebShellPreviewFrame(path: String) =
+  path == MOBILE_WEB_SHELL_CHAT_VISUAL_FRAME_PATH || path == MOBILE_WEB_SHELL_LOCAL_HTML_FRAME_PATH
 
 /** NATIVE_CHAT_VISUAL_HOST_CSP without the CDN origins, so visuals load nothing remote (WebRTC is outside
  * CSP, as on desktop), behind an opaque-origin sandbox that keeps the page's origin, storage and bridge out. */
-internal val MOBILE_WEB_SHELL_CHAT_VISUAL_FRAME_CSP = listOf(
+internal fun mobileWebShellPreviewFrameCsp(path: String) = listOf(
   "sandbox allow-scripts",
   "default-src 'none'",
   "script-src 'unsafe-inline' data: blob:",
@@ -19,7 +21,7 @@ internal val MOBILE_WEB_SHELL_CHAT_VISUAL_FRAME_CSP = listOf(
   "child-src 'none'",
   "worker-src 'none'",
   "object-src 'none'",
-  "media-src 'none'",
+  if (path == MOBILE_WEB_SHELL_LOCAL_HTML_FRAME_PATH) "media-src data: blob:" else "media-src 'none'",
   "manifest-src 'none'",
   "form-action 'none'",
   "base-uri about:"
@@ -52,6 +54,10 @@ internal val MOBILE_WEB_SHELL_CHAT_VISUAL_FRAME_DOCUMENT = """
     frame.setAttribute('referrerpolicy', 'no-referrer')
     frame.setAttribute('allow', "camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'; display-capture 'none'")
     if (typeof data.title === 'string') frame.setAttribute('title', data.title)
+    var port = event.ports[0]
+    if (port) frame.addEventListener('load', function () {
+      frame.contentWindow.postMessage('orca-local-html-port', '*', [port])
+    }, { once: true })
     frame.srcdoc = data.html
     document.body.appendChild(frame)
   })

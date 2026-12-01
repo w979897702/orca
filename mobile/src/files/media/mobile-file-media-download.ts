@@ -53,7 +53,7 @@ const chunkRead = bindDeferredRpcOperation(
     read: chunkResult
   })
 )
-const artifactStat = bindDeferredRpcOperation(
+export const artifactStat = bindDeferredRpcOperation(
   defineRpcOperation({
     name: 'files.statTerminalArtifact.media-preview',
     method: 'files.statTerminalArtifact',

@@ -1,30 +1,33 @@
 import Foundation
 
-/// The one subframe document the shell serves: chat visuals run their scripts here, under this
-/// response's policy instead of the page's. The page posts the built visual; it nests it in a
-/// srcdoc child. Keep in sync with Kotlin and mobile-native-chat-visual-frame-contract.ts.
+/// 聊天图表和本地 HTML 共用隔离框架，只有本地预览允许媒体。
 enum MobileWebShellChatVisualFrame {
   static let path = "/chat-visual-frame"
+  static let localHtmlPath = "/local-html-preview-frame"
 
-  /// NATIVE_CHAT_VISUAL_HOST_CSP without the CDN origins, so visuals load nothing remote (WebRTC is outside
-  /// CSP, as on desktop), behind an opaque-origin sandbox that keeps the page's origin, storage and bridge out.
-  static let csp = [
-    "sandbox allow-scripts",
-    "default-src 'none'",
-    "script-src 'unsafe-inline' data: blob:",
-    "style-src 'unsafe-inline' data: blob:",
-    "font-src data: blob:",
-    "img-src data: blob:",
-    "connect-src 'none'",
-    "frame-src 'none'",
-    "child-src 'none'",
-    "worker-src 'none'",
-    "object-src 'none'",
-    "media-src 'none'",
-    "manifest-src 'none'",
-    "form-action 'none'",
-    "base-uri about:"
-  ].joined(separator: "; ")
+  static func serves(_ requestPath: String?) -> Bool {
+    requestPath == path || requestPath == localHtmlPath
+  }
+
+  static func csp(for requestPath: String) -> String {
+    [
+      "sandbox allow-scripts",
+      "default-src 'none'",
+      "script-src 'unsafe-inline' data: blob:",
+      "style-src 'unsafe-inline' data: blob:",
+      "font-src data: blob:",
+      "img-src data: blob:",
+      "connect-src 'none'",
+      "frame-src 'none'",
+      "child-src 'none'",
+      "worker-src 'none'",
+      "object-src 'none'",
+      requestPath == localHtmlPath ? "media-src data: blob:" : "media-src 'none'",
+      "manifest-src 'none'",
+      "form-action 'none'",
+      "base-uri about:"
+    ].joined(separator: "; ")
+  }
 
   static let document = Data("""
     <!doctype html>
@@ -53,6 +56,10 @@ enum MobileWebShellChatVisualFrame {
       frame.setAttribute('referrerpolicy', 'no-referrer')
       frame.setAttribute('allow', "camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'; display-capture 'none'")
       if (typeof data.title === 'string') frame.setAttribute('title', data.title)
+      var port = event.ports[0]
+      if (port) frame.addEventListener('load', function () {
+        frame.contentWindow.postMessage('orca-local-html-port', '*', [port])
+      }, { once: true })
       frame.srcdoc = data.html
       document.body.appendChild(frame)
     })
