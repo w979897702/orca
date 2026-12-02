@@ -171,7 +171,7 @@ export function WorkItemDetailDialog({
         </DropdownMenu>
       </header>
       <div className="scrollbar-sleek min-h-0 min-w-0 flex-1 overflow-y-auto">
-        <main className="mx-auto w-full max-w-[820px] px-7 py-7 [overflow-wrap:anywhere]">
+        <main className="w-full max-w-[820px] px-7 py-7 [overflow-wrap:anywhere]">
           <header className="grid min-w-0 gap-2.5">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <span className="font-mono">{item.identifier}</span>

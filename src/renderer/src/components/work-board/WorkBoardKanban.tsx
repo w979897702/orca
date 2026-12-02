@@ -1,7 +1,13 @@
 import { useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import {
   DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
   useDroppable,
+  useSensor,
+  useSensors,
   pointerWithin,
   closestCenter,
   type CollisionDetection
@@ -40,9 +46,9 @@ function Sortable({
       ref={drag.setNodeRef}
       className={drag.isOver && !drag.isDragging ? 'rounded-xl ring-1 ring-ring' : 'min-w-0'}
       style={{
-        transform: CSS.Transform.toString(drag.transform),
-        transition: drag.transition,
-        opacity: drag.isDragging ? 0.5 : 1
+        transform: drag.isDragging ? undefined : CSS.Transform.toString(drag.transform),
+        transition: drag.isDragging ? undefined : drag.transition,
+        opacity: drag.isDragging ? 0.4 : undefined
       }}
     >
       {children(
@@ -111,6 +117,15 @@ export function WorkBoardKanban({
   const t = useTranslate(),
     { statuses } = useBoardLabels()
   const [history, setHistory] = useState(false)
+  const [activeDrag, setActiveDrag] = useState<DragData | null>(null)
+  const activeItem =
+    activeDrag?.kind === 'item'
+      ? data.snapshot.items.find((item) => item.id === activeDrag.itemId)
+      : undefined
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor)
+  )
   const [closed, setClosed] = useState<string[]>(() => {
     try {
       const value: unknown = JSON.parse(localStorage.getItem('workBoard.collapsedGroups') ?? '[]')
@@ -130,8 +145,12 @@ export function WorkBoardKanban({
     visible.filter((i) => (i.display?.status ?? i.status) === status)
   return (
     <DndContext
+      sensors={sensors}
       collisionDetection={detect}
+      onDragStart={({ active }) => setActiveDrag(active.data.current?.target ?? null)}
+      onDragCancel={() => setActiveDrag(null)}
       onDragEnd={async ({ active, over }) => {
+        setActiveDrag(null)
         if (!over || active.id === over.id) {
           return
         }
@@ -341,6 +360,32 @@ export function WorkBoardKanban({
           </div>
         )}
       </section>
+      {createPortal(
+        <DragOverlay dropAnimation={null} className="pointer-events-none">
+          {activeDrag && (
+            <div
+              inert
+              data-work-drag-overlay={activeDrag.kind}
+              className="pointer-events-none cursor-grabbing rounded-xl shadow-lg ring-1 ring-ring/30"
+            >
+              {activeItem && (
+                <WorkBoardCard
+                  item={activeItem}
+                  {...{ data, open, refresh }}
+                  handle={<GripVertical className="size-3.5 text-muted-foreground" />}
+                />
+              )}
+              {activeDrag.kind === 'group' && (
+                <div className="flex items-center gap-1 rounded-xl bg-card px-2 py-1 text-xs text-muted-foreground">
+                  <GripVertical className="size-3.5 shrink-0" />
+                  <span className="truncate">{activeDrag.label}</span>
+                </div>
+              )}
+            </div>
+          )}
+        </DragOverlay>,
+        document.body
+      )}
     </DndContext>
   )
 }
