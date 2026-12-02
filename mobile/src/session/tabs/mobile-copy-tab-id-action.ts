@@ -6,13 +6,11 @@ import { triggerError, triggerSuccess } from '../../platform/haptics/haptics'
 
 export function getMobileCopyTabIdActions({
   tabId,
-  onDismiss,
   clipboard,
   showToast,
   t
 }: {
   tabId: string | undefined
-  onDismiss: () => void
   clipboard: ClipboardWriter
   showToast: (message: string, duration?: number) => void
   t: Translate
@@ -26,7 +24,6 @@ export function getMobileCopyTabIdActions({
       label: t('session.tabMenu.copyTabId', 'Copy Tab ID'),
       icon: Copy,
       onPress: async () => {
-        onDismiss()
         try {
           await clipboard.writeText(`orcaTabId: ${tabId}`)
         } catch {

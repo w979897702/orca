@@ -101,3 +101,33 @@ export function releaseCdpPointerButton(state: CdpPointerState, button: CdpPoint
 export function resolveCdpPointerReleaseButton(state: CdpPointerState): string | undefined {
   return state.button === 'none' ? undefined : state.button
 }
+
+export function preparePositionedPreMove(
+  state: CdpPointerState,
+  x?: number,
+  y?: number
+): {
+  positioned: boolean
+  preMoveParams?: { type: 'mouseMoved'; x: number; y: number; button: string; buttons: number }
+} {
+  if ((x === undefined) !== (y === undefined)) {
+    throw new BrowserError('invalid_argument', 'Pointer input requires both x and y.')
+  }
+  if (x === undefined || y === undefined) {
+    return { positioned: false }
+  }
+  assertFinitePointerValues({ x, y })
+  if (state.x === x && state.y === y) {
+    return { positioned: true }
+  }
+  const preMoveParams = {
+    type: 'mouseMoved' as const,
+    x,
+    y,
+    button: state.button,
+    buttons: state.buttons
+  }
+  state.x = x
+  state.y = y
+  return { positioned: true, preMoveParams }
+}

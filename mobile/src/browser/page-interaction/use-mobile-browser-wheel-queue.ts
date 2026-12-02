@@ -39,6 +39,9 @@ type BrowserWheelQueueArgs = {
   zoomRef: { current: BrowserZoomState }
 }
 
+// Remember per host client whether browser.mouseWheel honors inline x/y coordinates (false on older hosts).
+const positionedWheelEpoch = new WeakMap<RpcClient, string>()
+
 // Retires queued wheel work with its pane/client so departed owners cannot drain into a live one.
 export function useMobileBrowserWheelQueue(args: BrowserWheelQueueArgs) {
   const { client, frameMetadataRef, layoutRef, pageParams, setError, zoomRef } = args
@@ -50,6 +53,7 @@ export function useMobileBrowserWheelQueue(args: BrowserWheelQueueArgs) {
 
   useLayoutEffect(() => {
     commandsMountedRef.current = true
+    lastMoveRef.current = null
     return () => {
       commandsMountedRef.current = false
       commandGenerationRef.current += 1
@@ -75,13 +79,16 @@ export function useMobileBrowserWheelQueue(args: BrowserWheelQueueArgs) {
         const { base, gestureId, point } = pending
         const lastMove = lastMoveRef.current
         const connectionEpoch = hostConnectionEpoch(client)
+        if (client.getState() !== 'connected') {
+          return
+        }
         if (
-          lastMove?.connectionEpoch !== connectionEpoch ||
-          lastMove.page !== base.page ||
-          lastMove.gestureId !== gestureId ||
-          Math.hypot(point.x - lastMove.point.x, point.y - lastMove.point.y) >
-            WHEEL_POINTER_RADIUS_CSS_PX ||
-          client.getState() !== 'connected'
+          positionedWheelEpoch.get(client) !== connectionEpoch &&
+          (lastMove?.connectionEpoch !== connectionEpoch ||
+            lastMove.page !== base.page ||
+            lastMove.gestureId !== gestureId ||
+            Math.hypot(point.x - lastMove.point.x, point.y - lastMove.point.y) >
+              WHEEL_POINTER_RADIUS_CSS_PX)
         ) {
           lastMoveRef.current = null
           const moveReply = await browserPointerMove.request(client, { ...base, ...point })
@@ -97,10 +104,20 @@ export function useMobileBrowserWheelQueue(args: BrowserWheelQueueArgs) {
         }
         const wheelReply = await browserPointerWheel.request(client, {
           ...base,
+          ...point,
           dx: pending.dx,
           dy: pending.dy
         })
-        browserPointerWheel.interpret(wheelReply)
+        const wheelResult: unknown = browserPointerWheel.interpret(wheelReply)
+        if (
+          connectionEpoch === hostConnectionEpoch(client) &&
+          typeof wheelResult === 'object' &&
+          wheelResult !== null &&
+          'positioned' in wheelResult &&
+          wheelResult.positioned === true
+        ) {
+          positionedWheelEpoch.set(client, connectionEpoch)
+        }
         if (generation === commandGenerationRef.current) {
           setError(null)
         }

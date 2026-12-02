@@ -70,13 +70,21 @@ export function cachedChatImage(
   }
   const shared = request
   shared.users++
+  let released = false
   const release = () => {
+    if (released) {
+      return
+    }
+    released = true
     if (--shared.users === 0) {
       shared.controller.abort()
     }
   }
   signal.addEventListener('abort', release, { once: true })
-  return shared.promise.finally(() => {
-    signal.removeEventListener('abort', release)
-  })
+  return shared.promise
+    .then((uri) => (signal.aborted ? null : uri))
+    .finally(() => {
+      signal.removeEventListener('abort', release)
+      release()
+    })
 }

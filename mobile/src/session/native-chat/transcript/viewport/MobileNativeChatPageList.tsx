@@ -158,6 +158,7 @@ export function MobileNativeChatPageList({
   }, [])
 
   const { notePlace, keepPlace, captureWindow } = useMobileNativeChatPlaceKeeper({
+    setDrawn,
     latest,
     roots,
     isFollowing,

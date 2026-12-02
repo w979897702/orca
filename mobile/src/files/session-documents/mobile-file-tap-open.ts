@@ -1,3 +1,4 @@
+import { fileTapTransportErrorMessage } from './mobile-file-tap-transport-error'
 import type { ParsedFileLinkLocation } from '../../../../src/shared/file-links/file-link-location'
 import type { RuntimeNativeChatFileContext } from '../../../../src/shared/native-chat/file-access/native-chat-file-context'
 import type { RuntimeTerminalPathResolution } from '../../../../src/shared/terminal/runtime-terminal-file-path'
@@ -11,18 +12,18 @@ import {
   shouldActivateOpenedMobileSessionTab,
   type OpenedMobileSessionTabActivationState
 } from '../../session/tabs/opened-mobile-session-tab'
+import {
+  scheduleOpenedWorktreeTabActivation,
+  type FileTapSessionTab
+} from './mobile-file-tap-tab-activation'
 import { isRendererUnavailableReply } from '../../transport/rpc/renderer-unavailable-reply'
 import type { UnvalidatedRpcRequestPort } from '../../transport/rpc/unvalidated-rpc-request-port'
 import type { RpcResponse } from '../../transport/rpc/rpc-wire-types'
 
+export type { FileTapSessionTab }
+
 // Hard-wrap guesses can number in the hundreds; stay far below the page bridge's 64 pending requests.
 const FILE_TAP_RESOLVE_CONCURRENCY = 8
-
-export type FileTapSessionTab = {
-  id: string
-  relativePath?: string
-}
-
 export type MobileFileTapFailure = {
   kind: 'unresolved' | 'failed'
   pathText: string
@@ -58,10 +59,15 @@ export type OpenMobileFileTapOptions<T extends FileTapSessionTab> = {
 export function openMobileFileTap<T extends FileTapSessionTab>(
   options: OpenMobileFileTapOptions<T>
 ): void {
-  void openMobileFileTapAsync(options).catch(() => {
+  void openMobileFileTapAsync(options).catch((error) => {
     // File taps are best-effort: a failed host resolution should leave terminal
     // focus/input untouched. Surfaces that want feedback pass onOpenFailed.
-    reportOpenFailure(options)
+    const pathText = options.candidates[0]?.pathText ?? ''
+    reportOpenFailure(options, {
+      kind: 'failed',
+      pathText,
+      message: fileTapTransportErrorMessage(error, pathText)
+    })
   })
 }
 
@@ -86,16 +92,12 @@ function requestFileTapResolution<T extends FileTapSessionTab>(
   )
 }
 
-function linkedWorkspaceId<T extends FileTapSessionTab>(
+function resolvedWorkspaceRootId<T extends FileTapSessionTab>(
   options: OpenMobileFileTapOptions<T>,
   resolved: RuntimeTerminalPathResolution
 ): string | null {
   const worktreeId = resolved.worktree?.trim()
-  return options.openWorkspace &&
-    resolved.isDirectory &&
-    resolved.relativePath === '' &&
-    worktreeId &&
-    worktreeId !== options.worktreeId
+  return options.openWorkspace && resolved.isDirectory && resolved.relativePath === '' && worktreeId
     ? worktreeId
     : null
 }
@@ -110,7 +112,7 @@ function existingFileTapResolution<T extends FileTapSessionTab>(
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Preserve the established response shape at this boundary.
   const resolved = accepted.value as RuntimeTerminalPathResolution
-  return resolved.exists && (!resolved.isDirectory || linkedWorkspaceId(options, resolved))
+  return resolved.exists && (!resolved.isDirectory || resolvedWorkspaceRootId(options, resolved))
     ? resolved
     : null
 }
@@ -130,16 +132,32 @@ function reportOpenFailure<T extends FileTapSessionTab>(
   }
 }
 
+type FileTapReading = {
+  target: ParsedFileLinkLocation
+  response: RpcResponse | null
+  error: unknown
+  resolved: RuntimeTerminalPathResolution | null
+}
+
 async function openMobileFileTapAsync<T extends FileTapSessionTab>(
   options: OpenMobileFileTapOptions<T>
 ): Promise<void> {
   const readings = await mapWithConcurrency(
     options.candidates,
     FILE_TAP_RESOLVE_CONCURRENCY,
-    async (target) => {
+    async (target): Promise<FileTapReading> => {
       // Why: a reading the host cannot answer must not hide a sibling.
-      const response = await requestFileTapResolution(options, target.pathText).catch(() => null)
-      return { target, response, resolved: existingFileTapResolution(options, response) }
+      try {
+        const response = await requestFileTapResolution(options, target.pathText)
+        return {
+          target,
+          response,
+          error: null,
+          resolved: existingFileTapResolution(options, response)
+        }
+      } catch (error) {
+        return { target, response: null, error, resolved: null }
+      }
     }
   )
   const found = readings.reduce<(typeof readings)[number] | undefined>(
@@ -151,15 +169,27 @@ async function openMobileFileTapAsync<T extends FileTapSessionTab>(
   )
   if (!found?.resolved) {
     const refused = readings.find((reading) => reading.response && !reading.response.ok)
+    const rejected = refused ? undefined : readings.find((reading) => reading.error !== null)
+    const failed = refused ?? rejected
+    const pathText = (failed?.target ?? options.candidates[0])?.pathText ?? ''
     reportOpenFailure(options, {
-      kind: refused ? 'failed' : 'unresolved',
-      pathText: (refused?.target ?? options.candidates[0])?.pathText ?? '',
-      message: refused?.response?.ok === false ? refused.response.error.message : undefined
+      kind: failed ? 'failed' : 'unresolved',
+      pathText,
+      message:
+        refused?.response?.ok === false
+          ? refused.response.error.message
+          : rejected
+            ? fileTapTransportErrorMessage(rejected.error, pathText)
+            : undefined
     })
     return
   }
-  await openResolvedMobileFileTap(options, found.target, found.resolved).catch(() =>
-    reportOpenFailure(options, { kind: 'failed', pathText: found.target.pathText })
+  await openResolvedMobileFileTap(options, found.target, found.resolved).catch((error) =>
+    reportOpenFailure(options, {
+      kind: 'failed',
+      pathText: found.target.pathText,
+      message: fileTapTransportErrorMessage(error, found.target.pathText)
+    })
   )
 }
 
@@ -172,10 +202,12 @@ async function openResolvedMobileFileTap<T extends FileTapSessionTab>(
   if (!shouldActivateOpenedMobileSessionTab(options.getActivationState(false))) {
     return
   }
-  const linkedWorkspace = linkedWorkspaceId(options, resolved)
-  if (linkedWorkspace) {
+  const workspaceRootId = resolvedWorkspaceRootId(options, resolved)
+  if (workspaceRootId) {
     options.triggerOpenFeedback()
-    options.openWorkspace?.(linkedWorkspace)
+    if (workspaceRootId !== options.worktreeId) {
+      options.openWorkspace?.(workspaceRootId)
+    }
     return
   }
   const resolvedWorktreeId = resolved.worktree?.trim() || options.worktreeId
@@ -285,34 +317,6 @@ async function openResolvedMobileFileTap<T extends FileTapSessionTab>(
     return
   }
   scheduleOpenedWorktreeTabActivation(options, openedPath)
-}
-
-function scheduleOpenedWorktreeTabActivation<T extends FileTapSessionTab>(
-  options: OpenMobileFileTapOptions<T>,
-  openedPath: string
-): void {
-  let activated = false
-  const activateOpenedTab = async (): Promise<void> => {
-    if (!shouldActivateOpenedMobileSessionTab(options.getActivationState(activated))) {
-      return
-    }
-    await options.fetchSessionTabs()
-    if (!shouldActivateOpenedMobileSessionTab(options.getActivationState(activated))) {
-      return
-    }
-    const opened = options.getSessionTabs().find((tab) => tab.relativePath === openedPath)
-    if (!opened) {
-      return
-    }
-    if (options.getActiveSessionTabId() !== opened.id) {
-      options.switchSessionTab(opened)
-    }
-    activated = true
-  }
-
-  options.scheduleDelayedAction(() => void activateOpenedTab(), 300)
-  options.scheduleDelayedAction(() => void activateOpenedTab(), 900)
-  options.scheduleDelayedAction(() => void activateOpenedTab(), 1800)
 }
 
 function displayNameFromPath(path: string): string | undefined {

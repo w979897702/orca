@@ -11,8 +11,10 @@ export type AgentAttentionRequest = {
   settlesTurn: boolean
   /** Out-of-band proof the subject just produced work, used when no live session is visible. */
   hasFreshActivityEvidence: boolean
-  /** 子 Worker 的事件由主控接收。 */
-  coordinatorOnlyNews?: boolean
+  /** A dispatched worker finished: its coordinator gets the result, so the person gets nothing. */
+  coordinatorOnlyNews?: boolean | (() => boolean)
+  /** An agent started by a bot finished, asked a question or rang a bell: its bot handles it. */
+  botSpawnedNews?: boolean | (() => boolean)
 }
 
 export type AgentAttentionUnreadWrite = {
@@ -35,6 +37,7 @@ export type AgentAttentionDecision =
       cause:
         | 'muted-workspace'
         | 'coordinator-only-news'
+        | 'bot-spawned-news'
         | 'no-live-session'
         | 'unknown-surface'
         | 'superseded-surface'
@@ -60,8 +63,17 @@ export function resolveAgentAttention(
   if (surface.isWorkspaceMuted(workspaceId)) {
     return { admitted: false, cause: 'muted-workspace' }
   }
-  if (request.coordinatorOnlyNews) {
+  if (
+    typeof request.coordinatorOnlyNews === 'function'
+      ? request.coordinatorOnlyNews()
+      : request.coordinatorOnlyNews
+  ) {
     return { admitted: false, cause: 'coordinator-only-news' }
+  }
+  if (
+    typeof request.botSpawnedNews === 'function' ? request.botSpawnedNews() : request.botSpawnedNews
+  ) {
+    return { admitted: false, cause: 'bot-spawned-news' }
   }
   const subjectKey = request.subject.surfaceKey ?? null
   const hasLiveSession = surface.hasLiveSession(request.subject)

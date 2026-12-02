@@ -7,12 +7,13 @@ import { loadHosts, peekHosts } from '../host-catalog/host-store'
 import { useForceReconnect, useHostClient } from '../transport/connection/host-client-hooks'
 import { useHostConnectionInputs } from '../transport/connection/client-context-connection-metrics'
 import { classifyConnection, isConnectionOutage } from '../transport/connection/connection-health'
-import {
-  HostOfflineBanner,
-  useHostOfflineBanner
-} from '../components/host-connection/HostOfflineBanner'
+import { useHostOfflineBanner } from '../components/host-connection/HostOfflineBanner'
 import { useRefreshHint } from '../query/refresh-hint'
-import { MobileAccountsLoadState, AccountSnapshotTime } from './MobileAccountsLoadState'
+import {
+  MobileAccountsLoadState,
+  AccountSnapshotStatus,
+  RefreshingIcon
+} from './MobileAccountsLoadState'
 import { spacing } from '../theme/mobile-theme'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
@@ -21,6 +22,7 @@ import { useNow } from '../hooks/use-now'
 import { ClaudeIcon, OpenAIIcon } from '../components/icons/AgentIcons'
 import {
   type ProviderKey,
+  getAccountUsageReadings,
   getActiveProviderRateLimits,
   getInactiveProviderUsage,
   getSystemDefaultProviderUsage,
@@ -53,6 +55,7 @@ import {
 } from '../../../src/shared/agent-accounts/codex-account-display-label'
 import { useThemedStyles } from '../theme/themed-styles'
 import { ManageOnDesktopHint, useAccountsScreenSignIn } from './sign-in/use-accounts-screen-sign-in'
+import { triggerError } from '../platform/haptics/haptics'
 
 type AccountsNotice = { title: string; message: string }
 
@@ -185,12 +188,14 @@ export function MobileAccountsScreen() {
           codexTarget?.runtime === 'wsl' ? { accountId, target: codexTarget } : { accountId }
         const res = await client.sendRequest(method, params)
         if (!res.ok) {
+          triggerError()
           setNotice({ title, message: res.error.message })
         } else {
           // Refresh optimistically so disconnected subscription cannot delay feedback.
           await refresh()
         }
       } catch (e) {
+        triggerError()
         setNotice({ title, message: e instanceof Error ? e.message : String(e) })
       } finally {
         setBusyAccountId(null)
@@ -209,9 +214,11 @@ export function MobileAccountsScreen() {
         ? getActiveCodexAccountIdForRateLimitTarget(snapshot)
         : state.activeAccountId
     const activeUsage = getActiveProviderRateLimits(snapshot, provider)
-    const systemDefaultUsage = getSystemDefaultProviderUsage(snapshot, provider, activeAccountId)
-    const resetCredit =
-      provider === 'codex' ? getCodexResetCreditSummary(activeUsage, now, t) : null
+    const readingFor = getAccountUsageReadings(snapshot, provider)
+    const sysUsage = getSystemDefaultProviderUsage(snapshot, provider, activeAccountId, readingFor)
+    const activeAcct = state.accounts.find((a) => a.id === activeAccountId) ?? null
+    const sel = activeAcct ? readingFor(activeAcct) : sysUsage.limits
+    const resetCredit = provider === 'codex' ? getCodexResetCreditSummary(sel, now, t) : null
     const Icon = provider === 'claude' ? ClaudeIcon : OpenAIIcon
     // Stored rows may name a selection or Codex target the desktop has since changed.
     const switchBlocked = busyAccountId !== null || resettingCodex || !live
@@ -230,11 +237,11 @@ export function MobileAccountsScreen() {
             title={t('accounts.screen.default', 'System default')}
             subtitle={t('accounts.screen.agentLogin', "Use the agent's own login")}
             detail={
-              hasActiveProviderUsage(systemDefaultUsage.limits) ? (
+              hasActiveProviderUsage(sysUsage.limits) ? (
                 <ProviderUsageWindows
-                  limits={systemDefaultUsage.limits}
+                  limits={sysUsage.limits}
                   now={now}
-                  isFetching={systemDefaultUsage.isFetching}
+                  isFetching={sysUsage.isFetching}
                   showEmptyWindows
                 />
               ) : undefined
@@ -248,9 +255,9 @@ export function MobileAccountsScreen() {
             const inactiveEntry = !isActive
               ? getInactiveProviderUsage(snapshot, provider, account.id)
               : null
-            const usage = isActive ? activeUsage : (inactiveEntry?.rateLimits ?? null)
+            const usage = readingFor(account)
             const isFetching =
-              (isActive && usage?.status === 'fetching') ||
+              (isActive && activeUsage?.status === 'fetching') ||
               (!isActive && inactiveEntry?.isFetching === true)
             const title = getManagedAccountPrimaryLabel(account)
             // Codex logins can share an email across workspaces; desktop tells them apart the same way.
@@ -361,18 +368,12 @@ export function MobileAccountsScreen() {
           />
         ) : (
           <>
-            {offlineBanner ? (
-              <HostOfflineBanner
-                hostName={hostName}
-                offline={offlineBanner.offline}
-                asOf={offlineBanner.asOf}
-                onRetry={offlineBanner.retry}
-              />
-            ) : null}
-            {!live && !offlineBanner && accounts.readAt !== null ? (
-              <AccountSnapshotTime readAt={accounts.readAt} />
-            ) : null}
-            {error ? <Text style={styles.footerHintText}>{error}</Text> : null}
+            <AccountSnapshotStatus
+              hostName={hostName}
+              banner={offlineBanner}
+              readAt={live ? null : accounts.readAt}
+            />
+            {error ? <Text style={styles.groupNote}>{error}</Text> : null}
             {renderProviderSection('claude')}
             {renderProviderSection('codex')}
             <ProviderAccountSections
@@ -412,8 +413,4 @@ export function MobileAccountsScreen() {
       />
     </SafeAreaView>
   )
-}
-
-function RefreshingIcon({ color }: { color?: string }) {
-  return <ActivityIndicator size="small" color={color} />
 }

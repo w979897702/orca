@@ -17,6 +17,7 @@ import { getFlagOrStdinPayload } from '../arguments/flag-or-stdin-payload'
 import { resolveRepoPathArgument } from '../projects/repo-path-arguments'
 import { printResult } from '../output/command-result-output'
 import {
+  getOptionalMouseButtonFlag,
   getOptionalNumberFlag,
   getOptionalNonNegativeIntegerFlag,
   getOptionalStringFlag,
@@ -199,7 +200,7 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
     printResult(result, json, () => `Mouse moved to ${x},${y}`)
   },
   'mouse down': async ({ flags, client, cwd, json }) => {
-    const button = getOptionalStringFlag(flags, 'button')
+    const button = getOptionalMouseButtonFlag(flags, 'button')
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const expectedGeometry = flags.has('expect-geometry')
       ? readMouseJsonFlag(flags, 'expect-geometry')
@@ -231,7 +232,7 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
     printResult(result, json, (value) => `已完成 ${value.completedClicks} 次点击`)
   },
   'mouse up': async ({ flags, client, cwd, json }) => {
-    const button = getOptionalStringFlag(flags, 'button')
+    const button = getOptionalMouseButtonFlag(flags, 'button')
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<unknown>('browser.mouseUp', { button, ...target })
     printResult(result, json, () => `Mouse button ${button ?? 'left'} released`)

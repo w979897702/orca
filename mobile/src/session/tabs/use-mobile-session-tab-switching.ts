@@ -6,7 +6,6 @@ import { keepsTerminalPaneVisible } from '../../terminal/session/pane-layout/mob
 import { useCallback, useMemo } from 'react'
 import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-host'
 import { STARTUP_CWD_FALLBACK_SENTENCE } from '../../../../src/shared/shell/launch/startup-cwd-fallback'
-import { triggerSelection } from '../../platform/haptics/haptics'
 import type { RpcResponse } from '../../transport/rpc/rpc-wire-types'
 import { isCachedActiveDocumentRetap } from '../../files/session-documents/mobile-session-active-document-retap'
 import { activateMobileSessionTab } from './mobile-session-tab-activation'
@@ -53,11 +52,11 @@ export function useMobileSessionTabSwitching(scope: MobileSessionKeyboardStateMo
     },
     [showToast]
   )
+  // Silent: only the sidebar row the user taps buzzes, never a landing tab, link or split focus.
   // Why: unsubscribe restores old dims (clears phone-fit banner); resubscribe phone-fits the new one.
   const switchTab = useCallback(
     (handle: string) => {
       tabChoice.explicit = true
-      triggerSelection()
       const matchingTab = sessionTabs.find(
         (tab): tab is Extract<MobileSessionTab, { type: 'terminal' }> =>
           tab.type === 'terminal' && tab.terminal === handle
@@ -145,7 +144,6 @@ export function useMobileSessionTabSwitching(scope: MobileSessionKeyboardStateMo
           return
         }
         terminalDiagnosticsRef.current.tabSwitch('terminal', tab.id, true)
-        triggerSelection()
         pendingSelectionRef.current = { kind: 'tab', tabId: tab.id }
         activeSessionTabTypeRef.current = 'terminal'
         setActiveSessionTabId(tab.id)
@@ -171,7 +169,6 @@ export function useMobileSessionTabSwitching(scope: MobileSessionKeyboardStateMo
         return
       }
 
-      triggerSelection()
       terminalDiagnosticsRef.current.tabSwitch(tab.type, tab.id, false)
       pendingSelectionRef.current = { kind: 'tab', tabId: tab.id }
       activeSessionTabTypeRef.current = tab.type

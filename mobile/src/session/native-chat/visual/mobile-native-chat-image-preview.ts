@@ -64,8 +64,6 @@ async function withImageReadSlot<T>(signal: AbortSignal, read: () => Promise<T>)
 }
 
 const TOO_LARGE = Symbol('too large for one reply')
-
-// Null on any failure, including older hosts that refuse these methods to phones: the row keeps its placeholder.
 function imageKey(source: MobileNativeChatImageSource, path: string, row?: string) {
   return JSON.stringify([
     source.hostId,
@@ -97,10 +95,14 @@ async function fetchHostChatImage(
   path: string,
   signal: AbortSignal
 ): Promise<string | null> {
+  if (signal.aborted) {
+    return null
+  }
+  const immutable = isAgentSessionAttachmentStorePath(path)
   try {
     const options = { timeoutMs: 15_000, budgetSpansConnect: true }
     const image = await withImageReadSlot(signal, async () => {
-      if (!isAgentSessionAttachmentStorePath(path)) {
+      if (!immutable) {
         return hostImageRead.interpret(
           await hostImageRead.request(client, { worktree: `id:${worktreeId}`, path }, options)
         )
@@ -110,10 +112,13 @@ async function fetchHostChatImage(
         ? TOO_LARGE
         : storedImageRead.interpret(reply)
     })
-    if (image === TOO_LARGE) {
-      return await readStoredImageInRanges(client, path, signal)
-    }
-    return image?.isImage && image.content ? buildImageDataUri(image.mimeType, image.content) : null
+    const uri =
+      image === TOO_LARGE
+        ? await readStoredImageInRanges(client, path, signal)
+        : image?.isImage && image.content
+          ? buildImageDataUri(image.mimeType, image.content)
+          : null
+    return uri
   } catch {
     return null
   }

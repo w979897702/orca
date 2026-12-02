@@ -1,3 +1,5 @@
+import type { Translate } from '@/i18n/use-translate'
+import { checksLabel } from './workspace-review-check-label'
 import {
   getProviderChecksOutcome,
   type CheckPresentationOutcome
@@ -96,4 +98,33 @@ export function ReviewIcon({
       (showChecks ? getCheckTone(review) : null) ?? getStateTone(review.state)
     )
   })
+}
+
+export function getReviewStatusLabel(review: WorktreeCardPrDisplay, t: Translate): string {
+  const values = { review: getReviewLabel(review) }
+  if (review.state === 'merged') {
+    return t('workspace.reviewStatus.merged', '{{review}}: Merged', values)
+  }
+  if (review.state === 'closed') {
+    return t('workspace.reviewStatus.closed', '{{review}}: Closed', values)
+  }
+  if (review.state === 'draft') {
+    return t('workspace.reviewStatus.draft', '{{review}}: Draft', values)
+  }
+  const outcome = review.status
+    ? getProviderChecksOutcome(review.checksSummary, review.status)
+    : undefined
+  if (outcome === 'cancelled') {
+    return `${getReviewLabel(review)}: ${checksLabel(outcome, t)}`
+  }
+  if (outcome === 'failure') {
+    return t('workspace.reviewStatus.checksFailed', '{{review}} checks: Failed', values)
+  }
+  if (outcome === 'pending') {
+    return t('workspace.reviewStatus.checksPending', '{{review}} checks: Pending', values)
+  }
+  if (outcome === 'success') {
+    return t('workspace.reviewStatus.checksPassing', '{{review}} checks: Passing', values)
+  }
+  return t('workspace.reviewStatus.open', '{{review}}: Open', values)
 }

@@ -9,6 +9,7 @@ import {
   type BrowserMouseModifier
 } from '../../cdp/input/cdp-pointer-targets'
 import {
+  preparePositionedPreMove,
   assertFinitePointerValues,
   cdpPointerStateFor,
   pressCdpPointerButton,
@@ -46,6 +47,7 @@ export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBrid
     describe: string,
     build: (state: CdpPointerState) => {
       params: CdpPointerEventParams
+      preMoveParams?: CdpPointerEventParams
       press?: boolean
       result: T
     },
@@ -65,8 +67,13 @@ export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBrid
     let releaseFocusGuard = (): void => {}
     try {
       releaseDebugger = acquireElectronDebugger(wc).release
-      const { params, press, result } = build(state)
+      const { params, preMoveParams, press, result } = build(state)
       await this.waitForPagePaint(wc, target.webContentsId)
+      if (preMoveParams) {
+        await this.browserManager.showAgentPointer(wc, preMoveParams)
+        assertExpectedPageUrlForStep()
+        await sendGuestCdpCommand(wc, 'Input.dispatchMouseEvent', preMoveParams)
+      }
       await this.browserManager.showAgentPointer(wc, params)
       if (press) {
         releaseFocusGuard = await this.focusPageForPress(wc, target.webContentsId)
@@ -121,9 +128,7 @@ export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBrid
     const release = embedded
       ? await this.browserManager.guardUserFocusForAgentInput(webContentsId)
       : () => {}
-    await enablePageFocusEmulation(async (method, params) =>
-      wc.debugger.sendCommand(method, params)
-    )
+    await enablePageFocusEmulation((method, params) => wc.debugger.sendCommand(method, params), wc)
     if (!embedded) {
       // Native focus activates and raises a popup or serve window, so only use it inside a focused one.
       // fromWebContents also returns the BaseWindow that hosts a popup's view.
@@ -168,6 +173,8 @@ export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBrid
     worktreeId?: string,
     browserPageId?: string,
     modifiers?: BrowserMouseModifier[],
+    x?: number,
+    y?: number,
     expectedGeometry?: ExpectedPointerGeometry
   ): Promise<unknown> {
     return this.enqueuePageAction(
@@ -179,10 +186,12 @@ export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBrid
           target,
           'press the pointer',
           (state) => {
+            const { positioned, preMoveParams } = preparePositionedPreMove(state, x, y)
             const cdpButton = normalizeCdpPointerButton(button)
             pressCdpPointerButton(state, cdpButton)
             return {
               press: true,
+              preMoveParams,
               params: {
                 type: 'mousePressed',
                 x: state.x,
@@ -192,7 +201,7 @@ export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBrid
                 clickCount: state.clickCount,
                 modifiers: cdpMouseModifierMask(modifiers)
               },
-              result: { pressed: true }
+              result: { pressed: true, ...(positioned ? { positioned: true } : {}) }
             }
           },
           expectedGeometry
@@ -205,18 +214,22 @@ export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBrid
     button?: string,
     worktreeId?: string,
     browserPageId?: string,
-    modifiers?: BrowserMouseModifier[]
+    modifiers?: BrowserMouseModifier[],
+    x?: number,
+    y?: number
   ): Promise<unknown> {
     return this.enqueuePageAction(
       worktreeId,
       browserPageId,
       async (sessionName, target) =>
         this.dispatchPointerEvent(sessionName, target, 'release the pointer', (state) => {
+          const { positioned, preMoveParams } = preparePositionedPreMove(state, x, y)
           const cdpButton = normalizeCdpPointerButton(
             button ?? resolveCdpPointerReleaseButton(state)
           )
           releaseCdpPointerButton(state, cdpButton)
           return {
+            preMoveParams,
             params: {
               type: 'mouseReleased',
               x: state.x,
@@ -226,7 +239,7 @@ export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBrid
               clickCount: state.clickCount,
               modifiers: cdpMouseModifierMask(modifiers)
             },
-            result: { released: true }
+            result: { released: true, ...(positioned ? { positioned: true } : {}) }
           }
         }),
       { ensureSession: false }
@@ -237,14 +250,25 @@ export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBrid
     dy: number,
     dx?: number,
     worktreeId?: string,
-    browserPageId?: string
+    browserPageId?: string,
+    x?: number,
+    y?: number
   ): Promise<unknown> {
     return this.enqueueInertAction(
       worktreeId,
       browserPageId,
       async (sessionName, target) =>
         this.dispatchPointerEvent(sessionName, target, 'scroll', (state) => {
-          assertFinitePointerValues({ dy, ...(dx == null ? {} : { dx }) })
+          const positioned = x !== undefined && y !== undefined
+          assertFinitePointerValues({
+            dy,
+            ...(dx == null ? {} : { dx }),
+            ...(positioned ? { x, y } : {})
+          })
+          if (positioned) {
+            state.x = x
+            state.y = y
+          }
           const deltaX = dx ?? 0
           return {
             // Wheel events must target the scrollable under the tracked cursor.
@@ -256,7 +280,12 @@ export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBrid
               deltaY: dy,
               buttons: state.buttons
             },
-            result: { scrolled: true, deltaX, deltaY: dy }
+            result: {
+              scrolled: true,
+              deltaX,
+              deltaY: dy,
+              ...(positioned ? { positioned: true } : {})
+            }
           }
         }),
       { ensureSession: false }

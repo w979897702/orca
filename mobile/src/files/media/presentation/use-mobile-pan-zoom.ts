@@ -1,6 +1,7 @@
 import type React from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  type PanZoomInsets,
   type PanZoomPoint,
   type PanZoomSize,
   type PanZoomView,
@@ -17,7 +18,12 @@ const DOUBLE_TAP_MS = 300
 const TAP_SLOP_PX = 10
 const DOUBLE_TAP_ZOOM = 2.5
 
-type Geometry = { content: PanZoomSize; viewport: PanZoomSize; fitScale: number }
+type Geometry = {
+  content: PanZoomSize
+  viewport: PanZoomSize
+  fitScale: number
+  insets?: PanZoomInsets
+}
 type Pinch = { mid: PanZoomPoint; distance: number }
 type Tap = { at: number; point: PanZoomPoint }
 
@@ -33,6 +39,11 @@ export type MobilePanZoom = {
   offset: PanZoomPoint | null
 }
 
+// Rotation can leave a panned view past the new edges, and insets move the fitted one, so contain against the current geometry.
+function containedView(view: PanZoomView | null, g: Geometry): PanZoomView {
+  return containPanZoomView(view ?? getFittedPanZoomView(g.content), g)
+}
+
 function pinchOf(points: PanZoomPoint[]): Pinch {
   const [a, b] = points
   return {
@@ -45,6 +56,7 @@ function pinchOf(points: PanZoomPoint[]): Pinch {
 export function useMobilePanZoom(
   content: PanZoomSize | null,
   upscale: boolean,
+  insets?: PanZoomInsets,
   onDismiss?: () => void
 ): MobilePanZoom {
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)
@@ -90,18 +102,13 @@ export function useMobilePanZoom(
         ? {
             content,
             viewport,
-            fitScale: getPanZoomFitScale(content, viewport, undefined, upscale)
+            fitScale: getPanZoomFitScale(content, viewport, undefined, upscale),
+            insets
           }
         : null,
-    [content, viewport, upscale]
+    [content, viewport, upscale, insets]
   )
-  // Rotation can leave a panned view past the new edges; contain it against the current viewport.
-  const view =
-    manualView && geometry
-      ? containPanZoomView(manualView, geometry)
-      : content
-        ? getFittedPanZoomView(content)
-        : null
+  const view = geometry ? containedView(manualView, geometry) : null
 
   // While zoomed, Back returns to fit; on iOS this also stops the full-screen back swipe from eating a pan.
   useBackClaim(
@@ -122,18 +129,13 @@ export function useMobilePanZoom(
       zoomViewAt({ ...g, view: from, nextZoom, anchor, contain: true })
     const toggleZoom = (point: PanZoomPoint, g: Geometry): void => {
       setManualView((current) => {
-        // A drag at fit leaves a view at zoom 1; that still counts as fitted.
+        // A drag at fit leaves a view at zoom 1; that still counts as fitted, so zoom in from where it sits.
         if (current && current.zoom !== 1) {
           return null
         }
         // Prefer actual size when it is a real step up from fit; otherwise a fixed magnification.
         const actual = 1 / g.fitScale
-        return zoomAt(
-          getFittedPanZoomView(g.content),
-          actual > 1.5 ? actual : DOUBLE_TAP_ZOOM,
-          point,
-          g
-        )
+        return zoomAt(containedView(current, g), actual > 1.5 ? actual : DOUBLE_TAP_ZOOM, point, g)
       })
     }
     const endPointer = (event: React.PointerEvent<HTMLDivElement>): void => {
@@ -224,9 +226,7 @@ export function useMobilePanZoom(
           const next = pinchOf([...pointers.current.values()])
           pinch.current = next
           setManualView((current) => {
-            const from = current
-              ? containPanZoomView(current, geometry)
-              : getFittedPanZoomView(geometry.content)
+            const from = containedView(current, geometry)
             // Zoom by the spread and carry the content under the old midpoint to the new one.
             return zoomViewAt({
               ...geometry,
@@ -269,15 +269,14 @@ export function useMobilePanZoom(
         }
         const delta = { x: point.x - last.x, y: point.y - last.y }
         setManualView((current) => {
-          const from = current
-            ? containPanZoomView(current, geometry)
-            : getFittedPanZoomView(geometry.content)
+          const from = containedView(current, geometry)
           return panView(
             from,
             delta,
             geometry.fitScale * from.zoom,
             geometry.content,
-            geometry.viewport
+            geometry.viewport,
+            geometry.insets
           )
         })
       },

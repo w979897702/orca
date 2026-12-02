@@ -15,13 +15,13 @@ import {
   DESKTOP_RPC_CALLER,
   LOCAL_CLI_RPC_CALLER
 } from '../runtime/rpc/callers/rpc-caller-identity'
-import { BrowserExpectedUrlMismatch } from '../../shared/browser/client-hosting/browser-expected-url'
-import { readGuardedClickImeReceipt } from '../../shared/browser/client-hosting/browser-client-automation-protocol'
-import { BrowserClientPageCommandError } from '../browser/client-pages/execution/browser-client-page-command-failure'
+import { browserClientPageRpcError } from '../browser/client-pages/execution/browser-client-page-command-failure'
 import { startCodexHooks } from '../codex/hooks/reconciliation/codex-hook-reconcile'
 import { hydrateAgentCliShellPath } from '../agent-hooks/installation/local-agent-cli-presence'
-import { isAgentStatusHooksEnabledForAgent } from '../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
+// oxfmt-ignore
+import { isAgentStatusHooksEnabledForAgent, isAgentStatusHooksSwitchedOnForAgent } from '../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import { reconcileStartupManagedAgentHooks } from '../agent-hooks/installation/managed-agent-hook-startup'
+import { registerAgentHookConsentIpc } from '../agent-hooks/installation/agent-hook-consent-ipc'
 import { shouldInstallManagedHooks } from '../startup/configure-process'
 import { installFirstWorkRenameHookSubscription } from '../agent-hooks/first-work/first-work-rename-hook-subscription'
 import { installAgentTurnWorktreeActivity } from '../agent-hooks/runtime/agent-turn-worktree-activity'
@@ -191,16 +191,7 @@ function startBrowserAutomation(
       { signal, caller: agent ? LOCAL_CLI_RPC_CALLER : DESKTOP_RPC_CALLER }
     )
     if (!response.ok) {
-      const mismatch = BrowserExpectedUrlMismatch.safeParse(response.error.data)
-      throw new BrowserClientPageCommandError(response.error.code, {
-        expectedUrlMismatch: mismatch.success ? mismatch.data : undefined,
-        guardedClickImeReceipt: readGuardedClickImeReceipt(
-          method,
-          response.error.code,
-          response.error.data
-        ),
-        detail: response.error.message
-      })
+      throw browserClientPageRpcError(method, response.error)
     }
     return response.result
   })
@@ -241,8 +232,8 @@ export async function composeDesktopCore(
     registerCleanup: deps.registerCleanup
   })
   if (!native.isServeMode()) {
-    // Its copy is swapped in only by the desktop quit.
-    runtime.allowOrchestrationDbCompaction()
+    // Converted only by the desktop quit.
+    runtime.allowOrchestrationDbConversion()
   }
   core.rendererCheckpoint = createRendererShutdownCheckpointService(
     store,
@@ -269,6 +260,7 @@ export async function composeDesktopCore(
   installFirstWorkRenameHookSubscription(firstWorkRenameDeps(store, runtime))
   installAgentTurnWorktreeActivity()
   await initializeMainProcessPlugins(core, store)
+  registerAgentHookConsentIpc(store, { shouldHydrateShellPath: paths.isPackaged })
   startBrowserAutomation(core, runtime, native, paths.userData)
   let releaseProviderMaintenance: () => void = () => {}
   const providerMaintenanceReady = new Promise<void>((resolve) => {
@@ -291,7 +283,7 @@ export async function composeDesktopCore(
       ])
     startCodexStateDbBackfillRecoveryInBackground(getOrcaManagedCodexHomePath())
   })
-  // Grok's, Cursor's and Droid's own MCP files follow the host list; off with the MCP servers switch.
+  // Grok's, Cursor's and Droid's own MCP files follow the host list.
   void providerMaintenanceReady.then(async () => {
     const { startMcpAgentFileSync } = await import('../mcp-servers/agent-files/mcp-agent-file-sync')
     deps.registerCleanup(startMcpAgentFileSync())
@@ -301,6 +293,7 @@ export async function composeDesktopCore(
     startAfter: providerMaintenanceReady,
     pathReady: paths.isPackaged ? hydrateAgentCliShellPath() : Promise.resolve(),
     isEnabled: () => isAgentStatusHooksEnabledForAgent(store.getSettings(), 'codex'),
+    shouldWarmAnswer: () => isAgentStatusHooksSwitchedOnForAgent(store.getSettings(), 'codex'),
     resolveLaunchHome: () => {
       if (!core.codexRuntimeHome) {
         throw new Error('Codex runtime home service is not initialized')
@@ -309,8 +302,10 @@ export async function composeDesktopCore(
     }
   })
   if (shouldInstallManagedHooks(!paths.isPackaged)) {
-    reconcileStartupManagedAgentHooks({
+    void reconcileStartupManagedAgentHooks({
       getSettings: () => store.getSettings(),
+      writeConsent: (agentHookConsent) =>
+        store.updateSettings({ agentHookConsent }, { notifyListeners: true }),
       isQuitting: native.isQuitting,
       shouldHydrateShellPath: paths.isPackaged
     })

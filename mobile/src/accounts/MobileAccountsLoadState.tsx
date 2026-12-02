@@ -1,4 +1,8 @@
-import { Text } from 'react-native'
+import {
+  HostOfflineBanner,
+  type useHostOfflineBanner
+} from '../components/host-connection/HostOfflineBanner'
+import { ActivityIndicator, Text } from 'react-native'
 import { formatOfflineAsOfTime } from '../components/host-connection/offline-as-of-time'
 import { stylesSheet } from './mobile-accounts-screen-styles'
 import { useThemedStyles } from '../theme/themed-styles'
@@ -70,15 +74,41 @@ export function MobileAccountsLoadState({
   )
 }
 
-export function AccountSnapshotTime({ readAt }: { readAt: number }) {
+function AccountSnapshotTime({ readAt }: { readAt: number }) {
   const t = useMobileTranslation()
   const locale = useMobileUiLocale()
   const styles = useThemedStyles(stylesSheet)
   return (
-    <Text style={styles.footerHintText}>
+    <Text style={styles.groupNote}>
       {t('components.hostOfflineBanner.asOf', 'As of {{time}}', {
         time: formatOfflineAsOfTime(readAt, t, locale)
       })}
     </Text>
   )
+}
+
+export function RefreshingIcon({ color }: { color?: string }) {
+  return <ActivityIndicator size="small" color={color} />
+}
+
+export function AccountSnapshotStatus({
+  hostName,
+  banner,
+  readAt
+}: {
+  hostName: string
+  banner: ReturnType<typeof useHostOfflineBanner>
+  readAt: number | null
+}) {
+  if (banner) {
+    return (
+      <HostOfflineBanner
+        hostName={hostName}
+        offline={banner.offline}
+        asOf={banner.asOf}
+        onRetry={banner.retry}
+      />
+    )
+  }
+  return readAt === null ? null : <AccountSnapshotTime readAt={readAt} />
 }

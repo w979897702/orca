@@ -55,6 +55,7 @@ function openReader() {
   const handle = createRef<ReturnType<typeof useMobileNativeChatPlaceKeeper>>()
   function Reader() {
     const keeper = useMobileNativeChatPlaceKeeper({
+      setDrawn: () => {},
       latest,
       isFollowing: () => following,
       mayCorrect: () => atRest,

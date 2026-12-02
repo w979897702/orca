@@ -3,7 +3,7 @@ import type { WorktreeRuntimeOwnerState } from '@/lib/workspace/ownership/worktr
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { parseAgentStatusPaneIdentity } from '../../../../shared/agent-status/identity/agent-status-worktree-attribution'
 import type { AgentStatusOrchestrationContext } from '../../../../shared/agent-status/contracts/agent-status-types'
-import { isCoordinatorOnlyNews } from '../../../../shared/orchestration/workers/dispatched-worker-attention'
+import { reportsToCoordinator } from '../../../../shared/orchestration/workers/dispatched-worker-attention'
 import { orchestrationContextsEqual } from '@/store/slices/agent-status/orchestration/agent-status-orchestration-context'
 import { resolveStructuredAgentSessionOwner } from '../native-chat/session-ownership/structured-agent-session-owner'
 import {
@@ -192,7 +192,7 @@ export function canonicalOrchestrationForRow(
 }
 
 export function isDispatchedWorkerPane(state: VisibleOrchestrationState, paneKey: string): boolean {
-  return isCoordinatorOnlyNews(
+  return reportsToCoordinator(
     canonicalOrchestrationForRow(state, paneKey) ??
       state.agentStatusByPaneKey?.get(paneKey)?.orchestration
   )

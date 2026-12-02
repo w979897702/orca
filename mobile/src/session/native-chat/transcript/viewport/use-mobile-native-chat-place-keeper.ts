@@ -1,4 +1,4 @@
-import { useCallback, useRef, type RefObject } from 'react'
+import { useCallback, useRef, type Dispatch, type SetStateAction, type RefObject } from 'react'
 import { setBoundedScopeCacheEntry } from '../../../../../../src/shared/native-chat/input/composer/native-chat-scope-cache'
 import type { MobileNativeChatRowKeys } from '../projection/mobile-native-chat-row-keys'
 import {
@@ -43,6 +43,7 @@ type Committed = {
 
 /** Keeps the reader's place through list changes, and per chat, so returning to a chat puts it back. */
 export function useMobileNativeChatPlaceKeeper<S extends MobileNativeChatScrollNode>(args: {
+  setDrawn: Dispatch<SetStateAction<MobileNativeChatDrawn>>
   latest: RefObject<Committed>
   roots?: MobileNativeChatScrollRoots
   isFollowing: () => boolean
@@ -55,7 +56,16 @@ export function useMobileNativeChatPlaceKeeper<S extends MobileNativeChatScrollN
   notePlace: (scroller: S) => void
   keepPlace: (scroller: S, motion: MobileNativeChatScrollMotion) => void
 } {
-  const { latest, roots, isFollowing, mayCorrect, write, onEndDistance, onPlaceRestored } = args
+  const {
+    setDrawn,
+    latest,
+    roots,
+    isFollowing,
+    mayCorrect,
+    write,
+    onEndDistance,
+    onPlaceRestored
+  } = args
   const place = useRef<MobileNativeChatReadingUnit[] | null>(null)
   // The chat whose place `place` holds; until its saved place is put back, nothing may overwrite it.
   const placedScope = useRef<string | null>(null)
@@ -80,11 +90,22 @@ export function useMobileNativeChatPlaceKeeper<S extends MobileNativeChatScrollN
         const from = Math.max(first, indexOf.get(head ?? '') ?? first)
         const saved = { firstKey: keys[from] ?? null, count: n - from, place: place.current }
         setBoundedScopeCacheEntry(savedPlaces, rowKeys.scope, saved, MAX_CACHED_TRANSCRIPTS)
+        const drawnFrom = keys[first]
+        if (drawnFrom !== undefined) {
+          // Anchor a sliding window to its first drawn row so arriving rows extend below a parked reader.
+          setDrawn((was) => {
+            const anchored =
+              was.scope === rowKeys.scope &&
+              was.firstKey !== null &&
+              (indexOf.has(was.firstKey) || indexOf.has(rowKeys.current(was.firstKey) ?? ''))
+            return anchored ? was : { scope: rowKeys.scope, firstKey: drawnFrom, count: n - first }
+          })
+        }
       } else {
         savedPlaces.delete(rowKeys.scope)
       }
     },
-    [isFollowing, latest]
+    [isFollowing, latest, setDrawn]
   )
 
   // With nothing saved, or its rows gone, the chat opens following.

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { isCoordinatorOnlyNews } from '../../../shared/orchestration/workers/dispatched-worker-attention'
+import { reportsToCoordinator } from '../../../shared/orchestration/workers/dispatched-worker-attention'
 import type { AgentStatusOrchestrationContext } from '../../../shared/agent-status/contracts/agent-status-types'
 import { applyAgentAttention, resolveAgentAttention } from './agent-attention-policy'
 
@@ -14,7 +14,7 @@ function receiveTurn(
       reason: settlesTurn ? 'agent-completion' : 'terminal-bell',
       settlesTurn,
       hasFreshActivityEvidence: true,
-      coordinatorOnlyNews: isCoordinatorOnlyNews(orchestration)
+      coordinatorOnlyNews: reportsToCoordinator(orchestration)
     },
     {
       isWorkspaceMuted: () => false,

@@ -1,9 +1,10 @@
 import {
+  readGuardedClickImeReceipt,
   truncateBrowserClientAutomationErrorMessage,
   type GuardedClickImeReceipt,
   type BrowserClientAutomationResult as BrowserClientHostCommandResult
 } from '../../../../shared/browser/client-hosting/browser-client-automation-protocol'
-import type { BrowserExpectedUrlMismatch } from '../../../../shared/browser/client-hosting/browser-expected-url'
+import { BrowserExpectedUrlMismatch } from '../../../../shared/browser/client-hosting/browser-expected-url'
 import { RemoteRuntimeClientError } from '../../../../shared/remote-runtime/remote-runtime-client-error'
 
 export class BrowserClientPageCommandError extends Error {
@@ -69,4 +70,16 @@ export function isBrowserClientPageCleanupFailure(error: unknown): boolean {
     error instanceof BrowserClientPageCommandError &&
     error.message === 'browser_client_page_cleanup_failed'
   )
+}
+
+export function browserClientPageRpcError(
+  method: string,
+  error: { code: string; message: string; data?: unknown }
+): BrowserClientPageCommandError {
+  const mismatch = BrowserExpectedUrlMismatch.safeParse(error.data)
+  return new BrowserClientPageCommandError(error.code, {
+    expectedUrlMismatch: mismatch.success ? mismatch.data : undefined,
+    guardedClickImeReceipt: readGuardedClickImeReceipt(method, error.code, error.data),
+    detail: error.message
+  })
 }
