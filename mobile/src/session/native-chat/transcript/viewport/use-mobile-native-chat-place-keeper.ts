@@ -9,6 +9,7 @@ import {
   type MobileNativeChatReadingUnit,
   type MobileNativeChatScrollNode
 } from './mobile-native-chat-reading-place'
+import type { MobileNativeChatScrollMotion } from './mobile-native-chat-scroll-motion'
 import type { MobileNativeChatScrollRoots } from './mobile-native-chat-scroll-roots'
 import { MAX_CACHED_TRANSCRIPTS } from '../persistence/mobile-native-chat-transcript-cache'
 
@@ -47,16 +48,19 @@ export function useMobileNativeChatPlaceKeeper<S extends MobileNativeChatScrollN
   isFollowing: () => boolean
   mayCorrect: () => boolean
   write: (scroller: S, to: number) => void
+  onEndDistance: (fromEnd: number, byReader: boolean, readerDelta?: number) => void
   onPlaceRestored: (scope: string, following: boolean) => void
 }): {
+  captureWindow: (scroller: S) => void
   notePlace: (scroller: S) => void
-  keepPlace: (scroller: S, readerDelta: number) => void
+  keepPlace: (scroller: S, motion: MobileNativeChatScrollMotion) => void
 } {
-  const { latest, roots, isFollowing, mayCorrect, write, onPlaceRestored } = args
+  const { latest, roots, isFollowing, mayCorrect, write, onEndDistance, onPlaceRestored } = args
   const place = useRef<MobileNativeChatReadingUnit[] | null>(null)
   // The chat whose place `place` holds; until its saved place is put back, nothing may overwrite it.
   const placedScope = useRef<string | null>(null)
   const placedLayout = useRef(latest.current.layoutKey)
+  const placedFirstKey = useRef<string | undefined>(undefined)
   const readerMoved = useRef(false)
 
   // Keep one reading anchor so whole-pixel corrections cannot accumulate rounding drift.
@@ -67,6 +71,7 @@ export function useMobileNativeChatPlaceKeeper<S extends MobileNativeChatScrollN
         return
       }
       place.current = isFollowing() ? null : mobileNativeChatReadingPlace(s, rowKeys)
+      placedFirstKey.current = keys[first]
       placedLayout.current = layoutKey
       readerMoved.current = false
       if (place.current) {
@@ -85,6 +90,7 @@ export function useMobileNativeChatPlaceKeeper<S extends MobileNativeChatScrollN
   // With nothing saved, or its rows gone, the chat opens following.
   const restorePlace = useCallback(
     (s: S, scope: string) => {
+      placedFirstKey.current = latest.current.keys[latest.current.first]
       placedScope.current = scope
       placedLayout.current = latest.current.layoutKey
       readerMoved.current = false
@@ -106,8 +112,9 @@ export function useMobileNativeChatPlaceKeeper<S extends MobileNativeChatScrollN
   )
 
   const keepPlace = useCallback(
-    (s: S, readerDelta: number) => {
-      const { rowKeys, n, layoutKey } = latest.current
+    (s: S, motion: MobileNativeChatScrollMotion) => {
+      const { rowKeys, n, layoutKey, keys, first } = latest.current
+      const restoring = n === 0 || placedScope.current !== rowKeys.scope
       if (n === 0) {
         // 消息可能仍在加载，保留当前会话之前保存的位置。
         placedScope.current = null
@@ -115,11 +122,17 @@ export function useMobileNativeChatPlaceKeeper<S extends MobileNativeChatScrollN
         if (isFollowing()) {
           write(s, s.scrollHeight)
         }
+      } else if (restoring) {
+        restorePlace(s, rowKeys.scope)
+      }
+      const max = Math.max(0, s.scrollHeight - s.clientHeight)
+      // 先恢复会话再同步偏移，iOS 回弹的越界部分不算阅读位移。
+      const { by, moved } = motion.scrolled(Math.max(0, Math.min(s.scrollTop, max)), max)
+      if (restoring) {
         return
       }
-      if (placedScope.current !== rowKeys.scope) {
-        restorePlace(s, rowKeys.scope)
-        return
+      if (by === 'reader') {
+        onEndDistance(Math.max(0, max - s.scrollTop), true, moved)
       }
       const held = place.current
       if (isFollowing()) {
@@ -134,27 +147,38 @@ export function useMobileNativeChatPlaceKeeper<S extends MobileNativeChatScrollN
         return
       }
       // 读者移动会改变锚点在屏幕上的目标位置；布局补偿只抵消剩余位移。
-      if (readerDelta !== 0) {
+      if (by === 'reader') {
         readerMoved.current = true
         for (const unit of held) {
-          unit.top -= readerDelta
+          unit.top -= moved
         }
       }
       const drift = mobileNativeChatReadingDrift(held, s, rowKeys, roots)
       const regrouped = placedLayout.current !== layoutKey
+      const windowChanged = placedFirstKey.current !== keys[first]
       if (drift === undefined || Math.abs(drift) >= 0.5) {
-        if (!regrouped && !mayCorrect()) {
+        if (!windowChanged && !regrouped && !mayCorrect()) {
           return
         }
         if (drift !== undefined) {
           write(s, s.scrollTop + drift)
         }
       }
-      if (readerMoved.current || regrouped || drift === undefined) {
+      if (readerMoved.current || windowChanged || regrouped || drift === undefined) {
         notePlace(s)
       }
     },
-    [isFollowing, latest, mayCorrect, notePlace, restorePlace, roots, write]
+    [isFollowing, latest, mayCorrect, notePlace, onEndDistance, restorePlace, roots, write]
   )
-  return { notePlace, keepPlace }
+  // 从申请改变窗口到 React 提交之间，贴底的读者也可能已经开始上翻。
+  const captureWindow = useCallback(
+    (s: S) => {
+      const { keys, first, rowKeys } = latest.current
+      place.current = mobileNativeChatReadingPlace(s, rowKeys)
+      placedFirstKey.current = keys[first]
+    },
+    [latest]
+  )
+
+  return { notePlace, keepPlace, captureWindow }
 }

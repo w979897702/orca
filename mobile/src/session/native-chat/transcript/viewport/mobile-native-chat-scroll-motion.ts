@@ -1,3 +1,5 @@
+import { connectMobileNativeChatScrollGesture } from './mobile-native-chat-scroll-gesture'
+
 /** No touch and no scroll of the reader's for this long: a write any sooner can stop iOS momentum. */
 const REST_MS = 150
 /** Input this recent makes a move the reader's where the browser also moves the scroll. */
@@ -96,7 +98,9 @@ export class MobileNativeChatScrollMotion {
         typeof event === 'object' &&
         event !== null &&
         'target' in event &&
-        event.target === scroller
+        event.target === scroller &&
+        'pointerType' in event &&
+        event.pointerType === 'mouse'
       ) {
         this.pointing = true
         this.way = 0
@@ -128,6 +132,7 @@ export class MobileNativeChatScrollMotion {
     this.touching = down
     this.lastInput = Date.now()
     if (down) {
+      this.way = 0
       this.own = []
     }
   }
@@ -185,8 +190,10 @@ export class MobileNativeChatScrollMotion {
 
   // Match recent input direction so opposing browser-anchor corrections cannot detach a following reader.
   private intended(moved: number): boolean {
-    const recent = this.touching || this.pointing || Date.now() - this.lastInput <= INTENT_MS
-    return recent && (this.way === 0 || Math.sign(moved) === this.way)
+    const now = Date.now()
+    const recent =
+      this.touching || now - this.lastInput <= INTENT_MS || now - this.lastReaderScroll <= REST_MS
+    return this.pointing || (recent && Math.sign(moved) === this.way)
   }
 
   write(
@@ -224,5 +231,27 @@ export class MobileNativeChatScrollMotion {
     this.pointing = false
     this.lastReaderScroll = 0
     this.own = []
+  }
+}
+
+export function trackMobileNativeChatPageScroll(viewport: HTMLElement) {
+  const motion = new MobileNativeChatScrollMotion(viewport.scrollTop, true)
+  // 先记录手势起止（包括触点移出列表），再由输入事件给出滚动方向。
+  const gesture = connectMobileNativeChatScrollGesture(
+    viewport,
+    () => motion.touch(true),
+    () => motion.touch(false)
+  )
+  const detach = motion.attach(
+    viewport,
+    (event) =>
+      event instanceof Event && event.target instanceof Node && viewport.contains(event.target)
+  )
+  return {
+    motion,
+    detach() {
+      detach()
+      gesture.dispose()
+    }
   }
 }

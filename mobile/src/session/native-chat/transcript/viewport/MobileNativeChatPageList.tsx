@@ -29,8 +29,10 @@ import {
 } from './mobile-native-chat-reading-place'
 import type { MobileNativeChatListHandle } from './use-mobile-native-chat-tail-follow'
 import type { MobileNativeChatScrollRoots } from './mobile-native-chat-scroll-roots'
-import { MobileNativeChatScrollMotion } from './mobile-native-chat-scroll-motion'
-import { connectMobileNativeChatScrollGesture } from './mobile-native-chat-scroll-gesture'
+import {
+  trackMobileNativeChatPageScroll,
+  type MobileNativeChatScrollMotion
+} from './mobile-native-chat-scroll-motion'
 import {
   savedMobileNativeChatDrawn,
   useMobileNativeChatPlaceKeeper,
@@ -129,16 +131,10 @@ export function MobileNativeChatPageList({
     if (!s) {
       return
     }
-    // 列表禁用了 CSS 滚动锚定，只有显式写入、内容缩短限位和读者滚动会改变偏移。
-    const tracker = new MobileNativeChatScrollMotion(s.scrollTop, false)
-    motion.current = tracker
-    const gesture = connectMobileNativeChatScrollGesture(
-      s,
-      () => tracker.touch(true),
-      () => tracker.touch(false)
-    )
+    const tracker = trackMobileNativeChatPageScroll(s)
+    motion.current = tracker.motion
     return () => {
-      gesture.dispose()
+      tracker.detach()
       motion.current = null
       clearTimeout(settleTimer.current)
       settleTimer.current = undefined
@@ -161,11 +157,12 @@ export function MobileNativeChatPageList({
     return false
   }, [])
 
-  const { notePlace, keepPlace } = useMobileNativeChatPlaceKeeper({
+  const { notePlace, keepPlace, captureWindow } = useMobileNativeChatPlaceKeeper({
     latest,
     roots,
     isFollowing,
     mayCorrect,
+    onEndDistance,
     write,
     onPlaceRestored
   })
@@ -187,11 +184,14 @@ export function MobileNativeChatPageList({
         keepDrawn(at)
         return
       }
-      if (at > 0 && screensAbove < DRAW_AHEAD_SCREENS && (isFollowing() || mayCorrect())) {
+      if (at > 0 && screensAbove < DRAW_AHEAD_SCREENS && mayCorrect()) {
         next = Math.max(0, at - DRAW_BATCH)
       } else if (at < opening && screensAbove > TRIM_SCREENS && isFollowing()) {
         const cut = mobileNativeChatRowAbove(s, DRAW_AHEAD_SCREENS * s.clientHeight)
         next = Math.min(indexOf.get(cut ?? '') ?? at, opening)
+      }
+      if (next !== at && isFollowing()) {
+        captureWindow(s)
       }
       // 即使窗口没有扩展也固定首行，避免连续追加消息时挤掉窗口开头。
       keepDrawn(next)
@@ -199,7 +199,7 @@ export function MobileNativeChatPageList({
         onNearTop?.()
       }
     },
-    [isFollowing, mayCorrect, keepDrawn, itemJump]
+    [isFollowing, mayCorrect, keepDrawn, itemJump, captureWindow]
   )
 
   const scrollToOffset = useCallback(
@@ -231,13 +231,8 @@ export function MobileNativeChatPageList({
       return
     }
     // 手势位移可能先于 RN Web 的节流事件到达；贴底前先读 DOM，以免撤销用户的滚动。
-    const max = s.scrollHeight - s.clientHeight
-    const { by, moved } = motion.current.scrolled(s.scrollTop, max)
-    if (by === 'reader') {
-      onEndDistance(Math.max(0, max - s.scrollTop), true, moved)
-    }
-    keepPlace(s, by === 'reader' ? moved : 0)
-    onEndDistance(Math.max(0, max - s.scrollTop), false)
+    keepPlace(s, motion.current)
+    onEndDistance(Math.max(0, s.scrollHeight - s.clientHeight - s.scrollTop), false)
     drawAndFetch(s)
   }, [scroller, onEndDistance, keepPlace, drawAndFetch])
 
