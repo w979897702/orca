@@ -1,0 +1,163 @@
+import * as z from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { mobileWorkBoardItem } from './mobile-work-board'
+
+const id = lazyZodSchema(() => z.string().min(1))
+const version = lazyZodSchema(() => z.number().int().positive())
+const group = lazyZodSchema(() => z.string().nullable().optional())
+const repos = lazyZodSchema(() =>
+  z.array(z.object({ repositoryId: id, baseBranch: id, branchName: id.optional() }))
+)
+export const WorkId = lazyZodSchema(() => z.object({ id }))
+export const WorkVersion = lazyZodSchema(() => z.object({ id, ifVersion: version }))
+export const WorkCreate = lazyZodSchema(() =>
+  z.object({
+    title: id,
+    description: z.string().optional(),
+    group,
+    assignee: z.enum(['user', 'agent']).optional(),
+    status: mobileWorkBoardItem.shape.status.optional(),
+    priority: mobileWorkBoardItem.shape.priority.optional()
+  })
+)
+export const WorkUpdate = lazyZodSchema(() =>
+  WorkVersion.extend({
+    title: id.optional(),
+    description: z.string().optional(),
+    groupName: group,
+    priority: mobileWorkBoardItem.shape.priority.optional(),
+    status: mobileWorkBoardItem.shape.status.optional(),
+    assignee: z.enum(['user', 'agent']).optional(),
+    blockedByIds: z.array(id).optional(),
+    confirmedTodoIds: z.array(id).optional()
+  })
+)
+export const WorkMove = lazyZodSchema(() =>
+  WorkVersion.extend({
+    targetStatus: mobileWorkBoardItem.shape.status,
+    targetGroupName: group,
+    beforeItemId: id.nullable().optional(),
+    confirmedTodoIds: z.array(id).optional()
+  })
+)
+export const WorkGroupMove = lazyZodSchema(() =>
+  z.object({
+    groupName: group,
+    status: mobileWorkBoardItem.shape.status,
+    beforeGroupName: group,
+    ifVersion: version
+  })
+)
+export const WorkTodo = lazyZodSchema(() =>
+  WorkId.extend({
+    action: z.enum(['create', 'update', 'delete', 'complete', 'reopen']),
+    requestId: id.optional(),
+    title: id.optional(),
+    description: z.string().optional(),
+    todoId: id.optional(),
+    ifRevision: version.optional()
+  })
+)
+export const WorkPrepare = lazyZodSchema(() =>
+  WorkVersion.extend({ repositories: repos, androidSimulator: group, iosSimulator: group })
+)
+export const WorkContext = lazyZodSchema(() =>
+  WorkId.extend({
+    view: z.string().optional(),
+    length: version.optional(),
+    version: version.optional(),
+    since: z.number().int().optional(),
+    offset: z.number().int().optional(),
+    limit: version.optional()
+  })
+)
+export const WorkCoordinator = lazyZodSchema(() => WorkId.extend({ selected: id.optional() }))
+export const WorkSession = lazyZodSchema(() =>
+  WorkId.extend({ kind: z.enum(['chat', 'terminal']), sessionId: id, worktreeId: id, title: id })
+)
+export const WorkLocalRepository = lazyZodSchema(() =>
+  z.object({ localPath: id, name: id.optional(), defaultBranch: id.optional() })
+)
+export const WorkRemoteRepository = lazyZodSchema(() =>
+  z.object({ remoteUrl: id, name: id, defaultBranch: id.optional() })
+)
+export const WorkRepositoryUpdate = lazyZodSchema(() =>
+  WorkId.extend({ name: id, defaultBranch: id })
+)
+export const WorkWorkspaceUpdate = lazyZodSchema(() =>
+  WorkId.extend({
+    name: id.optional(),
+    androidSimulator: group,
+    iosSimulator: group,
+    resources: z.array(z.object({ name: id, url: id })).optional()
+  })
+)
+export const WorkWorkspaceRepository = lazyZodSchema(() =>
+  WorkId.extend({ repositoryId: id, baseBranch: id.optional(), branchName: id.optional() })
+)
+export const WorkPermanentDelete = lazyZodSchema(() => WorkId.extend({ confirmName: id }))
+export const WorkCleanupPreview = lazyZodSchema(() =>
+  z.object({
+    workItemId: id.optional(),
+    includeIosCaches: z.boolean().optional(),
+    includeResiduals: z.boolean().optional(),
+    includeOrcaProjects: z.boolean().optional(),
+    rootContents: z.boolean().optional()
+  })
+)
+export const WorkCleanupExecute = lazyZodSchema(() =>
+  z.object({ previewId: id, forceWorkspaceIds: z.array(id) })
+)
+export const WorkSimulator = lazyZodSchema(() =>
+  WorkId.extend({
+    platform: z.enum(['android', 'ios']),
+    leaseId: id.optional(),
+    owner: id.optional(),
+    selector: id.optional(),
+    ownerStopped: z.boolean().optional()
+  })
+)
+
+export const WorkSimulatorSettings = lazyZodSchema(() => {
+  const names = z.array(z.string().trim().min(1).max(160))
+  // 颜色表的键是用户输入的设备名，保留包括 __proto__ 在内的 JSON 字段。
+  const colors = z.custom<Record<string, number>>(
+    (value) =>
+      value !== null &&
+      typeof value === 'object' &&
+      !Array.isArray(value) &&
+      Object.values(value).every((hue) => Number.isInteger(hue) && hue >= 0 && hue <= 360),
+    '设备色相必须为 0–360 的整数'
+  )
+  return z.object({
+    simulators: z.strictObject({ android: names, ios: names }),
+    simulatorColors: z.strictObject({ android: colors, ios: colors })
+  })
+})
+
+export const WorkWorkspaceRoot = lazyZodSchema(() => z.object({ workspaceRoot: id }))
+export const WorkWorkspaceOrder = lazyZodSchema(() =>
+  WorkId.extend({ beforeWorkspaceId: id.nullable() })
+)
+export const WorkWorkspaceRetry = lazyZodSchema(() =>
+  WorkId.extend({
+    repositoryIds: z.array(id).optional(),
+    reuseExistingBranches: z.array(id).optional(),
+    repairInvalidWorktrees: z.array(id).optional()
+  })
+)
+export const WorkRepositoryBranch = lazyZodSchema(() =>
+  WorkId.extend({ repositoryId: id, branchName: id })
+)
+export const WorkRepositoryBase = lazyZodSchema(() =>
+  WorkId.extend({ repositoryId: id, baseBranch: id })
+)
+
+export const WorkTodoDraft = lazyZodSchema(() =>
+  WorkId.extend({
+    action: z.enum(['save', 'remove', 'acknowledge']),
+    requestId: id,
+    title: id.optional(),
+    description: z.string().optional()
+  })
+)

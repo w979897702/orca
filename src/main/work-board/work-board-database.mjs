@@ -1,0 +1,102 @@
+import { backup, DatabaseSync } from 'node:sqlite'
+import { existsSync, statSync } from 'node:fs'
+import { link, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import os from 'node:os'
+import { ControlCenterStore } from './control-center-store.mjs'
+import { WorkItemStore } from './work-item-store.mjs'
+import { readLocalConfig } from './local-config.mjs'
+
+function openStores(filename, config) {
+  const store = new ControlCenterStore({
+    databasePath: filename,
+    workspaceRoot: config.workspaceRoot
+  })
+  try {
+    return { store, items: new WorkItemStore({ databasePath: filename, db: store.db }) }
+  } catch (error) {
+    store.close()
+    throw error
+  }
+}
+
+async function publish(source, target) {
+  try {
+    await link(source, target)
+  } catch (error) {
+    if (error.code !== 'EEXIST') {
+      throw error
+    }
+  }
+}
+
+export async function openWorkBoardDatabase(
+  userData,
+  {
+    databasePath = process.env.ORCA_WORK_BOARD_DATABASE_PATH ||
+      path.join(userData, 'work-board', 'control-center.db'),
+    legacyPath = path.join(
+      os.homedir(),
+      'Library',
+      'Application Support',
+      'Codex Control Center',
+      'control-center.db'
+    ),
+    configPaths = [
+      path.join(
+        process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'),
+        'codex-control-center',
+        'local-config.json'
+      ),
+      path.join(
+        os.homedir(),
+        'Desktop',
+        'code',
+        'codex-control-center',
+        '.data',
+        'local-config.json'
+      )
+    ]
+  } = {}
+) {
+  const directory = path.dirname(databasePath)
+  await mkdir(directory, { recursive: true, mode: 0o700 })
+  const configFile = path.join(directory, 'local-config.json')
+  const stage = await mkdtemp(path.join(directory, '.initialize-'))
+  try {
+    if (!existsSync(configFile)) {
+      const config = readLocalConfig(
+        configPaths.find((filename) => existsSync(filename)) || configFile
+      )
+      const temp = path.join(stage, 'config.json')
+      await writeFile(temp, JSON.stringify(config), { mode: 0o600 })
+      await publish(temp, configFile)
+    }
+    const config = readLocalConfig(configFile)
+    if (!existsSync(databasePath)) {
+      const temp = path.join(stage, 'control-center.db')
+      if (existsSync(legacyPath)) {
+        const source = new DatabaseSync(legacyPath, { readOnly: true })
+        try {
+          await backup(source, temp)
+        } finally {
+          source.close()
+        }
+      }
+      const { store } = openStores(temp, config)
+      store.close()
+      await publish(temp, databasePath)
+      await rm(temp)
+    }
+    if (existsSync(legacyPath)) {
+      const old = statSync(legacyPath),
+        target = statSync(databasePath)
+      if (old.dev === target.dev && old.ino === target.ino) {
+        throw new Error('Orca 数据库不能指向旧任务中心数据库')
+      }
+    }
+    return { ...openStores(databasePath, config), config }
+  } finally {
+    await rm(stage, { recursive: true, force: true })
+  }
+}

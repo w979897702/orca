@@ -11,6 +11,13 @@ const badgeVariants = cva(
       variant: {
         default: 'bg-primary text-primary-foreground [a&]:hover:bg-primary/90',
         secondary: 'bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90',
+        boardCount: 'bg-background/80 text-secondary-foreground',
+        simulator:
+          'bg-[oklch(0.93_0.045_var(--hue))] text-[oklch(0.4_0.12_var(--hue))] dark:bg-[oklch(0.3_0.055_var(--hue))] dark:text-[oklch(0.85_0.085_var(--hue))]',
+        urgent: 'border-destructive/30 text-destructive',
+        high: 'border-status-warning-foreground/30 text-status-warning-foreground',
+        medium: 'border-callout-note/30 text-callout-note',
+        low: 'border-border text-muted-foreground',
         dot: 'bg-background text-foreground border-border shadow-xs dark:bg-secondary dark:border-white/20',
         destructive:
           'bg-destructive text-white focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40 [a&]:hover:bg-destructive/90',

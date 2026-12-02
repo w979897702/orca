@@ -17,6 +17,7 @@ export function getMobileTerminalActionSheetActions<
   onDismiss: () => void
   onToggleChat: (tabId: string) => void
   /** Continue in chat, for a terminal whose conversation a chat can take over. */
+  copyTabIdActions: ActionSheetAction[]
   chatContinuationActions: ActionSheetAction[]
   isPhoneMode: (handle: string) => boolean
   onToggleDisplayMode: (handle: string) => void
@@ -77,6 +78,7 @@ export function getMobileTerminalActionSheetActions<
         args.onClear(target)
       }
     },
+    ...args.copyTabIdActions,
     ...(args.workerActions ?? []),
     {
       id: 'close',

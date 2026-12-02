@@ -4089,6 +4089,9 @@
       "closeFinishedTitle_other": "{{count}} erledigte Tabs schließen?"
     },
     "tabMenu": {
+      "copyTabId": "Tab-ID kopieren",
+      "tabIdCopied": "Tab-ID kopiert",
+      "copyTabIdFailed": "Tab-ID konnte nicht kopiert werden",
       "closeTab": "Tab schließen"
     },
     "tabRows": {

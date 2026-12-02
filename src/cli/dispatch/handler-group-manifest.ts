@@ -8,6 +8,7 @@ import { REFERENCE_HANDLER_GROUP } from '../references/reference-handler-group'
 import { SERVE_PAIRING_HANDLER_GROUPS } from '../server/serve-pairing-handler-groups'
 import { PLUGIN_HANDLER_GROUPS } from '../plugins/plugin-handler-groups'
 import { HOST_HANDLER_GROUPS } from '../hosts/host-handler-groups'
+import { WORK_COMMAND_SPECS } from '../specs/work'
 import { WORKTREE_HANDLER_GROUPS } from '../workspaces/worktree-handler-groups'
 
 export type HandlerGroup = {
@@ -42,6 +43,11 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     name: 'account',
     keys: ['account add', 'account list', 'account select', 'account rm'],
     load: async () => (await import('../accounts/account.js')).ACCOUNT_HANDLERS
+  },
+  {
+    name: 'work',
+    keys: WORK_COMMAND_SPECS.map(({ path }) => path.join(' ')),
+    load: async () => (await import('../work/work.js')).WORK_HANDLERS
   },
   AUTH_HANDLER_GROUP,
   {

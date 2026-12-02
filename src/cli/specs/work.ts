@@ -1,0 +1,130 @@
+import type { CommandSpec } from '../discovery/command-spec'
+import { CLI_GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
+
+export const WORK_COMMAND_SPECS: CommandSpec[] = [
+  {
+    path: ['work', 'list'],
+    summary: '列出 Work，默认隐藏已完成和已取消项',
+    usage: 'orca work list [--status <status>] [--group <group>] [--include-history] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'status', 'group', 'include-history'],
+    booleanFlags: ['include-history']
+  },
+  {
+    path: ['work', 'get'],
+    summary: '查看 Work、待办和工作区',
+    usage: 'orca work get <id-or-identifier> [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id'],
+    positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'create'],
+    summary: '创建 Work',
+    usage:
+      'orca work create --title <title> [--group <group>] [--priority <priority>] [--description <desc>] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'title', 'group', 'priority', 'description']
+  },
+  {
+    path: ['work', 'update'],
+    summary: '按版本更新 Work',
+    usage:
+      'orca work update <id-or-identifier> [--status <status>] [--title <title>] [--group <group>] [--priority <priority>] [--description <desc>] [--assignee <user|agent>] [--if-version <version>] [--json]',
+    allowedFlags: [
+      ...CLI_GLOBAL_FLAGS,
+      'id',
+      'status',
+      'title',
+      'group',
+      'priority',
+      'description',
+      'assignee',
+      'if-version'
+    ],
+    positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'context'],
+    summary: '读取需求、待办和执行状态',
+    usage: 'orca work context <id-or-identifier> [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id'],
+    positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'todos'],
+    summary: '查看 Work 的待办',
+    usage: 'orca work todos <id-or-identifier> [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id'],
+    positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'repo', 'list'],
+    summary: '查看专属 Workspace 仓库，--full 同时列出全局目录',
+    usage: 'orca work repo list <id-or-identifier> [--full] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'full'],
+    positionalArgs: ['id'],
+    booleanFlags: ['full']
+  },
+  {
+    path: ['work', 'repo', 'register'],
+    summary: '登记本地 Git 仓库',
+    usage:
+      'orca work repo register --local-path <path> [--name <name>] [--default-branch <branch>] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'local-path', 'name', 'default-branch']
+  },
+  {
+    path: ['work', 'repo', 'add'],
+    summary: '在专属 Workspace 中准备仓库工作树',
+    usage:
+      'orca work repo add <id-or-identifier> --repository-id <id> [--base-branch <branch>] [--branch-name <branch>] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'repository-id', 'base-branch', 'branch-name'],
+    positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'repo', 'base'],
+    summary: '更新专属 Workspace 中仓库的基准分支',
+    usage:
+      'orca work repo base <id-or-identifier> --repository-id <id> --base-branch <branch> [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'repository-id', 'base-branch'],
+    positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'simulator', 'status'],
+    summary: '查看模拟器租约',
+    usage:
+      'orca work simulator status <id-or-identifier> [--platform <android|ios>] [--include-coordinator] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'platform', 'include-coordinator'],
+    positionalArgs: ['id'],
+    booleanFlags: ['include-coordinator']
+  },
+  {
+    path: ['work', 'simulator', 'acquire'],
+    summary: '领取模拟器',
+    usage: 'orca work simulator acquire <id-or-identifier> --platform <android|ios> [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'platform'],
+    positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'simulator', 'release'],
+    summary: '归还当前会话的租约',
+    usage:
+      'orca work simulator release <id-or-identifier> --platform <android|ios> [--lease-id <id>] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'platform', 'lease-id'],
+    positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'simulator', 'reclaim'],
+    summary: '主控确认原会话已停止后回收指定租约',
+    usage:
+      'orca work simulator reclaim <id-or-identifier> --platform <android|ios> --owner <session> --selector <device> --lease-id <id> --owner-stopped [--json]',
+    allowedFlags: [
+      ...CLI_GLOBAL_FLAGS,
+      'id',
+      'platform',
+      'owner',
+      'selector',
+      'lease-id',
+      'owner-stopped'
+    ],
+    positionalArgs: ['id'],
+    booleanFlags: ['owner-stopped']
+  }
+]

@@ -34,6 +34,22 @@
       ]
     },
     {
+      "name": "manage-work-items",
+      "sourcePath": "skills/manage-work-items",
+      "packageDigest": "f05600190debf12e240eba98c2e8a4bc34e342a9e36ab172a2a38e71eef33c66",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 664,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "2c2733c0fd6ee2daf2ccd20815729804012fbc8f2e7b33dc6ec6a187e6ca0edb",
+          "textNormalizedSha256": "2c2733c0fd6ee2daf2ccd20815729804012fbc8f2e7b33dc6ec6a187e6ca0edb",
+          "identitySha256": "2c2733c0fd6ee2daf2ccd20815729804012fbc8f2e7b33dc6ec6a187e6ca0edb"
+        }
+      ]
+    },
+    {
       "name": "orca-cli",
       "sourcePath": "skills/orca-cli",
       "packageDigest": "4df0d371e72223a64ba548dbc9acc54e9c25e67d4b209a0ae331efa0d0640058",

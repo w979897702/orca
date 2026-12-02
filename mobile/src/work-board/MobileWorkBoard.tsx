@@ -1,7 +1,9 @@
+import { FilterChip } from '../components/nav-bar/FilterChip'
+import { MobileWorkBoardCreateSheet } from './MobileWorkBoardCreateSheet'
 import { useCallback, useMemo, useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ChevronLeft, CircleAlert, Inbox, RefreshCw, WifiOff } from 'lucide-react-native'
+import { ChevronLeft, CircleAlert, Inbox, Plus, RefreshCw, WifiOff } from 'lucide-react-native'
 import { MobileSearchField } from '../components/controls/MobileSearchField'
 import {
   MobileLoadErrorState,
@@ -55,6 +57,8 @@ export function MobileWorkBoard({
   loading,
   error,
   onRefresh,
+  onChoices,
+  onCreate,
   onOpenCoordinator,
   onBack,
   disconnected,
@@ -65,6 +69,7 @@ export function MobileWorkBoard({
   const styles = useThemedStyles(workBoardStylesSheet)
   const insets = useSafeAreaInsets()
 
+  const [creating, setCreating] = useState(false)
   const [pickedStatus, setPickedStatus] = useState<MobileWorkBoardStatus | null>(null)
   const [query, setQuery] = useState('')
   const [pickedGroup, setPickedGroup] = useState<string | null | undefined>(undefined)
@@ -77,10 +82,7 @@ export function MobileWorkBoard({
   )
   const trimmedQuery = query.trim()
   const errorKind = classifyWorkBoardError(error, disconnected)
-  const selectedStatus = useMemo(
-    () => pickedStatus ?? selectInitialStatus(items),
-    [items, pickedStatus]
-  )
+  const selectedStatus = pickedStatus ?? selectInitialStatus(items)
   const allGroups = useMemo(() => collectGroups(items), [items])
   const selectedGroup =
     pickedGroup !== undefined && allGroups.includes(pickedGroup) ? pickedGroup : undefined
@@ -90,10 +92,7 @@ export function MobileWorkBoard({
     [items, selectedStatus, query, selectedGroup, t]
   )
 
-  const selectedItem = useMemo(
-    () => (selectedItemId ? (items.find((entry) => entry.id === selectedItemId) ?? null) : null),
-    [items, selectedItemId]
-  )
+  const selectedItem = items.find((entry) => entry.id === selectedItemId) ?? null
 
   const collapseBucket = trimmedQuery ? `q:${trimmedQuery}` : selectedStatus
   const closedKeys = useMemo(
@@ -145,15 +144,10 @@ export function MobileWorkBoard({
   }, [])
 
   const host = typeof hostName === 'string' ? hostName.trim() : ''
-  const subtitle = useMemo(() => {
-    const active = t('workBoard.subtitleActive', '{{count}} active', {
-      count: projection.activeCount
-    })
-    if (host) {
-      return `${host} · ${active}`
-    }
-    return active
-  }, [host, projection.activeCount, t])
+  const active = t('workBoard.subtitleActive', '{{count}} active', {
+    count: projection.activeCount
+  })
+  const subtitle = host ? `${host} · ${active}` : active
 
   const statusLabel = workBoardStatusLabel(selectedStatus, t)
   const hasFilters = trimmedQuery.length > 0 || selectedGroup !== undefined
@@ -173,12 +167,20 @@ export function MobileWorkBoard({
         title={t('workBoard.title', 'Task Center')}
         subtitle={subtitle}
         trailing={
-          <NavBarButton
-            icon={RefreshCw}
-            accessibilityLabel={t('common.refresh', 'Refresh')}
-            onPress={onRefresh}
-            disabled={loading}
-          />
+          <>
+            <NavBarButton
+              icon={Plus}
+              accessibilityLabel={t('workBoard.create', 'New Work')}
+              disabled={disconnected}
+              onPress={() => setCreating(true)}
+            />
+            <NavBarButton
+              icon={RefreshCw}
+              accessibilityLabel={t('common.refresh', 'Refresh')}
+              onPress={onRefresh}
+              disabled={loading}
+            />
+          </>
         }
         refreshing={loading && items.length > 0}
       />
@@ -298,29 +300,15 @@ export function MobileWorkBoard({
                   ? t('workBoard.allGroups', 'All groups')
                   : formatGroupLabel(group, t)
               return (
-                <Pressable
-                  key={group === undefined ? '__all__' : JSON.stringify(group)}
+                <FilterChip
+                  key={JSON.stringify(group) ?? '__all__'}
+                  label={label}
+                  active={active}
                   onPress={() => {
                     triggerSelection()
                     setPickedGroup(active ? undefined : group)
                   }}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  style={styles.pillTouch}
-                >
-                  {({ pressed }) => (
-                    <View
-                      style={[styles.pill, active && styles.pillActive, pressed && pressedStyle]}
-                    >
-                      <Text
-                        style={[styles.pillText, active && styles.pillTextActive]}
-                        numberOfLines={1}
-                      >
-                        {label}
-                      </Text>
-                    </View>
-                  )}
-                </Pressable>
+                />
               )
             })}
           </ScrollView>
@@ -348,8 +336,11 @@ export function MobileWorkBoard({
             <MobileStateView
               icon={Inbox}
               title={t('workBoard.emptyTitle', 'No tasks yet')}
-              message={t('workBoard.emptyMessage', 'Refresh after creating tasks on desktop.')}
-              action={{ label: t('common.refresh', 'Refresh'), onPress: onRefresh }}
+              secondaryAction={{ label: t('common.refresh', 'Refresh'), onPress: onRefresh }}
+              action={{
+                label: t('workBoard.create', 'New Work'),
+                onPress: () => setCreating(true)
+              }}
               bottomInset={insets.bottom}
             />
           )
@@ -406,7 +397,22 @@ export function MobileWorkBoard({
         )}
       </View>
 
+      {creating && (
+        <MobileWorkBoardCreateSheet
+          groups={collectGroups(allItems).filter((g): g is string => g !== null)}
+          disconnected={Boolean(disconnected)}
+          onClose={() => setCreating(false)}
+          onCreate={onCreate}
+          onCreated={(id) => {
+            setCreating(false)
+            clearFilters()
+            setPickedStatus('todo')
+            setSelectedItemId(id)
+          }}
+        />
+      )}
       <MobileWorkBoardDetailSheet
+        onChoices={onChoices}
         onOpenCoordinator={disconnected ? undefined : onOpenCoordinator}
         item={selectedItem}
         onClose={() => setSelectedItemId(null)}

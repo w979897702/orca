@@ -1,0 +1,161 @@
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import { useState, useRef } from 'react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogHeader,
+  DialogFooter
+} from '@/components/ui/dialog'
+import type { ReactNode } from 'react'
+
+export function Action({
+  children,
+  run,
+  variant = 'outline',
+  size = 'sm',
+  title,
+  disabled = false
+}: {
+  children: ReactNode
+  run: () => Promise<unknown>
+  variant?: 'outline' | 'default' | 'ghost' | 'destructive'
+  size?: 'sm' | 'icon-sm'
+  title?: string
+  disabled?: boolean
+}) {
+  const [busy, setBusy] = useState(false)
+  const lock = useRef(false)
+  return (
+    <Button
+      type="button"
+      size={size}
+      title={title}
+      aria-label={title}
+      variant={variant}
+      disabled={disabled || busy}
+      onClick={async () => {
+        if (lock.current) {
+          return
+        }
+        lock.current = true
+        setBusy(true)
+        try {
+          await run()
+        } catch (error) {
+          toast.error(String(error))
+        } finally {
+          lock.current = false
+          setBusy(false)
+        }
+      }}
+    >
+      {children}
+    </Button>
+  )
+}
+export function BoardDialog({
+  title,
+  description,
+  flush,
+  width,
+  footer,
+  security,
+  close,
+  children
+}: {
+  title: string
+  description?: string
+  width?: 'cleanup' | 'repo' | 'simulators' | 'create' | 'environment'
+  footer?: ReactNode
+  flush?: boolean
+  security?: boolean
+  close: () => void
+  children: ReactNode
+}) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          close()
+        }
+      }}
+    >
+      <DialogContent
+        surface={security ? 'security' : undefined}
+        size="flush"
+        data-board-width={width}
+        className="flex max-h-[calc(100dvh-3rem)] flex-col overflow-hidden sm:data-[board-width=cleanup]:max-w-2xl sm:data-[board-width=repo]:max-w-[560px] sm:data-[board-width=simulators]:max-w-[560px] sm:data-[board-width=create]:max-w-[640px] sm:data-[board-width=environment]:max-w-[620px]"
+      >
+        <div className="shrink-0 border-b px-6 py-4 pr-12">
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            {description && <DialogDescription>{description}</DialogDescription>}
+          </DialogHeader>
+        </div>
+        {flush ? (
+          children
+        ) : (
+          <div className="min-h-0 flex-1 space-y-3 scrollbar-sleek overflow-y-auto px-6 py-4">
+            {children}
+          </div>
+        )}
+        {footer && (
+          <DialogFooter variant="bar" className="shrink-0">
+            {footer}
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export function FieldSelect<T extends string>({
+  label,
+  value,
+  options,
+  change
+}: {
+  label: string
+  value: T
+  options: Record<T, string>
+  change: (v: T) => void
+}) {
+  return (
+    <label className="grid gap-1 text-sm">
+      {label}
+      <Select
+        value={JSON.stringify(value)}
+        onValueChange={(selected) => {
+          for (const key in options) {
+            if (JSON.stringify(key) === selected) {
+              change(key)
+              break
+            }
+          }
+        }}
+      >
+        <SelectTrigger aria-label={label}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Object.entries<string>(options).map(([key, label]) => (
+            <SelectItem key={key} value={JSON.stringify(key)}>
+              {label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </label>
+  )
+}

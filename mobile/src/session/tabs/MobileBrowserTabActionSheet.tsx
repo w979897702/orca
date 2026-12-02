@@ -21,6 +21,7 @@ export function MobileBrowserTabActionSheet(props: {
     method: MobileBrowserNavigationMethod,
     options?: MobileBrowserNavigationOptions
   ) => void
+  copyTabIdActions: ActionSheetAction[]
   onCloseTab: (target: BrowserTab) => void
   onCopyLink: (url: string) => void
   /** Older hosts drop ignoreCache and reload normally, so Hard reload stays hidden there. */
@@ -102,6 +103,7 @@ export function MobileBrowserTabActionSheet(props: {
               }
             ]
           : []),
+        ...props.copyTabIdActions,
         {
           id: 'close',
           label: t('session.tabMenu.closeTab', 'Close tab'),

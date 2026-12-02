@@ -3,7 +3,13 @@ import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 import { mobileWorkBoardItem } from '../../../../../shared/work-items/mobile-work-board'
 import { defineMethod } from '../../core'
 
-const launcher = 'http://127.0.0.1:47837'
+import type { RpcContext } from '../../core'
+import { boardFor, createWork, openCoordinator } from '../work-board/host-work-board'
+import {
+  WorkCreate,
+  WorkId,
+  WorkCoordinator
+} from '../../../../../shared/work-items/work-board-params'
 const displayedBoard = lazyZodSchema(() =>
   z.object({
     items: z.array(
@@ -26,27 +32,8 @@ const displayedBoard = lazyZodSchema(() =>
   })
 )
 
-async function readBoard() {
-  const signal = AbortSignal.timeout(15_000)
-  // 与桌面入口共用启动器，由它解析任务中心实际配置的本机端口。
-  const launch = await fetch(`${launcher}/board`, {
-    headers: { 'Sec-Fetch-Dest': 'document' },
-    redirect: 'manual',
-    signal
-  })
-  const target = launch.headers.get('location')
-  if (launch.status !== 302 || !target) {
-    throw new Error('电脑上的任务中心尚未就绪')
-  }
-  const { origin } = new URL(target)
-  if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) {
-    throw new Error('任务中心地址无效')
-  }
-  const board = await fetch(`${origin}/api/work-items`, { redirect: 'error', signal })
-  if (!board.ok) {
-    throw new Error('无法读取电脑上的任务中心看板')
-  }
-  const snapshot = await board.json()
+async function readBoard(_params: unknown, context: RpcContext) {
+  const snapshot = await (await boardFor(context)).list()
   return {
     items: displayedBoard
       .parse(snapshot)
@@ -76,5 +63,23 @@ export const MOBILE_WORK_BOARD_METHODS = [
     permission: 'workspace',
     params: null,
     handler: readBoard
+  }),
+  defineMethod({
+    name: 'mobileRelay.workBoard.create',
+    permission: 'workspace',
+    params: WorkCreate,
+    handler: createWork
+  }),
+  defineMethod({
+    name: 'mobileRelay.workBoard.coordinatorChoices',
+    permission: 'workspace',
+    params: WorkId,
+    handler: async (p, c) => (await boardFor(c)).coordinatorChoices(p.id)
+  }),
+  defineMethod({
+    name: 'mobileRelay.workBoard.openCoordinator',
+    permission: 'workspace',
+    params: WorkCoordinator,
+    handler: openCoordinator
   })
 ]

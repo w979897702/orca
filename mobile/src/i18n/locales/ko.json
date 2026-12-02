@@ -4085,6 +4085,9 @@
       "closeFinishedTitle_other": "완료된 탭 {{count}}개를 닫을까요?"
     },
     "tabMenu": {
+      "copyTabId": "탭 ID 복사",
+      "tabIdCopied": "탭 ID 복사됨",
+      "copyTabIdFailed": "탭 ID를 복사할 수 없습니다",
       "closeTab": "탭 닫기"
     },
     "tabRows": {

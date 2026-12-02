@@ -1,3 +1,4 @@
+import { getMobileCopyTabIdActions } from './tabs/mobile-copy-tab-id-action'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { getRepoIdFromWorktreeId } from '../../../src/shared/worktree/id'
 import { useClipboardWriter } from '../platform/clipboard/clipboard'
@@ -222,6 +223,13 @@ export function MobileSessionSheets({ controller }: { controller: MobileSessionC
               }
             }
           },
+          ...getMobileCopyTabIdActions({
+            tabId: markdownActionTarget?.id,
+            onDismiss: () => setMarkdownActionTarget(null),
+            clipboard,
+            showToast,
+            t
+          }),
           ...closeWithBulkActions(markdownActionTarget, () => setMarkdownActionTarget(null))
         ]}
         onClose={() => setMarkdownActionTarget(null)}
@@ -244,6 +252,13 @@ export function MobileSessionSheets({ controller }: { controller: MobileSessionC
               }
             }
           },
+          ...getMobileCopyTabIdActions({
+            tabId: fileActionTarget?.id,
+            onDismiss: () => setFileActionTarget(null),
+            clipboard,
+            showToast,
+            t
+          }),
           ...closeWithBulkActions(fileActionTarget, () => setFileActionTarget(null))
         ]}
         onClose={() => setFileActionTarget(null)}

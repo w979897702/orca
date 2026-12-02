@@ -1,3 +1,4 @@
+import { formatAgentTypeLabel } from '../../../src/shared/agent-status/presentation/agent-type-label'
 import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { GitBranch } from 'lucide-react-native'
@@ -17,15 +18,18 @@ import {
   workBoardPriorityLabel,
   workBoardStatusLabel,
   type OpenWorkBoardCoordinator,
-  type WorkBoardCoordinator,
+  type MobileWorkBoardProps,
+  type CoordinatorChoice,
   type MobileWorkBoardItem
 } from './work-board-model'
 
 export function MobileWorkBoardDetailSheet({
   item,
   onOpenCoordinator,
+  onChoices,
   onClose
 }: {
+  onChoices: MobileWorkBoardProps['onChoices']
   onOpenCoordinator?: OpenWorkBoardCoordinator
   item: MobileWorkBoardItem | null
   onClose: () => void
@@ -49,10 +53,11 @@ export function MobileWorkBoardDetailSheet({
             {item.title}
           </Text>
 
-          {item.coordinator ? (
+          {item.status !== 'done' && item.status !== 'canceled' ? (
             <CoordinatorRow
-              key={item.coordinator.sessionId}
-              target={item.coordinator}
+              key={item.id}
+              item={item}
+              onChoices={onChoices}
               open={onOpenCoordinator}
             />
           ) : null}
@@ -117,10 +122,12 @@ export function MobileWorkBoardDetailSheet({
 }
 
 function CoordinatorRow({
-  target,
+  item,
+  onChoices,
   open
 }: {
-  target: WorkBoardCoordinator
+  item: MobileWorkBoardItem
+  onChoices: MobileWorkBoardProps['onChoices']
   open?: OpenWorkBoardCoordinator
 }) {
   const t = useMobileTranslation()
@@ -133,7 +140,8 @@ function CoordinatorRow({
     },
     []
   )
-  const press = async () => {
+  const [choices, setChoices] = useState<CoordinatorChoice[] | null>(null)
+  const press = async (pick: boolean, selected?: string) => {
     if (!open || request.current) {
       return
     }
@@ -143,7 +151,14 @@ function CoordinatorRow({
     setBusy(true)
     setError(undefined)
     try {
-      await open(target, current)
+      if (pick && !item.coordinator && item.hasHistorySessions) {
+        const rows = await onChoices(item.id)
+        if (current()) {
+          setChoices(rows)
+        }
+      } else {
+        await open(item, current, selected)
+      }
     } catch (err) {
       if (current()) {
         setError(err instanceof Error ? err.message : String(err))
@@ -158,14 +173,39 @@ function CoordinatorRow({
   return (
     <ListGroup>
       <ListRow
-        title={t('workBoard.detail.openCoordinator', 'Open coordinator chat')}
+        title={
+          item.coordinator
+            ? item.waiting
+              ? t('workBoard.review', 'Review decision')
+              : t('workBoard.continue', 'Continue coordinator')
+            : t('workBoard.start', 'Start coordinator')
+        }
         subtitle={error}
         navigates
         accent
         busy={busy}
-        disabled={!open}
-        onPress={() => void press()}
+        disabled={!open || busy}
+        onPress={() => void press(true)}
       />
+      {choices && !item.coordinator ? (
+        <>
+          {choices.map((choice) => (
+            <ListRow
+              key={choice.key}
+              title={choice.title}
+              subtitle={formatAgentTypeLabel(choice.agent)}
+              disabled={!open || busy}
+              onPress={() => void press(false, choice.key)}
+            />
+          ))}
+          <ListRow
+            title={t('workBoard.newGemini', 'New Gemini coordinator')}
+            accent
+            disabled={!open || busy}
+            onPress={() => void press(false)}
+          />
+        </>
+      ) : null}
     </ListGroup>
   )
 }

@@ -1,0 +1,120 @@
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import type {
+  RpcMethodName,
+  RpcParams
+} from '../../../../shared/rpc-contract/rpc-params-catalog.generated'
+import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
+import type { MobileWorkBoardItem } from '../../../../shared/work-items/mobile-work-board'
+
+export type Item = Pick<
+  MobileWorkBoardItem,
+  'id' | 'identifier' | 'title' | 'priority' | 'status' | 'waiting'
+> & {
+  description: string
+  groupName: string | null
+  assignee: 'agent' | 'user'
+  version: number
+  workspaceId: string | null
+  contextSyncWarning?: string
+  workspaceBinding: string
+  orcaCoordinator?: string
+  orcaSessions?: WorkBoardSession[]
+  todoTotal: number
+  todoCount: number
+  display?: { pendingQuestionThreadIds?: string[]; status: MobileWorkBoardItem['status'] }
+  workspaceGitStatus?: {
+    repositories?: {
+      repositoryId: string
+      name?: string
+      checkedAt?: string | null
+      error?: string | null
+      hasChanges: boolean | null
+    }[]
+  }
+}
+export type Repository = {
+  id: string
+  name: string
+  remoteUrl: string
+  sourceType: 'local' | 'managed'
+  sourcePath: string
+  defaultBranch: string
+}
+export type Workspace = {
+  id: string
+  name: string
+  workspaceAvailable?: boolean
+  workspacePath: string
+  status: string
+  agentsError?: string | null
+  archivedAt: string | null
+  androidSimulator: string | null
+  iosSimulator: string | null
+  repositories: { repositoryId: string; name: string; baseBranch: string; status: string }[]
+}
+export type Todo = {
+  id: string
+  title: string
+  description: string
+  revision: number
+  completedAt: string | null
+}
+export type Choice = { key: string; title: string; agent: string }
+export type Preview = {
+  rootContents?: boolean
+  previewId: string
+  orcaWarning?: string
+  entries: {
+    workspaceId: string | null
+    dirtyRepositories?: string[]
+    iosCaches?: { bytes: number | null; path: string; reason?: string }[]
+    residuals?: { worktreePath: string }[]
+    rootEntries?: string[]
+    orcaProject?: { displayName: string; id: string }
+    workItemId: string
+    identifier: string
+    title: string
+    workspacePath: string | null
+    status: string
+    reason: string
+  }[]
+}
+export type Job = {
+  id: string
+  status: string
+  completedCount: number
+  totalCount: number
+  error: string | null
+  result: { results: { identifier: string; message: string }[] } | null
+}
+type BoardResults = {
+  list: {
+    items: Item[]
+    groupOrders: Record<Item['status'], { names: (string | null)[]; version: number }>
+  }
+  'workspace.list': { active: Workspace[]; archived: Workspace[] }
+  'repositories.list': Repository[]
+  'workspace.update': Workspace
+  settings: {
+    simulatorColors?: Record<'android' | 'ios', Record<string, number>>
+    simulators: { android: string[]; ios: string[] }
+  }
+  'todos.list': { todos: Todo[]; pendingCreations: { requestId: string }[] }
+  coordinatorChoices: Choice[]
+  openCoordinator: { key: string; session?: WorkBoardSession }
+  'cleanup.preview': Preview
+  'cleanup.execute': { job: Job }
+  'cleanup.job': { job: Job | null }
+}
+type Suffix<T> = T extends `workBoard.${infer S}` ? S : never
+type Method = Suffix<RpcMethodName>
+export function boardRpc<M extends Method>(
+  method: M,
+  ...args: RpcParams<`workBoard.${M}`> extends void ? [] : [params: RpcParams<`workBoard.${M}`>]
+) {
+  return callRuntimeRpc<M extends keyof BoardResults ? BoardResults[M] : unknown>(
+    { kind: 'local' },
+    `workBoard.${method}`,
+    args[0]
+  )
+}

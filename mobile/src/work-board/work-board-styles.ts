@@ -3,6 +3,8 @@ import { feedback, radii, spacing, typography } from '../theme/mobile-theme'
 import { themedStyleSheet } from '../theme/themed-styles'
 
 export const workBoardStylesSheet = themedStyleSheet((colors) => ({
+  formChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  formError: { color: colors.statusRed, padding: spacing.sm },
   screen: { flex: 1, backgroundColor: colors.bgBase },
   body: { flex: 1, minHeight: 0 },
   banner: {

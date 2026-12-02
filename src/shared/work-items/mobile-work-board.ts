@@ -9,6 +9,9 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
     status: z.enum(['todo', 'in_progress', 'in_review', 'pending', 'done', 'canceled']),
     priority: z.enum(['none', 'low', 'medium', 'high', 'urgent']),
     group: z.string().nullable(),
+    workspaceBinding: z.enum(['none', 'exclusive', 'legacy-shared']).optional(),
+    hasHistorySessions: z.boolean().optional(),
+    waiting: z.boolean().optional(),
     repos: z.array(z.string()),
     coordinator: z
       .object({

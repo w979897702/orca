@@ -4369,6 +4369,9 @@
       "otherWorkspaces": "Другие рабочие пространства"
     },
     "tabMenu": {
+      "copyTabId": "Копировать ID вкладки",
+      "tabIdCopied": "ID вкладки скопирован",
+      "copyTabIdFailed": "Не удалось скопировать ID вкладки",
       "closeTab": "Закрыть вкладку"
     },
     "terminalChatContinuation": {

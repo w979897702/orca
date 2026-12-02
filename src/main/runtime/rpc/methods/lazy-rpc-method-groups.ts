@@ -10,6 +10,10 @@ import { LAZY_INTEGRATION_RPC_METHOD_GROUPS } from './lazy-integration-rpc-metho
 export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   ...LAZY_INTEGRATION_RPC_METHOD_GROUPS,
   ...LAZY_HOST_RPC_METHOD_GROUPS,
+  prefixRpcMethodGroup(
+    ['workBoard.'],
+    async () => (await import('./work-board/work-board-methods')).WORK_BOARD_METHODS
+  ),
   prefixRpcMethodGroup(['ssh.'], async () => (await import('./ssh/ssh')).SSH_METHODS),
   prefixRpcMethodGroup(['plugins.'], async () => {
     const [
@@ -54,11 +58,6 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     async () =>
       (await import('./workspace-ports/network-port-forward')).NETWORK_PORT_FORWARD_METHODS,
     { exactNames: ['network.portForward'], streamingNames: ['network.portForward'] }
-  ),
-  prefixRpcMethodGroup(
-    [],
-    async () => (await import('./host-management/recipe-vm-wake')).RECIPE_VM_WAKE_METHODS,
-    { exactNames: ['runtimeEnvironment.wakeRecipeVm'] }
   ),
   prefixRpcMethodGroup(
     [],

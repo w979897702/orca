@@ -4207,6 +4207,9 @@
       "closeFinishedTitle_other": "Fermer {{count}} onglets terminés ?"
     },
     "tabMenu": {
+      "copyTabId": "Copier l'ID de l'onglet",
+      "tabIdCopied": "ID de l'onglet copié",
+      "copyTabIdFailed": "Impossible de copier l'ID de l'onglet",
       "closeTab": "Fermer l'onglet"
     },
     "tabRows": {

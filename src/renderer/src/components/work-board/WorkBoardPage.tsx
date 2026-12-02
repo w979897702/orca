@@ -1,166 +1,179 @@
-import { readWorkBoardActivity } from './work-board-activity'
-import {
-  openWorkBoardSession,
-  recordWorkBoardSession,
-  retryWorkBoardSessions
-} from './work-board-session'
-import React, { useEffect, useRef, useState } from 'react'
-import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
+import { Smartphone } from 'lucide-react'
+import { WorkBoardSimulatorSettingsDialog } from './WorkBoardSimulatorSettingsDialog'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
-import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import { openHeaderCreateComposer } from '../sidebar/worktree-list/rows/header-create-workspace-target'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { boardRpc, type Item } from './work-board-rpc'
+import { WorkBoardKanban } from './WorkBoardKanban'
+import { WorkItemDetailDialog, WorkBoardCreateDialog } from './WorkItemDetailDialog'
+import { WorkBoardRepositoriesView } from './WorkBoardRepositoriesView'
+import { WorkBoardWorkspacesView } from './WorkBoardEnvironment'
+import { Action } from './work-board-actions'
 
+async function loadBoard() {
+  const [snapshot, spaces, repos, settings] = await Promise.all([
+    boardRpc('list'),
+    boardRpc('workspace.list'),
+    boardRpc('repositories.list'),
+    boardRpc('settings')
+  ])
+  return { snapshot, spaces: [...spaces.active, ...spaces.archived], repos, settings }
+}
+export type BoardData = Awaited<ReturnType<typeof loadBoard>>
 export default function WorkBoardPage({
   active,
   onReady
 }: {
   active: boolean
   onReady: () => void
-}): React.JSX.Element {
+}) {
   const t = useTranslate()
-  const frame = useRef<HTMLIFrameElement>(null)
-  const boardOrigin = useRef<string | null>(null)
-  const [channel] = useState(createNonSecureContextUuid)
-  useEffect(() => {
-    if (active) {
-      void retryWorkBoardSessions()
-    }
-    if (boardOrigin.current) {
-      frame.current?.contentWindow?.postMessage(
-        { type: 'work-board:visibility', active, channel },
-        boardOrigin.current
-      )
-    }
-  }, [active, channel])
-  useEffect(() => {
-    function openComposer(event: MessageEvent): void {
-      if (
-        event.source !== frame.current?.contentWindow ||
-        !/^http:\/\/127\.0\.0\.1:\d+$/.test(event.origin) ||
-        event.data?.channel !== channel
-      ) {
-        return
-      }
-      if (event.data.type === 'work-board:ready') {
-        boardOrigin.current = event.origin
-        onReady()
-        frame.current?.contentWindow?.postMessage(
-          { type: 'work-board:visibility', active: !frame.current.hidden, channel },
-          event.origin
-        )
-        return
-      }
-      if (
-        !['work-board:open-composer', 'work-board:open-session', 'work-board:activity'].includes(
-          event.data.type
-        )
-      ) {
-        return
-      }
-      void handleBoardAction(event, frame, t)
-    }
-    window.addEventListener('message', openComposer)
-    return () => window.removeEventListener('message', openComposer)
-  }, [channel, onReady, t])
-  return (
-    <iframe
-      ref={frame}
-      hidden={!active}
-      className="h-full min-h-0 w-full flex-1 border-0"
-      title={t('workBoard.title', 'Task Center')}
-      src={`http://127.0.0.1:47837/board#composer=${channel}`}
-      sandbox="allow-scripts allow-same-origin allow-forms"
-      referrerPolicy="no-referrer"
-    />
-  )
-}
 
-async function handleBoardAction(
-  event: MessageEvent,
-  frame: React.RefObject<HTMLIFrameElement | null>,
-  t: ReturnType<typeof useTranslate>
-): Promise<void> {
-  const reply = event.ports[0]
-  if (!reply) {
-    return
-  }
-  try {
-    if (event.data.type === 'work-board:activity') {
-      if (
-        !/^[a-f0-9-]{36}$/.test(event.data.workId) ||
-        !/^[a-f0-9]{64}$/.test(event.data.source) ||
-        !Array.isArray(event.data.linked) ||
-        typeof event.data.key !== 'string' ||
-        !/^(?:orca:(?:chat|terminal):)?[a-f0-9-]{36}$/.test(event.data.key)
-      ) {
-        throw new Error('主控会话标识无效')
+  const [view, setView] = useState('board'),
+    [query, setQuery] = useState(''),
+    [selected, setSelected] = useState<string>(),
+    [create, setCreate] = useState<{ group: string | null; status: Item['status'] }>()
+  const [data, setData] = useState<BoardData>(),
+    [error, setError] = useState('')
+  const [simulatorSettingsOpen, setSimulatorSettingsOpen] = useState(false)
+  const revision = useRef(0)
+  const refresh = useCallback(async () => {
+    const seq = ++revision.current
+    try {
+      const next = await loadBoard()
+      if (revision.current === seq) {
+        setData(next)
+        setError('')
       }
-      const result = await readWorkBoardActivity(event.data.key)
-      const linked = new Set(event.data.linked)
-      for (const worker of result.workers) {
-        if (
-          !worker.worktreeId ||
-          !worker.sessionId ||
-          linked.has(`orca:${worker.kind}:${worker.sessionId}`)
-        ) {
-          continue
-        }
-        recordWorkBoardSession({
-          workId: event.data.workId,
-          source: event.data.source,
-          origin: event.origin,
-          repoId: worker.worktreeId.split('::')[0],
-          worktreeId: worker.worktreeId,
-          kind: worker.kind === 'chat' ? 'chat' : 'terminal',
-          sessionId: worker.sessionId,
-          title: (worker.agent === 'antigravity' ? `Gemini · ${worker.title}` : worker.title).slice(
-            0,
-            512
-          )
-        })
+    } catch (e) {
+      if (revision.current === seq) {
+        setError(String(e))
       }
-      reply.postMessage({ opened: true, result })
+    }
+  }, [])
+  useEffect(() => {
+    onReady()
+  }, [onReady])
+  useEffect(() => {
+    if (!active) {
       return
     }
-    if (event.data.type === 'work-board:open-session') {
-      await openWorkBoardSession(event.data.session)
-      reply.postMessage({ opened: true })
-      return
-    }
-    if (!/^[a-f0-9-]{36}$/.test(event.data.workId) || !/^[a-f0-9]{64}$/.test(event.data.source)) {
-      throw new Error('请刷新任务中心看板')
-    }
-    const findRepo = () =>
-      useAppStore
-        .getState()
-        .repos.find(
-          (repo) =>
-            repo.kind === 'folder' &&
-            repo.path === event.data.directory &&
-            getRepoExecutionHostId(repo) === 'local'
-        )
-    let repo = findRepo()
-    if (!repo) {
-      await useAppStore.getState().fetchRepos({ runtimeEnvironmentId: null, throwOnError: true })
-      repo = findRepo()
-    }
-    if (!repo || !frame.current) {
-      throw new Error(t('workBoard.projectUnavailable', 'Work project is unavailable'))
-    }
-    openHeaderCreateComposer(repo, {
-      pinHost: true,
-      workBoard: {
-        workId: event.data.workId,
-        repoId: repo.id,
-        origin: event.origin,
-        source: event.data.source
-      }
+    void refresh()
+    return installWindowVisibilityInterval({
+      run: refresh,
+      intervalMs: 15000,
+      slowWhileUnfocused: true
     })
-    reply.postMessage({ opened: true })
-  } catch (error) {
-    reply.postMessage({ error: error instanceof Error ? error.message : String(error) })
-  } finally {
-    reply.close()
+  }, [active, refresh])
+  if (!active) {
+    return null
   }
+  const item = data?.snapshot.items.find((i) => i.id === selected)
+  return (
+    <section
+      aria-label={t('workBoard.native.taskCenter', 'Task Center')}
+      className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
+    >
+      <header className={`${item ? 'hidden ' : 'flex '}flex-wrap items-center gap-2 border-b p-3`}>
+        <h1 className="mr-2 font-semibold">{t('workBoard.native.taskCenter', 'Task Center')}</h1>
+        {Object.entries({
+          board: t('workBoard.native.board', 'Board'),
+          repositories: t('workBoard.native.repositories', 'Repositories'),
+          workspaces: t('workBoard.native.workspaces', 'Workspaces')
+        }).map(([v, label]) => (
+          <Button
+            key={label}
+            size="sm"
+            aria-pressed={v === view}
+            variant={v === view ? 'secondary' : 'ghost'}
+            onClick={() => {
+              setView(v)
+              setQuery('')
+            }}
+          >
+            {label}
+          </Button>
+        ))}
+        <Input
+          aria-label={t('workBoard.native.search', 'Search')}
+          placeholder={t('workBoard.native.search', 'Search')}
+          className="ml-auto w-44"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={!data}
+          onClick={() => setSimulatorSettingsOpen(true)}
+        >
+          <Smartphone />
+          {t('workBoard.native.simulators', 'Simulators')}
+        </Button>
+        <Action run={refresh}>{t('workBoard.native.refresh', 'Refresh')}</Action>
+        <Button size="sm" onClick={() => setCreate({ group: null, status: 'todo' })}>
+          {t('workBoard.native.newWork', 'New Work')}
+        </Button>
+      </header>
+      {error && (
+        <p role="alert" className="p-3 text-destructive">
+          {error}
+        </p>
+      )}
+      <div
+        className={
+          item
+            ? 'hidden'
+            : view === 'board'
+              ? 'flex min-h-0 flex-1 flex-col overflow-hidden p-4'
+              : 'scrollbar-sleek min-h-0 flex-1 overflow-auto p-4'
+        }
+      >
+        {data ? (
+          view === 'board' ? (
+            <WorkBoardKanban
+              create={(group, status) => setCreate({ group, status })}
+              data={data}
+              query={query}
+              open={setSelected}
+              refresh={refresh}
+            />
+          ) : view === 'repositories' ? (
+            <WorkBoardRepositoriesView repos={data.repos} query={query} refresh={refresh} />
+          ) : (
+            <WorkBoardWorkspacesView data={data} query={query} refresh={refresh} />
+          )
+        ) : (
+          !error && t('workBoard.native.loadingTaskCenter', 'Loading Task Center…')
+        )}
+      </div>
+      {create !== undefined && (
+        <WorkBoardCreateDialog
+          initialGroup={create.group}
+          initialStatus={create.status}
+          close={() => setCreate(undefined)}
+          refresh={refresh}
+        />
+      )}
+      {data && item && (
+        <WorkItemDetailDialog
+          key={item.id}
+          data={data}
+          item={item}
+          openSimulatorSettings={() => setSimulatorSettingsOpen(true)}
+          close={() => setSelected(undefined)}
+          refresh={refresh}
+        />
+      )}
+      {simulatorSettingsOpen && data && (
+        <WorkBoardSimulatorSettingsDialog
+          settings={data.settings}
+          close={() => setSimulatorSettingsOpen(false)}
+          refresh={refresh}
+        />
+      )}
+    </section>
+  )
 }

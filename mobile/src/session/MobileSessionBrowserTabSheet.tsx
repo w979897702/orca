@@ -1,3 +1,4 @@
+import { getMobileCopyTabIdActions } from './tabs/mobile-copy-tab-id-action'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../platform/clipboard/clipboard'
 import { triggerError, triggerSuccess } from '../platform/haptics/haptics'
@@ -23,10 +24,18 @@ export function MobileSessionBrowserTabSheet({
     browserHostSupport,
     showToast
   } = controller
+  const dismiss = () => setBrowserActionTarget(null)
   return (
     <MobileBrowserTabActionSheet
       target={browserActionTarget}
-      onClose={() => setBrowserActionTarget(null)}
+      onClose={dismiss}
+      copyTabIdActions={getMobileCopyTabIdActions({
+        tabId: browserActionTarget?.id,
+        onDismiss: dismiss,
+        clipboard,
+        showToast,
+        t
+      })}
       onNavigate={handleBrowserNavigationCommand}
       onCloseTab={handleCloseSessionTab}
       onCopyLink={(url) => {

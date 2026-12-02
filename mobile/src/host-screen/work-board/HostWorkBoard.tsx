@@ -1,9 +1,18 @@
+import * as z from 'zod'
+import { mobileStructuredSessionOpenMessage } from '../../session/native-chat/agent-session/mobile-structured-session-open-message'
+import { structuredSessionOpenFailure } from '../../../../src/shared/agent-session/view/open-structured-agent-session'
 import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane-address'
 import { makePaneKey } from '../../../../src/shared/workspace-layout/stable-pane-id'
-import { structuredOpenTabs } from '../../session/native-chat/agent-session/mobile-structured-session-open-rpc'
+import {
+  structuredOpenTabs,
+  structuredOpenReveal
+} from '../../session/native-chat/agent-session/mobile-structured-session-open-rpc'
 import { Modal } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
-import { mobileWorkBoardSnapshot } from '../../../../src/shared/work-items/mobile-work-board'
+import {
+  mobileWorkBoardItem,
+  mobileWorkBoardSnapshot
+} from '../../../../src/shared/work-items/mobile-work-board'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { isMobileMethodUnavailableError } from '../../transport/rpc/mobile-method-unavailable'
 import { useBackClaim } from '../../navigation/use-back-claim'
@@ -56,6 +65,22 @@ export default function HostWorkBoard({
     retry: false,
     refetchInterval: 30_000
   })
+  async function request(
+    method:
+      | 'mobileRelay.workBoard.create'
+      | 'mobileRelay.workBoard.coordinatorChoices'
+      | 'mobileRelay.workBoard.openCoordinator',
+    input: unknown
+  ) {
+    if (!client || !connected) {
+      throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
+    }
+    const reply = await client.sendRequest(method, input, { failWhenDisconnected: true })
+    if (!reply.ok) {
+      throw new Error(reply.error.message)
+    }
+    return reply.result
+  }
   return (
     <Modal visible animationType="slide" onRequestClose={onBack}>
       <MobileWorkBoard
@@ -75,9 +100,62 @@ export default function HostWorkBoard({
             reconnect?.()
           }
         }}
-        onOpenCoordinator={async (target, current) => {
+        onCreate={async (input) => {
+          const created = z
+            .object({ id: z.string().min(1) })
+            .parse(await request('mobileRelay.workBoard.create', input))
+          void board.refetch()
+          return created.id
+        }}
+        onChoices={async (id) =>
+          z
+            .array(z.object({ key: z.string(), title: z.string(), agent: z.string() }))
+            .parse(await request('mobileRelay.workBoard.coordinatorChoices', { id }))
+        }
+        onOpenCoordinator={async (item, current, selected) => {
           if (!client) {
             throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
+          }
+          let target = item.coordinator
+          if (!target) {
+            const result = await request('mobileRelay.workBoard.openCoordinator', {
+              id: item.id,
+              selected
+            })
+            void board.refetch()
+            target = z
+              .object({ session: mobileWorkBoardItem.shape.coordinator.unwrap() })
+              .parse(result).session
+          }
+          if (!current()) {
+            return
+          }
+          if (target.kind === 'chat') {
+            const reply = await structuredOpenReveal.request(
+              client,
+              { sessionId: target.sessionId, navigation: 'caller' },
+              { failWhenDisconnected: true }
+            )
+            if (!current()) {
+              return
+            }
+            if (!reply.ok) {
+              throw new Error(reply.error.message)
+            }
+            const result = structuredOpenReveal.interpret(reply)
+            if (!result.ok) {
+              const failure = structuredSessionOpenFailure(result.refusal)
+              throw new Error(
+                mobileStructuredSessionOpenMessage(
+                  failure.reason,
+                  undefined,
+                  failure.surface,
+                  failure.workspaceKind
+                )
+              )
+            }
+            onOpen(result.workspaceId, chatPaneKey(result.sessionId))
+            return
           }
           const reply = await structuredOpenTabs.request(
             client,
@@ -91,23 +169,18 @@ export default function HostWorkBoard({
             throw new Error(reply.error.message)
           }
           const tabs = structuredOpenTabs.interpret(reply).tabs
-          const tab = tabs.find((row) =>
-            target.kind === 'chat'
-              ? row.type === 'agent-session' && row.sessionId === target.sessionId
-              : row.type === 'terminal' &&
-                (row.parentTabId ?? row.id) === target.sessionId &&
-                typeof row.leafId === 'string'
+          const tab = tabs.find(
+            (row) =>
+              row.type === 'terminal' &&
+              (row.parentTabId ?? row.id) === target.sessionId &&
+              typeof row.leafId === 'string'
           )
-          if (!tab || (target.kind === 'terminal' && typeof tab.leafId !== 'string')) {
+          if (!tab || typeof tab.leafId !== 'string') {
             throw new Error(
               t('workBoard.detail.coordinatorClosed', 'The coordinator tab is no longer open.')
             )
           }
-          const paneKey =
-            target.kind === 'terminal' && typeof tab.leafId === 'string'
-              ? makePaneKey(target.sessionId, tab.leafId)
-              : chatPaneKey(target.sessionId)
-          onOpen(target.worktreeId, paneKey)
+          onOpen(target.worktreeId, makePaneKey(target.sessionId, tab.leafId))
         }}
         onBack={onBack}
       />

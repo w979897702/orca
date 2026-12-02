@@ -4075,6 +4075,9 @@
       "closeFinishedTitle_other": "完了した {{count}} 個のタブを閉じますか？"
     },
     "tabMenu": {
+      "copyTabId": "タブ ID をコピー",
+      "tabIdCopied": "タブ ID をコピーしました",
+      "copyTabIdFailed": "タブ ID をコピーできませんでした",
       "closeTab": "タブを閉じる"
     },
     "tabRows": {

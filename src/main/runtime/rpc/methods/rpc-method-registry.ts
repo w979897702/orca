@@ -1,3 +1,4 @@
+import { WORK_BOARD_METHODS } from './work-board/work-board-methods'
 import { EAGER_CORE_RPC_METHODS, EAGER_SERVICE_RPC_METHODS } from './eager-rpc-method-registry'
 import { DESKTOP_WINDOW_METHODS } from './host-management/desktop-window'
 import { AGENT_HOOK_METHODS } from './agent-hooks/agent-hooks'
@@ -164,6 +165,7 @@ const SERVICE_RPC_METHODS = [
   ...MOBILE_RELAY_HOSTS_METHODS,
   ...MOBILE_PROJECT_SECTIONS_METHODS,
   ...MOBILE_WORK_BOARD_METHODS,
+  ...WORK_BOARD_METHODS,
   ...MOBILE_WEB_BUNDLE_METHODS,
   ...ORCHESTRATION_METHODS,
   ...BROWSER_CORE_METHODS,

@@ -1,4 +1,4 @@
-export type WorkBoardTarget = { workId: string; repoId: string; origin: string; source: string }
+export type WorkBoardTarget = { workId: string; repoId: string }
 export type WorkBoardSession = {
   kind: 'chat' | 'terminal'
   sessionId: string

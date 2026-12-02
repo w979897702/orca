@@ -4086,6 +4086,9 @@
       "closeFinishedTitle_other": "要关闭 {{count}} 个已完成的标签页吗？"
     },
     "tabMenu": {
+      "copyTabId": "复制标签页 ID",
+      "tabIdCopied": "已复制标签页 ID",
+      "copyTabIdFailed": "无法复制标签页 ID",
       "closeTab": "关闭标签页"
     },
     "tabRows": {
@@ -8749,11 +8752,18 @@
     }
   },
   "workBoard": {
+    "create": "新建 Work",
+    "submit": "创建",
+    "workTitle": "标题",
+    "description": "描述",
+    "review": "去拍板",
+    "continue": "继续主控",
+    "start": "启动主控",
+    "newGemini": "新建 Gemini 主控",
     "title": "任务中心",
     "subtitleActive": "{{count}} 项未结束",
     "loading": "正在加载任务看板…",
     "emptyTitle": "任务中心暂无任务",
-    "emptyMessage": "当前没有工作项，刷新后可查看最新任务。",
     "emptyStatus": "暂无「{{status}}」任务",
     "searchPlaceholder": "搜索编号、标题、分组或仓库",
     "allGroups": "全部分组",
@@ -8779,7 +8789,6 @@
       "none": "无优先级"
     },
     "detail": {
-      "openCoordinator": "跳转到主控会话",
       "coordinatorClosed": "主控标签已关闭。",
       "properties": "任务属性",
       "id": "编号",

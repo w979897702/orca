@@ -1,3 +1,4 @@
+import type { RpcParams } from '../../../src/shared/rpc-contract/rpc-params-catalog.generated'
 import type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
 export type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
 import type { Translate } from '../i18n/mobile-i18n'
@@ -12,17 +13,22 @@ export const WORK_BOARD_STATUSES = [
 
 export type MobileWorkBoardStatus = (typeof WORK_BOARD_STATUSES)[number]
 export type MobileWorkBoardPriority = MobileWorkBoardItem['priority']
-export type WorkBoardCoordinator = NonNullable<MobileWorkBoardItem['coordinator']>
 export type OpenWorkBoardCoordinator = (
-  target: WorkBoardCoordinator,
-  current: () => boolean
+  item: MobileWorkBoardItem,
+  current: () => boolean,
+  selected?: string
 ) => Promise<void>
+
+export type CoordinatorChoice = { key: string; title: string; agent: string }
+export type CreateWork = (input: RpcParams<'mobileRelay.workBoard.create'>) => Promise<string>
 
 export type MobileWorkBoardProps = {
   items: readonly MobileWorkBoardItem[]
   loading: boolean
   error: string | null
   onRefresh: () => void
+  onCreate: CreateWork
+  onChoices: (id: string) => Promise<CoordinatorChoice[]>
   onOpenCoordinator?: OpenWorkBoardCoordinator
   onBack: () => void
   disconnected?: boolean

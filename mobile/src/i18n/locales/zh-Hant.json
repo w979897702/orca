@@ -4081,6 +4081,9 @@
       "closeFinishedTitle_other": "要關閉 {{count}} 個已完成的分頁嗎？"
     },
     "tabMenu": {
+      "copyTabId": "複製分頁 ID",
+      "tabIdCopied": "已複製分頁 ID",
+      "copyTabIdFailed": "無法複製分頁 ID",
       "closeTab": "關閉分頁"
     },
     "tabRows": {

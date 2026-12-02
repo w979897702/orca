@@ -1,3 +1,5 @@
+import { getMobileCopyTabIdActions } from './mobile-copy-tab-id-action'
+import { useClipboardWriter } from '../../platform/clipboard/clipboard'
 import { ActionSheetModal } from '../../components/sheets/ActionSheetModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { getMobileTerminalActionSheetActions } from '../../terminal/session/tab-actions/mobile-terminal-action-sheet-actions'
@@ -19,6 +21,7 @@ export function MobileTerminalTabActionSheet({
 }) {
   const t = useMobileTranslation()
   const { actionTarget, setActionTarget, sessionTabs } = controller
+  const clipboard = useClipboardWriter()
   const workerActions = useMobileAllowAutoCloseActions(
     controller.client,
     actionTarget && { terminal: actionTarget.handle }
@@ -58,6 +61,13 @@ export function MobileTerminalTabActionSheet({
         onClose: (target) => void controller.handleCloseTerminal(target),
         onCloseSessionTab: (tab) => void controller.handleCloseSessionTab(tab),
         bulkCloseActions: controller.bulkCloseActions,
+        copyTabIdActions: getMobileCopyTabIdActions({
+          tabId: targetTab?.id,
+          onDismiss: () => setActionTarget(null),
+          clipboard,
+          showToast: controller.showToast,
+          t
+        }),
         workerActions,
         t
       })}

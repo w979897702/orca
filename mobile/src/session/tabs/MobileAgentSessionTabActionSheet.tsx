@@ -1,3 +1,5 @@
+import { getMobileCopyTabIdActions } from './mobile-copy-tab-id-action'
+import { useClipboardWriter } from '../../platform/clipboard/clipboard'
 import { ActionSheetModal } from '../../components/sheets/ActionSheetModal'
 import { MobileForkMarkedName } from '../fork/MobileForkMarkedName'
 import { mobileForkAccessibleName } from '../fork/mobile-fork-marked-name'
@@ -21,6 +23,7 @@ export function MobileAgentSessionTabActionSheet({
     setAgentSessionActionTarget,
     closeWithBulkActions
   } = controller
+  const clipboard = useClipboardWriter()
   const dismiss = () => setAgentSessionActionTarget(null)
   const title = tab?.title || t('session.sheets.chat', 'Chat')
   // A fork's sheet names it with its mark, so its actions are not mistaken for the original's.
@@ -45,6 +48,13 @@ export function MobileAgentSessionTabActionSheet({
           t
         }),
         ...workerActions,
+        ...getMobileCopyTabIdActions({
+          tabId: tab?.id,
+          onDismiss: dismiss,
+          clipboard,
+          showToast: controller.showToast,
+          t
+        }),
         ...closeWithBulkActions(tab, dismiss)
       ]}
       onClose={dismiss}

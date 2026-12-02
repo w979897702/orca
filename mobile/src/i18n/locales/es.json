@@ -4230,6 +4230,9 @@
       "yes": "Sí"
     },
     "tabMenu": {
+      "copyTabId": "Copiar ID de pestaña",
+      "tabIdCopied": "ID de pestaña copiado",
+      "copyTabIdFailed": "No se pudo copiar el ID de pestaña",
       "closeTab": "Cerrar pestaña"
     },
     "orcaCommands": {

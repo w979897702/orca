@@ -4046,6 +4046,9 @@
       "closeFinishedTitle_other": "Biten {{count}} sekme kapatılsın mı?"
     },
     "tabMenu": {
+      "copyTabId": "Sekme kimliğini kopyala",
+      "tabIdCopied": "Sekme kimliği kopyalandı",
+      "copyTabIdFailed": "Sekme kimliği kopyalanamadı",
       "closeTab": "Sekmeyi Kapat"
     },
     "tabRows": {

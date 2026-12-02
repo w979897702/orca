@@ -5,6 +5,11 @@
 - 有上游更新时，先在从当前 fork 提交创建的干净工作树中用 `git merge upstream/main` 整合，保留现有未提交改动。对照共同祖先分别检查双方修改，并检查合并结果相对合并前 fork 的差异。按功能解决冲突，禁止整批选用一方、rebase 或强推。上游改写同一功能时，复用能保留原有行为的实现；确实无法兼容时，列出具体冲突和取舍，由用户决定。
 - 同步验收覆盖受影响的 fork 功能，包括任务中心看板与入口、本地网页 WebRTC 直连、侧栏状态点、Gemini 优先通过 Orca 派发，以及禁用官方应用更新且保留本机技能更新。以后按 fork 的实际提交补充。即使 Git 自动合并成功，也要从受影响功能的正常入口验证，并以合并前的 fork 提交为基线运行 `pnpm check:changed --base=<合并前提交>`。通过后再将已验证的合并提交整合回 `feat/guihuajiu`；报告同步到的上游提交及验证结果。
 
+# macOS 本机覆盖安装 Orca
+
+- 安装脚本退出 Orca 前，先校验候选包与已安装包的代码签名，再比较 `CDHash`。两者相同就跳过安装和重启。会话恢复后先查该构建的安装任务和运行版本。任务仍在执行时，等待其结果。
+- 需要在 Orca 退出后继续安装时，用 `launchctl bootstrap` 加载一次性 plist，设置 `RunAtLoad=true`、`KeepAlive=false`，按候选包的 `CDHash` 生成固定 `Label`。同一任务已注册时读取其状态。禁止用 `launchctl submit` 安装或重启 Orca，它会在脚本成功退出后再次启动脚本。
+
 # Checks
 
 - **Gate**: `pnpm check:changed` runs format, lint, typecheck, the tests that import your changes, and the ratchets your paths select, and prints only failures. Run it once when you are done editing (and again after a rebase or fix), then push. A pass is cached, so don't rerun it "to be sure", and don't also run `pnpm tc`, `pnpm lint`, or the full suite. Never `--no-verify`.

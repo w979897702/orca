@@ -3406,6 +3406,9 @@
       "closeFinishedTitle_other": "Close {{count}} finished tabs?"
     },
     "tabMenu": {
+      "copyTabId": "Copy Tab ID",
+      "tabIdCopied": "Tab ID copied",
+      "copyTabIdFailed": "Could not copy tab ID",
       "closeTab": "Close tab"
     },
     "tabRows": {
@@ -8755,11 +8758,18 @@
     "unreadable": "Saved sign-in or key can’t be opened. Sign in again."
   },
   "workBoard": {
+    "create": "New Work",
+    "submit": "Create",
+    "workTitle": "Title",
+    "description": "Description",
+    "review": "Review decision",
+    "continue": "Continue coordinator",
+    "start": "Start coordinator",
+    "newGemini": "New Gemini coordinator",
     "title": "Task Center",
     "subtitleActive": "{{count}} active",
     "loading": "Loading board…",
     "emptyTitle": "No tasks yet",
-    "emptyMessage": "Refresh after creating tasks on desktop.",
     "emptyStatus": "No {{status}} tasks",
     "searchPlaceholder": "Search ID, title, group, or repo",
     "allGroups": "All groups",
@@ -8785,7 +8795,6 @@
       "none": "None"
     },
     "detail": {
-      "openCoordinator": "Open coordinator chat",
       "coordinatorClosed": "The coordinator tab is no longer open.",
       "properties": "Details",
       "id": "ID",

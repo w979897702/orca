@@ -27,6 +27,10 @@ export const PAIRED_DESKTOP_METHODS = [
   // The sidebar's Project grouping inputs, as the desktop window last published them.
   'mobileRelay.projectSections',
   'mobileRelay.workBoard',
+  'mobileRelay.workBoard.create',
+  'mobileRelay.workBoard.coordinatorChoices',
+  'mobileRelay.workBoard.openCoordinator',
+
   'speech.dictation.cancel',
   'speech.dictation.chunk',
   'speech.dictation.finish',

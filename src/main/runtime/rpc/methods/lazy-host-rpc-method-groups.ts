@@ -3,6 +3,12 @@ import { prefixRpcMethodGroup, type LazyRpcMethodGroup } from '../lazy-rpc-metho
 export const LAZY_HOST_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   prefixRpcMethodGroup(
     [],
+    async () => (await import('./host-management/recipe-vm-wake')).RECIPE_VM_WAKE_METHODS,
+    { exactNames: ['runtimeEnvironment.wakeRecipeVm'] }
+  ),
+
+  prefixRpcMethodGroup(
+    [],
     async () => (await import('./host-management/desktop-window')).DESKTOP_WINDOW_METHODS,
     { exactNames: ['desktop.openWindowInBackground'] }
   ),

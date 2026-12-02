@@ -4207,6 +4207,9 @@
       "closeFinishedTitle_other": "Fechar {{count}} abas concluídas?"
     },
     "tabMenu": {
+      "copyTabId": "Copiar ID da aba",
+      "tabIdCopied": "ID da aba copiado",
+      "copyTabIdFailed": "Não foi possível copiar o ID da aba",
       "closeTab": "Fechar aba"
     },
     "tabRows": {
