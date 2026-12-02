@@ -1,160 +1,139 @@
-import { useState } from 'react'
-import { Settings2 } from 'lucide-react'
+import { useState, type CSSProperties } from 'react'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
 import { FieldSelect } from './work-board-actions'
-import { boardRpc, type Workspace } from './work-board-rpc'
+import { boardRpc, type Item, type Workspace } from './work-board-rpc'
+import type { BoardData } from './WorkBoardPage'
 
 export function WorkItemSimulators({
   space,
-  choices,
-  shared,
+  item,
+  settings,
   openSettings,
   refresh
 }: {
-  space: Workspace
-  choices: Record<'android' | 'ios', string[]>
-  shared: boolean
+  space?: Workspace
+  item: Item
+  settings: BoardData['settings']
   openSettings: () => void
   refresh: () => Promise<void>
 }) {
   const t = useTranslate()
-  const [draft, setDraft] = useState<{ android: string; ios: string } | null>(null)
+  const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const summary =
-    [
-      space.androidSimulator && `Android · ${space.androidSimulator}`,
-      space.iosSimulator && `iOS · ${space.iosSimulator}`
-    ]
-      .filter(Boolean)
-      .join(' / ') || t('workBoard.native.unbound', 'Unbound')
-  const settingsLabel = t('workBoard.native.simulatorSettings', 'Simulator settings')
-  async function save() {
-    if (!draft || saving) {
-      return
-    }
+  const bound = !!(space?.androidSimulator || space?.iosSimulator)
+  const platforms = ['android', 'ios'] as const
+  async function save(platform: (typeof platforms)[number], name: string) {
     setSaving(true)
     setError('')
     try {
-      await boardRpc('workspace.update', {
-        id: space.id,
-        androidSimulator: draft.android || null,
-        iosSimulator: draft.ios || null
-      })
+      const patch =
+        platform === 'android' ? { androidSimulator: name || null } : { iosSimulator: name || null }
+      await (space
+        ? boardRpc('workspace.update', { id: space.id, ...patch })
+        : boardRpc('workspace.prepare', {
+            id: item.id,
+            ifVersion: item.version,
+            repositories: [],
+            ...patch
+          }))
       await refresh()
-      setDraft(null)
-    } catch (err) {
-      setError(String(err))
+    } catch (e) {
+      setError(String(e))
     } finally {
       setSaving(false)
     }
   }
-  const empty = !choices.android.length && !choices.ios.length
   return (
-    <section className="grid gap-3 border-t pt-3 text-xs">
-      <div className="flex items-center gap-2">
-        <span className="shrink-0 text-muted-foreground">
-          {t('workBoard.native.simulators', 'Simulators')}
-        </span>
-        {draft || space.archivedAt ? (
-          <span className="min-w-0 flex-1 break-words">{summary}</span>
-        ) : (
-          <Button
-            size="inlineText"
-            title={summary}
-            variant="ghost"
-            className="min-h-8 min-w-0 flex-1 justify-start text-left"
-            onClick={() => {
-              setError('')
-              setDraft({ android: space.androidSimulator ?? '', ios: space.iosSimulator ?? '' })
-            }}
-          >
-            <span className="truncate">{summary}</span>
-          </Button>
-        )}
-        {!empty && (
-          <Button
-            size="icon-xs"
-            variant="ghost-muted"
-            disabled={saving}
-            aria-label={settingsLabel}
-            title={settingsLabel}
-            onClick={openSettings}
-          >
-            <Settings2 />
-          </Button>
-        )}
-      </div>
-      {empty && (
-        <div className="flex flex-wrap items-center gap-1 text-muted-foreground">
-          {t('workBoard.native.noSimulators', 'No simulators configured.')}
-          <Button size="sm" variant="link" onClick={openSettings}>
-            {settingsLabel}
-          </Button>
-        </div>
-      )}
-      {space.archivedAt && (
-        <p className="text-muted-foreground">
-          {t(
-            'workBoard.native.archivedSimulators',
-            'Restore the archived workspace to change its bindings.'
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant={bound ? 'ghost' : 'dashed'} size="pill" className="max-w-full">
+          {bound ? (
+            platforms.map((p) => {
+              const name = space?.[`${p}Simulator`]
+              if (!name) {
+                return null
+              }
+              const hue = settings.simulatorColors?.[p]?.[name] ?? (p === 'android' ? 150 : 290)
+              const style: CSSProperties & { '--hue': number } = { '--hue': hue }
+              return (
+                <Badge key={p} variant="simulator" className="max-w-full" style={style}>
+                  <span className="truncate">{name}</span>
+                </Badge>
+              )
+            })
+          ) : (
+            <>＋ {t('workBoard.native.bindSimulator', 'Bind simulator')}</>
           )}
-        </p>
-      )}
-      {draft && !space.archivedAt && (
-        <fieldset disabled={saving} className="grid min-w-0 gap-3">
-          {(['android', 'ios'] as const).map((platform) => {
-            const current = space[`${platform}Simulator`]
-            const names = new Set([...choices[platform], ...(current ? [current] : [])])
-            return (
-              <FieldSelect
-                key={platform}
-                value={draft[platform]}
-                change={(value) => setDraft({ ...draft, [platform]: value })}
-                label={
-                  platform === 'android'
-                    ? t('workBoard.native.androidEmulator', 'Android emulator')
-                    : t('workBoard.native.iOSSimulator', 'iOS simulator')
-                }
-                options={Object.fromEntries([
-                  ['', t('workBoard.native.noBinding', 'No binding')],
-                  ...Array.from(names, (name) => [name, name])
-                ])}
-              />
-            )
-          })}
-          <p className="text-muted-foreground">
-            {shared
-              ? t(
-                  'workBoard.native.sharedBindings',
-                  'Changes apply to all work items linked to this workspace.'
-                )
-              : t(
-                  'workBoard.native.sessionBindings',
-                  'All execution sessions share these bindings.'
-                )}
-          </p>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72">
+        <div className="grid gap-3 p-4">
+          {!settings.simulators.android.length && !settings.simulators.ios.length && (
+            <p className="text-xs text-muted-foreground">
+              {t('workBoard.native.noSimulators', 'No simulators configured.')}
+            </p>
+          )}
+          <fieldset disabled={saving || !!space?.archivedAt} className="grid gap-2">
+            {platforms.map((p) => {
+              const current = space?.[`${p}Simulator`] ?? ''
+              const names = new Set([...settings.simulators[p], ...(current ? [current] : [])])
+              return (
+                <FieldSelect
+                  key={p}
+                  label={
+                    p === 'android'
+                      ? t('workBoard.native.androidEmulator', 'Android emulator')
+                      : t('workBoard.native.iOSSimulator', 'iOS simulator')
+                  }
+                  value={current}
+                  options={Object.fromEntries([
+                    ['', t('workBoard.native.noBinding', 'No binding')],
+                    ...Array.from(names, (n) => [n, n])
+                  ])}
+                  change={(v) => void save(p, v)}
+                />
+              )
+            })}
+          </fieldset>
+          {(!space || space.archivedAt || item.workspaceBinding === 'legacy-shared') && (
+            <p className="text-xs text-muted-foreground">
+              {!space
+                ? t(
+                    'workBoard.native.bindPrepares',
+                    'Binding a device prepares a dedicated workspace.'
+                  )
+                : space.archivedAt
+                  ? t(
+                      'workBoard.native.archivedSimulators',
+                      'Restore the archived workspace to change its bindings.'
+                    )
+                  : t(
+                      'workBoard.native.sharedBindings',
+                      'Changes apply to all work items linked to this workspace.'
+                    )}
+            </p>
+          )}
           {error && (
-            <p role="alert" className="text-destructive">
+            <p role="alert" className="text-xs text-destructive">
               {error}
             </p>
           )}
-          <div className="flex gap-2">
-            <Button size="sm" onClick={() => void save()}>
-              {t('workBoard.native.save', 'Save')}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
-              {t('workBoard.native.cancelDialog', 'Cancel')}
-            </Button>
-          </div>
-        </fieldset>
-      )}
-      {space.agentsError && (
-        <p role="alert" className="text-destructive">
-          {space.agentsError}
-        </p>
-      )}
-    </section>
+          <Button
+            size="xs"
+            variant="secondary"
+            onClick={() => {
+              setOpen(false)
+              openSettings()
+            }}
+          >
+            {t('workBoard.native.configureDevices', 'Configure device list')}
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }

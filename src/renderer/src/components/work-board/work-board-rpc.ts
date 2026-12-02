@@ -13,6 +13,7 @@ export type Item = Pick<
   description: string
   groupName: string | null
   assignee: 'agent' | 'user'
+  updatedAt?: string
   version: number
   workspaceId: string | null
   contextSyncWarning?: string
@@ -45,12 +46,19 @@ export type Workspace = {
   name: string
   workspaceAvailable?: boolean
   workspacePath: string
+  branchName: string
   status: string
   agentsError?: string | null
   archivedAt: string | null
   androidSimulator: string | null
   iosSimulator: string | null
-  repositories: { repositoryId: string; name: string; baseBranch: string; status: string }[]
+  repositories: {
+    repositoryId: string
+    name: string
+    baseBranch: string
+    branchName: string | null
+    status: string
+  }[]
 }
 export type Todo = {
   id: string
@@ -88,6 +96,7 @@ export type Job = {
   result: { results: { identifier: string; message: string }[] } | null
 }
 type BoardResults = {
+  get: { item: Item; workspace: Workspace | null; sessionAgents: Choice[] }
   list: {
     items: Item[]
     groupOrders: Record<Item['status'], { names: (string | null)[]; version: number }>
@@ -96,6 +105,7 @@ type BoardResults = {
   'repositories.list': Repository[]
   'workspace.update': Workspace
   settings: {
+    homeDirectory: string
     simulatorColors?: Record<'android' | 'ios', Record<string, number>>
     simulators: { android: string[]; ios: string[] }
   }

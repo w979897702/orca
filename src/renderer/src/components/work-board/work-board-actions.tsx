@@ -23,13 +23,15 @@ export function Action({
   run,
   variant = 'outline',
   size = 'sm',
+  className,
   title,
   disabled = false
 }: {
   children: ReactNode
   run: () => Promise<unknown>
-  variant?: 'outline' | 'default' | 'ghost' | 'destructive'
-  size?: 'sm' | 'icon-sm'
+  variant?: 'outline' | 'default' | 'ghost' | 'secondary' | 'destructive'
+  size?: 'sm' | 'xs' | 'toolbar' | 'icon-sm'
+  className?: string
   title?: string
   disabled?: boolean
 }) {
@@ -39,6 +41,7 @@ export function Action({
     <Button
       type="button"
       size={size}
+      className={className}
       title={title}
       aria-label={title}
       variant={variant}

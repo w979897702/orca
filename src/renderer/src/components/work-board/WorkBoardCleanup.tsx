@@ -109,7 +109,7 @@ export function Cleanup({ refresh, workItemId }: Refresh & { workItemId?: string
       >
         {workItemId
           ? t('workBoard.native.workspaceCleanupPreview', 'Workspace cleanup preview')
-          : t('workBoard.native.cleanCompleted', 'Clean completed workspaces')}
+          : t('workBoard.native.cleanEnvironment', 'Clean environments')}
       </Action>
       {open && (
         <BoardDialog

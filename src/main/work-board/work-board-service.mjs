@@ -101,8 +101,7 @@ export async function openWorkBoard(userData, host, options) {
     }
     return ctx
   }
-  async function choices(item) {
-    const rows = await localRows(host)
+  async function choices(item, rows) {
     const result = []
     let records
     for (const session of item.orcaSessions ?? []) {
@@ -123,8 +122,7 @@ export async function openWorkBoard(userData, host, options) {
     }
     return result
   }
-  async function display(inputItems) {
-    const rows = await localRows(host)
+  function display(inputItems, rows) {
     const states = new Map()
     const decorated = git.decorate(inputItems).map((item) => {
       const directory = item.workspaceId && store.getWorkspace(item.workspaceId)?.workspacePath
@@ -175,15 +173,16 @@ export async function openWorkBoard(userData, host, options) {
     cleanup,
     async list() {
       const snapshot = workItems.getSnapshot()
-      return { ...snapshot, items: await display(snapshot.items) }
+      return { ...snapshot, items: display(snapshot.items, await localRows(host)) }
     },
     async get(id) {
       const { item, workspace } = environments.getContext(id)
-      const [projected] = await display([item])
-      return { item: projected, workspace }
+      const rows = await localRows(host)
+      const [projected] = display([item], rows)
+      return { item: projected, workspace, sessionAgents: await choices(item, rows) }
     },
     coordinatorChoices(id) {
-      return withItem(id, async (key) => choices((await context(key)).item))
+      return withItem(id, async (key) => choices((await context(key)).item, await localRows(host)))
     },
     openCoordinator(id, selected, launch) {
       return withItem(id, async (key) => {
@@ -214,7 +213,7 @@ export async function openWorkBoard(userData, host, options) {
           )
         }
         if (selected) {
-          if (!(await choices(item)).some((c) => c.key === selected)) {
+          if (!(await choices(item, await localRows(host))).some((c) => c.key === selected)) {
             throw new Error('请选择仍可打开的 Gemini 或 Codex 会话作为主控')
           }
           items.bindOrcaCoordinator(key, selected)

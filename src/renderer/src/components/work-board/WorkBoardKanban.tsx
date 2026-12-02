@@ -1,4 +1,4 @@
-import { useState, useRef, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   DndContext,
   useDroppable,
@@ -8,12 +8,12 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Circle, Clock, Focus, PauseCircle, ChevronRight, GripVertical, Plus } from 'lucide-react'
+import { ChevronRight, GripVertical, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { useBoardLabels } from './work-board-labels'
+import { useBoardLabels, statusColors } from './work-board-labels'
 import type { BoardData } from './WorkBoardPage'
 import { boardRpc, type Item } from './work-board-rpc'
 import { WorkBoardCard } from './WorkBoardCard'
@@ -22,8 +22,6 @@ import { resolveWorkItemMove, type DragData } from './work-board-drop'
 
 const priorityRank = { urgent: 0, high: 1, medium: 2, low: 3, none: 4 }
 const columns = ['todo', 'in_progress', 'in_review', 'pending'] as const
-const colors = ['bg-violet-500', 'bg-emerald-500', 'bg-amber-500', 'bg-muted-foreground']
-const icons = [Circle, Clock, Focus, PauseCircle]
 const groupId = (status: string, name: string | null) => JSON.stringify([status, name])
 function Sortable({
   id,
@@ -72,7 +70,7 @@ function Column({ status, children }: { status: Item['status']; children: ReactN
     <section
       ref={setNodeRef}
       data-work-status={status}
-      className={`flex h-full min-h-0 min-w-0 flex-col rounded-2xl bg-muted/35 p-3 ${
+      className={`flex h-full min-h-0 min-w-0 flex-col rounded-xl bg-muted/40 p-2.5 ${
         isOver ? 'ring-1 ring-inset ring-ring' : ''
       }`}
     >
@@ -122,13 +120,6 @@ export function WorkBoardKanban({
     }
   })
   const [searchClosed, setSearchClosed] = useState<string[]>([])
-  const board = useRef<HTMLDivElement>(null)
-  const hints = [
-    t('workBoard.native.todoHint', 'Available to claim'),
-    t('workBoard.native.runningHint', 'Execution sessions are running'),
-    t('workBoard.native.reviewHint', 'Awaiting your confirmation'),
-    t('workBoard.native.pendingHint', 'Resume manually or continue the session')
-  ]
   const visible = data.snapshot.items.filter((i) =>
     [i.title, i.identifier, i.groupName, i.description]
       .join(' ')
@@ -176,56 +167,21 @@ export function WorkBoardKanban({
         }
       }}
     >
-      <header className="flex items-center justify-between gap-4 pb-3">
-        <div>
-          <h2 className="font-semibold">{t('workBoard.native.boardHeading', 'Work board')}</h2>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              'workBoard.native.boardHint',
-              'Review the latest progress and find decisions in In review.'
-            )}
-          </p>
-        </div>
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              board.current
-                ?.querySelector('[data-work-status="in_review"]')
-                ?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
-            }
-          >
-            {statuses.in_review} {rows('in_review').length}
-          </Button>
-          {t('workBoard.native.activeCount', '{{count}} active', {
-            count: columns.reduce((n, s) => n + rows(s).length, 0)
-          })}
-        </div>
-      </header>
-      <div ref={board} className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
-        <div className="grid h-full min-w-[1080px] grid-cols-4 gap-3">
-          {columns.map((status, index) => {
+      <div className="min-h-0 flex-1">
+        <div className="grid h-full min-w-0 grid-cols-4 gap-3">
+          {columns.map((status) => {
             const items = rows(status),
               groups = [
                 ...new Set([
                   ...data.snapshot.groupOrders[status].names,
                   ...items.map((i) => i.groupName)
                 ])
-              ].filter((g) => items.some((i) => i.groupName === g)),
-              Icon = icons[index]
+              ].filter((g) => items.some((i) => i.groupName === g))
             return (
               <Column key={status} status={status}>
                 <header className="mb-2 flex items-center gap-2">
-                  <span
-                    className={`grid size-6 place-items-center rounded-lg text-white ${colors[index]}`}
-                  >
-                    <Icon className="size-4" />
-                  </span>
-                  <div>
-                    <h3 className="text-sm font-semibold">{statuses[status]}</h3>
-                    <p className="text-2xs text-muted-foreground">{hints[index]}</p>
-                  </div>
+                  <span className={`size-[7px] shrink-0 rounded-full ${statusColors[status]}`} />
+                  <h3 className="text-sm font-semibold">{statuses[status]}</h3>
                   <Badge variant="boardCount" className="ml-auto">
                     {items.length}
                   </Badge>
@@ -258,7 +214,7 @@ export function WorkBoardKanban({
                               <div className="group mb-1 flex items-center gap-1 text-xs text-muted-foreground">
                                 {handle}
                                 <button
-                                  className="flex flex-1 items-center gap-1 text-left"
+                                  className="flex min-w-0 flex-1 items-center gap-1 text-left"
                                   aria-expanded={!collapsed}
                                   onClick={() => {
                                     const key = query ? JSON.stringify([id, query]) : id
@@ -280,7 +236,8 @@ export function WorkBoardKanban({
                                   <ChevronRight
                                     className={`size-3 ${collapsed ? '' : 'rotate-90'}`}
                                   />
-                                  {label} <span>{entries.length}</span>
+                                  <span className="min-w-0 truncate">{label}</span>{' '}
+                                  <span className="ml-auto">{entries.length}</span>
                                 </button>
                                 <button
                                   aria-label={t('workBoard.native.newWork', 'New Work')}
@@ -362,9 +319,7 @@ export function WorkBoardKanban({
             <span className="text-xs font-normal text-muted-foreground">
               {t('workBoard.native.historyHint', 'Completed and canceled')}
             </span>
-            <Badge className="ml-auto" variant="secondary">
-              {rows('done').length + rows('canceled').length}
-            </Badge>
+            <Badge variant="boardCount">{rows('done').length + rows('canceled').length}</Badge>
           </button>
           <Cleanup refresh={refresh} />
         </header>

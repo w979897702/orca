@@ -20,3 +20,12 @@ export function useBoardLabels() {
   } satisfies Record<MobileWorkBoardItem['priority'], string>
   return { statuses, priorities }
 }
+
+export const statusColors = {
+  todo: 'bg-callout-important',
+  in_progress: 'bg-status-success',
+  in_review: 'bg-status-warning',
+  pending: 'bg-muted-foreground',
+  done: 'bg-callout-note',
+  canceled: 'bg-muted-foreground'
+}

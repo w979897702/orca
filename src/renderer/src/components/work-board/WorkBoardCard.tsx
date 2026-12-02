@@ -5,7 +5,6 @@ import { useBoardLabels } from './work-board-labels'
 import type { BoardData } from './WorkBoardPage'
 import type { Item } from './work-board-rpc'
 import { Coordinator } from './WorkBoardCoordinator'
-import { OpenZed } from './WorkBoardEnvironment'
 
 export function WorkBoardCard({
   item,
@@ -25,6 +24,17 @@ export function WorkBoardCard({
   const locale = useIntlLocale()
   const gitRepositories = item.workspaceGitStatus?.repositories ?? []
   const space = data.spaces.find((s) => s.id === item.workspaceId)
+  const ranked =
+    gitRepositories.length > 3
+      ? [...gitRepositories]
+          .sort((a, b) => Number(b.hasChanges === true) - Number(a.hasChanges === true))
+          .slice(0, 2)
+      : gitRepositories
+  const repoName = (repo: (typeof gitRepositories)[number]) =>
+    repo.name ??
+    space?.repositories.find((r) => r.repositoryId === repo.repositoryId)?.name ??
+    repo.repositoryId
+  const waiting = item.waiting || !!item.display?.pendingQuestionThreadIds?.length
   return (
     <article
       role="button"
@@ -36,7 +46,7 @@ export function WorkBoardCard({
           open(item.id)
         }
       }}
-      className="grid cursor-pointer gap-2 rounded-xl border border-foreground/10 bg-card/95 p-3 text-card-foreground shadow-xs transition hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md"
+      className="grid min-w-0 cursor-pointer gap-2 rounded-xl border border-foreground/10 bg-card/95 p-3 text-card-foreground transition-colors hover:border-foreground/25"
     >
       <div className="flex items-center gap-1.5">
         {handle}
@@ -50,12 +60,9 @@ export function WorkBoardCard({
       </div>
       {!!gitRepositories.length && (
         <div className="flex flex-wrap gap-1">
-          {gitRepositories.map((repo) => {
+          {ranked.map((repo) => {
             const dirty = repo.hasChanges
-            const name =
-              repo.name ??
-              space?.repositories.find((r) => r.repositoryId === repo.repositoryId)?.name ??
-              repo.repositoryId
+            const name = repoName(repo)
             const state = dirty
               ? t('workBoard.native.dirtyGit', 'Uncommitted or unpushed changes')
               : dirty === false && !repo.error
@@ -71,7 +78,7 @@ export function WorkBoardCard({
                 ]
                   .filter(Boolean)
                   .join(' · ')}
-                className={`rounded border px-1.5 py-0.5 text-xs ${
+                className={`max-w-full truncate rounded border px-1.5 py-0.5 text-2xs ${
                   dirty
                     ? 'border-status-warning-foreground/30 bg-status-warning-foreground/10 text-status-warning-foreground'
                     : 'border-border text-muted-foreground'
@@ -81,9 +88,17 @@ export function WorkBoardCard({
               </span>
             )
           })}
+          {ranked.length < gitRepositories.length && (
+            <span
+              className="rounded border px-1.5 py-0.5 text-2xs text-muted-foreground"
+              title={gitRepositories.map(repoName).join(', ')}
+            >
+              +{gitRepositories.length - ranked.length}
+            </span>
+          )}
         </div>
       )}
-      {space ? (
+      {space && (space.androidSimulator || space.iosSimulator) && (
         <div className="flex flex-wrap gap-2 text-xs">
           {(['android', 'ios'] as const).map((platform) => {
             const name = platform === 'android' ? space.androidSimulator : space.iosSimulator
@@ -91,48 +106,47 @@ export function WorkBoardCard({
               return null
             }
             const hue = data.settings.simulatorColors?.[platform]?.[name]
-            const style: CSSProperties & { '--hue'?: number } = { '--hue': hue }
+            const style: CSSProperties & { '--hue': number } = {
+              '--hue': hue ?? (platform === 'android' ? 150 : 290)
+            }
             return (
-              <span key={platform}>
-                {platform === 'android'
-                  ? t('workBoard.native.androidPlatform', 'Android')
-                  : t('workBoard.native.iosPlatform', 'iOS')}{' '}
-                <Badge variant={hue === undefined ? 'secondary' : 'simulator'} style={style}>
-                  {name}
-                </Badge>
-              </span>
+              <Badge
+                key={platform}
+                title={
+                  platform === 'ios'
+                    ? t('workBoard.native.iosPlatform', 'iOS')
+                    : t('workBoard.native.androidPlatform', 'Android')
+                }
+                className="max-w-full"
+                variant="simulator"
+                style={style}
+              >
+                <span className="truncate">{name}</span>
+              </Badge>
             )
           })}
-          {!space.androidSimulator && !space.iosSimulator && (
-            <span className="text-muted-foreground">
-              {t('workBoard.native.unbound', 'Unbound')}
-            </span>
-          )}
         </div>
-      ) : (
-        item.description && (
-          <p className="line-clamp-2 text-xs leading-5 text-muted-foreground">{item.description}</p>
-        )
-      )}
-      {item.todoCount > 0 && (
-        <p className="text-xs text-muted-foreground">
-          {t('workBoard.native.openTodos', 'To-dos {{count}}', { count: item.todoCount })}
-        </p>
-      )}
-      {(item.waiting || !!item.display?.pendingQuestionThreadIds?.length) && (
-        <p className="text-xs text-muted-foreground">
-          {t('workBoard.native.question', 'Awaiting an answer')}
-        </p>
       )}
       {item.priority !== 'none' && (
         <Badge variant={item.priority}>{priorities[item.priority]}</Badge>
       )}
-      {!['done', 'canceled'].includes(item.status) && (
-        <div className="flex flex-wrap justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-          {space && <OpenZed compact space={space} />}
-          <Coordinator item={item} refresh={refresh} />
-        </div>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-1 empty:hidden">
+        {item.todoCount > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {t('workBoard.native.openTodos', 'To-dos {{count}}', { count: item.todoCount })}
+          </p>
+        )}
+        {waiting && (
+          <p className="text-xs text-muted-foreground">
+            {t('workBoard.native.question', 'Awaiting an answer')}
+          </p>
+        )}
+        {!['done', 'canceled'].includes(item.status) && (
+          <div className="ml-auto" onClick={(e) => e.stopPropagation()}>
+            <Coordinator compact item={{ ...item, waiting }} refresh={refresh} />
+          </div>
+        )}
+      </div>
     </article>
   )
 }

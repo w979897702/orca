@@ -2,7 +2,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Action } from './work-board-actions'
@@ -26,7 +26,7 @@ function TodoRow({ todo, id, refresh }: { todo: Todo; id: string; refresh: () =>
     await refresh()
   }
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2">
+    <div className="group flex flex-wrap items-center justify-between gap-2 rounded-md px-1.5 py-1 hover:bg-accent">
       {editing ? (
         <>
           <Input
@@ -62,13 +62,23 @@ function TodoRow({ todo, id, refresh }: { todo: Todo; id: string; refresh: () =>
             }}
           />
           <div>
-            <strong className={todo.completedAt ? 'line-through' : ''}>{todo.title}</strong>
+            <span className={todo.completedAt ? 'text-muted-foreground line-through' : 'text-sm'}>
+              {todo.title}
+            </span>
             <p className="text-xs text-muted-foreground">{todo.description}</p>
           </div>
         </div>
       )}
-      <div className="flex gap-2">
+      <div
+        className={
+          editing
+            ? 'flex gap-1'
+            : 'ml-auto flex gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+        }
+      >
         <Action
+          size="xs"
+          variant="ghost"
           run={async () => {
             if (editing) {
               await change('update')
@@ -80,6 +90,8 @@ function TodoRow({ todo, id, refresh }: { todo: Todo; id: string; refresh: () =>
           {editing ? t('workBoard.native.save', 'Save') : t('workBoard.native.edit', 'Edit')}
         </Action>
         <Action
+          size="xs"
+          variant="ghost"
           run={async () => {
             if (window.confirm(t('workBoard.native.deleteThisTodo', 'Delete this to-do?'))) {
               await change('delete')
@@ -95,6 +107,8 @@ function TodoRow({ todo, id, refresh }: { todo: Todo; id: string; refresh: () =>
 export function WorkTodos({ id, refresh }: { id: string; refresh: () => Promise<void> }) {
   const t = useTranslate()
 
+  const savingRef = useRef(false)
+  const [saving, setSaving] = useState(false)
   const [requestId, setRequestId] = useState(createNonSecureContextUuid)
   const [todos, setTodos] = useState<Todo[]>([]),
     [title, setTitle] = useState(''),
@@ -115,10 +129,10 @@ export function WorkTodos({ id, refresh }: { id: string; refresh: () => Promise<
     await refresh()
   }
   return (
-    <section className="grid gap-2">
-      <h3 className="font-semibold">
-        {t('workBoard.native.todos', 'To-dos ·')}
-        {todos.filter((t) => t.completedAt).length}/{todos.length}
+    <section className="grid gap-1">
+      <h3 className="mb-1 text-xs font-semibold text-muted-foreground">
+        {t('workBoard.native.todoHeading', 'To-dos')}
+        {todos.length > 0 && ` · ${todos.filter((t) => t.completedAt).length} / ${todos.length}`}
       </h3>
       {error && (
         <p role="alert">
@@ -129,16 +143,15 @@ export function WorkTodos({ id, refresh }: { id: string; refresh: () => Promise<
       {todos.map((t) => (
         <TodoRow key={`${t.id}:${t.revision}`} id={id} todo={t} refresh={reload} />
       ))}
-      <div className="flex items-center gap-2">
-        <Input
-          aria-label={t('workBoard.native.newTodoTitle', 'New to-do title')}
-          placeholder={t('workBoard.native.newTodoTitle', 'New to-do title')}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-        <Action
-          disabled={!title.trim()}
-          run={async () => {
+      <form
+        onSubmit={async (event) => {
+          event.preventDefault()
+          if (savingRef.current || !title.trim()) {
+            return
+          }
+          savingRef.current = true
+          setSaving(true)
+          try {
             const draft = { id, requestId, title, description: '' }
             await boardRpc('todos.changeDraft', { ...draft, action: 'save' })
             await boardRpc('todos.change', { ...draft, action: 'create' })
@@ -146,11 +159,29 @@ export function WorkTodos({ id, refresh }: { id: string; refresh: () => Promise<
             setRequestId(createNonSecureContextUuid())
             setTitle('')
             await reload()
+          } catch (e) {
+            toast.error(String(e))
+          }
+          savingRef.current = false
+          setSaving(false)
+        }}
+      >
+        <Input
+          disabled={saving}
+          surface="embedded"
+          density="row"
+          className="h-8"
+          aria-label={t('workBoard.native.newTodoTitle', 'New to-do title')}
+          placeholder={t('workBoard.native.addTodoInline', '＋ Add a to-do, press Enter to save…')}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && e.nativeEvent.isComposing) {
+              e.preventDefault()
+            }
           }}
-        >
-          {t('workBoard.native.addTodo', 'Add to-do')}
-        </Action>
-      </div>
+        />
+      </form>
     </section>
   )
 }

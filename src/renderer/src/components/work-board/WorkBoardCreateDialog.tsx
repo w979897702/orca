@@ -1,0 +1,111 @@
+import { useState } from 'react'
+import { DialogFooter } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { useTranslate } from '@/i18n/use-translate'
+import { useBoardLabels } from './work-board-labels'
+import { Action, BoardDialog, FieldSelect } from './work-board-actions'
+import { boardRpc, type Item } from './work-board-rpc'
+type DialogProps = { close: () => void; refresh: () => Promise<void> }
+export function WorkBoardCreateDialog({
+  close,
+  refresh,
+  initialGroup,
+  initialStatus
+}: DialogProps & { initialStatus?: Item['status']; initialGroup?: string | null }) {
+  const t = useTranslate()
+
+  const { statuses, priorities } = useBoardLabels()
+  const [title, setTitle] = useState(''),
+    [description, setDesc] = useState(''),
+    [status, setStatus] = useState<Item['status']>(initialStatus ?? 'todo'),
+    [group, setGroup] = useState(initialGroup ?? ''),
+    [assignee, setAssignee] = useState<Item['assignee']>('user'),
+    [priority, setPriority] = useState<Item['priority']>('none')
+  return (
+    <BoardDialog
+      flush
+      width="create"
+      title={t('workBoard.native.newWork', 'New Work')}
+      description={t(
+        'workBoard.native.createHelp',
+        'Describe the outcome. You can fill in the details later.'
+      )}
+      close={close}
+    >
+      <section className="flex min-h-0 flex-col">
+        <div className="scrollbar-sleek min-h-0 space-y-4 overflow-y-auto px-6 py-4">
+          <label className="grid gap-1 text-sm">
+            {t('workBoard.native.title', 'Title')}
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+          </label>
+          <label className="grid gap-1 text-sm">
+            <span>
+              {t('workBoard.native.description', 'Description')}{' '}
+              <small className="text-muted-foreground">
+                {t('workBoard.native.optionalMarkdown', 'Optional · Markdown supported')}
+              </small>
+            </span>
+            <Textarea
+              className="min-h-32"
+              value={description}
+              onChange={(e) => setDesc(e.target.value)}
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 [&>label]:grid [&>label]:gap-1 [&>label]:text-sm">
+            {' '}
+            <FieldSelect
+              label={t('workBoard.native.status', 'Status')}
+              value={status}
+              options={statuses}
+              change={setStatus}
+            />
+            <FieldSelect
+              label={t('workBoard.native.priority', 'Priority')}
+              value={priority}
+              options={priorities}
+              change={setPriority}
+            />
+            <FieldSelect
+              label={t('workBoard.native.assignee', 'Assignee')}
+              value={assignee}
+              options={{ user: t('workBoard.native.user', 'User'), agent: 'Agent' }}
+              change={setAssignee}
+            />
+            <label>
+              {t('workBoard.native.group', 'Group')}
+              <Input value={group} onChange={(e) => setGroup(e.target.value)} />
+            </label>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t('workBoard.native.createHint', 'You can link a workspace after creating this Work.')}
+          </p>
+        </div>
+        <DialogFooter variant="bar">
+          <Button variant="ghost" onClick={close}>
+            {t('workBoard.native.cancelDialog', 'Cancel')}
+          </Button>
+          <Action
+            variant="default"
+            disabled={!title.trim()}
+            run={async () => {
+              await boardRpc('create', {
+                title,
+                description,
+                group: group.trim() || null,
+                assignee,
+                status,
+                priority
+              })
+              close()
+              await refresh()
+            }}
+          >
+            {t('workBoard.native.createWork', 'Create Work')}
+          </Action>
+        </DialogFooter>
+      </section>
+    </BoardDialog>
+  )
+}

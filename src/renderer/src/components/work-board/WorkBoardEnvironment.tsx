@@ -1,9 +1,9 @@
+import { collapseHomePath } from '../../../../shared/skills/bundled/bundled-skill-locations'
 import { Cleanup } from './WorkBoardCleanup'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import type { CSSProperties } from 'react'
-import { Code2 } from 'lucide-react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
@@ -11,14 +11,14 @@ import { Action, BoardDialog } from './work-board-actions'
 import { boardRpc, type Item, type Workspace } from './work-board-rpc'
 import type { BoardData } from './WorkBoardPage'
 type Refresh = { refresh: () => Promise<void> }
-export function OpenZed({ space, compact = false }: { space: Workspace; compact?: boolean }) {
+function OpenZed({ space, detail }: { space: Workspace; detail?: boolean }) {
   const t = useTranslate()
   return (
     <Action
       disabled={space.workspaceAvailable === false}
       title={t('workBoard.native.openInZed', 'Open in Zed')}
-      variant={compact ? 'ghost' : 'outline'}
-      size={compact ? 'icon-sm' : 'sm'}
+      variant={detail ? 'secondary' : 'outline'}
+      size={detail ? 'xs' : 'sm'}
       run={async () => {
         const r = await window.api.shell.openInExternalEditor({
           path: space.workspacePath,
@@ -34,20 +34,31 @@ export function OpenZed({ space, compact = false }: { space: Workspace; compact?
         }
       }}
     >
-      {compact ? <Code2 /> : t('workBoard.native.openInZed', 'Open in Zed')}
+      {t('workBoard.native.openInZed', 'Open in Zed')}
     </Action>
   )
 }
-function WorkspaceActions({ space, refresh }: { space: Workspace } & Refresh) {
+function WorkspaceActions({
+  space,
+  refresh,
+  addRepository
+}: { space: Workspace; addRepository?: ReactNode } & Refresh) {
   const t = useTranslate()
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Action run={() => window.api.shell.openPath(space.workspacePath, 'local')}>
+      <Action
+        variant={addRepository ? 'secondary' : 'outline'}
+        size={addRepository ? 'xs' : 'sm'}
+        run={() => window.api.shell.openPath(space.workspacePath, 'local')}
+      >
         {t('workBoard.native.openFolder', 'Open folder')}
       </Action>
-      <OpenZed space={space} />
+      <OpenZed space={space} detail={!!addRepository} />
+      {addRepository}
       <Action
+        size={addRepository ? 'xs' : 'sm'}
+        variant={addRepository ? 'ghost' : 'outline'}
         run={async () => {
           if (
             !space.archivedAt &&
@@ -179,57 +190,103 @@ export function WorkEnvironment({
 }: { data: BoardData; workspace?: Workspace; item: Item } & Refresh) {
   const t = useTranslate()
 
-  const labels = useSpaceStatuses()
   const [open, setOpen] = useState(false)
   const [branches, setBranches] = useState<Record<string, string>>({})
   const options = data.repos.filter(
     (r) => !space?.repositories.some((s) => s.repositoryId === r.id)
   )
   return (
-    <section className="grid gap-3 rounded-xl border bg-card p-3">
-      <h3 className="font-semibold">
-        {t('workBoard.native.dedicatedWorkspace', 'Dedicated workspace')}
-      </h3>
-      {space && (
-        <div className="flex flex-wrap gap-1 text-xs text-muted-foreground">
-          {space.repositories.map((repo) => (
-            <span key={repo.repositoryId} className="rounded border px-1.5 py-0.5">
-              {repo.name}
-            </span>
-          ))}
+    <section className="grid min-w-0 gap-4">
+      <header className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl bg-muted/60 px-3.5 py-3">
+        <div className="mr-auto min-w-32 flex-1">
+          <h2 className="text-sm font-semibold">
+            {t('workBoard.native.dedicatedWorkspace', 'Dedicated workspace')}
+          </h2>
+          {space && (
+            <code
+              title={space.workspacePath}
+              className="block truncate text-xs text-muted-foreground"
+            >
+              {collapseHomePath(space.workspacePath, data.settings.homeDirectory ?? '')}
+            </code>
+          )}
         </div>
-      )}
+        {space ? (
+          <WorkspaceActions
+            space={space}
+            refresh={refresh}
+            addRepository={
+              <Button size="toolbar" disabled={!!space.archivedAt} onClick={() => setOpen(true)}>
+                ＋ {t('workBoard.native.addRepository', 'Add repository')}
+              </Button>
+            }
+          />
+        ) : (
+          <Action
+            variant="default"
+            size="toolbar"
+            run={async () => {
+              await boardRpc('workspace.prepare', {
+                id: item.id,
+                ifVersion: item.version,
+                repositories: []
+              })
+              await refresh()
+            }}
+          >
+            {t('workBoard.native.prepareWorkspace', 'Prepare workspace')}
+          </Action>
+        )}
+      </header>
       {space && (
-        <code className="break-all text-xs text-muted-foreground">{space.workspacePath}</code>
-      )}
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        {t('workBoard.native.manageEnvironment', 'Manage environment')}
-      </Button>
-      {open && (
-        <BoardDialog
-          width="environment"
-          title={t('workBoard.native.manageEnvironment', 'Manage environment')}
-          description={space?.name ?? item.title}
-          close={() => setOpen(false)}
-          footer={
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              {t('workBoard.native.closeDialog', 'Close')}
-            </Button>
-          }
-        >
-          <div className="grid gap-3 text-sm">
-            {space && (
-              <>
-                <div>
-                  {space.name} · {labels[space.status] ?? space.status}
-                </div>
-                <code className="break-all text-xs">{space.workspacePath}</code>
-                <WorkspaceActions space={space} refresh={refresh} />
-                {item.status === 'done' && <Cleanup workItemId={item.id} refresh={refresh} />}
-                {space.repositories.map((r) => (
-                  <div className="flex items-center justify-between" key={r.repositoryId}>
-                    {r.name} · {r.baseBranch}
+        <table className="w-full table-fixed border-collapse text-left text-[13px]">
+          <thead className="text-xs text-muted-foreground">
+            <tr>
+              {[
+                t('workBoard.native.repositoryName', 'Repository name'),
+                t('workBoard.native.workBranch', 'Work branch'),
+                t('workBoard.native.gitStatus', 'Git status'),
+                t('workBoard.native.actions', 'Actions')
+              ].map((label) => (
+                <th
+                  key={label}
+                  className="border-b px-2.5 py-2 font-medium last:w-16 last:text-right"
+                >
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {space.repositories.map((r) => {
+              const git = item.workspaceGitStatus?.repositories?.find(
+                (g) => g.repositoryId === r.repositoryId
+              )
+              const dirty = git?.hasChanges
+              return (
+                <tr key={r.repositoryId} className="border-b [&>td]:px-2.5 [&>td]:py-2">
+                  <td className="font-medium">{r.name}</td>
+                  <td className="font-mono text-xs">{r.branchName ?? space.branchName}</td>
+                  <td>
+                    <span
+                      title={git?.error ?? undefined}
+                      className={
+                        dirty
+                          ? 'rounded-full bg-status-warning-foreground/10 px-2 py-0.5 text-xs text-status-warning-foreground'
+                          : 'text-xs text-muted-foreground'
+                      }
+                    >
+                      {dirty
+                        ? t('workBoard.native.dirtyGit', 'Uncommitted or unpushed changes')
+                        : dirty === false && !git?.error
+                          ? t('workBoard.native.clean', 'Clean')
+                          : t('workBoard.native.unknownGit', 'Git status pending')}
+                    </span>
+                  </td>
+                  <td className="text-right">
                     <Action
+                      size="xs"
+                      variant="ghost"
                       disabled={!!space.archivedAt}
                       run={async () => {
                         if (
@@ -250,11 +307,28 @@ export function WorkEnvironment({
                     >
                       {t('workBoard.native.remove', 'Remove')}
                     </Action>
-                  </div>
-                ))}
-              </>
-            )}
-            {!space?.archivedAt && (
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
+      {space && item.status === 'done' && <Cleanup workItemId={item.id} refresh={refresh} />}
+      {open && (
+        <BoardDialog
+          width="environment"
+          title={t('workBoard.native.addRepository', 'Add repository')}
+          description={space?.name ?? item.title}
+          close={() => setOpen(false)}
+          footer={
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              {t('workBoard.native.closeDialog', 'Close')}
+            </Button>
+          }
+        >
+          <div className="grid min-w-0 gap-3 break-all text-sm">
+            {space && !space.archivedAt && (
               <>
                 {options.map((r) => (
                   <div key={r.id} className="flex items-center gap-2">
@@ -287,34 +361,28 @@ export function WorkEnvironment({
                     )}
                   </div>
                 ))}
-                {(!space || options.length > 0) && (
+                {options.length === 0 && (
+                  <p>{t('workBoard.native.noRepos', 'No matching repositories')}</p>
+                )}
+                {options.length > 0 && (
                   <Action
-                    disabled={!!space && !Object.keys(branches).length}
+                    disabled={!options.some((r) => r.id in branches)}
                     run={async () => {
                       const repositories = options
                         .filter((r) => r.id in branches)
                         .map((r) => ({ repositoryId: r.id, baseBranch: branches[r.id] }))
                       try {
-                        if (space) {
-                          for (const r of repositories) {
-                            await boardRpc('workspace.repository.add', { id: space.id, ...r })
-                          }
-                        } else {
-                          await boardRpc('workspace.prepare', {
-                            id: item.id,
-                            ifVersion: item.version,
-                            repositories
-                          })
+                        for (const r of repositories) {
+                          await boardRpc('workspace.repository.add', { id: space.id, ...r })
                         }
                       } finally {
                         await refresh()
                       }
                       setBranches({})
+                      setOpen(false)
                     }}
                   >
-                    {space
-                      ? t('workBoard.native.addSelectedRepositories', 'Add selected repositories')
-                      : t('workBoard.native.prepareWorkspace', 'Prepare workspace')}
+                    {t('workBoard.native.addSelectedRepositories', 'Add selected repositories')}
                   </Action>
                 )}
               </>

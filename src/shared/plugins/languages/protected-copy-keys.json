@@ -1812,7 +1812,7 @@
     "workBoard.native.cancelDialog",
     "workBoard.native.checking",
     "workBoard.native.chooseFolder",
-    "workBoard.native.cleanCompleted",
+    "workBoard.native.cleanEnvironment",
     "workBoard.native.cleanupHelp",
     "workBoard.native.cleanupJobWasNotFound",
     "workBoard.native.closeDialog",

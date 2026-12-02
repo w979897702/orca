@@ -159,6 +159,7 @@ export class WorkspaceService {
     return {
       simulators: this.config.simulators,
       simulatorColors: this.config.simulatorColors,
+      homeDirectory: os.homedir(),
       workspaceRoot: settings.workspace_root,
       autoTrustWorkspaces: settings.auto_trust_workspaces === 'true',
       autoTrustNativeProjects: settings.auto_trust_native_projects === 'true'
