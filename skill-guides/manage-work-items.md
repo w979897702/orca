@@ -22,7 +22,8 @@ description: 使用 Orca 读取工作项、准备专属仓库和领取设备。�
 
 - 实际操作设备的会话用自己的身份执行 `ORCA work simulator acquire WORK-12 --platform android --json`。iOS 使用 `ios`。返回 `waiting` 时稍后重试，返回 `acquired` 后使用指定设备并保存本轮 `leaseId`。
 - Android 优先按 Work 绑定领取黑鲨，未绑定时按登记顺序优先选在线且空闲的黑鲨。真机用返回的 `selector` 作为 adb serial，AVD 按名称核对 serial，每条 adb 命令都指定该设备。iOS 指定返回的 UDID。复用已开机设备。遇到登录页拦截、登录态失效或鉴权失败时暂停，请用户在当前设备完成登录。
-- 结束时保持真机运行，只关闭自己启动的模拟器，执行 `ORCA work simulator release WORK-12 --platform android --lease-id <本轮租约> --json`。断连或结果未知时，先用 `ORCA work simulator status WORK-12 --platform android --json` 核对。
+- 有代码改动或验收的任务，必须在本次代码 push 成功后才能归还租约并关闭自己启动的模拟器。阶段验收、交付截图或录屏后等待用户确认，以及复验期间，都要保留租约并保持设备运行。用户明确要求提前释放时，或无代码改动的纯只读调研任务已确认结束时，可以直接归还。
+- 归还时保持真机运行，只关闭自己启动的模拟器，执行 `ORCA work simulator release WORK-12 --platform android --lease-id <本轮租约> --json`。断连或结果未知时，先用 `ORCA work simulator status WORK-12 --platform android --json` 核对。
 - 绑定主控确认原执行会话已停止，可自行代还。先用 status 核对原持有人、平台、设备和本轮租约，再以主控身份运行 `ORCA work simulator reclaim WORK-12 --platform android --owner <原会话> --selector <设备> --lease-id <本轮租约> --owner-stopped --json`。仅断连或暂时无响应时继续保留租约。
 
 ## 按用户要求管理工作项
