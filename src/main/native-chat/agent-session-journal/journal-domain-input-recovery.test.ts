@@ -8,6 +8,10 @@ import { codexProviderHandle } from '../../../shared/agent-session/lifecycle/pro
 import { agentSessionSendBodyFingerprint } from '../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { structuredAgentSessionCommandTurn } from '../../../shared/agent-session/view/structured-agent-session-command-turn-identity'
 import { agentSessionFailureWords } from '../../../shared/agent-session/failures/agent-session-failure-words'
+import { nextJournalDomainQueueCard } from './journal-domain-submission-consume'
+import { journalMailSenderKey } from './journal-writer-host-facts'
+import { readJournalDomainItems } from './journal-sql-item-reads'
+import type { QueuedMessageRow } from './queued-messages/queued-message-table'
 import { migrateJournalDomainSchema } from './journal-domain-schema'
 import { applyJournalDomainSubmission } from './journal-domain-submission-admission'
 import { applyJournalDomainDispatch } from './journal-domain-dispatch'
@@ -114,7 +118,11 @@ function fixture() {
     )
   const command = (operation: JournalDomainCommandTurnOperation) =>
     transaction(() => applyJournalDomainCommandTurn(db, target, operation, now + 30))
-  const seed = (id: string, body = message(id)) =>
+  const seed = (
+    id: string,
+    body = message(id),
+    fields?: Partial<Pick<QueuedMessageRow, 'deliveryMode' | 'options' | 'position'>>
+  ) =>
     insertJournalDomainQueueRow(db, target, {
       messageId: id,
       body,
@@ -125,7 +133,8 @@ function fixture() {
       returnedReason: null,
       returnedRejection: null,
       consumedAs: null,
-      queuedAt: { epoch: 'epoch', sequence: 1 }
+      queuedAt: { epoch: 'epoch', sequence: 1 },
+      ...fields
     })
   return {
     get db() {
@@ -477,3 +486,73 @@ it('makes an uncertain command turn unverifiable without manufacturing a failure
   expect(f.item('orca:command-turn%3Acommand')?.body).toMatchObject({ state: 'unverifiable' })
   expect(f.item('orca:command-result%3Acommand')).toBeUndefined()
 })
+
+it.each(['linked', 'direct'] as const)(
+  'Goal 抢先开轮后恢复 %s 消息并允许后续邮件加入当前轮次',
+  (mode) => {
+    const f = fixture()
+    const options = { model: 'new' }
+    const from = {
+      kind: 'agent',
+      senders: [],
+      orchestration: { message: 'mail-notice', mailbox: 'box', dispatchId: null, messages: [] }
+    } as const
+    const controls = {
+      steering: {
+        kind: 'codex',
+        compiler: {
+          active: { model: 'old' },
+          activeInput: { model: 'old' },
+          defaults: options,
+          models: [],
+          listedServiceTiers: []
+        }
+      }
+    } as const
+    const pick = (steer: boolean) => {
+      const result = nextJournalDomainQueueCard(f.db, target, {
+        reopenFloor: null,
+        now,
+        steer,
+        controls,
+        automatic: true,
+        mail: [[journalMailSenderKey(from), 'owed']]
+      })
+      return result.kind === 'selected' ? result.card?.messageId : null
+    }
+    const linked = mode === 'linked'
+    const id = linked ? 'draft' : 'user'
+    if (linked) {
+      f.seed(id, message('user'), { options, deliveryMode: 'steer', position: 0 })
+    }
+    f.admit('user', { options }, linked ? { messageId: id, expect: 'waiting' } : undefined)
+    const body = { ...message('mail'), from }
+    f.seed('mail', body, linked ? { options } : {})
+    f.recover({
+      kind: 'hold-unsent',
+      fence: 1,
+      hold: { cause: 'turnOptionsChanged', select: { only: { clientMessageId: 'user', fence: 1 } } }
+    })
+    f.restart()
+    expect(f.card(id)).toMatchObject({
+      state: 'waiting',
+      options,
+      consumedAs: null,
+      deliveryMode: 'steer'
+    })
+    expect(f.attempt('user')?.submission).toMatchObject({
+      dispatchState: 'rejected',
+      keptAsQueuedMessageId: id
+    })
+    expect(pick(true)).toBe('mail')
+    f.admit('mail-send', { body, options }, { messageId: 'mail', expect: 'waiting' })
+    expect(
+      readJournalDomainItems(f.db, target, {
+        kind: 'message-options',
+        clientMessageId: 'mail-send'
+      })
+    ).toMatchObject({ options: { ordinaryMessage: false } })
+    expect(pick(true)).toBeUndefined()
+    expect(pick(false)).toBe(id)
+  }
+)

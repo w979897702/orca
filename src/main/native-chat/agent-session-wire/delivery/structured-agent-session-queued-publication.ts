@@ -1,3 +1,5 @@
+import type { StructuredAgentSessionHostSession } from '../host/structured-agent-session-host-types'
+import type { QueuedMessageDrainDeps } from './structured-agent-session-queued-messages'
 import { restoreJournalSqlFailure } from '../../agent-session-journal/journal-sql-failure'
 import {
   QUEUED_MESSAGE_PAUSED_SEND_FAILED,
@@ -40,15 +42,31 @@ type QueueSendGate = (
   | null
 >
 
-export function structuredQueueSendGate(
+export function queuePublicationReader(
+  sessions: Map<string, StructuredAgentSessionHostSession>,
+  deps: () => { store: AgentSessionRecordStore },
+  now: () => number,
+  capture: QueuedMessageDrainDeps['captureSelection']
+) {
+  return (id: string, work?: StructuredAgentSessionObservedWork, inLane?: boolean) =>
+    tryReadQueuePublication(
+      sessions.get(id)?.journal,
+      structuredQueueSendGate({ store: deps().store, sessions }, id, now, capture, work),
+      inLane
+    )
+}
+
+function structuredQueueSendGate(
   host: StructuredAgentSessionCurrentWorkHost & {
     store: Pick<AgentSessionRecordStore, 'getRecord'>
   },
   sessionId: string,
   now: () => number,
+  captureSelection: QueuedMessageDrainDeps['captureSelection'],
   resolved?: StructuredAgentSessionObservedWork
 ): QueueSendGate {
   return async (journal, cards) => {
+    const selection = cards.length ? await captureSelection(sessionId, journal) : undefined
     // One attempt, at the resolved frame's own authority when there is one.
     const answer = await readJournalSqlWorkAnswerOnce(
       journal,
@@ -56,11 +74,24 @@ export function structuredQueueSendGate(
       {
         kind: 'input',
         resolved: resolved?.readSource,
-        allowSteer: false,
+        allowSteer: Boolean(
+          selection?.child?.ready &&
+          !selection.child.closing &&
+          !selection.child.stopping &&
+          selection.authority.child?.fence === selection.child.fence &&
+          !host.store.getRecord(sessionId)?.pendingProviderSwitch
+        ),
         now: now(),
-        facts: journal.queuedMessages.facts(journal.queuedMessages.answerMail(cards))
+        facts: {
+          ...journal.queuedMessages.facts(journal.queuedMessages.answerMail(cards)),
+          controls: selection && {
+            steering: selection.steering,
+            ignoreCardOptionsBefore: selection.ignoreCardOptionsBefore
+          },
+          mailJoinsTurn: selection?.mailJoinsTurn
+        }
       },
-      resolved?.readSource?.authority
+      resolved?.readSource?.authority ?? selection?.authority
     )
     if (!answer) {
       return null

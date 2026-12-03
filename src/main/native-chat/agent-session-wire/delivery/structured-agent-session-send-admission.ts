@@ -2,6 +2,7 @@ import type { AgentJournalMessageItem } from '../../../../shared/agent-session/j
 import type { AgentSessionSendResult } from '../../../../shared/agent-session/agent-session-wire'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import {
+  orchestrationMailNotice,
   USER_MESSAGE_SOURCE,
   AGENT_MESSAGE_SOURCE
 } from '../../../../shared/agent-session/journal/agent-session-message-source'
@@ -81,14 +82,17 @@ export async function admitStructuredAgentSessionSend(
     params.envelope.expectedRuntimeFence < record.providerSwitchedAtFence
   )
   // Never bake the outgoing harness's model/effort onto a send composed for a previous or pending harness.
+  const fromPerson = params.userSend === true || params.personsMessage === true
   const captured =
-    pendingSwitch || staleOptionsAgent || staleSwitchFence
+    pendingSwitch ||
+    staleOptionsAgent ||
+    staleSwitchFence ||
+    (!fromPerson && orchestrationMailNotice(params.body.from))
       ? { options: undefined }
       : captureStructuredExecutionOptions(ctx, params.options, params.selection)
   if ('refusal' in captured) {
     return { ok: false as const, refusal: captured.refusal }
   }
-  const fromPerson = params.userSend === true || params.personsMessage === true
   const source = fromPerson
     ? USER_MESSAGE_SOURCE
     : params.body.from

@@ -180,9 +180,12 @@ function holdUnsent(
     )
     .get(target.sessionId, target.epoch)
   let position = Math.min(0, Number(first?.position ?? 0)) - batch.length
-  const rejection = agentSessionFailureWords(agentSessionFailureFact(hold.cause), {
-    surface: 'rejection'
-  })
+  const rejection = agentSessionFailureWords(
+    agentSessionFailureFact(hold.cause === 'turnOptionsChanged' ? 'cancelled' : hold.cause),
+    {
+      surface: 'rejection'
+    }
+  )
   const failures: unknown[] = []
   for (const { submission } of batch) {
     const restoreUnsentEvents = checkpointJournalRequestEvents(db)
@@ -192,20 +195,27 @@ function holdUnsent(
       if (!attempt) {
         throw new Error('journal recovery lost its selected current attempt')
       }
-      const body = unsentSendKeptAsCard(
-        {
-          ...submission,
-          // Admission source and family remain authoritative after presentation normalization.
-          queuedMessageId: attempt.admission.familyId ?? undefined,
-          origin: attempt.admission.origin ?? undefined,
-          source:
-            attempt.admission.sourceKind === null
-              ? undefined
-              : { kind: attempt.admission.sourceKind }
-        },
+      const admittedBody =
         attempt.admission.body ??
-          readJournalDomainSubmissionBody(db, target, submission.clientMessageId)
-      )
+        readJournalDomainSubmissionBody(db, target, submission.clientMessageId)
+      const body =
+        hold.cause === 'turnOptionsChanged' &&
+        !submission.queuedMessageId &&
+        admittedBody?.kind === 'message'
+          ? admittedBody
+          : unsentSendKeptAsCard(
+              {
+                ...submission,
+                // Admission source and family remain authoritative after presentation normalization.
+                queuedMessageId: attempt.admission.familyId ?? undefined,
+                origin: attempt.admission.origin ?? undefined,
+                source:
+                  attempt.admission.sourceKind === null
+                    ? undefined
+                    : { kind: attempt.admission.sourceKind }
+              },
+              admittedBody
+            )
       const step = journalDomainInputCommit(result.cursor, undefined)
       if (body && !journalDomainQueueRow(db, target, submission.clientMessageId)) {
         const card = {
@@ -219,7 +229,8 @@ function holdUnsent(
           returnedRejection: null,
           consumedAs: null,
           queuedAt: { epoch: target.epoch, sequence: submission.submittedSequence ?? 0 },
-          deliveryMode: 'queue' as const,
+          deliveryMode:
+            hold.cause === 'turnOptionsChanged' ? ('steer' as const) : ('queue' as const),
           unattended: !attempt.admittedPersonal,
           ...(attempt.admission.options ? { options: attempt.admission.options } : {})
         }
@@ -259,6 +270,9 @@ function holdUnsent(
             ...(unrun ? { rejection: { ...rejection.rejection, neverReachedAgent: true } } : {}),
             fence: operation.fence,
             recovered: true,
+            ...(hold.cause === 'turnOptionsChanged' && submission.queuedMessageId
+              ? { keptAsQueuedMessageId: submission.queuedMessageId }
+              : {}),
             ...(body ? { keptAsQueuedMessageId: submission.clientMessageId } : {})
           }
         },

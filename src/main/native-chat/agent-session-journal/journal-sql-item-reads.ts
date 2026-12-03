@@ -1,3 +1,4 @@
+import { orchestrationMailNotice } from '../../../shared/agent-session/journal/agent-session-message-source'
 import { boundedStoredJson, boundedStoredJsonSql } from './journal-stored-json-bounds'
 import { readJournalStoredItem } from './journal-stored-output-rows'
 import type Database from '../../sqlite/sync-database'
@@ -155,7 +156,8 @@ export function readJournalDomainItems(
       return {
         kind: 'message-options',
         options: {
-          ordinaryMessage: body?.kind === 'message' && !body.command,
+          ordinaryMessage:
+            body?.kind === 'message' && !body.command && !orchestrationMailNotice(body.from),
           runningTurn:
             readAgentJournalTurn(newestJournalDomainTurnOrClear(db, prefix)?.body)?.state ===
             'running'

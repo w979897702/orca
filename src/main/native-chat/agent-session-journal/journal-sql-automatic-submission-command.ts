@@ -1,7 +1,6 @@
 import { checkpointJournalRequestEvents } from './journal-writer-request-events'
 import type Database from '../../sqlite/sync-database'
-import { structuredMessageSteeringOptionsDiffer } from '../../../shared/agent-session/options/codex-message-compiler'
-import { queuedCardOptionsSupersededByProviderSwitch } from '../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
+import { effectiveQueuedCardOptions } from './journal-domain-submission-consume'
 import { QUEUED_MESSAGE_PAUSED_SEND_FAILED } from '../../../shared/agent-session/requests/agent-session-queued-message-wire'
 import type { JournalAutomaticSubmissionResult } from './journal-automatic-submission'
 import { selectJournalAutomaticSubmission } from './journal-domain-automatic-selection'
@@ -65,11 +64,6 @@ export function applyJournalSqlAutomaticSubmissionCommand(
     )
   }
   const { card, steer } = selected
-  const effectiveCardOptions =
-    card &&
-    !queuedCardOptionsSupersededByProviderSwitch(card.queuedAt, selection.ignoreCardOptionsBefore)
-      ? card.options
-      : undefined
   if (
     !card ||
     (steer &&
@@ -78,11 +72,11 @@ export function applyJournalSqlAutomaticSubmissionCommand(
         selection.child.stopping ||
         selected.command ||
         selection.child.fence !== operation.fence ||
-        selection.authority.child?.fence !== selection.child.fence ||
-        structuredMessageSteeringOptionsDiffer(selection.steering, effectiveCardOptions)))
+        selection.authority.child?.fence !== selection.child.fence))
   ) {
     return empty({ kind: 'waiting' })
   }
+  const effectiveCardOptions = effectiveQueuedCardOptions(card, selection)
   // A guarded host passed exactly this card; any other, or an edited one, goes back to its guard.
   const { admitted } = automatic
   if (

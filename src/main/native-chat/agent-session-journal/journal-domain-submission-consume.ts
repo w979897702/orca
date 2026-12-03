@@ -1,3 +1,6 @@
+import type { JournalAutomaticSelection } from './journal-automatic-submission'
+import { structuredMessageSteeringOptionsDiffer } from '../../../shared/agent-session/options/codex-message-compiler'
+import { queuedCardOptionsSupersededByProviderSwitch } from '../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
 import type { SqliteRow } from '../../sqlite/sqlite-statement'
 import type Database from '../../sqlite/sync-database'
 import { journalMailSenderKey, type JournalMailCustody } from './journal-writer-host-facts'
@@ -27,6 +30,7 @@ type JournalDomainQueueSelection = {
   reopenFloor: AgentJournalCursor | null
   /** Wall-clock milliseconds that decide which persisted edit holds are live. */
   now: number
+  controls?: Pick<JournalAutomaticSelection, 'steering' | 'ignoreCardOptionsBefore'>
   steer: boolean
   /** Manual sends pass edit holds; automatic delivery waits behind them. */
   automatic: boolean
@@ -110,6 +114,17 @@ export function nextJournalDomainQueueCard(
       if (steer && (card.body.command || !joins)) {
         continue
       }
+      if (
+        steer &&
+        !mail &&
+        selection.controls &&
+        structuredMessageSteeringOptionsDiffer(
+          selection.controls.steering,
+          effectiveQueuedCardOptions(card, selection.controls)
+        )
+      ) {
+        continue
+      }
       if (selection.mailOnly && !mail) {
         // A person's card that could go now holds every later card until earlier mail is taken in.
         return { kind: 'selected', card: null }
@@ -167,4 +182,16 @@ export function selectJournalDomainSubmissionCard(
     throw new QueuedMessageNotOwedError(consume.messageId, owed)
   }
   return current
+}
+
+export function effectiveQueuedCardOptions(
+  card: QueuedMessageRow,
+  selection: Pick<JournalAutomaticSelection, 'ignoreCardOptionsBefore'>
+) {
+  return queuedCardOptionsSupersededByProviderSwitch(
+    card.queuedAt,
+    selection.ignoreCardOptionsBefore
+  )
+    ? undefined
+    : card.options
 }

@@ -1,27 +1,52 @@
 import { structuredMessageSteeringOptionsDiffer } from '../../../../shared/agent-session/options/codex-message-compiler'
 import type { AgentJournalSubmission } from '../../../../shared/agent-session/journal/agent-session-journal-types'
-import type { AgentSessionJournalReads } from '../../agent-session-journal/journal-reads'
+import {
+  restoreJournalSqlFailure,
+  type JournalWriterSettled
+} from '../../agent-session-journal/journal-sql-failure'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentSessionAdapter } from '../providers/structured-agent-session-adapter'
-import type { StructuredAgentSessionProviderChild } from '../host/structured-agent-session-host-types'
+import type {
+  StructuredAgentSessionProviderChild,
+  StructuredAgentSessionHostSession
+} from '../host/structured-agent-session-host-types'
 import type { AgentSessionExecutionOptions } from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
 
 /** A different Codex control needs a new turn: steer has no choice parameters. */
-export async function waitsForCodexTurnOptions(
+export async function deferForCodexTurnOptions(
   record: Pick<AgentSessionRecord, 'provider' | 'sessionId'> | null,
-  journal: { reads: Pick<AgentSessionJournalReads, 'messageOptions'> },
+  session: StructuredAgentSessionHostSession,
   next: AgentJournalSubmission,
   child: StructuredAgentSessionProviderChild,
   adapter?: Pick<StructuredAgentSessionAdapter, 'captureMessageSteeringInputs'>
-): Promise<boolean> {
+): Promise<'requeued' | 'waiting' | null> {
   if (record?.provider !== 'codex') {
-    return false
+    return null
   }
-  const options = await journal.reads.messageOptions(next.clientMessageId)
+  const options = await session.journal.reads.messageOptions(next.clientMessageId)
   if (!options.ordinaryMessage || !options.runningTurn) {
-    return false
+    return null
   }
-  return codexTurnOptionsDiffer(record, next.options, child, adapter)
+  if (!codexTurnOptionsDiffer(record, next.options, child, adapter)) {
+    return null
+  }
+  if (next.handedOverAt === undefined && session.child === child) {
+    const commit = await session.journal.write({
+      kind: 'hold-unsent',
+      fence: child.fence,
+      hold: {
+        cause: 'turnOptionsChanged',
+        select: { only: { clientMessageId: next.clientMessageId, fence: next.fence } }
+      }
+    })
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: hold-unsent returns its settled recovery result.
+    const result = commit.value as JournalWriterSettled<number | null>
+    if ('failure' in result) {
+      throw restoreJournalSqlFailure(result.failure)
+    }
+    return result.value === null ? 'waiting' : 'requeued'
+  }
+  return 'waiting'
 }
 
 export function codexTurnOptionsDiffer(

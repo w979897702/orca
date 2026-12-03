@@ -1,3 +1,4 @@
+import type { JournalAutomaticSelection } from './journal-automatic-submission'
 import type { JournalCurrentWorkAuthority } from './journal-observer-read'
 import {
   selectJournalEligibleQueueCard,
@@ -29,6 +30,8 @@ import type { JournalSqlScope } from './journal-sql-scope'
 
 /** Host-memory facts a queue read needs, sent as data like the writer's facts. */
 export type JournalSqlQueueFacts = {
+  controls?: Pick<JournalAutomaticSelection, 'steering' | 'ignoreCardOptionsBefore'>
+  mailJoinsTurn?: boolean
   reopenFloor: AgentJournalCursor | null
   mail?: JournalMailCustody
 }

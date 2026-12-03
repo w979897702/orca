@@ -1,3 +1,4 @@
+import type { QueuedMessageDrainDeps } from '../../delivery/structured-agent-session-queued-messages'
 import type { LiveTextReaders } from '../../journal-ingress/structured-agent-session-event-sink'
 import type { HostUsageLimitCut } from '../../recovery/structured-agent-session-usage-limit-chain'
 import { readForkMarker } from '../history/agent-session-fork-marker'
@@ -14,10 +15,7 @@ import type { AgentChildWorkView } from '../../../../../shared/agent-status/chil
 import type { SqlAgentSessionJournal as AgentSessionJournal } from '../../../agent-session-journal/journal-sql-store'
 import type { SubscriberFieldHooks } from './agent-session-subscriber-frame-fields'
 import { AgentSessionSubscribers } from './structured-agent-session-subscribers'
-import {
-  structuredQueueSendGate,
-  tryReadQueuePublication
-} from '../../delivery/structured-agent-session-queued-publication'
+import { queuePublicationReader } from '../../delivery/structured-agent-session-queued-publication'
 import type {
   StructuredAgentSessionHostDeps,
   StructuredAgentSessionHostSession
@@ -65,6 +63,7 @@ export class StructuredAgentSessionClientDelivery {
     private readonly deps: () => StructuredAgentSessionHostDeps,
     /** Wake queue on every publish; only journal activity renews idle time, not generation end. */
     private readonly queue: {
+      captureSelection: QueuedMessageDrainDeps['captureSelection']
       onJournalActivity: (sessionId: string, activity?: boolean, inputChanged?: boolean) => void
     },
     onAgentStarted: (sessionId: string) => void,
@@ -115,12 +114,12 @@ export class StructuredAgentSessionClientDelivery {
       readForkMarker: (sessionId) => readForkMarker(this.deps().store, sessionId),
       readCommands: (sessionId, commandsOnRequest) =>
         this.readCommands(sessionId, commandsOnRequest),
-      readQueuePublication: (sessionId, work, inLane) =>
-        tryReadQueuePublication(
-          sessions.get(sessionId)?.journal,
-          structuredQueueSendGate({ store: this.deps().store, sessions }, sessionId, now, work),
-          inLane
-        ),
+      readQueuePublication: queuePublicationReader(
+        sessions,
+        deps,
+        now,
+        this.queue.captureSelection
+      ),
       readBackgroundTasks,
       onJournalPublished: (sessionId, journal) => this.publishJournal(sessionId, journal),
       readCurrentWork: (sessionId, journal) => this.currentWork(sessionId, journal),

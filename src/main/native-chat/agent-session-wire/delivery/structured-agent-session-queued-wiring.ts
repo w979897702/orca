@@ -5,7 +5,10 @@ import type {
 } from '../host/structured-agent-session-host-types'
 import { structuredAgentSessionConversationFence } from '../host/structured-agent-session-provider-child'
 import { captureHostStructuredAgentSessionWork } from '../observations/structured-agent-session-read-work'
-import { StructuredAgentSessionQueuedMessageDrain } from './structured-agent-session-queued-messages'
+import {
+  type QueuedMessageDrainDeps,
+  StructuredAgentSessionQueuedMessageDrain
+} from './structured-agent-session-queued-messages'
 import { commitPendingStructuredAgentSessionProviderSwitch } from '../operations/structured-agent-session-provider-switch'
 import {
   deleteQueuedStructuredAgentMessage,
@@ -32,6 +35,47 @@ export function wireStructuredAgentSessionQueuedMessages(
   },
   context: () => StructuredAgentSessionMutationContext
 ) {
+  const captureSelection: QueuedMessageDrainDeps['captureSelection'] = async (
+    sessionId,
+    journal
+  ) => {
+    const ctx = context()
+    const stopping = await ctx.readStopping(sessionId)
+    const child = sessions.get(sessionId)?.child
+    const record = ctx.deps.store.getRecord(sessionId)
+    return {
+      authority: captureHostStructuredAgentSessionWork(
+        { store: ctx.deps.store, sessions },
+        sessionId,
+        journal
+      ),
+      child: child
+        ? {
+            fence: child.fence,
+            acquisitionGeneration: child.generation,
+            ready: child.phase === 'ready',
+            closing: !!child.close,
+            stopping
+          }
+        : null,
+      steering:
+        record?.provider !== 'codex'
+          ? { kind: 'other' }
+          : child
+            ? (ctx.deps.adapter.captureMessageSteeringInputs?.({
+                sessionId,
+                fence: child.fence,
+                acquisitionGeneration: child.generation
+              }) ?? { kind: 'codex-unavailable' })
+            : { kind: 'codex-unavailable' },
+      // A provider that takes input mid-turn only by cancelling its prompt gets mail after the turn.
+      mailJoinsTurn:
+        !record ||
+        (ctx.deps.adapter.steeringMode?.(sessionId) ??
+          ctx.deps.agents.capabilities(record.provider)?.steering) !== 'queue',
+      ...(record?.providerSwitchedAt ? { ignoreCardOptionsBefore: record.providerSwitchedAt } : {})
+    }
+  }
   const drain = new StructuredAgentSessionQueuedMessageDrain({
     sessions,
     assertQueuedMessageAllowed: (sessionId, messageId) =>
@@ -50,46 +94,7 @@ export function wireStructuredAgentSessionQueuedMessages(
       // Kept or not yet known: either way a queued card waits for the run it may belong to.
       return (await providerRelayRunLiveness(record)) !== 'gone'
     },
-    captureSelection: async (sessionId, journal) => {
-      const ctx = context()
-      const stopping = await ctx.readStopping(sessionId)
-      const child = sessions.get(sessionId)?.child
-      const record = ctx.deps.store.getRecord(sessionId)
-      return {
-        authority: captureHostStructuredAgentSessionWork(
-          { store: ctx.deps.store, sessions },
-          sessionId,
-          journal
-        ),
-        child: child
-          ? {
-              fence: child.fence,
-              acquisitionGeneration: child.generation,
-              ready: child.phase === 'ready',
-              closing: !!child.close,
-              stopping
-            }
-          : null,
-        steering:
-          record?.provider !== 'codex'
-            ? { kind: 'other' }
-            : child
-              ? (ctx.deps.adapter.captureMessageSteeringInputs?.({
-                  sessionId,
-                  fence: child.fence,
-                  acquisitionGeneration: child.generation
-                }) ?? { kind: 'codex-unavailable' })
-              : { kind: 'codex-unavailable' },
-        // A provider that takes input mid-turn only by cancelling its prompt gets mail after the turn.
-        mailJoinsTurn:
-          !record ||
-          (ctx.deps.adapter.steeringMode?.(sessionId) ??
-            ctx.deps.agents.capabilities(record.provider)?.steering) !== 'queue',
-        ...(record?.providerSwitchedAt
-          ? { ignoreCardOptionsBefore: record.providerSwitchedAt }
-          : {})
-      }
-    },
+    captureSelection,
     submissionReceipt: (sessionId) => context().deps.store.submissionReceipt(sessionId),
     queuedAgentMessageOwed: (sessionId, from) =>
       context().deps.queuedAgentMessageOwed?.(sessionId, from) ?? 'owed',
@@ -119,6 +124,7 @@ export function wireStructuredAgentSessionQueuedMessages(
   }
   return {
     drain,
+    captureSelection,
     refresh,
     onOpened: (sessionId: string) => {
       const journal = sessions.get(sessionId)?.journal

@@ -192,7 +192,13 @@ export function readJournalSqlWorkInput(
       operation.allowSteer,
       eligibility()
     )
-    return { kind: 'input', state, queue: { card: pick.kind === 'selected' ? pick.card : null } }
+    return {
+      kind: 'input',
+      state,
+      queue: {
+        card: pick.kind === 'selected' && !pick.command && pick.owed !== 'stale' ? pick.card : null
+      }
+    }
   } catch (error) {
     return { kind: 'input', state, queue: { failure: journalSqlFailure(error) } }
   }
