@@ -59,11 +59,15 @@ export type AgentSessionMcpResult =
 
 /** A sign-in page the client may open: providers pass on URLs from server-controlled metadata. */
 export function agentSessionMcpWebUrl(url: unknown): string | null {
-  if (typeof url !== 'string' || !URL.canParse(url)) {
+  if (typeof url !== 'string') {
     return null
   }
-  const { protocol } = new URL(url)
-  return protocol === 'https:' || protocol === 'http:' ? url : null
+  try {
+    const { protocol } = new URL(url)
+    return protocol === 'https:' || protocol === 'http:' ? url : null
+  } catch {
+    return null
+  }
 }
 
 /** Agents report free-form failures; keep one readable line. */
