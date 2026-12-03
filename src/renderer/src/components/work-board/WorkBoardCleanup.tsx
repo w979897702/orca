@@ -1,5 +1,7 @@
 // @protected-copy scope=file
 import { useState, useEffect } from 'react'
+import { toast } from 'sonner'
+import { installWindowVisibilityTimeoutPoller } from '@/lib/window-activity/window-visibility-timeout-poller'
 import { useTranslate } from '@/i18n/use-translate'
 import { Action, BoardDialog } from './work-board-actions'
 import { boardRpc, type Preview, type Job } from './work-board-rpc'
@@ -14,48 +16,62 @@ export function Cleanup({ refresh, workItemId }: Refresh & { workItemId?: string
   const [preview, setPreview] = useState<Preview>(),
     [job, setJob] = useState<Job>(),
     [error, setError] = useState('')
-  useEffect(() => {
-    if (job?.status !== 'running') {
-      return
-    }
-    let dead = false
-    const id = setTimeout(
-      () =>
-        void boardRpc('cleanup.job', { id: job.id })
-          .then(async (r) => {
-            if (dead) {
-              return
-            }
-            if (!r.job) {
-              throw new Error(
-                t('workBoard.native.cleanupJobWasNotFound', 'Cleanup job was not found')
-              )
-            }
-            setJob(r.job)
-            if (r.job.status !== 'running') {
-              await refresh()
-            }
-          })
-          .catch((e) => {
-            if (!dead) {
-              setError(String(e))
-            }
-          }),
-      1000
-    )
-    return () => {
-      dead = true
-      clearTimeout(id)
-    }
-  }, [job, refresh, t])
   const [open, setOpen] = useState(false)
   const [forced, setForced] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
+  const jobId = job?.id
+  useEffect(() => {
+    if (!jobId) {
+      return
+    }
+    const params = { id: jobId }
+    let canceled = false
+    async function poll() {
+      let current: Job | null
+      try {
+        current = (await boardRpc('cleanup.job', params)).job
+      } catch (e) {
+        if (!canceled) {
+          setError(String(e))
+        }
+        return
+      }
+      if (canceled) {
+        return
+      }
+      setError('')
+      if (current?.status === 'running') {
+        setJob(current)
+        return
+      }
+      setJob(undefined)
+      setOpen(false)
+      if (!current) {
+        toast.error(t('workBoard.native.cleanupJobWasNotFound', 'Cleanup job was not found'))
+      } else if (current.status !== 'completed' || (current.result?.failedCount ?? 0) > 0) {
+        const failed = current.result?.results.find((entry) => entry.status === 'failed')
+        toast.error(t('workBoard.native.cleanupFailed', 'Environment cleanup failed'), {
+          description: current.error || (failed && `${failed.identifier} · ${failed.message}`)
+        })
+      } else {
+        toast.success(
+          t('workBoard.native.cleanupCompleted', 'Cleanup complete · cleaned {{count}}', {
+            count: current.result?.cleanedCount ?? 0
+          })
+        )
+      }
+      await refresh()
+    }
+    const stopPolling = installWindowVisibilityTimeoutPoller({ run: poll, getDelayMs: () => 1000 })
+    return () => {
+      canceled = true
+      stopPolling()
+    }
+  }, [jobId, refresh, t])
   async function inspect() {
     setBusy(true)
     setError('')
     setForced([])
-    setJob(undefined)
     setPreview(undefined)
     try {
       setPreview(
@@ -69,9 +85,8 @@ export function Cleanup({ refresh, workItemId }: Refresh & { workItemId?: string
       )
     } catch (e) {
       setError(String(e))
-    } finally {
-      setBusy(false)
     }
+    setBusy(false)
   }
   const eligible = (preview?.entries ?? []).filter((e) =>
     ['ready', 'dirty', 'residual'].includes(e.status)
@@ -142,6 +157,7 @@ export function Cleanup({ refresh, workItemId }: Refresh & { workItemId?: string
                   disabled={waiting || !selected.length}
                   run={async () => {
                     setBusy(true)
+                    setError('')
                     try {
                       const r = await boardRpc('cleanup.execute', {
                         previewId: preview.previewId,
@@ -149,10 +165,12 @@ export function Cleanup({ refresh, workItemId }: Refresh & { workItemId?: string
                       })
                       setJob(r.job)
                       setPreview(undefined)
-                      await refresh()
-                    } finally {
-                      setBusy(false)
+                      setOpen(false)
+                      toast(t('workBoard.native.cleanupAccepted', 'Cleanup request accepted'))
+                    } catch (e) {
+                      setError(String(e))
                     }
+                    setBusy(false)
                   }}
                 >
                   {t('workBoard.native.confirmClean', 'Clean {{count}} ({{force}} forced)', {
@@ -167,20 +185,6 @@ export function Cleanup({ refresh, workItemId }: Refresh & { workItemId?: string
           {error && (
             <div role="alert" className={alertClass}>
               {error}
-              {job && (
-                <Action
-                  run={async () => {
-                    const r = await boardRpc('cleanup.job', { id: job.id })
-                    if (r.job) {
-                      setJob(r.job)
-                      setError('')
-                      await refresh()
-                    }
-                  }}
-                >
-                  {t('workBoard.native.retryStatus', 'Retry')}
-                </Action>
-              )}
             </div>
           )}
           {busy && !preview && !job && (

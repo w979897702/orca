@@ -93,7 +93,11 @@ export type Job = {
   completedCount: number
   totalCount: number
   error: string | null
-  result: { results: { identifier: string; message: string }[] } | null
+  result: {
+    cleanedCount: number
+    failedCount: number
+    results: { identifier: string; status: 'cleaned' | 'skipped' | 'failed'; message: string }[]
+  } | null
 }
 type BoardResults = {
   get: { item: Item; workspace: Workspace | null; sessionAgents: Choice[] }

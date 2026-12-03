@@ -539,10 +539,11 @@ export class WorkItemCleanupService {
           )
         }
         if (entry.orcaProject) {
-          const { repos } = await this.orca('repo', 'list')
-          const project = repos.find((repo) => repo.id === entry.orcaProject.id)
+          const repos = await this.projects.list()
+          const matchingRepos = repos.filter((repo) => repo.id === entry.orcaProject.id)
+          const project = matchingRepos.find(isLocalFolder)
           this.#context(entry.workItemId, entry)
-          if (project && (!isLocalFolder(project) || project.path !== workspace.workspacePath)) {
+          if (matchingRepos.length && project?.path !== workspace.workspacePath) {
             throw new Error('Orca 项目登记已变化，请重新预检')
           }
           if (project) {
