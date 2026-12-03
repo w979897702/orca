@@ -7,6 +7,63 @@ async function output(binary, ...args) {
   return stdout.trim()
 }
 
+function androidSdkPaths() {
+  const sdk =
+    process.env.ANDROID_HOME ||
+    process.env.ANDROID_SDK_ROOT ||
+    (process.platform === 'darwin'
+      ? path.join(homedir(), 'Library/Android/sdk')
+      : process.platform === 'win32'
+        ? path.join(
+            process.env.LOCALAPPDATA || path.join(homedir(), 'AppData/Local'),
+            'Android/Sdk'
+          )
+        : path.join(homedir(), 'Android/Sdk'))
+  return {
+    sdk,
+    adb: path.join(sdk, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb')
+  }
+}
+
+// 同一设备按租约操作顺序执行，避免上一笔释放的息屏覆盖下一笔领取的亮屏。
+const screenOperations = new Map()
+
+async function runPhysicalDeviceCommands(selector, localConfig, commands) {
+  if (!selector || !Object.values(localConfig.blackSharkDevices ?? {}).includes(selector)) {
+    return
+  }
+  const { adb } = androidSdkPaths()
+  const previous = screenOperations.get(selector) ?? Promise.resolve()
+  const operation = previous.then(async () => {
+    try {
+      for (const command of commands) {
+        await execute(adb, ['-s', selector, 'shell', ...command], { timeout: 5_000 })
+      }
+    } catch {
+      // 设备可能已离线，屏幕操作失败不影响已生效的租约。
+    }
+  })
+  screenOperations.set(selector, operation)
+  try {
+    await operation
+  } finally {
+    if (screenOperations.get(selector) === operation) {
+      screenOperations.delete(selector)
+    }
+  }
+}
+
+export function unlockAndroidPhysicalDevice(selector, localConfig) {
+  return runPhysicalDeviceCommands(selector, localConfig, [
+    ['input', 'keyevent', 'KEYCODE_WAKEUP'],
+    ['wm', 'dismiss-keyguard']
+  ])
+}
+
+export function lockAndroidPhysicalDevice(selector, localConfig) {
+  return runPhysicalDeviceCommands(selector, localConfig, [['input', 'keyevent', 'KEYCODE_SLEEP']])
+}
+
 export async function simulatorCandidates(platform, localConfig) {
   const pool = localConfig.simulatorPool?.[platform] ?? []
   const blackSharkDevices =
@@ -34,18 +91,7 @@ export async function simulatorCandidates(platform, localConfig) {
       return [{ device, selector: matches[0].udid }]
     })
   }
-  const sdk =
-    process.env.ANDROID_HOME ||
-    process.env.ANDROID_SDK_ROOT ||
-    (process.platform === 'darwin'
-      ? path.join(homedir(), 'Library/Android/sdk')
-      : process.platform === 'win32'
-        ? path.join(
-            process.env.LOCALAPPDATA || path.join(homedir(), 'AppData/Local'),
-            'Android/Sdk'
-          )
-        : path.join(homedir(), 'Android/Sdk'))
-  const adb = path.join(sdk, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb')
+  const { sdk, adb } = androidSdkPaths()
   const devices = (await output(adb, 'devices', '-l'))
     .split(/\r?\n/)
     .map((line) => line.trim().split(/\s+/))
