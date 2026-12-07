@@ -241,20 +241,12 @@ export function WorkEnvironment({
       {space && (
         <table className="w-full table-fixed border-collapse text-left text-[13px]">
           <thead className="text-xs text-muted-foreground">
-            <tr>
-              {[
-                t('workBoard.native.repositoryName', 'Repository name'),
-                t('workBoard.native.workBranch', 'Work branch'),
-                t('workBoard.native.gitStatus', 'Git status'),
-                t('workBoard.native.actions', 'Actions')
-              ].map((label) => (
-                <th
-                  key={label}
-                  className="border-b px-2.5 py-2 font-medium last:w-16 last:text-right"
-                >
-                  {label}
-                </th>
-              ))}
+            <tr className="border-b [&>th]:px-2.5 [&>th]:py-2 [&>th]:font-medium">
+              <th className="w-[18%]">{t('workBoard.native.repositoryName', 'Repository name')}</th>
+              <th className="w-[22%]">{t('workBoard.native.baseBranch', 'Base branch')}</th>
+              <th className="w-[32%]">{t('workBoard.native.workBranch', 'Work branch')}</th>
+              <th className="w-[18%]">{t('workBoard.native.gitStatus', 'Git status')}</th>
+              <th className="w-16 text-right">{t('workBoard.native.actions', 'Actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -265,8 +257,13 @@ export function WorkEnvironment({
               const dirty = git?.hasChanges
               return (
                 <tr key={r.repositoryId} className="border-b [&>td]:px-2.5 [&>td]:py-2">
-                  <td className="font-medium">{r.name}</td>
-                  <td className="font-mono text-xs">{r.branchName ?? space.branchName}</td>
+                  <td className="font-medium break-all">{r.name}</td>
+                  <td className="font-mono text-xs break-all" title={r.baseBranch || undefined}>
+                    {r.baseBranch || '-'}
+                  </td>
+                  <td className="font-mono text-xs break-all">
+                    {r.branchName ?? space.branchName}
+                  </td>
                   <td>
                     <span
                       title={git?.error ?? undefined}

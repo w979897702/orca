@@ -33261,6 +33261,7 @@
       "archivedSimulators": "Restore the archived workspace to change its bindings.",
       "archivedSpaces": "Archived workspaces",
       "assignee": "Assignee",
+      "baseBranch": "Base branch",
       "baseBranchForValue0": "Base branch for {{value0}}",
       "bindPrepares": "Binding a device prepares a dedicated workspace.",
       "bindSimulator": "Bind simulator",

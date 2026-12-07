@@ -31578,6 +31578,7 @@
       "archivedSimulators": "环境已归档，恢复后可修改。",
       "archivedSpaces": "已归档工作区",
       "assignee": "负责人",
+      "baseBranch": "基准分支",
       "baseBranchForValue0": "{{value0}} 基准分支",
       "bindPrepares": "绑定设备时将准备专属 Workspace。",
       "bindSimulator": "绑定模拟器",
