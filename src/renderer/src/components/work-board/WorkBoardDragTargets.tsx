@@ -18,12 +18,10 @@ import { withBoardActionCleanup } from './work-board-actions'
 export function Sortable({
   id,
   data,
-  disabled,
   children
 }: {
   id: string
   data: DragData
-  disabled?: boolean
   children: (handle: ReactNode) => ReactNode
 }) {
   const {
@@ -35,7 +33,7 @@ export function Sortable({
     setActivatorNodeRef,
     attributes,
     listeners
-  } = useSortable({ id, data: { target: data }, disabled })
+  } = useSortable({ id, data: { target: data } })
   return (
     <div
       ref={setNodeRef}
@@ -130,6 +128,7 @@ export async function finishWorkBoardDrag(
               status: move.status,
               groupName: move.groupName,
               beforeGroupName: move.beforeGroupName,
+              projectedGroupNames: move.projectedGroupNames,
               ifVersion: move.ifVersion
             }))
       } catch (e) {

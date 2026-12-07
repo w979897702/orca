@@ -231,9 +231,13 @@ export class WorkItemService {
     return this.store.moveGroup({
       status: normalizeEnum(input.status, WORK_ITEM_STATUSES, '目标状态'),
       groupName: normalizeOptionalText(input.groupName, '分组名称', MAX_GROUP_NAME),
-      beforeGroupName: Object.hasOwn(input, 'beforeGroupName')
-        ? normalizeOptionalText(input.beforeGroupName, '目标分组名称', MAX_GROUP_NAME)
-        : undefined,
+      beforeGroupName:
+        input.beforeGroupName !== undefined
+          ? normalizeOptionalText(input.beforeGroupName, '目标分组名称', MAX_GROUP_NAME)
+          : undefined,
+      projectedGroupNames: input.projectedGroupNames?.map((name) =>
+        normalizeOptionalText(name, '分组名称', MAX_GROUP_NAME)
+      ),
       ifVersion: normalizeVersion(input.ifVersion)
     })
   }

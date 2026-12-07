@@ -45,6 +45,7 @@ export const WorkGroupMove = lazyZodSchema(() =>
     groupName: group,
     status: mobileWorkBoardItem.shape.status,
     beforeGroupName: group,
+    projectedGroupNames: z.array(z.string().nullable()).optional(),
     ifVersion: version
   })
 )

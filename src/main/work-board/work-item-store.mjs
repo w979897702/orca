@@ -26,6 +26,7 @@ import { WorkOperationBaselines } from './work-operation-baselines.mjs'
 import { WorkContextStore } from './work-context-store.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import { WORK_ITEM_STATUSES } from './work-item-statuses.mjs'
+import { mergeWorkGroupNames } from '../../shared/work-items/work-group-order.ts'
 export {
   WORK_ITEM_STATUSES,
   WORK_ITEM_PRIORITIES,
@@ -135,57 +136,63 @@ export class WorkItemStore {
   }
 
   ensureGroup(status, name) {
-    const result = this.db
-      .prepare(`INSERT OR IGNORE INTO work_item_groups (status, group_key, sort_order)
-      VALUES (?, ?, (SELECT COALESCE(MAX(sort_order), -1) + 1 FROM work_item_groups WHERE status = ?))`)
-      .run(status, JSON.stringify(name), status)
-    if (Number(result.changes)) {
+    if (
       this.db
-        .prepare('UPDATE work_item_group_versions SET version = version + 1 WHERE status = ?')
-        .run(status)
+        .prepare('SELECT 1 FROM work_item_groups WHERE status = ? AND group_key = ?')
+        .get(status, JSON.stringify(name))
+    ) {
+      return
+    }
+    this.#writeGroupOrder(status, mergeWorkGroupNames(this.#groupNames(status), [name]))
+  }
+
+  #groupNames(status) {
+    return this.db
+      .prepare(
+        'SELECT group_key FROM work_item_groups WHERE status = ? ORDER BY sort_order, group_key'
+      )
+      .all(status)
+      .map((row) => JSON.parse(row.group_key))
+  }
+
+  #groupOrder(status) {
+    return {
+      names: this.#groupNames(status),
+      version: Number(
+        this.db.prepare('SELECT version FROM work_item_group_versions WHERE status = ?').get(status)
+          .version
+      )
     }
   }
 
-  #groupOrders() {
-    return Object.fromEntries(
-      WORK_ITEM_STATUSES.map((status) => [
-        status,
-        {
-          names: this.db
-            .prepare(
-              'SELECT group_key FROM work_item_groups WHERE status = ? ORDER BY sort_order, group_key'
-            )
-            .all(status)
-            .map((row) => JSON.parse(row.group_key)),
-          version: Number(
-            this.db
-              .prepare('SELECT version FROM work_item_group_versions WHERE status = ?')
-              .get(status).version
-          )
-        }
-      ])
-    )
+  #writeGroupOrder(status, names) {
+    const put = this.db.prepare(`
+      INSERT INTO work_item_groups (status, group_key, sort_order) VALUES (?, ?, ?)
+      ON CONFLICT (status, group_key) DO UPDATE SET sort_order = excluded.sort_order
+      WHERE sort_order <> excluded.sort_order`)
+    names.forEach((name, index) => put.run(status, JSON.stringify(name), index))
+    this.db
+      .prepare('UPDATE work_item_group_versions SET version = version + 1 WHERE status = ?')
+      .run(status)
   }
 
-  moveGroup({ status, groupName, beforeGroupName, ifVersion }) {
+  moveGroup({ status, groupName, beforeGroupName, projectedGroupNames = [], ifVersion }) {
     this.transaction(() => {
-      const order = this.#groupOrders()[status]
+      const order = this.#groupOrder(status)
       if (order.version !== ifVersion) {
         const error = new Error('分组顺序已被更新，请刷新后重试')
         error.code = 'VERSION_CONFLICT'
         throw error
       }
-      const sourceIndex = order.names.indexOf(groupName)
-      if (
-        sourceIndex === -1 ||
-        (beforeGroupName !== undefined && !order.names.includes(beforeGroupName))
-      ) {
-        throw new Error('分组排序目标无效')
-      }
       if (groupName === beforeGroupName) {
         return
       }
-      const names = order.names.filter((name) => name !== groupName)
+      // 落点前后的投影分组也要保存，否则下次按自然序补入时会把手动换位弹回。
+      const missing = [...projectedGroupNames, groupName]
+      if (beforeGroupName !== undefined) {
+        missing.push(beforeGroupName)
+      }
+      const names = mergeWorkGroupNames(order.names, missing).filter((name) => name !== groupName)
       names.splice(
         beforeGroupName === undefined ? names.length : names.indexOf(beforeGroupName),
         0,
@@ -194,13 +201,7 @@ export class WorkItemStore {
       if (names.every((name, index) => name === order.names[index])) {
         return
       }
-      const update = this.db.prepare(
-        'UPDATE work_item_groups SET sort_order = ? WHERE status = ? AND group_key = ?'
-      )
-      names.forEach((name, index) => update.run(index, status, JSON.stringify(name)))
-      this.db
-        .prepare('UPDATE work_item_group_versions SET version = version + 1 WHERE status = ?')
-        .run(status)
+      this.#writeGroupOrder(status, names)
     })
     return this.getSnapshot()
   }
@@ -522,7 +523,9 @@ export class WorkItemStore {
       .map((row) => this.#mapItem(row, threadIdsByItem.get(row.id) || []))
     return {
       items,
-      groupOrders: this.#groupOrders(),
+      groupOrders: Object.fromEntries(
+        WORK_ITEM_STATUSES.map((status) => [status, this.#groupOrder(status)])
+      ),
       counts: Object.fromEntries(
         WORK_ITEM_STATUSES.map((status) => [
           status,

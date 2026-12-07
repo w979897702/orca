@@ -19,7 +19,7 @@ import type { BoardData } from './WorkBoardPage'
 import type { Item } from './work-board-rpc'
 import { WorkBoardCard } from './WorkBoardCard'
 import { Cleanup } from './WorkBoardCleanup'
-import type { DragData } from './work-board-drop'
+import { columnGroupNames, type DragData } from './work-board-drop'
 
 const priorityRank = { urgent: 0, high: 1, medium: 2, low: 3, none: 4 }
 const columns = ['todo', 'in_progress', 'in_review', 'pending'] as const
@@ -80,13 +80,11 @@ export function WorkBoardKanban({
       <div className="min-h-0 flex-1">
         <div className="grid h-full min-w-0 grid-cols-4 gap-3">
           {columns.map((status) => {
-            const items = rows(status),
-              groups = [
-                ...new Set([
-                  ...data.snapshot.groupOrders[status].names,
-                  ...items.map((i) => i.groupName)
-                ])
-              ].filter((g) => items.some((i) => i.groupName === g))
+            const items = rows(status)
+            const visibleGroups = new Set(items.map((item) => item.groupName))
+            const groups = columnGroupNames(data.snapshot, status).filter((name) =>
+              visibleGroups.has(name)
+            )
             return (
               <Column key={status} status={status}>
                 <header className="mb-2 flex items-center gap-2">
@@ -167,7 +165,6 @@ export function WorkBoardKanban({
                                       <Sortable
                                         key={item.id}
                                         id={item.id}
-                                        disabled={status !== item.status}
                                         data={{
                                           kind: 'item',
                                           status,
