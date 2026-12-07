@@ -8,11 +8,7 @@ import { WorkspaceService } from './workspace-service.mjs'
 import { WorkspaceGitStatus } from './workspace-git-status.mjs'
 import { WorkItemCleanupService } from './work-item-cleanup-service.mjs'
 import { projectWorkItems } from './work-item-display.mjs'
-import {
-  lockAndroidPhysicalDevice,
-  simulatorCandidates,
-  unlockAndroidPhysicalDevice
-} from './simulator-pool.mjs'
+import { simulatorCandidates, unlockAndroidPhysicalDevice } from './simulator-pool.mjs'
 
 function sessionKey(session) {
   return `orca:${session.kind}:${session.sessionId}`
@@ -276,16 +272,7 @@ export async function openWorkBoard(userData, host, options) {
         return { leases: store.simulatorLeases(item.identifier, input.platform) }
       }
       if (action === 'release') {
-        const selector =
-          input.platform === 'android' &&
-          store
-            .simulatorLeases(item.identifier, input.platform)
-            .find((row) => row.owner === owner && row.leaseId === input.leaseId)?.selector
-        const result = store.releaseSimulator(item.identifier, owner, input.platform, input.leaseId)
-        if (selector) {
-          await lockAndroidPhysicalDevice(selector, config)
-        }
-        return result
+        return store.releaseSimulator(item.identifier, owner, input.platform, input.leaseId)
       }
       if (action === 'reclaim') {
         const session = (item.orcaSessions ?? []).find(
@@ -294,15 +281,11 @@ export async function openWorkBoard(userData, host, options) {
         const terminal = session?.kind === 'terminal' && agentFor(await localRows(host), session)
         const coordinatorCaller =
           session?.kind === 'chat' ? session.sessionId === owner : terminal?.orcaSessionId === owner
-        const result = store.reclaimSimulator(
+        return store.reclaimSimulator(
           item.identifier,
           coordinatorCaller ? item.orcaCoordinator : owner,
           input
         )
-        if (input.platform === 'android' && input.selector) {
-          await lockAndroidPhysicalDevice(input.selector, config)
-        }
-        return result
       }
       const result = store.acquireSimulator(
         item,

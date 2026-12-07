@@ -25,7 +25,7 @@ function androidSdkPaths() {
   }
 }
 
-// 同一设备按租约操作顺序执行，避免上一笔释放的息屏覆盖下一笔领取的亮屏。
+// 同一真机的领取请求依次亮屏、解锁，避免并发请求交错执行 adb 命令。
 const screenOperations = new Map()
 
 async function runPhysicalDeviceCommands(selector, localConfig, commands) {
@@ -58,10 +58,6 @@ export function unlockAndroidPhysicalDevice(selector, localConfig) {
     ['input', 'keyevent', 'KEYCODE_WAKEUP'],
     ['wm', 'dismiss-keyguard']
   ])
-}
-
-export function lockAndroidPhysicalDevice(selector, localConfig) {
-  return runPhysicalDeviceCommands(selector, localConfig, [['input', 'keyevent', 'KEYCODE_SLEEP']])
 }
 
 export async function simulatorCandidates(platform, localConfig) {
