@@ -52,10 +52,11 @@ export function useMobileNativeChatAskAttachments(
   const [notice, setNotice] = useState<string | null>(null)
   const key = draftKey(attachTo, question)
   // Photos and files share one answer's allowance, counted before each read.
-  const admits = useCallback(() => {
+  const remainingAttachments = useCallback(() => {
     const held = readMobileNativeChatDraftInputs(key)
-    return held.images.length + held.files.length < AGENT_SESSION_QUESTION_ANSWER_MAX_ATTACHMENTS
+    return AGENT_SESSION_QUESTION_ANSWER_MAX_ATTACHMENTS - held.images.length - held.files.length
   }, [key])
+  const admits = useCallback(() => remainingAttachments() > 0, [remainingAttachments])
   const photos = useBotDraftImages({
     client: attachTo?.client ?? null,
     draftKey: key,
@@ -105,7 +106,9 @@ export function useMobileNativeChatAskAttachments(
   const uploading = photos.uploading || files.files.some((file) => !file.path) || filesPicking > 0
   const attachPhotos = (): void => {
     setNotice(null)
-    void photos.attach()
+    void files.attachLibrary((image, draft) =>
+      photos.attachLibraryImage(image, draft, remainingAttachments)
+    )
   }
   const attachFiles = (): void => {
     setNotice(null)

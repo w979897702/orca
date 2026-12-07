@@ -2,8 +2,12 @@ import { formatNativeChatFileReference } from '../../../../../../src/shared/nati
 import { chatTextAttachmentName } from '../../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
 import {
   MobileFileTooLargeError,
+  MOBILE_PICKED_FILE_MAX_BYTES,
+  ImageLibraryPermissionError,
   type PickedMobileFile
 } from '../../../../platform/media-picking/media-picker-contract'
+import { translate } from '../../../../i18n/mobile-i18n'
+import { CLIPBOARD_IMAGE_TOO_LARGE_ERROR } from '../../../../../../src/shared/clipboard/clipboard-image'
 import type { AgentSessionAttachmentUploadCommitResult } from '../../../../../../src/shared/agent-session/agent-session-attachments'
 
 export type PendingNativeChatFile = {
@@ -27,7 +31,17 @@ export function nativeChatTextWithFileReferences(
 
 function nativeChatFileAttachFailureMessage(error: unknown, fileName?: string): string {
   if (error instanceof MobileFileTooLargeError) {
-    return error.message
+    return translate(
+      'files.fileExplorerUpload.tooLarge',
+      "Files over {{max}} MB can't be uploaded from the phone yet.",
+      { max: MOBILE_PICKED_FILE_MAX_BYTES / (1024 * 1024) }
+    )
+  }
+  if (error instanceof ImageLibraryPermissionError) {
+    return translate('chat.useImageUpload.permissionDenied', 'Photo permission denied')
+  }
+  if (error instanceof Error && error.message === CLIPBOARD_IMAGE_TOO_LARGE_ERROR) {
+    return translate('chat.useImageUpload.imageTooLarge', 'Image too large to attach')
   }
   return fileName
     ? `Couldn't upload ${chatTextAttachmentName(fileName)}`

@@ -5,6 +5,7 @@ import type { Tab } from '../../../../../../shared/workspace-layout/tab-groups/t
 import type { AgentStatusEntry } from '../../../../../../shared/agent-status/contracts/agent-status-types'
 import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 
+const workspaceId = 'fixture-repo::/fixture/workspace'
 const now = 1_792_983_600_000
 const tabs: Tab[] = [
   '11111111-1111-4111-8111-111111111111',
@@ -14,7 +15,7 @@ const tabs: Tab[] = [
   entityId,
   contentType: 'agent-session',
   agentSessionAgent: 'codex',
-  worktreeId: 'fixture-workspace',
+  worktreeId: workspaceId,
   groupId: 'fixture-group',
   executionHostId: 'local',
   label: 'Chat',
@@ -26,7 +27,7 @@ const tabs: Tab[] = [
 const [parent, child] = tabs.map((tab) => chatPaneKey(tab.entityId))
 const entries: AgentStatusEntry[] = [parent, child].map((paneKey, index) => ({
   paneKey,
-  worktreeId: 'fixture-workspace',
+  worktreeId: workspaceId,
   agentType: 'codex',
   state: 'working',
   prompt: index === 0 ? 'Coordinate the release checks' : 'Verify the worker result',
@@ -41,12 +42,59 @@ export const nestedChatWorker = defineFixture({
   width: 380,
   store: {
     agentActivityDisplayMode: 'compact',
-    unifiedTabsByWorktree: { 'fixture-workspace': tabs },
+    unifiedTabsByWorktree: { [workspaceId]: tabs },
     agentStatusByPaneKey: acceptedAgentStatuses(entries.map((entry) => [entry.paneKey, entry]))
   },
   render: () => (
     <div className="flex flex-col gap-0.5 bg-sidebar p-2 text-sidebar-foreground">
-      <WorktreeCardAgents worktreeId="fixture-workspace" />
+      <WorktreeCardAgents worktreeId={workspaceId} />
     </div>
   )
 })
+
+// 同一组会话分别呈现默认折叠和子对话失败时的提醒。
+function coordinatorFixture(blocked: boolean) {
+  const status = entries.map((entry, index): AgentStatusEntry =>
+    blocked && index === 1
+      ? {
+          ...entry,
+          state: 'done',
+          mainAgent: { state: 'done', outcome: 'failure', stateStartedAt: now }
+        }
+      : entry
+  )
+  return defineFixture({
+    width: 380,
+    store: {
+      ...nestedChatWorker.store,
+      worktreesByRepo: {
+        'fixture-repo': [
+          {
+            id: workspaceId,
+            repoId: 'fixture-repo',
+            path: '/fixture/workspace',
+            head: 'main',
+            branch: 'main',
+            isBare: false,
+            isMainWorktree: true,
+            displayName: '示例',
+            comment: '',
+            linkedIssue: null,
+            linkedPR: null,
+            linkedLinearIssue: null,
+            isArchived: false,
+            isUnread: false,
+            isPinned: false,
+            sortOrder: 0,
+            lastActivityAt: now,
+            coordinatorKey: `orca:chat:${tabs[0].entityId}`
+          }
+        ]
+      },
+      agentStatusByPaneKey: acceptedAgentStatuses(status.map((entry) => [entry.paneKey, entry]))
+    },
+    render: nestedChatWorker.render
+  })
+}
+export const coordinatorCollapsed = coordinatorFixture(false)
+export const coordinatorChildFailed = coordinatorFixture(true)

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import * as z from 'zod'
-import { usePageBridgeClient } from '../../../transport/connection/client-context.web'
+import { usePageBridgeClientIfPresent } from '../../../transport/connection/client-context.web'
 import {
   mediaNameResultSchema,
   mediaPickResultSchema,
@@ -148,18 +148,29 @@ function nativeVerbReason(error: unknown): NativeVerbReason {
 }
 
 export function useNativeVerbs(): NativeVerbs {
-  const client = usePageBridgeClient()
+  const verbs = useNativeVerbsIfPresent()
+  if (!verbs) {
+    throw new Error('useNativeVerbs must be used within RpcClientProvider')
+  }
+  return verbs
+}
 
-  return useMemo<NativeVerbs>(() => {
+export function useNativeVerbsIfPresent(): NativeVerbs | null {
+  const client = usePageBridgeClientIfPresent()
+
+  return useMemo<NativeVerbs | null>(() => {
+    if (!client) {
+      return null
+    }
     const has = (verb: string): boolean =>
       client.getShellSession()?.grants.native.includes(verb) === true
 
     // Parse with the verb schema inside this catch; caller-side parsing would leak bare ZodError outside the promised refusal shape.
-    async function call<Value>(
+    const call = async <Value>(
       verb: BridgeNativeVerb,
       params: unknown,
       result: z.ZodType<Value>
-    ): Promise<Value> {
+    ): Promise<Value> => {
       if (!has(verb)) {
         throw new NativeVerbError('ungranted', `this shell did not grant ${verb}`)
       }

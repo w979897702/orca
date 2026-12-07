@@ -1,3 +1,4 @@
+import { currentParentWorkspaceKey } from '../lineage/saved-lineage-reads'
 import { createRepoRowExecutionHostLookup } from '../../../../shared/execution-host/worktree-execution-host-resolution'
 import type { GitPushTarget, Worktree } from '../../../../shared/worktree/types'
 import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
@@ -10,7 +11,10 @@ import { splitWorktreeId } from '../../../../shared/worktree/id'
 import type { WorktreeSortOrderUpdate } from '../../../../shared/worktree/metadata/sort-order-update'
 import { stripOrcaProvenanceMetaUpdates } from '../../../workspaces/removal/worktree-removal-safety'
 import { isRemovedFolderWorkspaceInstance } from '../../../workspaces/catalog/folder-workspace-meta-presence'
-import { worktreeRowTarget } from '../../../persistence/host-qualified-worktree-meta'
+import {
+  readWorktreeMetaForHost,
+  worktreeRowTarget
+} from '../../../persistence/host-qualified-worktree-meta'
 import {
   writeWorktreeSortOrder,
   type WorktreeSortOrderRequest
@@ -60,6 +64,7 @@ type Ports = {
 
 export async function updateRuntimeManagedWorktreeMetadata(args: {
   selector: string
+  initializeCoordinatorOnly?: boolean
   updates: Updates
   store: RuntimeStore
   ports: Ports
@@ -180,6 +185,17 @@ export async function updateRuntimeManagedWorktreeMetadata(args: {
   if (isRemovedFolderWorkspaceInstance(args.store, worktree.id, executionHostId)) {
     throw new Error('selector_not_found')
   }
+  const readBack =
+    metaUpdates.coordinatorKey !== undefined && worktree.identity
+      ? `identity:${worktree.identity.key}`
+      : `id:${worktree.id}`
+  // 旧看板迁移与手机改绑可能同时发生，在实际写入前保留用户的选择。
+  if (
+    args.initializeCoordinatorOnly &&
+    readWorktreeMetaForHost(args.store, target.id, target.hostId)?.coordinatorKey !== undefined
+  ) {
+    return args.ports.showWorktree(readBack)
+  }
   args.store.setWorktreeMeta(target, metadataUpdates)
   // Push explicitly for CLI mutations outside renderer optimistic updates.
   args.ports.invalidateResolved()
@@ -191,7 +207,7 @@ export async function updateRuntimeManagedWorktreeMetadata(args: {
       }
     }
   }
-  return args.ports.showWorktree(`id:${worktree.id}`)
+  return args.ports.showWorktree(readBack)
 }
 
 export function persistRuntimeManagedWorktreeSortOrder(args: {
@@ -295,19 +311,4 @@ function omitUndefinedProperties<T extends Record<string, unknown>>(value: T): P
 function folderParentKey(selector: string): string | undefined {
   const raw = selector.startsWith('id:') ? selector.slice(3) : selector
   return parseWorkspaceKey(raw)?.type === 'folder' ? raw : undefined
-}
-
-/** The workspace key of a worktree's parent in this store, by whichever record holds it. */
-function currentParentWorkspaceKey(store: RuntimeStore, worktreeId: string): string | null {
-  const childKey = worktreeWorkspaceKey(worktreeId)
-  const crossStore = store.getCrossStoreWorkspaceLineage?.(childKey)
-  if (crossStore) {
-    return crossStore.parent.workspaceKey
-  }
-  const folder = store.getWorkspaceLineage?.(childKey)
-  if (folder) {
-    return folder.parentWorkspaceKey
-  }
-  const parent = store.getWorktreeLineage?.(worktreeId)?.parentWorktreeId
-  return parent ? worktreeWorkspaceKey(parent) : null
 }

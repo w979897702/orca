@@ -48,6 +48,7 @@ export type WorktreeMeta = {
   displayName: string
   /** True when a user-authored label must survive branch changes. */
   displayNameIsPinned?: boolean
+  coordinatorKey?: string | null
   comment: string
   linkedIssue: number | null
   linkedPR: number | null

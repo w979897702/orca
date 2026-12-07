@@ -147,32 +147,40 @@ export function useMobileNativeChatPlaceKeeper<S extends MobileNativeChatScrollN
         restorePlace(s, rowKeys.scope)
       }
       const max = Math.max(0, s.scrollHeight - s.clientHeight)
+      const overscrolled = s.scrollTop < 0 || s.scrollTop > max
       // 先恢复会话再同步偏移，iOS 回弹的越界部分不算阅读位移。
-      const { by, moved } = motion.scrolled(Math.max(0, Math.min(s.scrollTop, max)), max)
+      const top = Math.max(0, Math.min(s.scrollTop, max))
+      const { by, moved } = motion.scrolled(top, max)
       if (restoring) {
         return
       }
       if (by === 'reader') {
-        onEndDistance(Math.max(0, max - s.scrollTop), true, moved)
+        onEndDistance(max - top, true, moved)
       }
       const held = place.current
       if (isFollowing()) {
         if (held) {
           notePlace(s)
         }
-        write(s, s.scrollHeight)
+        if (!overscrolled) {
+          write(s, s.scrollHeight)
+        }
+        return
+      }
+      // 读者移动会改变锚点在屏幕上的目标位置；布局补偿只抵消剩余位移。
+      if (held && by === 'reader') {
+        readerMoved.current = true
+        for (const unit of held) {
+          unit.top -= moved
+        }
+      }
+      // 行的 DOM 坐标包含弹性位移，回到边界内再测量或保存锚点。
+      if (overscrolled) {
         return
       }
       if (!held) {
         notePlace(s)
         return
-      }
-      // 读者移动会改变锚点在屏幕上的目标位置；布局补偿只抵消剩余位移。
-      if (by === 'reader') {
-        readerMoved.current = true
-        for (const unit of held) {
-          unit.top -= moved
-        }
       }
       const drift = mobileNativeChatReadingDrift(held, s, rowKeys, roots)
       const regrouped = placedLayout.current !== layoutKey

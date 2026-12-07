@@ -1,4 +1,16 @@
 {
+  "session": {
+    "nativeChatAttachActions": {
+      "library": "相簿"
+    }
+  },
+  "workspaceCoordinator": {
+    "create": "新增主對話",
+    "set": "設為主對話",
+    "clear": "取消主對話",
+    "unavailable": "目前工作區無法開啟 Antigravity 聊天。",
+    "updateHost": "請更新主機上的 Orca 後再管理主對話。"
+  },
   "agentLaunch": {
     "connectSsh": "連線至此工作區的 SSH 主機，然後再試一次。",
     "sshUnavailable": "此 SSH 主機無法啟動終端工作階段。請在工作區中開啟終端，並在該處啟動代理程式。",

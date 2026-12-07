@@ -1,4 +1,16 @@
 {
+  "session": {
+    "nativeChatAttachActions": {
+      "library": "Galeri"
+    }
+  },
+  "workspaceCoordinator": {
+    "create": "Yeni ana sohbet",
+    "set": "Ana sohbet olarak ayarla",
+    "clear": "Ana sohbet seçimini kaldır",
+    "unavailable": "Bu çalışma alanında Antigravity sohbeti açılamadı.",
+    "updateHost": "Ana sohbeti yönetmek için ana makineyi güncelleyin."
+  },
   "agentLaunch": {
     "connectSsh": "Bu çalışma alanının SSH ana bilgisayarına bağlanıp tekrar deneyin.",
     "sshUnavailable": "Bu SSH ana bilgisayarında aracıyı terminalde başlatma seçeneği kullanılamıyor. Çalışma alanında bir terminal açıp aracıyı orada başlatın.",

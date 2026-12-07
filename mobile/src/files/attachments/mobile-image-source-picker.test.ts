@@ -1,6 +1,7 @@
 import type * as DocumentPicker from 'expo-document-picker'
 import type * as ImagePicker from 'expo-image-picker'
 import { describe, expect, it, vi } from 'vitest'
+import type { PickedMobileMedia } from '../../platform/media-picking/media-picker-contract'
 import type { MobileImageFileFactory } from './mobile-image-source-picker'
 
 vi.mock('expo-document-picker', () => ({ getDocumentAsync: vi.fn() }))
@@ -8,6 +9,7 @@ vi.mock('expo-file-system', () => ({ File: class {} }))
 vi.mock('expo-image-picker', () => ({
   requestMediaLibraryPermissionsAsync: vi.fn(),
   launchImageLibraryAsync: vi.fn(),
+  VideoExportPreset: { Passthrough: 0 },
   UIImagePickerPreferredAssetRepresentationMode: { Compatible: 'compatible' },
   PermissionStatus: { GRANTED: 'granted' }
 }))
@@ -18,7 +20,7 @@ import {
   CLIPBOARD_IMAGE_MAX_SOURCE_BYTES,
   CLIPBOARD_IMAGE_TOO_LARGE_ERROR
 } from '../../../../src/shared/clipboard/clipboard-image'
-import { pickMobileImages } from './mobile-image-source-picker'
+import { pickMobileImages, pickMobileLibraryMedia } from './mobile-image-source-picker'
 
 const grantedPermission: ImagePicker.MediaLibraryPermissionResponse = {
   granted: true,
@@ -82,12 +84,69 @@ describe('pickMobileImages', () => {
 
     expect(launchLibrary).toHaveBeenCalledWith(
       expect.objectContaining({
+        mediaTypes: ['images'],
         allowsMultipleSelection: true,
         selectionLimit: 10,
         orderedSelection: true
       })
     )
     expect(picked.map((image) => image.uri)).toEqual(assets.slice(0, 10).map((asset) => asset.uri))
+  })
+
+  it('混选时保留图片和 MOV 视频，大视频报错后仍可取得后面的附件', async () => {
+    const assets: ImagePicker.ImagePickerAsset[] = [
+      {
+        uri: 'file:///photo.png',
+        type: 'image',
+        mimeType: 'image/png',
+        fileSize: 1,
+        width: 1,
+        height: 1
+      },
+      {
+        uri: 'file:///large.mp4',
+        type: 'video',
+        fileName: 'large.mp4',
+        fileSize: CLIPBOARD_IMAGE_MAX_SOURCE_BYTES + 1,
+        width: 1,
+        height: 1
+      },
+      {
+        uri: 'file:///cache.mov',
+        type: 'video',
+        fileName: '假期',
+        fileSize: 1,
+        width: 1,
+        height: 1
+      }
+    ]
+    const launchLibrary = vi.fn<typeof ImagePicker.launchImageLibraryAsync>(async () => ({
+      canceled: false,
+      assets
+    }))
+    const picked: PickedMobileMedia[] = []
+    const collect = async () => {
+      for await (const media of pickMobileLibraryMedia({
+        launchLibrary,
+        requestLibraryPermission: async () => grantedPermission,
+        createFile: createFakeFileFactory({
+          'file:///photo.png': new Uint8Array([1]),
+          'file:///cache.mov': new Uint8Array([2])
+        })
+      })) {
+        picked.push(media)
+      }
+    }
+    await expect(collect()).rejects.toThrow('large.mp4 is over 18 MB')
+    expect(picked).toEqual([
+      { uri: 'file:///photo.png', mime: 'image/png', base64: 'AQ==' },
+      { name: '假期.mov', mime: 'video/quicktime', byteLength: 1, base64: 'Ag==' }
+    ])
+    expect(launchLibrary.mock.calls[0]?.[0]).toMatchObject({
+      mediaTypes: ['images', 'videos'],
+      videoExportPreset: 0,
+      allowsMultipleSelection: true
+    })
   })
 
   it('bounds multi-file picks to ten items and yields later valid items past an oversized pick before failing', async () => {

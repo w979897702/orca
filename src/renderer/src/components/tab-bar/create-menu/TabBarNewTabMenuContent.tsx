@@ -1,3 +1,4 @@
+import { NewWorkspaceCoordinatorMenuItem } from '../session-actions/WorkspaceCoordinatorMenuItem'
 import React from 'react'
 import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { ProjectedAgentMenuItems } from '../../agent/launch-menu/AgentMenuItems'
@@ -197,6 +198,9 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
           <BotGroupNewThreadMenuItems group={botGroup} />
           {showStaticCreateMenuItems ? <DropdownMenuSeparator /> : null}
         </>
+      ) : null}
+      {!bot && !botGroup && !terminalOnly && showStaticCreateMenuItems ? (
+        <NewWorkspaceCoordinatorMenuItem worktreeId={worktreeId} groupId={resolvedGroupId} />
       ) : null}
       {showStaticCreateMenuItems ? (
         <TabBarStaticCreateMenu

@@ -1,4 +1,11 @@
 {
+  "workspaceCoordinator": {
+    "create": "Neues Hauptgespräch",
+    "set": "Als Hauptgespräch festlegen",
+    "clear": "Hauptgespräch aufheben",
+    "unavailable": "In diesem Arbeitsbereich konnte kein Antigravity-Chat geöffnet werden.",
+    "updateHost": "Aktualisiere den Host, um das Hauptgespräch zu verwalten."
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Agenteneigene Anmeldung verwenden",
@@ -3624,6 +3631,7 @@
       "readOnly": "Schreibgeschützt"
     },
     "nativeChatAttachActions": {
+      "library": "Mediathek",
       "commands": "Befehle",
       "plan": "Zuerst planen",
       "goal": "Ziel festlegen",

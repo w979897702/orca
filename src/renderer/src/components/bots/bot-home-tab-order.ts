@@ -6,7 +6,11 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { HostlessChatsAreLocal } from '../../../../shared/bots/bot-home-tab'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import { findBotByWorkspace, findBotForChatTab } from './bot-workspace'
-import { currentCoordinatorTab } from '../tab-bar/model/work-coordinator-binding'
+import { selectKnownWorktreeById } from '@/store/workspaces/selection/known-worktree-selection'
+import {
+  getWorkCoordinatorBinding,
+  isCoordinatorTab
+} from '../tab-bar/model/work-coordinator-binding'
 import {
   withPinnedHomeFirst,
   withBotHomeFirstTabIds,
@@ -59,7 +63,13 @@ export function displayedTabOrder(
   if (homeBotFor) {
     return withBotHomeFirstTabIds(ids, groupTabs, homeBotFor)
   }
-  const candidates = groupTabs.filter(currentCoordinatorTab)
+  const state = useAppStore.getState()
+  const candidates = groupTabs.filter((tab) => {
+    const binding = getWorkCoordinatorBinding(
+      selectKnownWorktreeById(state, worktreeId, tab.executionHostId)
+    )
+    return binding && isCoordinatorTab(tab, binding)
+  })
   if (!candidates.length) {
     return ids
   }

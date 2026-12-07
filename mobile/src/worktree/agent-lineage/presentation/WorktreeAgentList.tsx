@@ -1,3 +1,4 @@
+import { coordinatorNeedsAttention } from '../../../../../src/shared/work-items/work-coordinator-key'
 import { Fragment, useCallback, useMemo, useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import type { AgentChildRowModel } from '../../../../../src/shared/agent-status/presentation/agent-child-row-model'
@@ -24,6 +25,7 @@ import { worktreeAgentChildRows } from '../worktree-agent-child-rows'
 
 type Props = {
   agents: RuntimeWorktreeAgentRow[]
+  bound?: boolean
   unvisited: boolean
   statusLive?: boolean
   isReadOnly?: boolean
@@ -45,6 +47,7 @@ const idleDisclosureKey = (paneKey: string) => `idle:${paneKey}`
 // Nest spawn lineage under its parent, matching desktop WorktreeCardAgents: children start collapsed.
 export function WorktreeAgentList({
   agents,
+  bound = false,
   unvisited,
   statusLive = false,
   isReadOnly = false,
@@ -69,7 +72,7 @@ export function WorktreeAgentList({
     toggleDisclosure(key)
     setDisclosureRevision((revision) => revision + 1)
   }, [])
-  const usesSummary = !fullList && summaryAgents.length > 1
+  const usesSummary = !bound && !fullList && summaryAgents.length > 1
 
   const renderSubagent = (node: AgentRowNode, childRow: AgentChildRowModel): ReactNode => (
     <WorktreeAgentRow
@@ -142,6 +145,13 @@ export function WorktreeAgentList({
             ) : undefined
           }
         />
+        {!childrenExpanded && bound && statusLive
+          ? children
+              .filter((child) =>
+                withDescendants([child]).some((item) => coordinatorNeedsAttention(item.dotState))
+              )
+              .map(renderChild)
+          : null}
         {childrenExpanded ? (
           <>
             {activeChildren.map(renderChild)}

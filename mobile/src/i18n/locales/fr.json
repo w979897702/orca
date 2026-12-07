@@ -1,4 +1,11 @@
 {
+  "workspaceCoordinator": {
+    "create": "Nouvelle conversation principale",
+    "set": "Définir comme conversation principale",
+    "clear": "Retirer le rôle de conversation principale",
+    "unavailable": "Impossible d’ouvrir une conversation Antigravity dans cet espace de travail.",
+    "updateHost": "Mettez à jour l’hôte pour gérer la conversation principale."
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Utiliser l'authentification de l'agent",
@@ -3739,6 +3746,7 @@
       "readOnly": "Lecture seule"
     },
     "nativeChatAttachActions": {
+      "library": "Photothèque",
       "commands": "Commandes",
       "plan": "Planifier d’abord",
       "goal": "Définir un objectif",

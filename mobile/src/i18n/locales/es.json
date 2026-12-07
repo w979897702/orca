@@ -1,4 +1,11 @@
 {
+  "workspaceCoordinator": {
+    "create": "Nueva conversación principal",
+    "set": "Establecer como conversación principal",
+    "clear": "Quitar como conversación principal",
+    "unavailable": "No se pudo abrir un chat de Antigravity en este espacio de trabajo.",
+    "updateHost": "Actualiza el host para gestionar la conversación principal."
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Usar el inicio de sesión del propio agente",
@@ -3739,6 +3746,7 @@
       "loading": "Cargando documento…"
     },
     "nativeChatAttachActions": {
+      "library": "Galería",
       "commands": "Comandos",
       "plan": "Planificar primero",
       "goal": "Establecer un objetivo",

@@ -1,4 +1,11 @@
 {
+  "workspaceCoordinator": {
+    "create": "メイン会話を作成",
+    "set": "メイン会話に設定",
+    "clear": "メイン会話の設定を解除",
+    "unavailable": "このワークスペースで Antigravity チャットを開けませんでした。",
+    "updateHost": "メイン会話を管理するにはホストを更新してください。"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Agent 自体のログイン情報を使用",
@@ -3612,6 +3619,7 @@
       "readOnly": "読み取り専用"
     },
     "nativeChatAttachActions": {
+      "library": "フォトライブラリ",
       "commands": "コマンド",
       "plan": "先にプランを作成",
       "goal": "目標を設定",

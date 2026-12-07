@@ -92,6 +92,7 @@ function drawnRow(
     repo: repoName ?? live?.repo ?? '',
     branch: worktree.branch,
     displayName: worktree.displayName,
+    coordinatorKey: worktree.coordinatorKey,
     comment: worktree.comment,
     path: worktree.path,
     isArchived: worktree.isArchived,

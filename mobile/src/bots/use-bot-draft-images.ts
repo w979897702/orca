@@ -159,11 +159,15 @@ export function useBotDraftImages({
     picked: PickedMobileImage,
     draft: MobileNativeChatDraftDestination,
     target: RpcClient,
-    session: string
+    session: string,
+    remainingAttachments?: () => number
   ): Promise<void> => {
     // A long screenshot becomes several readable tiles; they land together as one pick (#52258).
     const spareSlots = (): number =>
-      AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT - read(draft.scope).length
+      Math.min(
+        AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT - read(draft.scope).length,
+        remainingAttachments?.() ?? Infinity
+      )
     const tiles = await fitMobileAgentImages(picked, spareSlots(), () => draft.active)
     if (!draft.active || tiles.length === 0) {
       return
@@ -288,6 +292,21 @@ export function useBotDraftImages({
   return {
     images,
     uploading: picks > 0 || images.some((image) => !image.path),
+    attachLibraryImage: async (
+      image: PickedMobileImage,
+      draft: MobileNativeChatDraftDestination,
+      remainingAttachments: () => number
+    ) => {
+      if (client && sessionId && draft.active && admits?.() !== false) {
+        try {
+          await attachPicked(image, draft, client, sessionId, remainingAttachments)
+        } catch (error) {
+          if (draft.active) {
+            showToast(pickFailureMessage(error))
+          }
+        }
+      }
+    },
     attach,
     remove,
     /** Sending: these thumbnails go with the words, at once, so a page closed mid-send can't bring them

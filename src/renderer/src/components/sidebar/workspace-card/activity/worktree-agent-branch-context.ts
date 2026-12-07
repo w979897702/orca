@@ -5,6 +5,7 @@ import type { useWorktreeAgentExpansionState } from './worktree-card-agents-expa
 export type SendTarget = { status: 'eligible' | 'disabled' | 'sending'; disabledReason?: string }
 
 export type BranchContext = {
+  bound: boolean
   worktreeId: string
   agentActivityDisplayMode: ReturnType<typeof useWorktreeAgentDisplay>['agentActivityDisplayMode']
   showAgentModels: boolean

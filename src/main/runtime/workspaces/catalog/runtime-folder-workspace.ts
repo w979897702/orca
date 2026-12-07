@@ -54,6 +54,7 @@ export function mergeRuntimeFolderWorkspace(
     isBare: false,
     isMainWorktree: worktreeId === getRuntimeFolderWorkspaceRootId(repo),
     displayName: meta.displayName || repo.displayName,
+    coordinatorKey: meta.coordinatorKey,
     comment: meta.comment || '',
     linkedIssue: meta.linkedIssue ?? null,
     linkedPR: meta.linkedPR ?? null,

@@ -1,4 +1,16 @@
 {
+  "session": {
+    "nativeChatAttachActions": {
+      "library": "Galería"
+    }
+  },
+  "workspaceCoordinator": {
+    "create": "Nueva conversación principal",
+    "set": "Establecer como conversación principal",
+    "clear": "Quitar como conversación principal",
+    "unavailable": "No se pudo abrir un chat de Antigravity en este espacio de trabajo.",
+    "updateHost": "Actualiza el host para gestionar la conversación principal."
+  },
   "agentLaunch": {
     "connectSsh": "Conéctate al host SSH de este espacio de trabajo e inténtalo de nuevo.",
     "sshUnavailable": "El inicio en terminal no está disponible en este host SSH. Abre un terminal en el espacio de trabajo e inicia el agente allí.",

@@ -21,7 +21,6 @@ import {
 import { StructuredAgentSessionAttentionBridge } from './StructuredAgentSessionAttentionBridge'
 import { observeSidebarNotificationTransitions } from '@/attention/sidebar-status-notification-gate'
 import { selectWorktreeActivityStatus } from '@/components/sidebar/workspace-card/activity/use-worktree-activity-status'
-import { registerCoordinator } from '@/components/tab-bar/model/work-coordinator-binding'
 
 const listeners = new Set<StructuredAgentSessionTurnCompletionListener>()
 vi.mock('@/runtime/native-chat/status/structured-agent-session-turn-completion-feed', () => ({
@@ -149,10 +148,13 @@ it('已绑定的工作区只为主控的运行中转未读投递，普通标签�
       }
     }))
   })
-  const unregister = registerCoordinator(worktreeId, {
-    key: 'orca:chat:coordinator',
-    host: 'local'
-  })
+  useAppStore.setState((state) => ({
+    worktreesByRepo: {
+      repo: state.worktreesByRepo.repo.map((wt) =>
+        wt.id === worktreeId ? { ...wt, coordinatorKey: 'orca:chat:coordinator' } : wt
+      )
+    }
+  }))
   const stop = observeSidebarNotificationTransitions()
   const status = (value: 'working' | 'done') =>
     useAppStore
@@ -183,6 +185,5 @@ it('已绑定的工作区只为主控的运行中转未读投递，普通标签�
     expect([...deliveries]).toEqual([chatPaneKey('coordinator')])
   } finally {
     stop()
-    unregister()
   }
 })

@@ -48,6 +48,7 @@ export const WORKTREE_SET_METHOD = defineMethod({
           ? { linkedItemsSelectionChanged: params.linkedItemsSelectionChanged }
           : {}),
         linkedTaskSourceContext: params.linkedTaskSourceContext,
+        coordinatorKey: params.coordinatorKey,
         comment: params.comment,
         isArchived: params.isArchived,
         isUnread: params.isUnread,

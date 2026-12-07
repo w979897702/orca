@@ -25,6 +25,14 @@ export type PickedMobileFile = {
   readonly base64: string
 }
 
+export type PickedMobileMedia = PickedMobileImage | PickedMobileFile
+
+export function assertMobilePickedFileSize(byteLength: number, name: string): void {
+  if (!Number.isFinite(byteLength) || byteLength > MOBILE_PICKED_FILE_MAX_BYTES) {
+    throw new MobileFileTooLargeError(name)
+  }
+}
+
 /** A picked file left in the shell's cache and read a chunk at a time, so no whole copy sits in page memory. */
 export type StagedMobileFile = {
   readonly name: string
@@ -76,6 +84,7 @@ export class ImageLibraryPermissionError extends Error {
 export type MediaPicker = {
   pickImage: (source: MobileImageSource) => Promise<PickedMobileImage | null>
   pickImages: (source: MobileImageSource) => AsyncIterable<PickedMobileImage>
+  pickLibraryMedia: () => AsyncIterable<PickedMobileMedia>
   pickFiles: () => AsyncIterable<PickedMobileFile>
   /** Absent where the shell can't keep picked files for chunked reads (native screens, older shells). */
   pickStagedFiles?: () => Promise<readonly StagedMobileFile[]>

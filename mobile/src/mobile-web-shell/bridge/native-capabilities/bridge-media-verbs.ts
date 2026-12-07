@@ -6,7 +6,7 @@ import { MOBILE_CLIPBOARD_IMAGE_UPLOAD_CHUNK_BASE64_CHARS } from '../../../files
 // Keep grant segments lowercase: media.readChunk would fail manifest grammar and reject the whole bundle.
 
 // Clipboard images use the same pick/stage/read path; keep clipboard.read text-only rather than returning oversized inline images.
-export const BRIDGE_MEDIA_SOURCES = ['library', 'files', 'clipboard'] as const
+export const BRIDGE_MEDIA_SOURCES = ['library', 'libraryMedia', 'files', 'clipboard'] as const
 
 export type BridgeMediaSource = (typeof BRIDGE_MEDIA_SOURCES)[number]
 
@@ -69,6 +69,20 @@ export const mediaReleaseParamsSchema = z.strictObject({ handle: handleSchema })
 export const mediaReleaseResultSchema = z.strictObject({ released: z.boolean() })
 
 export const BRIDGE_MEDIA_NAME_MAX_CHARS = 255
+
+export function boundedBridgeMediaName(raw: string | null | undefined): string | null {
+  const name = raw?.trim() ?? ''
+  if (name.length === 0) {
+    return null
+  }
+  if (name.length <= BRIDGE_MEDIA_NAME_MAX_CHARS) {
+    return name
+  }
+  // Agent 会根据扩展名识别文件类型。
+  const dot = name.lastIndexOf('.')
+  const extension = dot > 0 && name.length - dot <= 16 ? name.slice(dot) : ''
+  return name.slice(0, BRIDGE_MEDIA_NAME_MAX_CHARS - extension.length) + extension
+}
 
 // Use an optional name verb: adding a field to strict mediaItemSchema would break old pages. Without the grant, pages derive names from mime.
 export const mediaNameParamsSchema = z.strictObject({ handle: handleSchema })

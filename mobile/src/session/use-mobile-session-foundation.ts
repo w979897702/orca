@@ -62,6 +62,7 @@ export function useMobileSessionFoundation() {
   const lastConnectedAt = useLastConnectedAt(hostId)
   const forceReconnectHost = useForceReconnect()
   const {
+    coordinatorKey,
     name: worktreeName,
     path: worktreePath,
     hostId: worktreeHostId,
@@ -138,6 +139,7 @@ export function useMobileSessionFoundation() {
     reconnectAttempts,
     lastConnectedAt,
     forceReconnectHost,
+    coordinatorKey,
     worktreeName,
     worktreePath,
     worktreeHostId,

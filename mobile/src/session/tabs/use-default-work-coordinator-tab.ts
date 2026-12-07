@@ -1,84 +1,80 @@
-import { workCoordinatorKey } from '../../../../src/shared/work-items/work-coordinator-key'
-import { useEffect, useState } from 'react'
-import { filePreviewTextRead } from '../../files/preview/mobile-file-preview-operations'
+import { useEffect, useRef } from 'react'
+import type { useMobileStructuredSessionOpening } from '../use-mobile-structured-session-opening'
+import {
+  matchesWorkCoordinator,
+  workspaceCoordinatorKey
+} from '../../../../src/shared/work-items/work-coordinator-key'
 import { resolveMobileNativeChatSessionId } from '../native-chat/conversation/mobile-native-chat-eligibility'
 import type { MobileSessionTab } from './mobile-session-tabs'
 import type { MobileSessionTabSwitchingModel } from './use-mobile-session-tab-switching'
 
-export function workCoordinatorTab(tabs: readonly MobileSessionTab[], key: string) {
-  const [prefix, kind, id] = key.split(':')
-  if (prefix === 'orca') {
-    return tabs.find((tab) =>
-      kind === 'chat'
-        ? tab.type === 'agent-session' && tab.sessionId === id
-        : tab.type === 'terminal' && (tab.parentTabId ?? tab.id) === id
-    )
+export function mobileCoordinatorKey(tab?: MobileSessionTab | null) {
+  if (tab?.type === 'agent-session') {
+    return workspaceCoordinatorKey('chat', tab.sessionId)
   }
-  return tabs.find(
-    (tab) =>
-      (tab.type === 'terminal' || tab.type === 'agent-session') &&
-      resolveMobileNativeChatSessionId(tab) === key
-  )
+  if (tab?.type === 'terminal') {
+    return workspaceCoordinatorKey('terminal', tab.parentTabId ?? tab.id)
+  }
+  return null
+}
+
+export function workCoordinatorTab(tabs: readonly MobileSessionTab[], key: string) {
+  return tabs.find((tab) => {
+    if (tab.type !== 'terminal' && tab.type !== 'agent-session') {
+      return false
+    }
+    return matchesWorkCoordinator(
+      key,
+      tab.type === 'terminal' ? 'terminal' : 'chat',
+      tab.type === 'terminal' ? (tab.parentTabId ?? tab.id) : tab.sessionId,
+      resolveMobileNativeChatSessionId(tab) ?? undefined
+    )
+  })
 }
 
 export function useDefaultWorkCoordinatorTab(
   scope: MobileSessionTabSwitchingModel,
+  openNativeSession: ReturnType<typeof useMobileStructuredSessionOpening>,
   targeted: boolean
 ) {
-  const {
-    client,
-    connState,
-    worktreeId,
-    workspaceKey,
-    tabChoice,
-    terminalsLoaded,
-    sessionTabs,
-    switchSessionTab
-  } = scope
-  const [binding, setBinding] = useState<{ workspace: string; key: string | null } | null>(null)
-  const resolved = binding?.workspace === workspaceKey
+  const { coordinatorKey, terminalsLoaded, tabChoice, sessionTabs, switchSessionTab } = scope
+  const tried = useRef<{ choice: typeof tabChoice; key: string } | null>(null)
+  const { worktreeId, connState } = scope
   useEffect(() => {
-    if (targeted || resolved || tabChoice.explicit || !client || connState !== 'connected') {
+    if (
+      targeted ||
+      !coordinatorKey ||
+      !terminalsLoaded ||
+      tabChoice.explicit ||
+      connState !== 'connected'
+    ) {
       return
     }
-    let current = true
-    // 任务中心把绑定写在工作区根目录。读取与页面加载并行，普通工作区可直接打开。
-    void filePreviewTextRead
-      .request(
-        client,
-        { worktree: 'id:' + worktreeId, relativePath: 'AGENTS.md' },
-        { failWhenDisconnected: true }
-      )
-      .then((reply) => {
-        const result = filePreviewTextRead.interpret(reply)
-        return result.accepted ? workCoordinatorKey(result.value.content) : null
-      })
-      .catch(() => null)
-      .then((key) => {
-        if (current) {
-          setBinding({ workspace: workspaceKey, key })
-        }
-      })
-    return () => {
-      current = false
-    }
-  }, [targeted, resolved, tabChoice, client, connState, worktreeId, workspaceKey])
-  useEffect(() => {
-    if (targeted || !resolved || !binding.key || !terminalsLoaded || tabChoice.explicit) {
-      return
-    }
-    const tab = workCoordinatorTab(sessionTabs, binding.key)
+    const tab = workCoordinatorTab(sessionTabs, coordinatorKey)
     if (tab) {
       switchSessionTab(tab)
+    } else if (
+      coordinatorKey.startsWith('orca:chat:') &&
+      !(tried.current?.choice === tabChoice && tried.current.key === coordinatorKey)
+    ) {
+      tried.current = { choice: tabChoice, key: coordinatorKey }
+      void openNativeSession({
+        kind: 'history',
+        structuredSession: {
+          workspaceId: worktreeId,
+          sessionId: coordinatorKey.slice('orca:chat:'.length)
+        }
+      })
     }
   }, [
     targeted,
-    resolved,
-    binding,
+    coordinatorKey,
     terminalsLoaded,
     tabChoice,
-    workspaceKey,
+    connState,
+    worktreeId,
     sessionTabs,
-    switchSessionTab
+    switchSessionTab,
+    openNativeSession
   ])
 }

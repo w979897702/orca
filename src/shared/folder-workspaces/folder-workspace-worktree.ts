@@ -95,6 +95,7 @@ export function folderWorkspaceToWorktree(folderWorkspace: FolderWorkspace): Wor
     repoId: folderWorkspaceRepoId(folderWorkspace.projectGroupId),
     ...(creatorProvenance ? { creatorProvenance } : {}),
     displayName: folderWorkspace.name,
+    coordinatorKey: folderWorkspace.coordinatorKey,
     comment: folderWorkspace.comment,
     linkedIssue:
       selectedTask?.provider === 'github' && selectedTask.type === 'issue'

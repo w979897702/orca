@@ -47,7 +47,12 @@ export function MobileNativeChatAskAttachButton({
       </Pressable>
       <ActionSheetModal
         visible={open}
-        actions={mobileNativeChatAttachActions({ onPhotos, onFiles, t })}
+        actions={mobileNativeChatAttachActions({
+          onPhotos,
+          onFiles,
+          libraryIncludesVideos: true,
+          t
+        })}
         onClose={() => setOpen(false)}
       />
     </>

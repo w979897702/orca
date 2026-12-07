@@ -1,5 +1,5 @@
 import {
-  BRIDGE_MEDIA_NAME_MAX_CHARS,
+  boundedBridgeMediaName,
   BRIDGE_MEDIA_READ_MAX_BYTES,
   mediaNameParamsSchema,
   mediaPickParamsSchema,
@@ -15,6 +15,7 @@ import type {
   MediaHandleRegistry,
   StagedMedia
 } from '../../mobile-web-shell/native-capabilities/media-handle-registry'
+import { pickedLibraryVideo } from './mobile-picked-file-name'
 import { CLIPBOARD_IMAGE_MAX_SOURCE_BYTES as MEDIA_STAGED_MAX_BYTES } from '../../../../src/shared/clipboard/clipboard-image'
 import { MobileImageBase64Accumulator } from '../../files/attachments/mobile-image-base64-accumulator'
 
@@ -32,6 +33,7 @@ export type NativeMediaFile = {
 }
 
 type PickedAsset = {
+  readonly type?: string | null
   readonly uri: string
   readonly mimeType?: string | null
   readonly width?: number
@@ -45,7 +47,11 @@ type PickerResult = { readonly canceled: boolean; readonly assets?: readonly Pic
 export type NativeMediaDeps = {
   readonly registry: MediaHandleRegistry
   // Bound selection by remaining registry room when the picker supports a limit.
-  readonly launchLibrary: (options: { multiple: boolean; limit: number }) => Promise<PickerResult>
+  readonly launchLibrary: (options: {
+    multiple: boolean
+    limit: number
+    includeVideos: boolean
+  }) => Promise<PickerResult>
   readonly launchFiles: (options: { multiple: boolean; limit: number }) => Promise<PickerResult>
   readonly readClipboardImage: () => Promise<{
     readonly data: string
@@ -81,7 +87,11 @@ export function createNativeMediaVerbServer(
   }
 
   // Read authoritative staged-file sizes: picker metadata can be absent or wrong.
-  function stage(assets: readonly PickedAsset[], multiple: boolean): StageOutcome {
+  function stage(
+    assets: readonly PickedAsset[],
+    multiple: boolean,
+    includeVideos = false
+  ): StageOutcome {
     const staged: StagedMedia[] = []
     let firstFailure: { readonly error: unknown } | null = null
     let skippedCount = 0
@@ -96,13 +106,14 @@ export function createNativeMediaVerbServer(
         })
         const { size } = deps.openFile(uri)
         refuseOverStagingCeiling(size)
-        const name = pickedName(asset)
+        const video = includeVideos ? pickedLibraryVideo(asset, index + 1) : null
+        const name = boundedBridgeMediaName(video?.name ?? asset.name ?? asset.fileName)
         staged.push({
           uri,
-          mime: asset.mimeType ?? UNKNOWN_STAGED_MIME,
+          mime: video?.mime ?? asset.mimeType ?? UNKNOWN_STAGED_MIME,
           byteLength: size,
-          ...(asset.width === undefined ? {} : { width: asset.width }),
-          ...(asset.height === undefined ? {} : { height: asset.height }),
+          ...(!asset.width ? {} : { width: asset.width }),
+          ...(!asset.height ? {} : { height: asset.height }),
           ...(name === null ? {} : { name })
         })
       } catch (error) {
@@ -233,15 +244,15 @@ export function createNativeMediaVerbServer(
 
     // Expo’s OS library picker needs no permission preflight; an extra denial could block a pick the OS would allow.
     const assets = readAssets(
-      await (source === 'library'
-        ? deps.launchLibrary({ multiple, limit: room })
-        : deps.launchFiles({ multiple, limit: room }))
+      await (source === 'files'
+        ? deps.launchFiles({ multiple, limit: room })
+        : deps.launchLibrary({ multiple, limit: room, includeVideos: source === 'libraryMedia' }))
     )
     if (!isCurrent()) {
       discardOwnedAssets(assets)
       return { staged: [], skipped: NO_SKIPPED }
     }
-    return stage(withinRoom(assets), multiple)
+    return stage(withinRoom(assets), multiple, source === 'libraryMedia')
   }
 
   // Decode chunks before joining; concatenating independently padded base64 corrupts the file.
@@ -311,20 +322,6 @@ export function createNativeMediaVerbServer(
     const { handle } = mediaReleaseParamsSchema.parse(params)
     return { released: deps.registry.release(handle) }
   }
-}
-
-function pickedName(asset: PickedAsset): string | null {
-  const name = (asset.name ?? asset.fileName ?? '').trim()
-  if (name.length === 0) {
-    return null
-  }
-  if (name.length <= BRIDGE_MEDIA_NAME_MAX_CHARS) {
-    return name
-  }
-  // Keep a short extension because agents infer file type from it.
-  const dot = name.lastIndexOf('.')
-  const extension = dot > 0 && name.length - dot <= 16 ? name.slice(dot) : ''
-  return name.slice(0, BRIDGE_MEDIA_NAME_MAX_CHARS - extension.length) + extension
 }
 
 function readAssets(result: PickerResult): readonly PickedAsset[] {

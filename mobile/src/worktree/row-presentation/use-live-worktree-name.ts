@@ -33,6 +33,7 @@ export type LiveWorktreeName = {
   hostId: string | null
   /** The checked-out branch without refs/heads/; null for folders, detached heads and until the record arrives. */
   branch: string | null
+  coordinatorKey: string | null
   resolution: WorktreeShowResolution
 }
 
@@ -49,6 +50,7 @@ export function useLiveWorktreeName({
   const [worktreeName, setWorktreeName] = useState<{
     worktreeId: string
     name: string
+    coordinatorKey?: string | null
     path?: string | null
     hostId?: string | null
     branch?: string | null
@@ -62,11 +64,17 @@ export function useLiveWorktreeName({
   const missingStreakRef = useRef({ worktreeId, count: 0 })
 
   // Reset during render on route change; an effect would commit and re-render the session screen.
-  const [routeSource, setRouteSource] = useState({ worktreeId, routeNameHint })
-  if (routeSource.worktreeId !== worktreeId || routeSource.routeNameHint !== routeNameHint) {
-    setRouteSource({ worktreeId, routeNameHint })
+  const [routeSource, setRouteSource] = useState({ client, worktreeId, routeNameHint })
+  if (
+    routeSource.client !== client ||
+    routeSource.worktreeId !== worktreeId ||
+    routeSource.routeNameHint !== routeNameHint
+  ) {
+    setRouteSource({ client, worktreeId, routeNameHint })
     setWorktreeName((current) =>
-      current.worktreeId === worktreeId && current.name === routeNameHint
+      routeSource.client === client &&
+      current.worktreeId === worktreeId &&
+      current.name === routeNameHint
         ? current
         : { worktreeId, name: routeNameHint }
     )
@@ -130,6 +138,7 @@ export function useLiveWorktreeName({
           const worktree = accepted.value
           const liveName = worktree ? getLiveWorktreeDisplayName([worktree], worktreeId) : null
           if (liveName) {
+            const coordinatorKey = worktree?.coordinatorKey ?? null
             const path = worktree?.path || null
             const hostId = worktree?.hostId ?? null
             // Match desktop formatBranchName by hiding the refs/heads/ prefix.
@@ -137,11 +146,12 @@ export function useLiveWorktreeName({
             setWorktreeName((current) =>
               current.worktreeId === worktreeId &&
               current.name === liveName &&
+              current.coordinatorKey === coordinatorKey &&
               current.path === path &&
               current.hostId === hostId &&
               current.branch === branch
                 ? current
-                : { worktreeId, name: liveName, path, hostId, branch }
+                : { worktreeId, name: liveName, coordinatorKey, path, hostId, branch }
             )
           }
           hasSuccessfulRefresh = true
@@ -222,6 +232,7 @@ export function useLiveWorktreeName({
   if (isFloatingWorkspace) {
     return {
       name: getFloatingWorkspaceTitle(t),
+      coordinatorKey: null,
       path: null,
       hostId: 'local',
       branch: null,
@@ -230,6 +241,8 @@ export function useLiveWorktreeName({
   }
   return {
     name: worktreeName.worktreeId === worktreeId ? worktreeName.name : routeNameHint,
+    coordinatorKey:
+      worktreeName.worktreeId === worktreeId ? (worktreeName.coordinatorKey ?? null) : null,
     path: worktreeName.worktreeId === worktreeId ? (worktreeName.path ?? null) : null,
     hostId: worktreeName.worktreeId === worktreeId ? (worktreeName.hostId ?? null) : null,
     branch: worktreeName.worktreeId === worktreeId ? (worktreeName.branch ?? null) : null,

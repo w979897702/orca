@@ -41,6 +41,7 @@ const PairedServerWorkspaceRowSchema = lazyZodSchema(() =>
       branch: z.string(),
       displayName: z.string(),
       isArchived: z.boolean(),
+      coordinatorKey: z.string().nullable().optional(),
       isPinned: z.boolean()
     })
     .extend(
@@ -137,6 +138,7 @@ export function pairedServerRowOfWorktree(
     ...(worktree.removing ? { removing: true } : {}),
     ...(worktree.removalRecorded ? { removalRecorded: true } : {}),
     ...(worktree.removalError ? { removalError: worktree.removalError } : {}),
+    coordinatorKey: worktree.coordinatorKey,
     isPinned: worktree.isPinned,
     isMainWorktree: worktree.isMainWorktree,
     isUnread: worktree.isUnread,
@@ -197,6 +199,7 @@ const ServerWorktreePsRowSchema = lazyZodSchema(() =>
     removing: z.literal(true).optional().catch(undefined),
     removalRecorded: z.literal(true).optional().catch(undefined),
     removalError: z.string().optional().catch(undefined),
+    coordinatorKey: z.string().nullable().optional(),
     isPinned: z.boolean().catch(false),
     isMainWorktree: z.boolean().catch(false),
     unread: z.boolean().optional().catch(undefined),

@@ -1,4 +1,11 @@
 {
+  "workspaceCoordinator": {
+    "create": "新建主对话",
+    "set": "设为主对话",
+    "clear": "取消主对话",
+    "unavailable": "当前工作区无法打开 Antigravity 聊天。",
+    "updateHost": "请更新宿主上的 Orca 后再管理主对话。"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "使用智能体自身的登录信息",
@@ -3588,6 +3595,7 @@
       "readOnly": "只读"
     },
     "nativeChatAttachActions": {
+      "library": "相册",
       "commands": "命令",
       "plan": "先做计划",
       "goal": "设定目标",

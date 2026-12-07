@@ -28,6 +28,18 @@ describe('worktree metadata row patches', () => {
     rmSync(appDir, { recursive: true, force: true })
   })
 
+  it('工作区改绑、清空主对话均写回宿主状态，保留其他字段', async () => {
+    appDir = mkdtempSync(join(tmpdir(), 'orca-coordinator-meta-'))
+    installFakeAppEnvironment({ getPath: () => appDir })
+    const { store, readState } = await fixture()
+    const local = hostWorktreeTarget({ id: LOCAL, hostId: 'local' })
+    for (const coordinatorKey of ['orca:chat:first', 'orca:terminal:second', null]) {
+      store.setWorktreeMeta(local, { coordinatorKey })
+      await store.flushPendingOrThrowAsync()
+      expect(readState().worktreeMeta[LOCAL]).toMatchObject({ coordinatorKey, linkedPR: 42 })
+    }
+  })
+
   it('sends changed rows as the whole domain JSON writes them', () => {
     const baseline = new WorkspaceSessionSaveBaseline()
     const keyed = () => ({ toJSON: (key: string) => ({ key }) })

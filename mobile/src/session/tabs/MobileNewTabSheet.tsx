@@ -42,6 +42,7 @@ type Props = {
   surfaceChoice: NewTabAgentSurfaceChoice | null
   /** Loading, none, other-server or error; shown instead of the agent grid. */
   agentStatusRow: ActionSheetAction | null
+  coordinatorActions: ActionSheetAction[]
   bot: MobileNewTabBotActions | null
   canCreateBrowser: boolean
   /** The profile a new browser tab opens in; null hides the row (one profile, or an older host). */
@@ -83,6 +84,7 @@ export function MobileNewTabSheet({
   surfaceChoice,
   agentStatusRow,
   bot,
+  coordinatorActions,
   canCreateBrowser,
   browserProfileLabel,
   canCreateMarkdownNote,
@@ -161,6 +163,14 @@ export function MobileNewTabSheet({
           bot ? undefined : showAgentRows && surfaceChoice ? styles.underChoice : styles.actions
         }
       >
+        {coordinatorActions.map((action) => (
+          <ListRow
+            key={action.id}
+            title={action.label}
+            leading={action.icon ? <action.icon size={16} color={iconColor} /> : undefined}
+            onPress={() => closeAndRun(action.onPress)}
+          />
+        ))}
         {bot === null && agentStatusRow ? (
           <ListRow
             key="agentStatus"

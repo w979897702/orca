@@ -1,4 +1,11 @@
 {
+  "workspaceCoordinator": {
+    "create": "新增主對話",
+    "set": "設為主對話",
+    "clear": "取消主對話",
+    "unavailable": "目前工作區無法開啟 Antigravity 聊天。",
+    "updateHost": "請更新主機上的 Orca 後再管理主對話。"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "使用代理程式本身的登入資訊",
@@ -3615,6 +3622,7 @@
       "readOnly": "唯讀"
     },
     "nativeChatAttachActions": {
+      "library": "相簿",
       "commands": "命令",
       "plan": "先擬定計畫",
       "goal": "設定目標",

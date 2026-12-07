@@ -113,6 +113,9 @@ export function normalizeFolderWorkspaces(
       ...(raw.pendingFirstAgentMessageRename === true
         ? { pendingFirstAgentMessageRename: true }
         : {}),
+      ...(typeof raw.coordinatorKey === 'string' || raw.coordinatorKey === null
+        ? { coordinatorKey: raw.coordinatorKey }
+        : {}),
       ...(typeof raw.firstAgentMessageRenameError === 'string'
         ? { firstAgentMessageRenameError: raw.firstAgentMessageRenameError }
         : raw.firstAgentMessageRenameError === null

@@ -1,7 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker'
 import {
-  MOBILE_PICKED_FILE_MAX_BYTES,
-  MobileFileTooLargeError,
+  assertMobilePickedFileSize,
   type PickedMobileFile
 } from '../../platform/media-picking/media-picker-contract'
 import {
@@ -34,9 +33,7 @@ export async function* pickMobileFiles(
     }
     const name = asset.name.trim() || 'attachment'
     const base64 = await readUriAsBase64(asset.uri, asset.size, createFile, (byteLength) => {
-      if (!Number.isFinite(byteLength) || byteLength > MOBILE_PICKED_FILE_MAX_BYTES) {
-        throw new MobileFileTooLargeError(name)
-      }
+      assertMobilePickedFileSize(byteLength, name)
     })
     yield {
       name,

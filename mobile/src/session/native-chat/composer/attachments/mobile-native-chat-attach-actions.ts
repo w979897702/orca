@@ -1,3 +1,4 @@
+import { chatMediaLibraryLabel } from '../../../../../../src/shared/native-chat/attachments/chat-media-library-label'
 import { Image, Paperclip } from 'lucide-react-native'
 import type { ActionSheetAction } from '../../../../components/sheets/ActionSheetModal'
 import type { Translate } from '../../../../i18n/mobile-i18n'
@@ -6,13 +7,16 @@ import type { Translate } from '../../../../i18n/mobile-i18n'
 export function mobileNativeChatAttachActions(args: {
   onPhotos: (() => void) | undefined
   onFiles: (() => void) | undefined
+  libraryIncludesVideos?: boolean
   t: Translate
 }): ActionSheetAction[] {
   const actions: ActionSheetAction[] = []
   if (args.onPhotos) {
     actions.push({
       id: 'photos',
-      label: args.t('session.nativeChatAttachActions.photos', 'Photos'),
+      label: args.libraryIncludesVideos
+        ? chatMediaLibraryLabel(args.t)
+        : args.t('session.nativeChatAttachActions.photos', 'Photos'),
       icon: Image,
       closeBeforePress: true,
       onPress: args.onPhotos

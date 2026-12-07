@@ -173,7 +173,24 @@ export async function openWorkBoard(userData, host, options) {
     cleanup,
     async list() {
       const snapshot = workItems.getSnapshot()
-      return { ...snapshot, items: display(snapshot.items, await localRows(host)) }
+      const rows = await localRows(host)
+      const missing = new Set(
+        rows.filter((row) => row.coordinatorKey === undefined).map((row) => row.worktreeId)
+      )
+      for (const item of snapshot.items) {
+        const session =
+          item.orcaCoordinator &&
+          item.orcaSessions?.find((s) => sessionKey(s) === item.orcaCoordinator)
+        if (session && missing.has(session.worktreeId)) {
+          await host.updateManagedWorktreeMeta(
+            `id:${session.worktreeId}`,
+            { coordinatorKey: item.orcaCoordinator },
+            undefined,
+            { initializeCoordinatorOnly: true }
+          )
+        }
+      }
+      return { ...snapshot, items: display(snapshot.items, rows) }
     },
     async get(id) {
       const { item, workspace } = environments.getContext(id)
@@ -187,7 +204,20 @@ export async function openWorkBoard(userData, host, options) {
     openCoordinator(id, selected, launch) {
       return withItem(id, async (key) => {
         const { item, workspace } = await context(key)
-        const finish = (key, session) => {
+        const finish = async (key, session) => {
+          if (session) {
+            const selector = `id:${session.worktreeId}`
+            const root = await host.showManagedWorktree(selector, 'local')
+            // 旧工作项首次打开时迁移。此后的改绑与显式清空由工作区拥有。
+            if (root.coordinatorKey === undefined || !item.orcaCoordinator) {
+              await host.updateManagedWorktreeMeta(
+                selector,
+                { coordinatorKey: key },
+                undefined,
+                item.orcaCoordinator ? { initializeCoordinatorOnly: true } : undefined
+              )
+            }
+          }
           const current = items.getItem(item.id)
           const next =
             current.status === 'todo'

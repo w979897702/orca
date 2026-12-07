@@ -16,6 +16,7 @@ import type { ConnectionState } from '../../../../transport/connection/connectio
 import { useMediaPicker } from '../../../../platform/media-picking/media-picker'
 import {
   ImageLibraryPermissionError,
+  type PickedMobileImage,
   type MobileImageSource
 } from '../../../../platform/media-picking/media-picker-contract'
 import {
@@ -52,7 +53,10 @@ export function useMobileNativeChatImageUpload(args: {
   onUploadStart?: () => void
   onError?: () => void
 }): {
-  attachImage: (source: MobileImageSource | MobilePastedImages) => Promise<void>
+  attachImage: (
+    source: MobileImageSource | MobilePastedImages | PickedMobileImage,
+    destination?: MobileNativeChatDraftDestination
+  ) => Promise<void>
   isAttaching: boolean
 } {
   const {
@@ -77,7 +81,10 @@ export function useMobileNativeChatImageUpload(args: {
   }, [connState])
 
   const attachImage = useCallback(
-    async (source: MobileImageSource | MobilePastedImages): Promise<void> => {
+    async (
+      source: MobileImageSource | MobilePastedImages | PickedMobileImage,
+      owner?: MobileNativeChatDraftDestination
+    ): Promise<void> => {
       const scope = scopeKey
       if (
         !client ||
@@ -87,7 +94,7 @@ export function useMobileNativeChatImageUpload(args: {
       ) {
         return
       }
-      const destination = mobileNativeChatDraftDestination(scope)
+      const destination = owner ?? mobileNativeChatDraftDestination(scope)
       const availableSlots = (): number =>
         AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT -
         readMobileNativeChatDraftInputs(destination.scope).images.length -
@@ -121,7 +128,9 @@ export function useMobileNativeChatImageUpload(args: {
           pickImages: (from) =>
             typeof from === 'string'
               ? picker.pickImages(from)
-              : readMobilePastedImages(from, clipboard),
+              : 'base64' in from
+                ? [{ ...from, hasMore: false }]
+                : readMobilePastedImages(from, clipboard),
           // Reservations include this pick's own buffered and in-flight tiles as well as overlapping picks.
           remainingImageSlots: availableSlots,
           reserveImageSlots: (count) => {

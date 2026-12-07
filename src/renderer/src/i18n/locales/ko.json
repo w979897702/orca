@@ -1,4 +1,16 @@
 {
+  "session": {
+    "nativeChatAttachActions": {
+      "library": "갤러리"
+    }
+  },
+  "workspaceCoordinator": {
+    "create": "새 주 대화",
+    "set": "주 대화로 설정",
+    "clear": "주 대화 설정 해제",
+    "unavailable": "이 작업 공간에서 Antigravity 채팅을 열 수 없습니다.",
+    "updateHost": "주 대화를 관리하려면 호스트를 업데이트하세요."
+  },
   "agentLaunch": {
     "connectSsh": "이 워크스페이스의 SSH 호스트에 연결한 후 다시 시도하세요.",
     "sshUnavailable": "이 SSH 호스트에서는 터미널 실행을 사용할 수 없습니다. 워크스페이스에서 터미널을 열고 에이전트를 시작하세요.",

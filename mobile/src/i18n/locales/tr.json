@@ -1,4 +1,11 @@
 {
+  "workspaceCoordinator": {
+    "create": "Yeni ana sohbet",
+    "set": "Ana sohbet olarak ayarla",
+    "clear": "Ana sohbet seçimini kaldır",
+    "unavailable": "Bu çalışma alanında Antigravity sohbeti açılamadı.",
+    "updateHost": "Ana sohbeti yönetmek için ana makineyi güncelleyin."
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Ajanın kendi oturum açma bilgilerini kullan",
@@ -3618,6 +3625,7 @@
       "loading": "Belge yükleniyor…"
     },
     "nativeChatAttachActions": {
+      "library": "Galeri",
       "commands": "Komutlar",
       "files": "Dosyalar",
       "photos": "Fotoğraflar",

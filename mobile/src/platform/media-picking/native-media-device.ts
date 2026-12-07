@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard'
 import * as DocumentPicker from 'expo-document-picker'
 import { Directory, File as FsFile, Paths } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
-import { agentReadableLibraryImageOptions } from '../../files/attachments/mobile-image-source-picker'
+import { libraryPickerOptions } from '../../files/attachments/mobile-image-source-picker'
 import type { MediaHandleRegistry } from '../../mobile-web-shell/native-capabilities/media-handle-registry'
 import type { NativeMediaDeps } from './native-media'
 
@@ -61,14 +61,8 @@ export function nativeMediaDeviceDeps(
   return {
     registry,
     // Use remaining capacity, never zero (unlimited), to bound copies before registry admission.
-    launchLibrary: ({ multiple, limit }) =>
-      ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        base64: false,
-        allowsMultipleSelection: multiple,
-        ...(multiple ? { selectionLimit: limit, orderedSelection: true } : {}),
-        ...agentReadableLibraryImageOptions()
-      }),
+    launchLibrary: ({ multiple, limit, includeVideos }) =>
+      ImagePicker.launchImageLibraryAsync(libraryPickerOptions(multiple, limit, includeVideos)),
     // DocumentPicker has no selection cap; enforce remaining room again before staging and minting.
     launchFiles: ({ multiple }) =>
       DocumentPicker.getDocumentAsync({ type: '*/*', multiple, copyToCacheDirectory: true }),

@@ -92,7 +92,7 @@ export function notificationSubjectStillUnread(
   if (!worktree) {
     return false
   }
-  const binding = getWorkCoordinatorBinding(worktreeId, worktree.hostId)
+  const binding = getWorkCoordinatorBinding(worktree)
   if (binding) {
     const tab = selectCoordinatorTab(state, worktreeId, binding)
     if (!tab || (tab.id !== tabId && !(tab.contentType === 'terminal' && tab.entityId === tabId))) {

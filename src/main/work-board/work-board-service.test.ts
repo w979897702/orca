@@ -48,12 +48,20 @@ it('工作项支持修改、删除和撤销，并发打开主控只准备一个�
   const config = path.join(root, 'config.json')
   await writeFile(config, JSON.stringify({ workspaceRoot: path.join(root, 'workspaces') }))
   const repoId = randomUUID()
+  const metadata = new Map<string, { coordinatorKey?: string | null }>()
   const host = {
-    getWorktreePs: async () => ({ worktrees: [] }),
+    getWorktreePs: async () => ({
+      worktrees: [...metadata].map(([selector, data]) => ({
+        worktreeId: selector.slice(3),
+        hostId: 'local',
+        ...data
+      }))
+    }),
     listVisibleRepos: () => [],
     updateProjectHostSetup: async () => {},
-    showManagedWorktree: async () => ({}),
-    updateManagedWorktreeMeta: async () => {},
+    showManagedWorktree: async (id: string) => metadata.get(id) ?? {},
+    updateManagedWorktreeMeta: async (id: string, patch: { coordinatorKey?: string }) =>
+      metadata.set(id, { ...metadata.get(id), ...patch }),
     addRepo: async (directory: string) => ({ id: repoId, path: directory, kind: 'folder' })
   }
   const board = await openWorkBoard(root, host, {
@@ -87,6 +95,17 @@ it('工作项支持修改、删除和撤销，并发打开主控只准备一个�
     expect(bound.status).toBe('in_progress')
     expect(bound.workspaceBinding).toBe('exclusive')
     expect(bound.orcaCoordinator).toBe(first.key)
+    expect(metadata.get(`id:${first.session.worktreeId}`)?.coordinatorKey).toBe(first.key)
+    const selector = `id:${first.session.worktreeId}`
+    metadata.set(selector, {})
+    await board.list()
+    expect(metadata.get(selector)?.coordinatorKey).toBe(first.key)
+    for (const coordinatorKey of ['orca:chat:replacement', null]) {
+      metadata.set(selector, { coordinatorKey })
+      await board.openCoordinator(item.id, undefined, launch)
+      expect(metadata.get(selector)?.coordinatorKey).toBe(coordinatorKey)
+    }
+    expect(launches).toBe(1)
     expect(bound.orcaSessions).toHaveLength(1)
     expect(workspace.repositories).toEqual([])
     expect(await readFile(path.join(workspace.workspacePath, 'AGENTS.md'), 'utf8')).toContain(

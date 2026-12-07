@@ -1,3 +1,4 @@
+import { workspaceCoordinatorActions } from './tabs/mobile-workspace-coordinator-actions'
 import { useEffect, useState, type RefObject } from 'react'
 import { useHostUpdateToast } from '../host-update-notice/HostUpdateNotice'
 import type { HostInstance } from 'react-native'
@@ -286,6 +287,7 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
       groups={() => [
         [
           ...tabRows(),
+          ...(menuTab ? workspaceCoordinatorActions(controller, menuTab) : []),
           ...getMobileCopyTabIdActions({
             tabId: menuTab?.id,
             clipboard,

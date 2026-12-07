@@ -1,3 +1,4 @@
+import { chatMediaLibraryLabel } from '../../../../../../src/shared/native-chat/attachments/chat-media-library-label'
 import { useRef, useState } from 'react'
 import { ActivityIndicator, Keyboard, Pressable } from 'react-native'
 import {
@@ -160,7 +161,11 @@ function AddToMessageSheet({
           {onPhotos ? (
             <ListRow
               key="photos"
-              title={t('session.nativeChatAttachActions.photos', 'Photos')}
+              title={
+                onFiles
+                  ? chatMediaLibraryLabel(t)
+                  : t('session.nativeChatAttachActions.photos', 'Photos')
+              }
               leading={icon(Image)}
               onPress={closeThen(onPhotos)}
             />

@@ -6,6 +6,7 @@ import type { Worktree } from '../workspace-list/workspace-list-types'
 import type { WorktreeCatalogSnapshot } from './worktree-catalog-snapshot-client'
 
 export type HomeWorktreeSummary = {
+  coordinatorKey?: string | null
   worktreeId: string
   repo: string
   branch: string
@@ -24,6 +25,7 @@ export type HomeWorktreeSummary = {
 
 /** One agent on a desktop, with the workspace it runs in. */
 export type HomeAgentEntry = Readonly<{
+  coordinatorKey?: string | null
   worktreeId: string
   workspaceName: string
   repo: string
@@ -61,7 +63,7 @@ export function homeAgentEntries(
   // A WSL host's rows carry these too, so its agents list as the desktop's own do.
   worktrees: readonly Pick<
     HomeWorktreeSummary,
-    'worktreeId' | 'displayName' | 'repo' | 'branch' | 'agents'
+    'worktreeId' | 'displayName' | 'repo' | 'branch' | 'agents' | 'coordinatorKey'
   >[],
   botByHomeId: ReadonlyMap<string, HomeAgentBot> = new Map()
 ): HomeAgentEntry[] {
@@ -72,6 +74,7 @@ export function homeAgentEntries(
     const bot = botByHomeId.get(worktree.worktreeId)
     return worktree.agents.map((agent) => ({
       worktreeId: worktree.worktreeId,
+      coordinatorKey: worktree.coordinatorKey,
       workspaceName: bot?.name || worktree.displayName || worktree.repo,
       repo: worktree.repo,
       branch: worktree.branch,

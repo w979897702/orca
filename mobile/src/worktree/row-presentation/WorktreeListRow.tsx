@@ -87,7 +87,6 @@ function WorktreeListRowComponent({
   onLongPress,
   onToggleLineage,
   unsavedName,
-  clientForRow,
   pairedHostId = null,
   onToggleRead,
   pinned = false,
@@ -186,10 +185,6 @@ function WorktreeListRowComponent({
   }
 
   const showWorkingRing = status === 'working' && item.workingMode !== 'monitoring'
-  const replyClient =
-    !showWorkingRing && statusLive && item.agents?.some((agent) => agent.activity?.unread)
-      ? clientForRow?.(item)
-      : null
 
   return (
     <SwipeRowActions
@@ -282,12 +277,8 @@ function WorktreeListRowComponent({
               >
                 {item.displayName || item.repo}
               </Text>
-              {pairedHostId && replyClient ? (
-                <WorkspaceReplyUnreadDot
-                  item={item}
-                  pairedHostId={pairedHostId}
-                  client={replyClient}
-                />
+              {statusLive && (item.coordinatorKey || !showWorkingRing) ? (
+                <WorkspaceReplyUnreadDot item={item} now={now} />
               ) : null}
               {/* A bot's worker line has no room for PR marks; the desktop drops them there too. */}
               {!view.botWorkspace && cardDetails.pr && item.linkedPR && (
@@ -353,6 +344,7 @@ function WorktreeListRowComponent({
             item.agents &&
             item.agents.length > 0 ? (
               <WorktreeAgentList
+                bound={!!item.coordinatorKey}
                 agents={item.agents}
                 unvisited={item.unread}
                 statusLive={statusLive}

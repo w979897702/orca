@@ -126,6 +126,7 @@ export class FolderWorkspacePersistenceOperations {
         | 'linkedTask'
         | 'linkedItems'
         | 'linkedTaskSourceContext'
+        | 'coordinatorKey'
         | 'comment'
         | 'isArchived'
         | 'isUnread'
@@ -206,6 +207,9 @@ export class FolderWorkspacePersistenceOperations {
       )
         ? linkedTaskSourceContext
         : null
+    }
+    if (updates.coordinatorKey !== undefined) {
+      workspace.coordinatorKey = updates.coordinatorKey
     }
     if (updates.comment !== undefined) {
       workspace.comment = updates.comment

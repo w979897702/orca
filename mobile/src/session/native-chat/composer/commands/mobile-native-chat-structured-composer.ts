@@ -1,4 +1,5 @@
 import type { MobileComposerStructuredCatalog } from '../menus/mobile-native-chat-composer-menu'
+import type { MobileNativeChatFileAttachments } from '../attachments/use-mobile-native-chat-file-attachments'
 import type { PendingNativeChatFile } from '../attachments/mobile-native-chat-file-attachment'
 import type { MobileStructuredThreadGoal } from '../../input/tasks/use-mobile-structured-thread-goal'
 import type { MobileStructuredMcpPanel } from '../../mcp/use-mobile-structured-mcp-panel'
@@ -9,6 +10,7 @@ export type MobileNativeChatStructuredComposer = {
   onSlashMenuOpen: () => void
   onSlashMenuDemand?: (open: boolean) => void
   onAttachFiles?: () => void
+  attachLibrary?: MobileNativeChatFileAttachments['attachLibrary']
   /** Set when the host keeps phone files, so a long paste becomes a "Pasted text" file. */
   onAttachPastedText?: (text: string) => void
   // An uploading attachment must hold Send.

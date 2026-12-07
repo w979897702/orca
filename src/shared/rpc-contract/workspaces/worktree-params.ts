@@ -31,6 +31,7 @@ export const WorktreeSet = lazyZodSchema(() =>
     displayName: OptionalPlainString,
     firstAgentMessageRenameError: z.null().optional(),
     // Preserve empty comment updates instead of coercing them to absent.
+    coordinatorKey: z.string().min(1).max(512).nullable().optional(),
     comment: OptionalPlainString,
     linkedIssue: TriStateLinkedIssue,
     linkedPR: TriStateLinkedIssue,

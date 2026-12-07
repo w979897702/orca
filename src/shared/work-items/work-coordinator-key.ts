@@ -1,9 +1,9 @@
-export function workCoordinatorKey(content: string) {
-  return (
-    /^- Orca 主控：`((?:orca:(?:chat|terminal):)?[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})`。/m.exec(
-      content
-    )?.[1] ?? null
-  )
+export function workspaceCoordinatorKey(kind: 'terminal' | 'chat', entityId: string): string {
+  return `orca:${kind}:${entityId}`
+}
+
+export function coordinatorNeedsAttention(state: string | undefined): boolean {
+  return state === 'blocked' || state === 'waiting' || state === 'permission' || state === 'failed'
 }
 
 export function matchesWorkCoordinator(
@@ -14,6 +14,7 @@ export function matchesWorkCoordinator(
 ): boolean {
   return (
     key === providerSessionId ||
-    (entityId !== undefined && (key === entityId || key === `orca:${kind}:${entityId}`))
+    (entityId !== undefined &&
+      (key === entityId || key === workspaceCoordinatorKey(kind, entityId)))
   )
 }

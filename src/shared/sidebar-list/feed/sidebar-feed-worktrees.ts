@@ -48,6 +48,7 @@ type FeedRowFields = Pick<
   Partial<
     Pick<
       WorkspaceRow,
+      | 'coordinatorKey'
       | 'isMainWorktree'
       | 'removing'
       | 'removalRecorded'
@@ -103,6 +104,7 @@ function readFeedRow(
     head: '',
     isBare: false,
     displayName: row.displayName,
+    coordinatorKey: row.coordinatorKey,
     comment: '',
     linkedIssue: null,
     linkedPR: null,
@@ -163,6 +165,7 @@ function folderWorkspaceOf(
     ...(worktree.creatorProvenance ? { creatorProvenance: worktree.creatorProvenance } : {}),
     linkedTask: null,
     ...(worktree.linkedItems ? { linkedItems: worktree.linkedItems } : {}),
+    coordinatorKey: worktree.coordinatorKey,
     comment: worktree.comment,
     isArchived: worktree.isArchived,
     isUnread: worktree.isUnread,

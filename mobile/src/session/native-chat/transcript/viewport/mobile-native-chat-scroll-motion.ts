@@ -241,7 +241,7 @@ export function trackMobileNativeChatPageScroll(
   viewport: MobileNativeChatScrollEventTarget & { scrollTop: number },
   onContact?: (pressed: boolean) => void
 ) {
-  const motion = new MobileNativeChatScrollMotion(viewport.scrollTop, true)
+  const motion = new MobileNativeChatScrollMotion(viewport.scrollTop)
   // 先记录手势起止（包括触点移出列表），再由输入事件给出滚动方向。
   const element =
     typeof HTMLElement !== 'undefined' && viewport instanceof HTMLElement ? viewport : null

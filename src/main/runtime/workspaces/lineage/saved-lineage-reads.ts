@@ -1,3 +1,4 @@
+import { worktreeWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import {
   getRepoExecutionHostId,
   type ExecutionHostId
@@ -30,4 +31,19 @@ export function savedInstanceIdReader(
       ? getRepoOwnedWorktreeMeta(repo, id, metaById, ownerCounts.get(repo.id) ?? 0)?.instanceId
       : undefined
   }
+}
+
+/** The workspace key of a worktree's parent in this store, by whichever record holds it. */
+export function currentParentWorkspaceKey(store: RuntimeStore, worktreeId: string): string | null {
+  const childKey = worktreeWorkspaceKey(worktreeId)
+  const crossStore = store.getCrossStoreWorkspaceLineage?.(childKey)
+  if (crossStore) {
+    return crossStore.parent.workspaceKey
+  }
+  const folder = store.getWorkspaceLineage?.(childKey)
+  if (folder) {
+    return folder.parentWorkspaceKey
+  }
+  const parent = store.getWorktreeLineage?.(worktreeId)?.parentWorktreeId
+  return parent ? worktreeWorkspaceKey(parent) : null
 }

@@ -36,11 +36,12 @@ export function MobileQueuedMessageComposer({
   const inputRef = useRef<TextInputInstance>(null)
   const emptyHandle = useRef<string | null>(null)
   const inputs = useMobileNativeChatDraftInputs(editor.scopeKey)
+  const acceptsFiles = Boolean(context?.structured?.onAttachFiles)
   const files = useMobileNativeChatFileAttachments({
     client: editor.client,
     sessionId: editor.sessionId,
     scopeKey: editor.scopeKey,
-    enabled: !editor.saving,
+    enabled: acceptsFiles && !editor.saving,
     showToast: (message) => context?.onError(message)
   })
   const images = useMobileNativeChatImageUpload({
@@ -128,7 +129,8 @@ export function MobileQueuedMessageComposer({
             ? {
                 ...context.structured,
                 files: files.files,
-                onAttachFiles: () => void files.attachFiles(),
+                attachLibrary: acceptsFiles ? files.attachLibrary : undefined,
+                onAttachFiles: acceptsFiles ? () => void files.attachFiles() : undefined,
                 onAttachPastedText: context.structured.onAttachPastedText
                   ? (files.attachPastedText ?? undefined)
                   : undefined,
@@ -152,7 +154,9 @@ export function MobileQueuedMessageComposer({
         onAttachImage={
           editor.imagesCapable
             ? () => {
-                void images.attachImage('library')
+                void (acceptsFiles
+                  ? files.attachLibrary(images.attachImage)
+                  : images.attachImage('library'))
               }
             : undefined
         }

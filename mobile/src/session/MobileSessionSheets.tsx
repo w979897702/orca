@@ -1,3 +1,4 @@
+import { workspaceCoordinatorActions } from './tabs/mobile-workspace-coordinator-actions'
 import { memo } from 'react'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { getRepoIdFromWorktreeId } from '../../../src/shared/worktree/id'
@@ -112,6 +113,7 @@ export const MobileSessionSheets = memo(function MobileSessionSheets({
         surfaceChoice={createTabAgentSurfaceChoice}
         agentStatusRow={createTabAgentStatusRow}
         bot={controller.botNewTabActions}
+        coordinatorActions={workspaceCoordinatorActions(controller)}
         canCreateBrowser={canCreateBrowser}
         browserProfileLabel={browserProfile.newTabLabel}
         onChooseBrowserProfile={() => browserProfile.setPickerOpen(true)}

@@ -11,7 +11,7 @@ import {
 } from '../../mobile-web-shell/bridge/native-capabilities/staged-media-bytes'
 import {
   NativeVerbError,
-  useNativeVerbs,
+  useNativeVerbsIfPresent,
   type NativeVerbs
 } from '../../mobile-web-shell/bridge/native-capabilities/use-native-verbs'
 import {
@@ -22,10 +22,24 @@ import {
   type MediaPicker,
   type MobileImageSource,
   type StagedMobileFile,
+  type PickedMobileMedia,
   type PickedMobileFile,
   type PickedMobileImage
 } from './media-picker-contract'
 import { isPickedImageMime, mobilePickedFileFallbackName } from './mobile-picked-file-name'
+
+import { browserMediaPicker } from './browser-media-picker'
+
+type MediaVerbs = Pick<
+  NativeVerbs,
+  | 'pickMedia'
+  | 'canNameMedia'
+  | 'nameMedia'
+  | 'canReadMediaSkipped'
+  | 'readMediaSkipped'
+  | 'readMedia'
+  | 'releaseMedia'
+>
 
 // Read staged handles in chunks because images exceed reply caps; release every handle, including unused extras, before the eight-item registry fills.
 // Refusals reject; only user cancellation returns an empty selection.
@@ -42,7 +56,7 @@ function pickedImage(
 
 // Older shells lack nameMedia; derive a filename from MIME instead.
 async function pickedFileName(
-  verbs: NativeVerbs,
+  verbs: MediaVerbs,
   item: BridgeMediaItem,
   index: number
 ): Promise<string> {
@@ -63,7 +77,7 @@ function mapImageMediaVerbError(error: unknown): unknown {
 }
 
 async function pickImageItems(
-  verbs: NativeVerbs,
+  verbs: MediaVerbs,
   source: MobileImageSource,
   multiple: boolean
 ): Promise<readonly BridgeMediaItem[]> {
@@ -75,7 +89,7 @@ async function pickImageItems(
 }
 
 async function* readPicked(
-  verbs: NativeVerbs,
+  verbs: MediaVerbs,
   items: readonly BridgeMediaItem[],
   source: MobileImageSource
 ): AsyncGenerator<PickedMobileImage> {
@@ -106,7 +120,7 @@ type SkippedReadResult =
   | { readonly ok: true; readonly skipped: BridgeMediaSkipped | null }
   | { readonly ok: false; readonly error: unknown }
 
-async function captureLastPickSkipped(verbs: NativeVerbs): Promise<SkippedReadResult> {
+async function captureLastPickSkipped(verbs: MediaVerbs): Promise<SkippedReadResult> {
   if (!verbs.canReadMediaSkipped) {
     return { ok: true, skipped: null }
   }
@@ -156,7 +170,7 @@ async function pickFileItems(verbs: NativeVerbs): Promise<readonly BridgeMediaIt
 }
 
 async function* readPickedFiles(
-  verbs: NativeVerbs,
+  verbs: MediaVerbs,
   items: readonly BridgeMediaItem[]
 ): AsyncGenerator<PickedMobileFile> {
   const unread = [...items]
@@ -213,39 +227,69 @@ async function stagedFiles(verbs: NativeVerbs): Promise<readonly StagedMobileFil
   }
 }
 
+export async function* pickBridgeLibraryMedia(
+  verbs: MediaVerbs
+): AsyncGenerator<PickedMobileMedia> {
+  let items: readonly BridgeMediaItem[]
+  try {
+    items = await verbs.pickMedia('libraryMedia', true)
+  } catch (error) {
+    // 旧壳在打开相册前校验 source，此时才退回纯图片选择。
+    if (error instanceof NativeVerbError && error.reason === 'native_verb_params') {
+      const photos = await pickImageItems(verbs, 'library', true)
+      const skipped = await captureLastPickSkipped(verbs)
+      yield* readPicked(verbs, photos, 'library')
+      throwSkippedImageError(skipped)
+      return
+    }
+    throw error instanceof NativeVerbError && error.reason === 'native_media_too_large'
+      ? new MobileFileTooLargeError(null)
+      : mapImageMediaVerbError(error)
+  }
+  const skipped = await captureLastPickSkipped(verbs)
+  for await (const item of readPickedFiles(verbs, items)) {
+    yield item.mime.startsWith('video/') ? item : { base64: item.base64, mime: item.mime }
+  }
+  throwCapturedSkippedFileError(skipped)
+}
+
 export function useMediaPicker(): MediaPicker {
-  const verbs = useNativeVerbs()
+  const verbs = useNativeVerbsIfPresent()
 
   return useMemo<MediaPicker>(
-    () => ({
-      pickImage: async (source) => {
-        for await (const image of readPicked(
-          verbs,
-          await pickImageItems(verbs, source, false),
-          source
-        )) {
-          return image
-        }
-        return null
-      },
-      pickImages: (source) => ({
-        [Symbol.asyncIterator]: async function* () {
-          const items = await pickImageItems(verbs, source, true)
-          const skipped = await captureLastPickSkipped(verbs)
-          yield* readPicked(verbs, items, source)
-          throwSkippedImageError(skipped)
-        }
-      }),
-      pickFiles: () => ({
-        [Symbol.asyncIterator]: async function* () {
-          const items = await pickFileItems(verbs)
-          const skipped = await captureLastPickSkipped(verbs)
-          yield* readPickedFiles(verbs, items)
-          throwCapturedSkippedFileError(skipped)
-        }
-      }),
-      ...(verbs.canPickMedia ? { pickStagedFiles: () => stagedFiles(verbs) } : {})
-    }),
+    () =>
+      verbs
+        ? {
+            pickImage: async (source) => {
+              for await (const image of readPicked(
+                verbs,
+                await pickImageItems(verbs, source, false),
+                source
+              )) {
+                return image
+              }
+              return null
+            },
+            pickImages: (source) => ({
+              [Symbol.asyncIterator]: async function* () {
+                const items = await pickImageItems(verbs, source, true)
+                const skipped = await captureLastPickSkipped(verbs)
+                yield* readPicked(verbs, items, source)
+                throwSkippedImageError(skipped)
+              }
+            }),
+            pickLibraryMedia: () => pickBridgeLibraryMedia(verbs),
+            pickFiles: () => ({
+              [Symbol.asyncIterator]: async function* () {
+                const items = await pickFileItems(verbs)
+                const skipped = await captureLastPickSkipped(verbs)
+                yield* readPickedFiles(verbs, items)
+                throwCapturedSkippedFileError(skipped)
+              }
+            }),
+            ...(verbs.canPickMedia ? { pickStagedFiles: () => stagedFiles(verbs) } : {})
+          }
+        : browserMediaPicker,
     [verbs]
   )
 }

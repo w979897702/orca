@@ -8,7 +8,10 @@ import {
 import { useCallback } from 'react'
 import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
 import { useMediaPicker } from '../../../../platform/media-picking/media-picker'
-import type { PickedMobileFile } from '../../../../platform/media-picking/media-picker-contract'
+import type {
+  PickedMobileImage,
+  PickedMobileFile
+} from '../../../../platform/media-picking/media-picker-contract'
 import { encodeBase64Bytes } from '../../../../transport/encryption/base64-byte-codec'
 import { agentSessionPastedTextName } from '../../../../../../src/shared/agent-session/agent-session-attachments'
 import { uploadMobileAgentSessionAttachment } from '../../../../files/attachments/mobile-agent-session-attachment-upload'
@@ -20,9 +23,15 @@ import {
 
 type ShowToast = (message: string, durationMs?: number) => void
 
+export type AttachLibraryImage = (
+  image: PickedMobileImage,
+  destination: MobileNativeChatDraftDestination
+) => Promise<void>
+
 export type MobileNativeChatFileAttachments = {
   readonly files: readonly PendingNativeChatFile[]
   readonly attachFiles: () => Promise<void>
+  readonly attachLibrary: (onImage: AttachLibraryImage) => Promise<void>
   /** Stores a long paste as a "Pasted text" file, as desktop does; null when no upload can start. */
   readonly attachPastedText: ((text: string) => Promise<void>) | null
   // Drop only files removed or carried by this send; attachments added while sending must survive.
@@ -59,7 +68,12 @@ export function useMobileNativeChatFileAttachments(args: {
   )
 
   const attach = useCallback(
-    async (picked: () => AsyncIterable<PickedMobileFile>): Promise<void> => {
+    async (
+      picked: (
+        destination: MobileNativeChatDraftDestination,
+        canContinue: () => boolean
+      ) => AsyncIterable<PickedMobileFile>
+    ): Promise<void> => {
       const scope = scopeKey
       if (!client || !sessionId || !scope || !enabled) {
         return
@@ -70,9 +84,10 @@ export function useMobileNativeChatFileAttachments(args: {
         pending: (current.pending ?? 0) + 1
       }))
       try {
+        const canContinue = () => destination.active && admits?.() !== false
         await uploadPickedNativeChatFiles({
-          canContinue: () => destination.active && admits?.() !== false,
-          picked: picked(),
+          canContinue,
+          picked: picked(destination, canContinue),
           upload: async (picked) => {
             const file = await agentReadablePickedFile(picked)
             return uploadMobileAgentSessionAttachment(client, {
@@ -107,6 +122,25 @@ export function useMobileNativeChatFileAttachments(args: {
     [admits, client, enabled, scopeKey, sessionId, showToast, updateScope]
   )
   const attachFiles = useCallback(() => attach(() => picker.pickFiles()), [attach, picker])
+  const attachLibrary = useCallback(
+    (onImage: AttachLibraryImage) =>
+      attach(async function* (destination, canContinue) {
+        for await (const item of picker.pickLibraryMedia()) {
+          if (!canContinue()) {
+            break
+          }
+          if ('name' in item) {
+            yield item
+          } else {
+            await onImage(item, destination)
+          }
+          if (!canContinue()) {
+            break
+          }
+        }
+      }),
+    [attach, picker]
+  )
   const attachPastedText = useCallback(
     (text: string) =>
       attach(async function* () {
@@ -136,6 +170,7 @@ export function useMobileNativeChatFileAttachments(args: {
   return {
     files,
     attachFiles,
+    attachLibrary,
     attachPastedText: canAttach ? attachPastedText : null,
     removeFiles
   }

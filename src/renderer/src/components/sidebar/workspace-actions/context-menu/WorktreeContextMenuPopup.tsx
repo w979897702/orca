@@ -1,3 +1,6 @@
+import { WorkspaceCoordinatorMenuItem } from '@/components/tab-bar/session-actions/WorkspaceCoordinatorMenuItem'
+import { chatPaneKeySessionId } from '../../../../../../shared/agent-session/view/chat-pane-address'
+import { parsePaneKey } from '../../../../../../shared/workspace-layout/stable-pane-id'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,9 +38,11 @@ import {
 
 export function WorktreeContextMenuPopup({
   model,
-  openedFromAgentRow
+  openedFromAgentRow,
+  agentPane
 }: {
   model: WorktreeContextMenuModel
+  agentPane?: string | null
   openedFromAgentRow: boolean
 }): React.JSX.Element {
   const {
@@ -77,6 +82,8 @@ export function WorktreeContextMenuPopup({
     workspaceStatuses
   } = model
   const t = useTranslate()
+  const chatId = agentPane && chatPaneKeySessionId(agentPane)
+  const entityId = chatId || (agentPane && parsePaneKey(agentPane)?.tabId)
   useWorktreeContextMenuDeleteShortcut({
     enabled:
       menuOpen &&
@@ -131,6 +138,15 @@ export function WorktreeContextMenuPopup({
             <DropdownMenuLabel>
               {t('auto.components.sidebar.WorktreeContextMenu.workspaceSection', 'Workspace')}
             </DropdownMenuLabel>
+          )}
+          {!isMultiContext && entityId && (
+            <WorkspaceCoordinatorMenuItem
+              menu="sidebar"
+              worktreeId={worktree.id}
+              host={worktree.hostId}
+              entityId={entityId}
+              kind={chatId ? 'chat' : 'terminal'}
+            />
           )}
           {!isMultiContext && <WorktreeWslHostStartMenuItem worktreeId={worktree.id} />}
           {isMultiContext ? (

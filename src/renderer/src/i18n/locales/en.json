@@ -1,4 +1,16 @@
 {
+  "session": {
+    "nativeChatAttachActions": {
+      "library": "Photo library"
+    }
+  },
+  "workspaceCoordinator": {
+    "create": "New main conversation",
+    "set": "Set as main conversation",
+    "clear": "Unset main conversation",
+    "unavailable": "Could not open an Antigravity chat in this workspace.",
+    "updateHost": "Update the host to manage the main conversation."
+  },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
     "stopping": "Wait for the agent to stop before sending the queue.",

@@ -1,3 +1,4 @@
+import { WorkspaceCoordinatorMenuItem } from '../session-actions/WorkspaceCoordinatorMenuItem'
 import { CopyX, Pencil, Pin, PinOff, SquareTerminal, Timer, X } from 'lucide-react'
 import {
   ContextMenuItem,
@@ -81,6 +82,9 @@ export function SortableTabContextMenu({
 }: SortableTabContextMenuProps): React.JSX.Element {
   const t = useTranslate()
   const keybindings = useAppStore((state) => state.keybindings)
+  const unified = useAppStore((state) =>
+    state.unifiedTabsByWorktree[tab.worktreeId]?.find((item) => item.id === unifiedTabId)
+  )
   const canClose = closable && !isPinned
   const splitRightShortcut = formatShortcutLabel('terminal.splitRight', keybindings)
   const splitDownShortcut = formatShortcutLabel('terminal.splitDown', keybindings)
@@ -144,6 +148,17 @@ export function SortableTabContextMenu({
             ? t('auto.components.tab.bar.SortableTabContextMenu.417722e9c2', 'Unpin Tab')
             : t('auto.components.tab.bar.SortableTabContextMenu.60f958ec75', 'Pin Tab')}
         </ContextMenuItem>
+      ) : null}
+      {unified &&
+      (unified.contentType === 'agent-session' || unified.contentType === 'terminal') ? (
+        <WorkspaceCoordinatorMenuItem
+          menu="tab"
+          worktreeId={tab.worktreeId}
+          host={unified.executionHostId}
+          kind={unified.contentType === 'agent-session' ? 'chat' : 'terminal'}
+          entityId={unified.entityId}
+          providerSessionId={unified.aiVaultTitle?.sessionId}
+        />
       ) : null}
       {onAllowAutoClose ? (
         <ContextMenuItem onSelect={onAllowAutoClose}>

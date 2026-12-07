@@ -221,6 +221,7 @@ export function getFolderWorkspaceMetaUpdates(
   const next: Partial<FolderWorkspace> & WorkspaceAttachmentMutation = Object.fromEntries(
     (
       [
+        'coordinatorKey',
         'comment',
         'isArchived',
         'isUnread',

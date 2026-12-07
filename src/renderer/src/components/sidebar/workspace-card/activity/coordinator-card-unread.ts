@@ -1,3 +1,6 @@
+import { coordinatorNeedsAttention } from '../../../../../../shared/work-items/work-coordinator-key'
+import { getSharedWorktreeAgentRowsSelector } from './worktree-agent-rows-projection'
+import { agentRowDisplayDotState } from '../../../../../../shared/agent-row-dot-state'
 import type { AppState } from '@/store/types'
 import {
   getWorkCoordinatorBinding,
@@ -13,7 +16,7 @@ import { composeWorktreeHostIdentity } from '../../../../../../shared/worktree/h
 import type { Worktree } from '../../../../../../shared/worktree/types'
 
 export function selectCoordinatorCardUnread(state: AppState, worktree: Worktree): boolean | null {
-  const binding = getWorkCoordinatorBinding(worktree.id, worktree.hostId)
+  const binding = getWorkCoordinatorBinding(worktree)
   if (!binding) {
     return null
   }
@@ -22,6 +25,15 @@ export function selectCoordinatorCardUnread(state: AppState, worktree: Worktree)
     !!state.workspacesMarkedUnreadByUser[
       composeWorktreeHostIdentity(worktree.hostId ?? 'local', worktree.id)
     ]
+  const blockedChild = getSharedWorktreeAgentRowsSelector(
+    worktree.id,
+    worktree.hostId
+  )(state).some(
+    (row) => row.lineage?.parentPaneKey && coordinatorNeedsAttention(agentRowDisplayDotState(row))
+  )
+  if (blockedChild) {
+    return true
+  }
   if (manual || !tab) {
     return manual
   }

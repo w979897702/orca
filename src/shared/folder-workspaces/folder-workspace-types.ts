@@ -33,6 +33,7 @@ export type FolderWorkspace = {
   linkedTask: WorkspaceLinkedItem | null
   linkedItems?: WorkspaceAttachment[]
   linkedTaskSourceContext?: TaskSourceContext | null
+  coordinatorKey?: string | null
   comment: string
   isArchived: boolean
   isUnread: boolean

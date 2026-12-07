@@ -109,6 +109,8 @@ export function buildAgentList(
     (row.unread === undefined && !listedAgentVerdict(row.entry.agent)) ||
     row.workers.some((worker) => worker.unread)
   // `flat`: each agent under its own status, as desktop's Status grouping lists them.
+  const surfaceWorker = (row: AgentListRow) =>
+    rowNeedsYou(row) || (!!row.entry.coordinatorKey && !row.stale && row.dotState === 'failed')
   const topLevel = (host: HostAgents, flat = false): AgentListRow[] => {
     if (query) {
       // A match is shown on its own; its coordinator may not match.
@@ -123,7 +125,7 @@ export function buildAgentList(
       return everyRow(host.roots)
         .filter((row) => {
           const verdict = listedAgentVerdict(row.entry.agent)
-          return verdict ? !verdict.foldedChild : row.depth === 0 || rowNeedsYou(row)
+          return surfaceWorker(row) || (verdict ? !verdict.foldedChild : row.depth === 0)
         })
         .map(asTopLevel)
         .filter(shown)
@@ -132,7 +134,9 @@ export function buildAgentList(
       return everyRow(host.roots).map(asTopLevel).filter(shown)
     }
     // A worker that needs the user can't hide inside a folded coordinator.
-    const surfaced = host.roots.flatMap((root) => root.workers.filter(rowNeedsYou).map(asTopLevel))
+    const surfaced = host.roots.flatMap((root) =>
+      root.workers.filter(surfaceWorker).map(asTopLevel)
+    )
     return [...host.roots, ...surfaced].filter(shown)
   }
 

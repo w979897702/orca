@@ -8,12 +8,20 @@ import {
   assertClipboardImageByteLengthWithinLimit
 } from '../../../../src/shared/clipboard/clipboard-image'
 import { MobileImageBase64Accumulator } from './mobile-image-base64-accumulator'
-import { isPickedImageMime } from '../../platform/media-picking/mobile-picked-file-name'
+import { base64DecodedByteLength } from '../../../../src/shared/agent-session/agent-session-attachments'
+import {
+  isPickedImageMime,
+  pickedLibraryVideo
+} from '../../platform/media-picking/mobile-picked-file-name'
 // Import permission errors from the Expo-free contract so page-side catches cannot pull native picker code into the bundle.
-import { ImageLibraryPermissionError } from '../../platform/media-picking/media-picker-contract'
+import {
+  ImageLibraryPermissionError,
+  assertMobilePickedFileSize
+} from '../../platform/media-picking/media-picker-contract'
 import type {
   MobileImageSource,
-  PickedMobileImage
+  PickedMobileImage,
+  PickedMobileMedia
 } from '../../platform/media-picking/media-picker-contract'
 
 const MOBILE_IMAGE_READ_CHUNK_BYTES = 256 * 1024
@@ -87,26 +95,51 @@ export async function readUriAsBase64(
   }
 }
 
+export function libraryPickerOptions(
+  multiple: boolean,
+  limit: number,
+  includeVideos: boolean
+): ImagePicker.ImagePickerOptions {
+  return {
+    mediaTypes: includeVideos ? ['images', 'videos'] : ['images'],
+    base64: false,
+    allowsMultipleSelection: multiple,
+    ...(multiple ? { selectionLimit: limit, orderedSelection: true } : {}),
+    ...agentReadableLibraryImageOptions(),
+    // Compatible 供照片导出 JPEG，视频沿用 Expo 原始资源直通，避免重新编码。
+    ...(includeVideos && Platform.OS === 'ios'
+      ? { videoExportPreset: ImagePicker.VideoExportPreset.Passthrough }
+      : {})
+  }
+}
+
+function pickFromLibrary(
+  multiple: boolean,
+  includeVideos: false,
+  deps?: MobileImagePickerDeps
+): AsyncGenerator<PickedMobileImage>
+function pickFromLibrary(
+  multiple: boolean,
+  includeVideos: true,
+  deps?: MobileImagePickerDeps
+): AsyncGenerator<PickedMobileMedia>
 async function* pickFromLibrary(
   multiple: boolean,
-  requestPermission: typeof ImagePicker.requestMediaLibraryPermissionsAsync = ImagePicker.requestMediaLibraryPermissionsAsync,
-  launch: typeof ImagePicker.launchImageLibraryAsync = ImagePicker.launchImageLibraryAsync,
-  createFile: MobileImageFileFactory = defaultMobileImageFileFactory
-): AsyncGenerator<PickedMobileImage> {
+  includeVideos: boolean,
+  deps?: MobileImagePickerDeps
+): AsyncGenerator<PickedMobileMedia> {
+  const requestPermission =
+    deps?.requestLibraryPermission ?? ImagePicker.requestMediaLibraryPermissionsAsync
+  const launch = deps?.launchLibrary ?? ImagePicker.launchImageLibraryAsync
+  const createFile = deps?.createFile ?? defaultMobileImageFileFactory
   const permission = await requestPermission()
   // Why: `granted` covers full + limited iOS access; only a hard denial blocks us.
   if (!permission.granted) {
     throw new ImageLibraryPermissionError()
   }
-  const result = await launch({
-    mediaTypes: ['images'],
-    base64: false,
-    allowsMultipleSelection: multiple,
-    ...(multiple
-      ? { selectionLimit: MOBILE_IMAGE_LIBRARY_SELECTION_LIMIT, orderedSelection: true }
-      : {}),
-    ...agentReadableLibraryImageOptions()
-  })
+  const result = await launch(
+    libraryPickerOptions(multiple, MOBILE_IMAGE_LIBRARY_SELECTION_LIMIT, includeVideos)
+  )
   if (result.canceled) {
     return
   }
@@ -117,9 +150,17 @@ async function* pickFromLibrary(
   let firstFailure: { readonly error: unknown } | null = null
   for (let index = 0; index < capped.length; index += 1) {
     const asset = capped[index]!
+    const video = includeVideos ? pickedLibraryVideo(asset, index + 1) : null
     let base64: string
     try {
-      base64 = await readUriAsBase64(asset.uri, asset.fileSize, createFile)
+      base64 = await readUriAsBase64(
+        asset.uri,
+        asset.fileSize,
+        createFile,
+        video
+          ? (bytes) => assertMobilePickedFileSize(bytes, video.name)
+          : assertClipboardImageByteLengthWithinLimit
+      )
     } catch (error) {
       if (!multiple || capped.length <= 1) {
         throw error
@@ -127,10 +168,15 @@ async function* pickFromLibrary(
       firstFailure ??= { error }
       continue
     }
-    if (base64) {
-      yield index + 1 < capped.length
-        ? { base64, uri: asset.uri, hasMore: true }
-        : { base64, uri: asset.uri }
+    if (video) {
+      yield { ...video, base64, byteLength: base64DecodedByteLength(base64) }
+    } else if (base64) {
+      yield {
+        base64,
+        uri: asset.uri,
+        ...(asset.mimeType && includeVideos ? { mime: asset.mimeType } : {}),
+        ...(!includeVideos && index + 1 < capped.length ? { hasMore: true } : {})
+      }
     }
   }
   if (firstFailure) {
@@ -195,14 +241,15 @@ function pickMobileImagesWithMode(
   deps?: MobileImagePickerDeps
 ): AsyncIterable<PickedMobileImage> {
   if (source === 'library') {
-    return pickFromLibrary(
-      multiple,
-      deps?.requestLibraryPermission,
-      deps?.launchLibrary,
-      deps?.createFile
-    )
+    return pickFromLibrary(multiple, false, deps)
   }
   return pickFromFiles(multiple, deps?.launchFiles, deps?.createFile)
+}
+
+export function pickMobileLibraryMedia(
+  deps?: MobileImagePickerDeps
+): AsyncIterable<PickedMobileMedia> {
+  return pickFromLibrary(true, true, deps)
 }
 
 export async function pickMobileImage(

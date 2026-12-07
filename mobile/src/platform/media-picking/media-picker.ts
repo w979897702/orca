@@ -1,6 +1,7 @@
 import {
   pickMobileImage,
-  pickMobileImages
+  pickMobileImages,
+  pickMobileLibraryMedia
 } from '../../files/attachments/mobile-image-source-picker'
 import { pickMobileFiles } from '../../files/attachments/mobile-file-source-picker'
 import type { MediaPicker } from './media-picker-contract'
@@ -9,6 +10,7 @@ import type { MediaPicker } from './media-picker-contract'
 const devicePicker: MediaPicker = {
   pickImage: (source) => pickMobileImage(source),
   pickImages: (source) => pickMobileImages(source),
+  pickLibraryMedia: () => pickMobileLibraryMedia(),
   pickFiles: () => pickMobileFiles()
 }
 

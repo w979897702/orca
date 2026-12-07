@@ -98,13 +98,35 @@ export abstract class RuntimeWorkspaceMetadata extends RuntimeWorktreeReviewBase
         noParent?: boolean
       }
     },
-    writer: RpcCallerScope | undefined
+    writer: RpcCallerScope | undefined,
+    options?: { initializeCoordinatorOnly: true }
   ) {
     if (!this.store) {
       throw new Error('runtime_unavailable')
     }
     const updates = ownsHostReadMarks(writer) ? requested : { ...requested, isUnread: undefined }
-    // A folder workspace's only lineage is its workspace link; other fields stay git-only as before.
+    if (
+      updates.coordinatorKey !== undefined &&
+      Object.entries(updates).every(
+        ([field, value]) => field === 'coordinatorKey' || value === undefined
+      )
+    ) {
+      const folder = this.resolveFolderWorkspaceSelector(worktreeSelector)
+      if (folder) {
+        if (
+          !(await this.projectGroups.updateFolderWorkspace(
+            folder.id,
+            { coordinatorKey: updates.coordinatorKey },
+            { requireUniqueId: true }
+          ))
+        ) {
+          throw new Error('selector_not_found')
+        }
+        this.invalidateResolvedWorktreeCache()
+        return this.showManagedWorktree(worktreeSelector)
+      }
+    }
+    // 文件夹工作区单独保存父级关系。
     const { lineage, ...rest } = updates
     const folder =
       lineage?.noParent === true && Object.values(rest).every((value) => value === undefined)
@@ -120,6 +142,7 @@ export abstract class RuntimeWorkspaceMetadata extends RuntimeWorktreeReviewBase
     return updateRuntimeManagedWorktreeMetadata({
       selector: worktreeSelector,
       updates,
+      initializeCoordinatorOnly: options?.initializeCoordinatorOnly,
       store: this.store,
       ports: {
         resolveWorktree: (selector) => this.resolveGitWorktreeSelector(selector),

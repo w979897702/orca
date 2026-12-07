@@ -15,7 +15,7 @@ function decodeBase64(value: string): Uint8Array {
 
 // Join decoded bytes, then encode once; concatenated base64 chunks can put padding inside the file. Ask within the shell’s own chunk cap.
 export async function readStagedMediaItem(
-  verbs: NativeVerbs,
+  verbs: Pick<NativeVerbs, 'readMedia'>,
   item: BridgeMediaItem
 ): Promise<string> {
   const accumulator = new MobileImageBase64Accumulator()
@@ -44,7 +44,10 @@ export async function readStagedMediaItem(
 }
 
 // Keep finally cleanup quiet so it cannot replace the original read refusal.
-export async function releaseStagedMedia(verbs: NativeVerbs, handle: string): Promise<void> {
+export async function releaseStagedMedia(
+  verbs: Pick<NativeVerbs, 'releaseMedia'>,
+  handle: string
+): Promise<void> {
   try {
     await verbs.releaseMedia(handle)
   } catch (error) {
@@ -54,7 +57,7 @@ export async function releaseStagedMedia(verbs: NativeVerbs, handle: string): Pr
 
 // Release every returned handle, even when multiple:false was requested; extra items otherwise consume the eight-handle cap until expiry.
 export async function releaseAllStagedMedia(
-  verbs: NativeVerbs,
+  verbs: Pick<NativeVerbs, 'releaseMedia'>,
   items: readonly BridgeMediaItem[]
 ): Promise<void> {
   for (const item of items) {

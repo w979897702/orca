@@ -1,3 +1,16 @@
+import {
+  workspaceCoordinatorRoleKey,
+  workspaceCoordinatorInstructions,
+  coordinatorTurnUpdate
+} from '../launch/workspace-coordinator-instructions'
+import { BoundedMap } from '../../../../shared/collections/bounded-map'
+import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
+import { readWorkspaceRecord } from '../../workspaces/metadata/workspace-activity-records'
+import {
+  readStructuredAgentSessionRecord,
+  resolveStructuredWorkerIdentityForRoot,
+  resolveStructuredWorkerIdentityForSession
+} from '../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
 import { crewChatStatusChange } from '../../orchestration/crew/crew-changes'
 import { resolveHostStructuredAgentLaunchEnvironment } from '../launch/structured-agent-launch-support'
 import {
@@ -23,7 +36,6 @@ import {
   structuredWorkerOpenTaskTitle,
   structuredWorkerOwesWork
 } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-custody'
-import { resolveStructuredWorkerIdentityForRoot } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
 import { structuredAgentSettingGates } from '../launch/structured-agent-setting-gates'
 import { claudeCliFlagSupport } from '../../../claude/cli-capabilities/claude-cli-flag-support'
 import { nativeChatIdleStopMs } from '../../../../shared/native-chat/settings/native-chat-idle-stop'
@@ -160,6 +172,29 @@ export async function ensureRuntimeStructuredAgentSessionHost(
         logger
       )
     )
+    const bot = context.botStructuredSessionHostDeps(() => context.requireStore())
+    const coordinatorLaunches = new BoundedMap<string, boolean>({ maxEntries: 256 })
+    const coordinator = (
+      record: Pick<AgentSessionRecord, 'location' | 'sessionId' | 'providerHandleChain'>
+    ) => {
+      const meta = readWorkspaceRecord<{ coordinatorKey?: string | null }>(context.requireStore(), {
+        worktreeId: record.location.workspaceId,
+        sshHostId: record.location.executionHostId
+      })
+      return workspaceCoordinatorInstructions(
+        record,
+        meta?.coordinatorKey,
+        () =>
+          !!resolveStructuredWorkerIdentityForSession(
+            record.sessionId,
+            context.getExistingOrchestrationDb()
+          )
+      )
+    }
+    const turnUpdate = (sessionId: string, held?: string | null) => {
+      const record = readStructuredAgentSessionRecord(sessionId)
+      return record ? coordinatorTurnUpdate(coordinator(record), held) : null
+    }
     return {
       legacySessionTabIds: context.legacySessionTabIds,
       teammateHomeBots: context.teammateHomeBots,
@@ -167,7 +202,34 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       claimKeyId: context.claimKeyId,
       logger,
       ...context.structuredAgentCatalogDependencies(),
-      ...context.botStructuredSessionHostDeps(() => context.requireStore()),
+      ...bot,
+      resolveSessionInstructions: async (record, directory, linked, eachStart) => {
+        const own = await bot.resolveSessionInstructions(record, directory, linked, eachStart)
+        // 其他 ACP 提供方可能把启动指令写进工作目录，统一在首轮消息中交付。
+        coordinatorLaunches.delete(record.sessionId)
+        if (own || !['antigravity', 'codex', 'claude'].includes(record.provider)) {
+          return own
+        }
+        const text = coordinator(record)
+        if (text) {
+          coordinatorLaunches.set(record.sessionId, eachStart === true)
+        }
+        return text
+      },
+      turnContext: {
+        ...bot.turnContext,
+        launchedInstructions: (id) => {
+          const rebuilt = coordinatorLaunches.get(id)
+          coordinatorLaunches.delete(id)
+          return rebuilt !== undefined
+            ? { key: workspaceCoordinatorRoleKey, rebuilt }
+            : (bot.turnContext.launchedInstructions?.(id) ?? null)
+        },
+        plan: async (id, message, held, clientMessageId) =>
+          (await bot.turnContext.plan(id, message, held, clientMessageId)) ?? turnUpdate(id, held),
+        launchUpdate: async (id, message, held) =>
+          (await bot.turnContext.launchUpdate?.(id, message, held)) ?? turnUpdate(id, held)
+      },
       claudeCliFlags: claudeCliFlagSupport,
       usageLimitAutoContinue: context.usageLimitAutoContinueHostDeps(),
       idleSweep: { idleMs: () => nativeChatIdleStopMs(context.requireStore().getSettings()) },

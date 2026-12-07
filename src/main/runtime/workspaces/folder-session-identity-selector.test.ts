@@ -1,5 +1,6 @@
 // `orca reference add` writes through the identity `reference.list` reports (#53244).
 import { expect, it } from 'vitest'
+import { normalizeFolderWorkspaces } from '../../../shared/folder-workspaces/folder-workspaces'
 import { partialRuntimeStore } from '../construction/test-context/runtime-store-partial-fixture'
 import { OrcaRuntimeService } from '../orca-runtime'
 import { OWNER_RPC_CALLER_SCOPE } from '../rpc/callers/rpc-caller-scope'
@@ -43,6 +44,7 @@ it('resolves the identity selector reference.list reports for a folder-project s
       getRepo: (id) => (id === REPO.id ? REPO : undefined),
       getAllWorktreeMeta: () => rows,
       getWorktreeMeta: (id) => rows[id],
+      getWorktreeMetaForHost: (id) => rows[id],
       setWorktreeMeta: (target, updates) => (rows[target.id] = { ...rows[target.id], ...updates })
     })
   )
@@ -56,4 +58,69 @@ it('resolves the identity selector reference.list reports for a folder-project s
   )
 
   expect(rows[SESSION_ID].comment).toBe('note')
+  const changes: string[] = []
+  const unsubscribe = runtime.onClientEvent((event) => {
+    if (event.type === 'worktreesChanged') {
+      changes.push(event.repoId)
+    }
+  })
+  for (const key of ['orca:chat:one', 'orca:terminal:two', null]) {
+    await runtime.updateManagedWorktreeMeta(
+      'identity:wt2:local:uuid-1',
+      { coordinatorKey: key },
+      OWNER_RPC_CALLER_SCOPE
+    )
+    expect((await runtime.showManagedWorktree(`id:${SESSION_ID}`)).coordinatorKey).toBe(key)
+    expect((await runtime.showManagedWorktree('id:repo::/proj')).coordinatorKey).toBeUndefined()
+    await runtime.updateManagedWorktreeMeta(
+      'identity:wt2:local:uuid-1',
+      { coordinatorKey: 'orca:chat:legacy' },
+      OWNER_RPC_CALLER_SCOPE,
+      { initializeCoordinatorOnly: true }
+    )
+    expect(rows[SESSION_ID].coordinatorKey).toBe(key)
+  }
+  unsubscribe()
+  expect(changes).toEqual(['repo', 'repo', 'repo'])
+})
+
+it('多仓库文件夹的独立元数据经工作区接口改绑、清空并投影到目录', async () => {
+  let [folder] = normalizeFolderWorkspaces(
+    [
+      {
+        id: 'multi',
+        projectId: 'project',
+        projectGroupId: 'group',
+        name: '多仓库',
+        folderPath: '/fixture/multi'
+      }
+    ],
+    []
+  )
+  const runtime = new OrcaRuntimeService(
+    partialRuntimeStore({
+      getRepos: () => [],
+      getProjectGroups: () => [],
+      getFolderWorkspaces: () => [folder],
+      getFolderWorkspace: () => folder,
+      updateFolderWorkspace: (_id, updates) => (folder = { ...folder, ...updates })
+    })
+  )
+  const changes: string[] = []
+  const unsubscribe = runtime.onClientEvent((event) => {
+    if (event.type === 'reposChanged') {
+      changes.push(event.type)
+    }
+  })
+  for (const key of ['orca:chat:one', null]) {
+    const shown = await runtime.updateManagedWorktreeMeta(
+      'id:folder:multi',
+      { coordinatorKey: key },
+      OWNER_RPC_CALLER_SCOPE
+    )
+    expect(shown.coordinatorKey).toBe(key)
+    expect((await runtime.showManagedWorktree('id:folder:multi')).coordinatorKey).toBe(key)
+  }
+  unsubscribe()
+  expect(changes).toEqual(['reposChanged', 'reposChanged'])
 })

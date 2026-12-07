@@ -83,6 +83,7 @@ export const WorkspaceRowSchema = lazyZodSchema(() =>
     removalError: z.string().optional(),
     isUnread: z.boolean(),
     workspaceStatus: z.string(),
+    coordinatorKey: z.string().nullable().optional(),
     comment: z.string(),
     manualOrder: z.number().optional(),
     /** Manual fallback for rows lacking manualOrder; old hosts omit it. */
@@ -162,6 +163,7 @@ function toWorkspaceRow(
     ...(worktree.removalError ? { removalError: worktree.removalError } : {}),
     isUnread: worktree.isUnread,
     workspaceStatus: worktree.workspaceStatus ?? DEFAULT_WORKSPACE_STATUS_ID,
+    coordinatorKey: worktree.coordinatorKey,
     comment: worktree.comment,
     ...(worktree.manualOrder !== undefined ? { manualOrder: worktree.manualOrder } : {}),
     sortOrder: worktree.sortOrder,

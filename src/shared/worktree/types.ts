@@ -113,6 +113,7 @@ export type Worktree = {
   displayName: string
   /** Projection of persisted display-name provenance. */
   displayNameMode?: 'fixed' | 'automatic'
+  coordinatorKey?: string | null
   comment: string
   linkedIssue: number | null
   linkedPR: number | null

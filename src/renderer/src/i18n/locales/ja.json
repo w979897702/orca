@@ -1,4 +1,16 @@
 {
+  "session": {
+    "nativeChatAttachActions": {
+      "library": "フォトライブラリ"
+    }
+  },
+  "workspaceCoordinator": {
+    "create": "メイン会話を作成",
+    "set": "メイン会話に設定",
+    "clear": "メイン会話の設定を解除",
+    "unavailable": "このワークスペースで Antigravity チャットを開けませんでした。",
+    "updateHost": "メイン会話を管理するにはホストを更新してください。"
+  },
   "agentLaunch": {
     "connectSsh": "このワークスペースのSSHホストに接続してから、もう一度お試しください。",
     "sshUnavailable": "この SSH ホストではターミナル起動を利用できません。ワークスペースでターミナルを開き、そこで Agent を起動してください。",

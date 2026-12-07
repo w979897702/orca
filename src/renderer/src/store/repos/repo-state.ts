@@ -95,6 +95,7 @@ export type FolderWorkspaceUpdates = Partial<
     | 'linkedTask'
     | 'linkedItems'
     | 'linkedTaskSourceContext'
+    | 'coordinatorKey'
     | 'comment'
     | 'isArchived'
     | 'isUnread'

@@ -115,6 +115,7 @@ export function useMobileSessionController() {
   const paneRequest = useNotificationPaneNavigation({ ...tabSwitching, openNativeSession })
   useDefaultWorkCoordinatorTab(
     tabSwitching,
+    openNativeSession,
     Boolean(
       paneRequest ||
       itemLink.selection ||

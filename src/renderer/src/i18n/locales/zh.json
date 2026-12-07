@@ -1,4 +1,16 @@
 {
+  "session": {
+    "nativeChatAttachActions": {
+      "library": "相册"
+    }
+  },
+  "workspaceCoordinator": {
+    "create": "新建主对话",
+    "set": "设为主对话",
+    "clear": "取消主对话",
+    "unavailable": "当前工作区无法打开 Antigravity 聊天。",
+    "updateHost": "请更新宿主上的 Orca 后再管理主对话。"
+  },
   "agentLaunch": {
     "connectSsh": "连接到此工作区的 SSH 主机，然后重试",
     "sshUnavailable": "此 SSH 主机无法启动终端会话。请在工作区中打开终端，并在那里启动智能体",

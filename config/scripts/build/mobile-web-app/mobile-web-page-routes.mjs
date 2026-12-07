@@ -157,6 +157,7 @@ const DECLARED_PAGE_ROUTES = [
     ],
     optionalGrants: [
       'externalNavigation',
+      'native.media.name',
       'native.media.skipped',
       'native.image.act',
       'native.speech.act',
