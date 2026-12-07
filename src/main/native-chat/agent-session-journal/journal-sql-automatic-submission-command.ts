@@ -57,6 +57,9 @@ export function applyJournalSqlAutomaticSubmissionCommand(
   if (selected.kind === 'needs-custody') {
     return empty({ kind: 'needs-custody', source: selected.source })
   }
+  if (selected.kind === 'needs-owed-work') {
+    return empty({ kind: 'needs-owed-work' })
+  }
   if (selected.card && selected.owed === 'stale') {
     return queueChange(
       { kind: 'queue-withdraw', messageIds: [selected.card.messageId], systemMail: true },
@@ -87,7 +90,8 @@ export function applyJournalSqlAutomaticSubmissionCommand(
       kind: 'needs-admission',
       messageId: card.messageId,
       fingerprint: card.fingerprint,
-      body: card.body
+      body: card.body,
+      ...(card.targetSelection ? { targetSelection: card.targetSelection } : {})
     })
   }
   const restoreRequestEvents = checkpointJournalRequestEvents(db)
@@ -110,7 +114,10 @@ export function applyJournalSqlAutomaticSubmissionCommand(
           ...(card.body.from?.kind === 'agent' ? { source: { kind: 'agent' as const } } : {}),
           body: card.body,
           payloadFingerprint: card.fingerprint,
-          ...(effectiveCardOptions !== undefined ? { options: effectiveCardOptions } : {})
+          ...(effectiveCardOptions !== undefined ? { options: effectiveCardOptions } : {}),
+          ...(selection.cardPicksApply && card.targetSelection
+            ? { targetSelection: card.targetSelection }
+            : {})
         }
       },
       facts,
@@ -129,7 +136,8 @@ export function applyJournalSqlAutomaticSubmissionCommand(
         messageId: card.messageId,
         clientMessageId: operation.clientMessageId,
         body: card.body,
-        steer: steer === true
+        steer: steer === true,
+        ...(card.targetSelection ? { targetSelection: card.targetSelection } : {})
       } satisfies JournalAutomaticSubmissionResult,
       journalSqlInputCoordinates(target.epoch, result.coordinates),
       result.items.map((item) => item.itemId)

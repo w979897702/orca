@@ -19,6 +19,7 @@ export function MobileBrowserTabBody(props: Props) {
       <MobileBrowserClientHostState
         clientHost={clientHost}
         url={url}
+        onToast={props.onToast}
         bottomInset={props.bottomInset}
       />
     )

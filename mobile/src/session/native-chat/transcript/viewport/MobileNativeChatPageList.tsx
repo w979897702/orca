@@ -49,10 +49,28 @@ const FETCH_REACH_SCREENS = 10
 // Wait for scroll and touch rest before corrections so iOS momentum is not interrupted.
 const REST_MS = 300
 
+import {
+  createMobileNativeChatGrowthHold,
+  MobileNativeChatGrowthHoldContext,
+  resolveMobileNativeChatHeldRows
+} from './mobile-native-chat-growth-hold'
+import type { MobileNativeChatScrollEventTarget } from './mobile-native-chat-scroll-gesture'
+
 type Row = { item: NativeChatMessage; index: number }
-// RN 0.88 把这两个 ref 声明成原生标记，Web 端实际返回 DOM 元素。
-function elementOf(node: unknown): HTMLElement | null {
-  return typeof HTMLElement !== 'undefined' && node instanceof HTMLElement ? node : null
+type Scroller = MobileNativeChatScrollNode & MobileNativeChatScrollEventTarget
+// RN 0.88 types these handles as native tags; on web they are the DOM nodes this list observes.
+function isScroller(node: unknown): node is Scroller {
+  return typeof node === 'object' && node !== null && 'addEventListener' in node
+}
+function domElementOf(node: unknown): Element | null {
+  return typeof Element !== 'undefined' && node instanceof Element ? node : null
+}
+type Held = {
+  rows: readonly NativeChatMessage[]
+  footer: ReactElement | null
+  // Freeze renderItem too: grouping/turn context changes a row even if its message is unchanged.
+  renderItem: (row: Row) => ReactElement
+  layoutKey: string
 }
 
 type Props = {
@@ -82,19 +100,44 @@ export function MobileNativeChatPageList({
   isFollowing,
   onEndDistance,
   onPlaceRestored,
-  rows,
+  rows: liveRows,
   rowKeys,
-  renderItem,
+  renderItem: liveRenderItem,
   layoutKey,
   contentContainerStyle,
   header,
-  footer,
+  footer: liveFooter,
   emptyStateView,
   onScroll,
   onNearTop
 }: Props): ReactElement {
   const scroll = useRef<ScrollViewInstance>(null)
-  const scroller = useCallback(() => elementOf(scroll.current?.getScrollableNode()), [])
+  const scroller = useCallback((): Scroller | null => {
+    const node: unknown = scroll.current?.getScrollableNode()
+    return isScroller(node) ? node : null
+  }, [])
+
+  const [growth] = useState(createMobileNativeChatGrowthHold)
+  const [held, setHeld] = useState<Held | null>(null)
+  const live = useRef<Held>({
+    rows: liveRows,
+    renderItem: liveRenderItem,
+    footer: liveFooter,
+    layoutKey
+  })
+  useLayoutEffect(() => {
+    live.current = { rows: liveRows, renderItem: liveRenderItem, footer: liveFooter, layoutKey }
+  })
+  const activeHold = held?.layoutKey === layoutKey ? held : null
+  const { rows, heldAt, heldFrom } = useMemo(
+    () => resolveMobileNativeChatHeldRows(activeHold?.rows, liveRows, rowKeys.keyOf),
+    [activeHold, liveRows, rowKeys.keyOf]
+  )
+  const renderItem = (row: Row) =>
+    activeHold && row.index >= heldFrom
+      ? activeHold.renderItem({ item: row.item, index: row.index - heldAt })
+      : liveRenderItem(row)
+  const footer = activeHold ? activeHold.footer : liveFooter
   const keys = useMemo(() => rows.map(rowKeys.keyOf), [rows, rowKeys.keyOf])
   const indexOf = useMemo(() => new Map(keys.map((key, at) => [key, at])), [keys])
   const n = keys.length
@@ -131,22 +174,27 @@ export function MobileNativeChatPageList({
     if (!s) {
       return
     }
-    const tracker = trackMobileNativeChatPageScroll(s)
+    const tracker = trackMobileNativeChatPageScroll(s, (pressed) => {
+      growth.set(pressed)
+      setHeld(pressed ? live.current : null)
+    })
     motion.current = tracker.motion
     return () => {
       tracker.detach()
+      growth.set(false)
+      setHeld(null)
       motion.current = null
       clearTimeout(settleTimer.current)
       settleTimer.current = undefined
     }
-  }, [rowKeys.scope, scroller])
+  }, [rowKeys.scope, scroller, growth])
 
   const write = useCallback((s: MobileNativeChatScrollNode, offset: number) => {
     motion.current?.write(s, offset)
   }, [])
 
   const mayCorrect = useCallback(() => {
-    if (motion.current?.mayCorrect(REST_MS) !== false) {
+    if (!growth.held() && motion.current?.mayCorrect(REST_MS) !== false) {
       return true
     }
     // 手势结束后即使没有新消息或布局事件，也要完成延后的顶部补行或补偿。
@@ -155,7 +203,7 @@ export function MobileNativeChatPageList({
       retry.current()
     }, REST_MS)
     return false
-  }, [])
+  }, [growth])
 
   const { notePlace, keepPlace, captureWindow } = useMobileNativeChatPlaceKeeper({
     setDrawn,
@@ -245,8 +293,8 @@ export function MobileNativeChatPageList({
   useMobileNativeChatPageItemJump({ itemJump, scroller, notePlace, write })
 
   useLayoutEffect(() => {
-    const viewport = scroller()
-    const content = elementOf(scroll.current?.getInnerViewNode())
+    const viewport = domElementOf(scroll.current?.getScrollableNode())
+    const content = domElementOf(scroll.current?.getInnerViewNode())
     if (!viewport || !content || typeof ResizeObserver === 'undefined') {
       return
     }
@@ -272,27 +320,29 @@ export function MobileNativeChatPageList({
   )
 
   return (
-    <MobileNativeChatPageScroll
-      ref={scroll}
-      contentContainerStyle={contentContainerStyle}
-      // Let link/file taps land while the composer keyboard is up
-      // instead of being swallowed by the dismiss gesture.
-      keyboardShouldPersistTaps="handled"
-      onScroll={scrolled}
-      scrollEventThrottle={16}
-    >
-      {header}
-      {rows.length === 0 ? (
-        emptyStateView
-      ) : (
-        <div key={rowKeys.scope} {...mobileNativeChatRowBoxProps}>
-          {rows.slice(first).map((item, at) => {
-            const index = first + at
-            return <Fragment key={keys[index]}>{renderItem({ item, index })}</Fragment>
-          })}
-        </div>
-      )}
-      {footer}
-    </MobileNativeChatPageScroll>
+    <MobileNativeChatGrowthHoldContext value={growth}>
+      <MobileNativeChatPageScroll
+        ref={scroll}
+        contentContainerStyle={contentContainerStyle}
+        // Let link/file taps land while the composer keyboard is up
+        // instead of being swallowed by the dismiss gesture.
+        keyboardShouldPersistTaps="handled"
+        onScroll={scrolled}
+        scrollEventThrottle={16}
+      >
+        {header}
+        {rows.length === 0 ? (
+          emptyStateView
+        ) : (
+          <div key={rowKeys.scope} {...mobileNativeChatRowBoxProps}>
+            {rows.slice(first).map((item, at) => {
+              const index = first + at
+              return <Fragment key={keys[index]}>{renderItem({ item, index })}</Fragment>
+            })}
+          </div>
+        )}
+        {footer}
+      </MobileNativeChatPageScroll>
+    </MobileNativeChatGrowthHoldContext>
   )
 }

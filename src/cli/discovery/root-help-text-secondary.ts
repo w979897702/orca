@@ -11,7 +11,6 @@ export const ROOT_HELP_TEXT_SECONDARY = [
   '  is                        Check element state (--what: visible, enabled, checked)',
   '  inserttext                Insert text without key events',
   '  mouse move                Move mouse to --x --y coordinates',
-  '  mouse click               校验页面和几何后单击或双击',
   '  mouse down                Press mouse button',
   '  mouse up                  Release mouse button',
   '  mouse wheel               Scroll wheel --dy [--dx]',

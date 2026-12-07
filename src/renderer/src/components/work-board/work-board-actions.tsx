@@ -52,14 +52,19 @@ export function Action({
         }
         lock.current = true
         setBusy(true)
-        try {
-          await run()
-        } catch (error) {
-          toast.error(String(error))
-        } finally {
-          lock.current = false
-          setBusy(false)
-        }
+        await withBoardActionCleanup(
+          async () => {
+            try {
+              await run()
+            } catch (error) {
+              toast.error(String(error))
+            }
+          },
+          async () => {
+            lock.current = false
+            setBusy(false)
+          }
+        )
       }}
     >
       {children}
@@ -161,4 +166,15 @@ export function FieldSelect<T extends string>({
       </Select>
     </label>
   )
+}
+
+export async function withBoardActionCleanup(
+  run: () => Promise<void>,
+  finish: () => void | Promise<void>
+) {
+  try {
+    await run()
+  } finally {
+    await finish()
+  }
 }

@@ -4,17 +4,19 @@ export const WORKER_THREAD_ENTRY_NAMES = [
   'warp-theme-parser-worker',
   'foreign-sqlite-reader-entry',
   'agent-identity-worker-entry',
+  'work-board-worker-entry',
   'bots-db-worker-entry',
   'orchestration-reader-entry',
   'session-search-worker-entry',
   'journal-sql-worker-entry',
   'journal-sql-reader-entry',
-  'journal-claude-import-worker-entry',
   'main-thread-hang-watchdog-entry',
   'port-scan-command-worker-entry',
   'command-path-directory-worker-entry',
   'worker-thread-child-process-entry',
-  ...(['usage-scan', 'workspace-space-scan'] as const).map((n) => `${n}-worker-entry` as const),
+  ...(['usage-scan', 'workspace-space-scan', 'worktree-stat'] as const).map(
+    (n) => `${n}-worker-entry` as const
+  ),
   'codex-history-disk-usage-worker-entry',
   'codex-account-copies-worker-entry',
   'codex-rollout-history-references-worker-entry',
@@ -23,5 +25,27 @@ export const WORKER_THREAD_ENTRY_NAMES = [
   'claude-profile-setup-worker-entry',
   'google-pdf-text-worker-entry',
   ...(['backup', 'writer'] as const).map((kind) => `profile-state-${kind}-worker-entry` as const),
-  'plugin-source-transpile-worker-entry'
+  'plugin-source-transpile-worker-entry',
+  'worktree-catalog-worker-entry'
+] as const
+
+// Explicit non-CLI entries unpacked in config/electron-builder.config.cjs.
+export const UNPACKED_MAIN_WORKER_ENTRY_NAMES = [
+  'daemon-entry',
+  'daemon-relay-entry',
+  'session-scanner-service-entry',
+  'wsl-transcript-fs-process-entry',
+  'foreign-sqlite-reader-entry',
+  'agent-identity-worker-entry',
+  'work-board-worker-entry',
+  'bots-db-worker-entry',
+  'orchestration-reader-entry',
+  'session-search-worker-entry',
+  'journal-sql-worker-entry',
+  'journal-sql-reader-entry',
+  'plugin-host-entry',
+  'browser-extension-native-host-supervisor-entry',
+  'computer-sidecar',
+  'parcel-watcher-process-entry',
+  'orcad/orcad-local-serve-selection-entry'
 ] as const

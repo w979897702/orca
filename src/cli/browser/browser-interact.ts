@@ -1,3 +1,4 @@
+import { BROWSER_MOUSE_HANDLERS } from './browser-mouse-handlers'
 import type {
   BrowserCheckResult,
   BrowserClearResult,
@@ -17,30 +18,20 @@ import { getFlagOrStdinPayload } from '../arguments/flag-or-stdin-payload'
 import { resolveRepoPathArgument } from '../projects/repo-path-arguments'
 import { printResult } from '../output/command-result-output'
 import {
-  getOptionalMouseButtonFlag,
-  getOptionalNumberFlag,
-  getOptionalNonNegativeIntegerFlag,
   getOptionalStringFlag,
-  getRequiredFiniteNumber,
   getRequiredStringFlag,
   getRequiredStringFlagAllowingEmpty
 } from '../arguments/flags'
-import { RuntimeClientError } from '../runtime/connection/types'
 import { getBrowserCommandTarget } from './browser-command-target'
-
-function readMouseJsonFlag(flags: Map<string, string | boolean>, name: string): unknown {
-  const raw = getRequiredStringFlag(flags, name)
-  try {
-    return JSON.parse(raw)
-  } catch {
-    throw new RuntimeClientError('invalid_argument', `--${name} 需要有效的 JSON`)
-  }
-}
+import {
+  getOptionalElementTargetFlag,
+  getRequiredElementTargetFlag
+} from './browser-interact-flags'
 
 const checkHandler =
   (checked: boolean): CommandHandler =>
   async ({ flags, client, cwd, json }) => {
-    const element = getRequiredStringFlag(flags, 'element')
+    const element = getRequiredElementTargetFlag(flags)
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<BrowserCheckResult>('browser.check', {
       element,
@@ -52,19 +43,19 @@ const checkHandler =
 
 export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
   click: async ({ flags, client, cwd, json }) => {
-    const element = getRequiredStringFlag(flags, 'element')
+    const element = getRequiredElementTargetFlag(flags)
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<BrowserClickResult>('browser.click', { element, ...target })
     printResult(result, json, (v) => `Clicked ${v.clicked}`)
   },
   dblclick: async ({ flags, client, cwd, json }) => {
-    const element = getRequiredStringFlag(flags, 'element')
+    const element = getRequiredElementTargetFlag(flags)
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<unknown>('browser.dblclick', { element, ...target })
     printResult(result, json, () => `Double-clicked ${element}`)
   },
   fill: async ({ flags, client, cwd, json }) => {
-    const element = getRequiredStringFlag(flags, 'element')
+    const element = getRequiredElementTargetFlag(flags)
     const value = await getFlagOrStdinPayload(flags, 'value', { trimTrailingNewline: true })
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<BrowserFillResult>('browser.fill', {
@@ -81,7 +72,7 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
     printResult(result, json, () => 'Typed input')
   },
   select: async ({ flags, client, cwd, json }) => {
-    const element = getRequiredStringFlag(flags, 'element')
+    const element = getRequiredElementTargetFlag(flags)
     const value = getRequiredStringFlagAllowingEmpty(flags, 'value')
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<BrowserSelectResult>('browser.select', {
@@ -94,19 +85,19 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
   check: checkHandler(true),
   uncheck: checkHandler(false),
   focus: async ({ flags, client, cwd, json }) => {
-    const element = getRequiredStringFlag(flags, 'element')
+    const element = getRequiredElementTargetFlag(flags)
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<BrowserFocusResult>('browser.focus', { element, ...target })
     printResult(result, json, (v) => `Focused ${v.focused}`)
   },
   clear: async ({ flags, client, cwd, json }) => {
-    const element = getRequiredStringFlag(flags, 'element')
+    const element = getRequiredElementTargetFlag(flags)
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<BrowserClearResult>('browser.clear', { element, ...target })
     printResult(result, json, (v) => `Cleared ${v.cleared}`)
   },
   'select-all': async ({ flags, client, cwd, json }) => {
-    const element = getRequiredStringFlag(flags, 'element')
+    const element = getRequiredElementTargetFlag(flags)
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<BrowserSelectAllResult>('browser.selectAll', {
       element,
@@ -124,7 +115,7 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
     printResult(result, json, (v) => `Pressed ${v.pressed}`)
   },
   hover: async ({ flags, client, cwd, json }) => {
-    const element = getRequiredStringFlag(flags, 'element')
+    const element = getRequiredElementTargetFlag(flags)
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<BrowserHoverResult>('browser.hover', { element, ...target })
     printResult(result, json, (v) => `Hovered ${v.hovered}`)
@@ -137,7 +128,7 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
     printResult(result, json, (v) => `Dragged ${v.dragged.from} → ${v.dragged.to}`)
   },
   upload: async ({ flags, client, cwd, json }) => {
-    const element = getRequiredStringFlag(flags, 'element')
+    const element = getRequiredElementTargetFlag(flags)
     const filesStr = getRequiredStringFlag(flags, 'files')
     const files = filesStr
       .split(',')
@@ -159,14 +150,14 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
     )
   },
   scrollintoview: async ({ flags, client, cwd, json }) => {
-    const element = getRequiredStringFlag(flags, 'element')
+    const element = getRequiredElementTargetFlag(flags)
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<unknown>('browser.scrollIntoView', { element, ...target })
     printResult(result, json, () => `Scrolled ${element} into view`)
   },
   get: async ({ flags, client, cwd, json }) => {
     const what = getRequiredStringFlag(flags, 'what')
-    const element = getOptionalStringFlag(flags, 'element')
+    const element = getOptionalElementTargetFlag(flags)
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<unknown>('browser.get', {
       what,
@@ -177,7 +168,7 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
   },
   is: async ({ flags, client, cwd, json }) => {
     const what = getRequiredStringFlag(flags, 'what')
-    const element = getRequiredStringFlag(flags, 'element')
+    const element = getRequiredElementTargetFlag(flags)
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<unknown>('browser.is', {
       what,
@@ -192,58 +183,7 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
     const result = await client.call<unknown>('browser.keyboardInsertText', { text, ...target })
     printResult(result, json, () => 'Text inserted')
   },
-  'mouse move': async ({ flags, client, cwd, json }) => {
-    const x = getRequiredFiniteNumber(flags, 'x')
-    const y = getRequiredFiniteNumber(flags, 'y')
-    const target = await getBrowserCommandTarget(flags, cwd, client)
-    const result = await client.call<unknown>('browser.mouseMove', { x, y, ...target })
-    printResult(result, json, () => `Mouse moved to ${x},${y}`)
-  },
-  'mouse down': async ({ flags, client, cwd, json }) => {
-    const button = getOptionalMouseButtonFlag(flags, 'button')
-    const target = await getBrowserCommandTarget(flags, cwd, client)
-    const expectedGeometry = flags.has('expect-geometry')
-      ? readMouseJsonFlag(flags, 'expect-geometry')
-      : undefined
-    // 独立方法名确保旧主机拒绝受校验的按下。
-    const result =
-      expectedGeometry === undefined
-        ? await client.call<unknown>('browser.mouseDown', { button, ...target })
-        : await client.call<unknown>('browser.mouseDownGuarded', {
-            button,
-            ...target,
-            expectedGeometry
-          })
-    printResult(result, json, () => `Mouse button ${button ?? 'left'} pressed`)
-  },
-  'mouse click': async ({ flags, client, cwd, json }) => {
-    const expectedGeometry = readMouseJsonFlag(flags, 'expect-geometry')
-    const mode = getRequiredStringFlag(flags, 'mode')
-    const target = await getBrowserCommandTarget(flags, cwd, client)
-    const result = await client.call<{ completedClicks: number }>('browser.mouseClickGuarded', {
-      ...target,
-      expectedGeometry,
-      doubleTiming: flags.has('double-timing')
-        ? readMouseJsonFlag(flags, 'double-timing')
-        : undefined,
-      holdMs: getOptionalNonNegativeIntegerFlag(flags, 'hold-ms'),
-      mode
-    })
-    printResult(result, json, (value) => `已完成 ${value.completedClicks} 次点击`)
-  },
-  'mouse up': async ({ flags, client, cwd, json }) => {
-    const button = getOptionalMouseButtonFlag(flags, 'button')
-    const target = await getBrowserCommandTarget(flags, cwd, client)
-    const result = await client.call<unknown>('browser.mouseUp', { button, ...target })
-    printResult(result, json, () => `Mouse button ${button ?? 'left'} released`)
-  },
-  'mouse wheel': async ({ flags, client, cwd, json }) => {
-    const dy = getRequiredFiniteNumber(flags, 'dy')
-    const dx = getOptionalNumberFlag(flags, 'dx')
-    const target = await getBrowserCommandTarget(flags, cwd, client)
-    const result = await client.call<unknown>('browser.mouseWheel', { dy, dx, ...target })
-    printResult(result, json, () => `Mouse wheel scrolled dy=${dy}${dx != null ? ` dx=${dx}` : ''}`)
-  },
+  ...BROWSER_MOUSE_HANDLERS,
   find: async ({ flags, client, cwd, json }) => {
     const locator = getRequiredStringFlag(flags, 'locator')
     const value = getRequiredStringFlag(flags, 'value')

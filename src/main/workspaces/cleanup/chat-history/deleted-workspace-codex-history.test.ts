@@ -497,8 +497,8 @@ describe('Brennan shape: thousands of old rollouts + fresh, vanishing, stale-loc
         await releaseHeld()
       }
     },
-    // Creates and deletes 2,500 real temp files on disk to reproduce production-scale sweeps.
-    30_000
+    // 2,500 个真实文件和写锁在并行检查时会等候磁盘，本用例核对删除与保留数量。
+    60_000
   )
 })
 

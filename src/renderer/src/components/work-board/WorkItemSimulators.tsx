@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
-import { FieldSelect } from './work-board-actions'
+import { withBoardActionCleanup, FieldSelect } from './work-board-actions'
 import { boardRpc, type Item, type Workspace } from './work-board-rpc'
 import type { BoardData } from './WorkBoardPage'
 
@@ -29,23 +29,30 @@ export function WorkItemSimulators({
   async function save(platform: (typeof platforms)[number], name: string) {
     setSaving(true)
     setError('')
-    try {
-      const patch =
-        platform === 'android' ? { androidSimulator: name || null } : { iosSimulator: name || null }
-      await (space
-        ? boardRpc('workspace.update', { id: space.id, ...patch })
-        : boardRpc('workspace.prepare', {
-            id: item.id,
-            ifVersion: item.version,
-            repositories: [],
-            ...patch
-          }))
-      await refresh()
-    } catch (e) {
-      setError(String(e))
-    } finally {
-      setSaving(false)
-    }
+    await withBoardActionCleanup(
+      async () => {
+        try {
+          const patch =
+            platform === 'android'
+              ? { androidSimulator: name || null }
+              : { iosSimulator: name || null }
+          await (space
+            ? boardRpc('workspace.update', { id: space.id, ...patch })
+            : boardRpc('workspace.prepare', {
+                id: item.id,
+                ifVersion: item.version,
+                repositories: [],
+                ...patch
+              }))
+          await refresh()
+        } catch (e) {
+          setError(String(e))
+        }
+      },
+      async () => {
+        setSaving(false)
+      }
+    )
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>

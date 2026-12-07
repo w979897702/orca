@@ -64,6 +64,7 @@ export function cachedAccountUsage(
       codex: keepUsage('codex'),
       claudeTarget: limits.claudeTarget,
       codexTarget: limits.codexTarget,
+      antigravityTarget: limits.antigravityTarget,
       inactiveClaudeAccounts: [],
       inactiveCodexAccounts: []
     }

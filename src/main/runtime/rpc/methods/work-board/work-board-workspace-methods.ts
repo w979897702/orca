@@ -1,5 +1,5 @@
 import { defineMethod } from '../../core'
-import { boardFor } from './host-work-board'
+import { workBoardCall } from './host-work-board'
 import {
   WorkWorkspaceOrder,
   WorkWorkspaceRetry,
@@ -18,111 +18,129 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   defineMethod({
     name: 'workBoard.workspace.move',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkWorkspaceOrder,
-    handler: async (p, c) => (await boardFor(c)).workspaces.moveWorkspace(p.id, p)
+    handler: async (p, c) => workBoardCall(c, 'workspaces.moveWorkspace', p.id, p)
   }),
   defineMethod({
     name: 'workBoard.workspace.retry',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkWorkspaceRetry,
-    handler: async (p, c) => (await boardFor(c)).workspaces.retryWorkspace(p.id, p)
+    handler: async (p, c) => workBoardCall(c, 'workspaces.retryWorkspace', p.id, p)
   }),
   defineMethod({
     name: 'workBoard.workspace.repository.branch',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkRepositoryBranch,
     handler: async (p, c) =>
-      (await boardFor(c)).workspaces.createRepositoryBranch(p.id, p.repositoryId, p.branchName)
+      workBoardCall(c, 'workspaces.createRepositoryBranch', p.id, p.repositoryId, p.branchName)
   }),
   defineMethod({
     name: 'workBoard.workspace.repository.base',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkRepositoryBase,
     handler: async (p, c) =>
-      (await boardFor(c)).workspaces.setRepositoryBase(p.id, p.repositoryId, p.baseBranch)
+      workBoardCall(c, 'workspaces.setRepositoryBase', p.id, p.repositoryId, p.baseBranch)
   }),
   defineMethod({
     name: 'workBoard.workspace.prepare',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkPrepare,
-    handler: async (p, c) => (await boardFor(c)).environments.prepare(p.id, p)
+    handler: async (p, c) => workBoardCall(c, 'environments.prepare', p.id, p)
   }),
   defineMethod({
     name: 'workBoard.workspace.list',
     permission: 'workspace',
+    share: 'not-shared',
     params: null,
-    handler: async (_p, c) => (await boardFor(c)).workspaces.listWorkspaces()
+    handler: async (_p, c) => workBoardCall(c, 'workspaces.listWorkspaces')
   }),
   defineMethod({
     name: 'workBoard.workspace.get',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkId,
-    handler: async (p, c) => (await boardFor(c)).workspaces.getWorkspace(p.id)
+    handler: async (p, c) => workBoardCall(c, 'workspaces.getWorkspace', p.id)
   }),
   defineMethod({
     name: 'workBoard.workspace.update',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkWorkspaceUpdate,
-    handler: async (p, c) => (await boardFor(c)).workspaces.updateWorkspace(p.id, p)
+    handler: async (p, c) => workBoardCall(c, 'workspaces.updateWorkspace', p.id, p)
   }),
   defineMethod({
     name: 'workBoard.workspace.archive',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkId,
-    handler: async (p, c) => (await boardFor(c)).workspaces.archiveWorkspace(p.id)
+    handler: async (p, c) => workBoardCall(c, 'workspaces.archiveWorkspace', p.id)
   }),
   defineMethod({
     name: 'workBoard.workspace.restore',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkId,
-    handler: async (p, c) => (await boardFor(c)).workspaces.restoreWorkspace(p.id)
+    handler: async (p, c) => workBoardCall(c, 'workspaces.restoreWorkspace', p.id)
   }),
   defineMethod({
     name: 'workBoard.workspace.delete',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkPermanentDelete,
-    handler: async (p, c) => (await boardFor(c)).workspaces.deleteWorkspace(p.id, p)
+    handler: async (p, c) => workBoardCall(c, 'workspaces.deleteWorkspace', p.id, p)
   }),
   defineMethod({
     name: 'workBoard.workspace.repository.add',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkWorkspaceRepository,
-    handler: async (p, c) => (await boardFor(c)).workspaces.addRepository(p.id, p)
+    handler: async (p, c) => workBoardCall(c, 'workspaces.addRepository', p.id, p)
   }),
   defineMethod({
     name: 'workBoard.workspace.repository.remove',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkWorkspaceRepository,
-    handler: async (p, c) => (await boardFor(c)).workspaces.removeRepository(p.id, p.repositoryId)
+    handler: async (p, c) => workBoardCall(c, 'workspaces.removeRepository', p.id, p.repositoryId)
   }),
   defineMethod({
     name: 'workBoard.repositories.list',
     permission: 'workspace',
+    share: 'not-shared',
     params: null,
-    handler: async (_p, c) => (await boardFor(c)).workspaces.listRepositories()
+    handler: async (_p, c) => workBoardCall(c, 'workspaces.listRepositories')
   }),
   defineMethod({
     name: 'workBoard.repositories.import',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkLocalRepository,
-    handler: async (p, c) => (await boardFor(c)).workspaces.importLocalRepository(p)
+    handler: async (p, c) => workBoardCall(c, 'workspaces.importLocalRepository', p)
   }),
   defineMethod({
     name: 'workBoard.repositories.addRemote',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkRemoteRepository,
-    handler: async (p, c) => (await boardFor(c)).workspaces.addRemoteRepository(p)
+    handler: async (p, c) => workBoardCall(c, 'workspaces.addRemoteRepository', p)
   }),
   defineMethod({
     name: 'workBoard.repositories.remove',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkId,
-    handler: async (p, c) => (await boardFor(c)).store.removeRepositoryRegistration(p.id)
+    handler: async (p, c) => workBoardCall(c, 'store.removeRepositoryRegistration', p.id)
   }),
   defineMethod({
     name: 'workBoard.repositories.update',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorkRepositoryUpdate,
-    handler: async (p, c) => (await boardFor(c)).workspaces.updateRepository(p.id, p)
+    handler: async (p, c) => workBoardCall(c, 'workspaces.updateRepository', p.id, p)
   })
 ]

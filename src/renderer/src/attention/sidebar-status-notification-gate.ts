@@ -1,3 +1,4 @@
+import { ownWorkspaceKeys } from '@/lib/workspace/ownership/own-workspace-entries'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import type { NotificationDispatchResult } from '../../../shared/notifications/notification-settings-types'
@@ -231,7 +232,7 @@ function createSidebarNotificationGate() {
 }
 
 function workspacesToResync(state: AppState, tracked: Iterable<string>): Set<string> {
-  const ids = new Set([...tracked, ...Object.keys(state.tabsByWorktree)])
+  const ids = new Set([...tracked, ...ownWorkspaceKeys(state.tabsByWorktree)])
   for (const entry of state.agentStatusByPaneKey.values()) {
     if (entry.state === 'working') {
       const id =

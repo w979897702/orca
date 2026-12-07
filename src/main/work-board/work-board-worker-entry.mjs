@@ -1,0 +1,85 @@
+import { parentPort, workerData } from 'node:worker_threads'
+import { openWorkBoard } from './work-board-service.mjs'
+import { answerWorkBoardPort, callWorkBoardPort } from './work-board-worker-port.mjs'
+
+const operations = new Set([
+  'cleanup.execute',
+  'cleanup.getJob',
+  'cleanup.preview',
+  'coordinatorChoices',
+  'deleteItem',
+  'deleteWithCleanup',
+  'environments.prepare',
+  'get',
+  'linkSession',
+  'list',
+  'simulator',
+  'store.removeRepositoryRegistration',
+  'undoDelete',
+  'workItems.changeTodo',
+  'workItems.changeTodoDraft',
+  'workItems.createItem',
+  'workItems.listTodoDrafts',
+  'workItems.listTodos',
+  'workItems.moveGroup',
+  'workItems.readContext',
+  'workspaces.addRemoteRepository',
+  'workspaces.addRepository',
+  'workspaces.archiveWorkspace',
+  'workspaces.createRepositoryBranch',
+  'workspaces.deleteWorkspace',
+  'workspaces.getSettings',
+  'workspaces.getWorkspace',
+  'workspaces.importLocalRepository',
+  'workspaces.listRepositories',
+  'workspaces.listWorkspaces',
+  'workspaces.moveWorkspace',
+  'workspaces.removeRepository',
+  'workspaces.restoreWorkspace',
+  'workspaces.retryWorkspace',
+  'workspaces.setRepositoryBase',
+  'workspaces.updateRepository',
+  'workspaces.updateSettings',
+  'workspaces.updateSimulators',
+  'workspaces.updateWorkspace'
+])
+const hostCall = (operation, ...args) => callWorkBoardPort(parentPort, operation, args)
+const host = {
+  getWorktreePs: (...args) => hostCall('getWorktreePs', ...args),
+  listVisibleRepos: () => hostCall('listVisibleRepos'),
+  deleteProjectHostSetup: (...args) => hostCall('deleteProjectHostSetup', ...args),
+  addRepo: (...args) => hostCall('addRepo', ...args),
+  updateProjectHostSetup: (...args) => hostCall('updateProjectHostSetup', ...args),
+  showManagedWorktree: (...args) => hostCall('showManagedWorktree', ...args),
+  updateManagedWorktreeMeta: (...args) => hostCall('updateManagedWorktreeMeta', ...args),
+  openAgentSessionRecordStore: () => ({ getRecord: (id) => hostCall('getSessionRecord', id) })
+}
+let opening
+parentPort.on('message', (request) => {
+  void answerWorkBoardPort(request, async () => {
+    opening ??= openWorkBoard(workerData.userData, host, workerData.options).catch((error) => {
+      opening = undefined
+      throw error
+    })
+    const board = await opening
+    const { operation, args } = request
+    if (operation === 'openCoordinator') {
+      return board.openCoordinator(...args, (worktree) =>
+        callWorkBoardPort(request.reply, 'launch', [worktree])
+      )
+    }
+    if (operation === 'move' || operation === 'update') {
+      const item =
+        operation === 'move'
+          ? board.workItems.moveItem(...args)
+          : board.workItems.updateItem(...args)
+      return board.environments.syncItem(item)
+    }
+    if (!operations.has(operation)) {
+      throw new Error('未知的任务中心操作')
+    }
+    const [group, nested] = operation.split('.')
+    const target = nested ? board[group] : board
+    return target[nested ?? group](...args)
+  })
+})

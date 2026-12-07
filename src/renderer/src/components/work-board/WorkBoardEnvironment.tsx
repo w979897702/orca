@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
-import { Action, BoardDialog } from './work-board-actions'
+import { withBoardActionCleanup, Action, BoardDialog } from './work-board-actions'
 import { boardRpc, type Item, type Workspace } from './work-board-rpc'
 import type { BoardData } from './WorkBoardPage'
 type Refresh = { refresh: () => Promise<void> }
@@ -371,13 +371,16 @@ export function WorkEnvironment({
                       const repositories = options
                         .filter((r) => r.id in branches)
                         .map((r) => ({ repositoryId: r.id, baseBranch: branches[r.id] }))
-                      try {
-                        for (const r of repositories) {
-                          await boardRpc('workspace.repository.add', { id: space.id, ...r })
+                      await withBoardActionCleanup(
+                        async () => {
+                          for (const r of repositories) {
+                            await boardRpc('workspace.repository.add', { id: space.id, ...r })
+                          }
+                        },
+                        async () => {
+                          await refresh()
                         }
-                      } finally {
-                        await refresh()
-                      }
+                      )
                       setBranches({})
                       setOpen(false)
                     }}

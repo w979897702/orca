@@ -22,6 +22,7 @@ import {
   readJournalDomainQueueList,
   readJournalDomainQueuePauses,
   readJournalDomainReturnedCards,
+  type JournalQueueReadCard,
   type JournalReturnedCard,
   readJournalDomainUserStopInForce
 } from './journal-domain-queue-reads'
@@ -30,7 +31,10 @@ import type { JournalSqlScope } from './journal-sql-scope'
 
 /** Host-memory facts a queue read needs, sent as data like the writer's facts. */
 export type JournalSqlQueueFacts = {
-  controls?: Pick<JournalAutomaticSelection, 'steering' | 'ignoreCardOptionsBefore'>
+  controls?: Pick<
+    JournalAutomaticSelection,
+    'steering' | 'ignoreCardOptionsBefore' | 'cardPicksApply'
+  >
   mailJoinsTurn?: boolean
   reopenFloor: AgentJournalCursor | null
   mail?: JournalMailCustody
@@ -59,7 +63,7 @@ export type JournalSqlQueueRead = { facts: JournalSqlQueueFacts } & (
 
 export type JournalSqlQueueReadResult =
   | { kind: 'eligible-input-card'; card: QueuedMessageRow | null; work?: JournalSqlWorkResult }
-  | { kind: 'list'; cards: QueuedMessageRow[] }
+  | { kind: 'list'; cards: JournalQueueReadCard[] }
   | { kind: 'get'; card: QueuedMessageRow | null }
   | { kind: 'revision'; revision: string }
   | { kind: 'cleared-through'; sequence: number }

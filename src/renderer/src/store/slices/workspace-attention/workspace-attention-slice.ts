@@ -75,13 +75,6 @@ export const createWorkspaceAttentionSlice: StateCreator<
     // Why: a marker stays until its tab is read on screen, Marked as read, or closed.
     set((s) => ({ unreadTerminalTabs: { ...s.unreadTerminalTabs, [tabId]: reason } }))
   }
-  const markPaneUnread = (paneKey: string, reason: AgentAttentionUnreadReason): void => {
-    set((s) =>
-      s.unreadTerminalPanes[paneKey]
-        ? s
-        : { unreadTerminalPanes: { ...s.unreadTerminalPanes, [paneKey]: reason } }
-    )
-  }
   const markCompletionUnread = (paneKey: string, reason: AgentAttentionUnreadReason): void => {
     set((s) =>
       s.unreadAgentCompletionPanes[paneKey]
@@ -114,7 +107,6 @@ export const createWorkspaceAttentionSlice: StateCreator<
     }
     return removed
   }
-  const paneAttentionEnabled = (): boolean => get().settings?.experimentalTerminalAttention === true
   const setWorkspacesMarkedUnreadByUser = (
     identities: readonly HostScopedWorktreeKey[],
     marked: boolean
@@ -139,7 +131,6 @@ export const createWorkspaceAttentionSlice: StateCreator<
 
   return {
     unreadTerminalTabs: {},
-    unreadTerminalPanes: {},
     unreadAgentCompletionPanes: {},
     subscribeUnreadTerminalBells: (listener) => {
       bellListeners.add(listener)
@@ -176,24 +167,16 @@ export const createWorkspaceAttentionSlice: StateCreator<
       }
       markWorkspaceUnreadFlag(set, get, worktreeId)
       markTabUnread(tabId, 'terminal-bell')
-      if (paneAttentionEnabled()) {
-        markPaneUnread(paneKey, 'terminal-bell')
-      }
       if (get().unreadTerminalTabs[tabId]) {
         bellListeners.forEach((listener) => listener(target))
       }
     },
-    markAgentAttentionUnread: ({ workspaceId, subjectKey, groupId, reason }) => {
+    markAgentAttentionUnread: ({ workspaceId, subjectKey, reason }) => {
       markWorkspaceUnreadFlag(set, get, workspaceId)
       if (subjectKey === null) {
         return
       }
-      // Auto-ack needs completion-specific markers; generic bell/pane markers remain behind the experimental attention gate.
       markCompletionUnread(subjectKey, reason)
-      if (groupId !== null && paneAttentionEnabled()) {
-        markTabUnread(groupId, reason)
-        markPaneUnread(subjectKey, reason)
-      }
     },
     readOnScreenAttention: ({ workspaceIds, targets }, { screenArrived, markersRead }) => {
       // Arriving fulfils "come back to this", even while other tabs still hold markers.
@@ -270,10 +253,7 @@ export const createWorkspaceAttentionSlice: StateCreator<
       const removed = removeAndDismiss(
         workspaceMarkerTabIdsForHost(before, worktreeId, executionHostId),
         {
-          keys: hostPanes([
-            ...Object.keys(before.unreadTerminalPanes),
-            ...Object.keys(before.unreadAgentCompletionPanes)
-          ])
+          keys: hostPanes(Object.keys(before.unreadAgentCompletionPanes))
         },
         hostPanes
       )

@@ -1,4 +1,4 @@
-import { isCommittedChatAttachmentCandidate } from '../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
+import { isChatAttachmentStorePath } from '../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
 import { classifyMobileArtifact } from '../preview/mobile-artifact-kind'
 import { mobileFileMediaMime } from '../media/mobile-file-media'
 import {
@@ -171,7 +171,7 @@ export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
 
   const handleNativeChatFileTap = useCallback((pathText: string, cwd?: string) => {
     const current = optionsRef.current
-    if (current.structuredAttachments && isCommittedChatAttachmentCandidate(pathText)) {
+    if (current.structuredAttachments && isChatAttachmentStorePath(pathText)) {
       ++activationSeqRef.current
       routerRef.current.push(
         createMobileFilePreviewHref({

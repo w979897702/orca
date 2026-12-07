@@ -1,4 +1,7 @@
-import { connectMobileNativeChatScrollGesture } from './mobile-native-chat-scroll-gesture'
+import {
+  connectMobileNativeChatScrollContact,
+  type MobileNativeChatScrollEventTarget
+} from './mobile-native-chat-scroll-gesture'
 
 /** No touch and no scroll of the reader's for this long: a write any sooner can stop iOS momentum. */
 const REST_MS = 150
@@ -234,18 +237,34 @@ export class MobileNativeChatScrollMotion {
   }
 }
 
-export function trackMobileNativeChatPageScroll(viewport: HTMLElement) {
+export function trackMobileNativeChatPageScroll(
+  viewport: MobileNativeChatScrollEventTarget & { scrollTop: number },
+  onContact?: (pressed: boolean) => void
+) {
   const motion = new MobileNativeChatScrollMotion(viewport.scrollTop, true)
   // 先记录手势起止（包括触点移出列表），再由输入事件给出滚动方向。
-  const gesture = connectMobileNativeChatScrollGesture(
+  const element =
+    typeof HTMLElement !== 'undefined' && viewport instanceof HTMLElement ? viewport : null
+  const contact = (pressed: boolean) => {
+    motion.touch(pressed)
+    onContact?.(pressed)
+  }
+  const gesture = connectMobileNativeChatScrollContact(
     viewport,
-    () => motion.touch(true),
-    () => motion.touch(false)
+    () => contact(true),
+    () => contact(false),
+    {
+      ownerDocument: element?.ownerDocument,
+      capture: true
+    }
   )
   const detach = motion.attach(
     viewport,
     (event) =>
-      event instanceof Event && event.target instanceof Node && viewport.contains(event.target)
+      element !== null &&
+      event instanceof Event &&
+      event.target instanceof Node &&
+      element.contains(event.target)
   )
   return {
     motion,

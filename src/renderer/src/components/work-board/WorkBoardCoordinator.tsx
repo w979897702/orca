@@ -1,7 +1,7 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { useState, useEffect, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { Action, BoardDialog } from './work-board-actions'
+import { withBoardActionCleanup, Action, BoardDialog } from './work-board-actions'
 import { boardRpc, type Item, type Choice, type Workspace } from './work-board-rpc'
 import { openWorkBoardSession } from './work-board-session'
 import { readWorkBoardActivity } from './work-board-activity'
@@ -140,40 +140,45 @@ export function useWorkActivity(item: Item, refresh: () => Promise<void>) {
     let disposed = false
     let timer: ReturnType<typeof setTimeout>
     async function read() {
-      try {
-        const next = await readWorkBoardActivity(key!)
-        if (disposed) {
-          return
+      await withBoardActionCleanup(
+        async () => {
+          try {
+            const next = await readWorkBoardActivity(key!)
+            if (disposed) {
+              return
+            }
+            setActivity(next)
+            setError('')
+            const missing = next.workers.filter(
+              (w) =>
+                w.sessionId &&
+                w.worktreeId &&
+                !item.orcaSessions?.some((s) => s.kind === w.kind && s.sessionId === w.sessionId)
+            )
+            for (const w of missing) {
+              await boardRpc('sessions.link', {
+                id: item.id,
+                kind: w.kind === 'chat' ? 'chat' : 'terminal',
+                sessionId: w.sessionId!,
+                worktreeId: w.worktreeId!,
+                title: w.title
+              })
+            }
+            if (missing.length && !disposed) {
+              await refresh()
+            }
+          } catch (e) {
+            if (!disposed) {
+              setError(String(e))
+            }
+          }
+        },
+        async () => {
+          if (!disposed) {
+            timer = setTimeout(() => void read(), 5000)
+          }
         }
-        setActivity(next)
-        setError('')
-        const missing = next.workers.filter(
-          (w) =>
-            w.sessionId &&
-            w.worktreeId &&
-            !item.orcaSessions?.some((s) => s.kind === w.kind && s.sessionId === w.sessionId)
-        )
-        for (const w of missing) {
-          await boardRpc('sessions.link', {
-            id: item.id,
-            kind: w.kind === 'chat' ? 'chat' : 'terminal',
-            sessionId: w.sessionId!,
-            worktreeId: w.worktreeId!,
-            title: w.title
-          })
-        }
-        if (missing.length && !disposed) {
-          await refresh()
-        }
-      } catch (e) {
-        if (!disposed) {
-          setError(String(e))
-        }
-      } finally {
-        if (!disposed) {
-          timer = setTimeout(() => void read(), 5000)
-        }
-      }
+      )
     }
     void read()
     return () => {

@@ -5,7 +5,7 @@ import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-s
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Action } from './work-board-actions'
+import { withBoardActionCleanup, Action } from './work-board-actions'
 import { boardRpc, type Todo } from './work-board-rpc'
 function TodoRow({ todo, id, refresh }: { todo: Todo; id: string; refresh: () => Promise<void> }) {
   const t = useTranslate()
@@ -52,13 +52,18 @@ function TodoRow({ todo, id, refresh }: { todo: Todo; id: string; refresh: () =>
             }
             onCheckedChange={async () => {
               setToggling(true)
-              try {
-                await change(todo.completedAt ? 'reopen' : 'complete')
-              } catch (e) {
-                toast.error(String(e))
-              } finally {
-                setToggling(false)
-              }
+              await withBoardActionCleanup(
+                async () => {
+                  try {
+                    await change(todo.completedAt ? 'reopen' : 'complete')
+                  } catch (e) {
+                    toast.error(String(e))
+                  }
+                },
+                async () => {
+                  setToggling(false)
+                }
+              )
             }}
           />
           <div>

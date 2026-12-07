@@ -112,7 +112,7 @@ export async function openWorkBoard(userData, host, options) {
       let agent = agentFor(rows, session)?.agentType
       if (!agent && session.kind === 'chat') {
         records ??= await host.openAgentSessionRecordStore()
-        const record = records.getRecord(session.sessionId)
+        const record = await records.getRecord(session.sessionId)
         if (
           record?.location.executionHostId === 'local' &&
           record.location.workspaceId === session.worktreeId
@@ -228,14 +228,12 @@ export async function openWorkBoard(userData, host, options) {
         }
         const directory = workspace.workspacePath
         const repo =
-          host
-            .listVisibleRepos()
-            .find(
-              (repo) =>
-                repo.path === directory &&
-                !repo.connectionId &&
-                (!repo.executionHostId || repo.executionHostId === 'local')
-            ) ?? (await host.addRepo(directory, 'folder', undefined, workItemProjectName(item)))
+          (await host.listVisibleRepos()).find(
+            (repo) =>
+              repo.path === directory &&
+              !repo.connectionId &&
+              (!repo.executionHostId || repo.executionHostId === 'local')
+          ) ?? (await host.addRepo(directory, 'folder', undefined, workItemProjectName(item)))
         if (repo.kind !== 'folder' || repo.path !== directory) {
           throw new Error('Orca 项目与 Work 文件夹不匹配')
         }

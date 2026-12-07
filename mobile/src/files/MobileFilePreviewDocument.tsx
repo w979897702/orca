@@ -112,7 +112,8 @@ export function MobileFilePreviewDocument({ route }: Props) {
         : !routeWritesFiles
     )
   // Artifacts open in the editor; workspace files open to read, and edit on request.
-  const editing = canEdit && (isArtifact || editRequested)
+  const isMarkdownPreview = preview.status === 'ready' && preview.kind === 'markdown'
+  const editing = canEdit && ((isArtifact && !isMarkdownPreview) || editRequested)
   const draftLoaded = draftSourceKeyRef.current === previewSourceKey
   const onSaved = useCallback((fileText: string, draftUnchanged: boolean) => {
     setPreview((current) => previewWithSavedText(current, fileText))
@@ -376,6 +377,10 @@ export function MobileFilePreviewDocument({ route }: Props) {
           })
         }
         onRetry={retry}
+        onTerminalArtifactSourceRefreshed={(source) => {
+          previewSourceRef.current = source
+          setPreviewSource(source)
+        }}
         linkParams={previewParams}
       />
       <MobileFilePreviewEditDraft

@@ -1,4 +1,4 @@
-import { MobileChatAttachmentPreview } from './attachments/MobileChatAttachmentPreview'
+import { MobileChatAttachmentRoute } from './attachments/MobileChatAttachmentFilePreview'
 import { useWorkspaceExecutionHost } from '../navigation/workspace-execution-host'
 import type { MobileFilePreviewRouteState } from './preview/mobile-file-preview-route'
 import { previewSourceFromRoute, sourceKeyForPreview } from './preview/mobile-file-preview-source'
@@ -10,7 +10,7 @@ type Props = {
 
 export const MobileFilePreviewScreen = ({ route }: Props) =>
   route.ok && route.params.source === 'chatAttachment' ? (
-    <MobileChatAttachmentPreview key={JSON.stringify(route.params)} params={route.params} />
+    <MobileChatAttachmentRoute key={JSON.stringify(route.params)} params={route.params} />
   ) : (
     <WorkspaceFilePreviewScreen route={route} />
   )

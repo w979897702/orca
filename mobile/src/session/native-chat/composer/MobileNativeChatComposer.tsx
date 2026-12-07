@@ -14,6 +14,7 @@ import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { MobileNativeChatComposerSuggestions } from './menus/MobileNativeChatComposerMenu'
 import { MobileNativeChatComposerField } from './field/MobileNativeChatComposerField'
+import { MobileNativeChatComposerPillPlaceholder as PillPlaceholder } from './field/MobileNativeChatComposerPillPlaceholder'
 import { MobileNativeChatComposerModeRow } from './field/MobileNativeChatComposerModeRow'
 import { MobileNativeChatComposerAttachments } from './attachments/MobileNativeChatComposerAttachments'
 import type { PendingNativeChatFile } from './attachments/mobile-native-chat-file-attachment'
@@ -28,6 +29,7 @@ import { mobileNativeChatComposerStylesSheet as stylesSheet } from './field/mobi
 import { composerInputStylesSheet as inputStylesSheet } from '../../../components/composer-input/composer-input-styles'
 import { MobileNativeChatComposerSendSlot } from './delivery/MobileNativeChatComposerSendSlot'
 import { useMobileNativeChatComposerSend } from './delivery/use-mobile-native-chat-composer-send'
+import { useMobileNativeChatHiddenCharacters } from './hidden-characters/use-mobile-native-chat-hidden-characters'
 import { MobileNativeChatEditActions } from './field/MobileNativeChatEditActions'
 import { mobileNativeChatComposerModes } from './commands/mobile-native-chat-composer-modes'
 import type { MobileNativeChatSendIntent } from './delivery/mobile-native-chat-send'
@@ -41,7 +43,7 @@ import { useMobileNativeChatComposerGoalMode } from './commands/use-mobile-nativ
 import { useMobileNativeChatOrcaCommands } from './commands/use-mobile-native-chat-orca-commands'
 import type { MobileNativeChatComposerProps } from './mobile-native-chat-composer-props'
 import { MobileNativeChatMcpTray } from '../mcp/MobileNativeChatMcpTray'
-import { MobileNativeChatQuoteTab } from './quotes/MobileNativeChatQuoteTab'
+import { MobileNativeChatEdgeTabs } from './hidden-characters/MobileNativeChatEdgeTabs'
 import { tuiAgentDisplayName } from '../../../../../src/shared/agent-launch/catalog/tui-agent-display-names'
 import { useThemedStyles } from '../../../theme/themed-styles'
 
@@ -112,10 +114,12 @@ export function MobileNativeChatComposer({
   )
   const picker = pickerState[0]
   const files = structured?.files ?? NO_FILES
+  const attachmentCount = attachments.length + files.length
+  const hidden = useMobileNativeChatHiddenCharacters(draftScopeKey, value, attachmentCount)
   const onWebPaste = mobileNativeChatComposerPasteHandler({
     disabled: disabled || offline || editSession?.locked === true,
     onPasteImages,
-    onAttachPastedText: structured?.onAttachPastedText
+    onAttachPastedText: hidden.stripping(structured?.onAttachPastedText)
   })
   // Only a structured chat's sends reach the host's mention context, as on the desktop.
   const mentionBots = useMobileNativeChatMentionBots(!roomMentions && structured !== null)
@@ -168,6 +172,7 @@ export function MobileNativeChatComposer({
     onNeedSkills,
     onSlashMenuOpen: structured?.onSlashMenuOpen,
     onSlashMenuDemand: structured?.onSlashMenuDemand,
+    stripFieldEdit: hidden.stripEdit,
     focusField: () => fieldRef.current?.focus()
   })
   const dictation = useMobileNativeChatComposerDictation({
@@ -184,7 +189,6 @@ export function MobileNativeChatComposer({
   const sending = delivery.sending
   const sessionOptionDispatching = sessionOptions?.controller.pendingId != null
   const filesUploading = files.some((file) => file.path === null)
-  const attachmentCount = attachments.length + files.length
   const micLive = micActive || micStarting === true || micProcessing === true
   // An attachment alone is a valid send (desktop parity), so it rides even with no text.
   const canSend =
@@ -256,6 +260,8 @@ export function MobileNativeChatComposer({
     picker == null &&
     menu.rows.length === 0
   const collapse = useMobileNativeChatComposerCollapse(collapsed)
+  const fieldPlaceholder =
+    goal.placeholder ?? placeholder ?? t('chat.composer.askAnything', 'Ask anything')
   const followUp = goal.sendFollowUp(sendFollowUp)
   const headChord = goal.holdsFollowUp ? undefined : steerHead
   const content = (
@@ -271,7 +277,7 @@ export function MobileNativeChatComposer({
         {editSession ? null : <MobileNativeChatMcpTray panel={structured?.mcpPanel} />}
         {orca.usageSheet}
         {goal.strip}
-        {editSession ? null : <MobileNativeChatQuoteTab {...{ value, onChangeText, fieldRef }} />}
+        <MobileNativeChatEdgeTabs {...{ value, onChangeText, fieldRef, hidden, editSession }} />
         <Animated.View style={[styles.bar, collapse.frame]} testID="native-chat-composer">
           <View
             style={[styles.barContent, collapsed && styles.barContentPill]}
@@ -309,9 +315,9 @@ export function MobileNativeChatComposer({
                   dictation.readSelection(menu.dictationAnchor(e))
                   menu.onSelectionChange(e.nativeEvent.selection)
                 }}
-                placeholder={
-                  goal.placeholder ?? placeholder ?? t('chat.composer.askAnything', 'Ask anything')
-                }
+                // The pill draws its own one-line placeholder; an empty field sizes to its placeholder.
+                placeholder={collapsed ? undefined : fieldPlaceholder}
+                accessibilityLabel={collapsed ? fieldPlaceholder : undefined}
                 placeholderTextColor={colors.textMuted}
                 selectionColor={colors.accentBlue}
                 multiline
@@ -321,6 +327,7 @@ export function MobileNativeChatComposer({
                 // The lock gates sending; the draft survives and rides the next send.
                 textAlignVertical="top"
               />
+              {collapsed && !dictation.preview && <PillPlaceholder text={fieldPlaceholder} />}
             </Animated.View>
             <View
               style={[inputStyles.actionRow, collapsed && styles.pillActionRow]}

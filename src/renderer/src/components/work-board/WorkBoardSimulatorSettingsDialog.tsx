@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import { BoardDialog } from './work-board-actions'
+import { withBoardActionCleanup, BoardDialog } from './work-board-actions'
 import type { BoardData } from './WorkBoardPage'
 import { boardRpc } from './work-board-rpc'
 
@@ -170,25 +170,30 @@ export function WorkBoardSimulatorSettingsDialog({
     }
     setSaving(true)
     setError('')
-    try {
-      const colors = (rows: Device[]) =>
-        Object.fromEntries(
-          rows.flatMap(({ name, hue }) => (hue === undefined ? [] : [[name, hue]]))
-        )
-      await boardRpc('settings.updateSimulators', {
-        simulators: {
-          android: draft.android.map((d) => d.name),
-          ios: draft.ios.map((d) => d.name)
-        },
-        simulatorColors: { android: colors(draft.android), ios: colors(draft.ios) }
-      })
-      await refresh()
-      close()
-    } catch (err) {
-      setError(String(err))
-    } finally {
-      setSaving(false)
-    }
+    await withBoardActionCleanup(
+      async () => {
+        try {
+          const colors = (rows: Device[]) =>
+            Object.fromEntries(
+              rows.flatMap(({ name, hue }) => (hue === undefined ? [] : [[name, hue]]))
+            )
+          await boardRpc('settings.updateSimulators', {
+            simulators: {
+              android: draft.android.map((d) => d.name),
+              ios: draft.ios.map((d) => d.name)
+            },
+            simulatorColors: { android: colors(draft.android), ios: colors(draft.ios) }
+          })
+          await refresh()
+          close()
+        } catch (err) {
+          setError(String(err))
+        }
+      },
+      async () => {
+        setSaving(false)
+      }
+    )
   }
   return (
     <BoardDialog

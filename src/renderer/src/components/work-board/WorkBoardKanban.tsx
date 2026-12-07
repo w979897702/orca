@@ -1,106 +1,29 @@
-import { useState, type ReactNode } from 'react'
+import { Sortable, Column, detect, finishWorkBoardDrag } from './WorkBoardDragTargets'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   DndContext,
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
-  useDroppable,
   useSensor,
-  useSensors,
-  pointerWithin,
-  closestCenter,
-  type CollisionDetection
+  useSensors
 } from '@dnd-kit/core'
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { ChevronRight, GripVertical, Plus } from 'lucide-react'
-import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useBoardLabels, statusColors } from './work-board-labels'
 import type { BoardData } from './WorkBoardPage'
-import { boardRpc, type Item } from './work-board-rpc'
+import type { Item } from './work-board-rpc'
 import { WorkBoardCard } from './WorkBoardCard'
 import { Cleanup } from './WorkBoardCleanup'
-import { resolveWorkItemMove, type DragData } from './work-board-drop'
+import type { DragData } from './work-board-drop'
 
 const priorityRank = { urgent: 0, high: 1, medium: 2, low: 3, none: 4 }
 const columns = ['todo', 'in_progress', 'in_review', 'pending'] as const
 const groupId = (status: string, name: string | null) => JSON.stringify([status, name])
-function Sortable({
-  id,
-  data,
-  disabled,
-  children
-}: {
-  id: string
-  data: DragData
-  disabled?: boolean
-  children: (handle: ReactNode) => ReactNode
-}) {
-  const drag = useSortable({ id, data: { target: data }, disabled })
-  return (
-    <div
-      ref={drag.setNodeRef}
-      className={drag.isOver && !drag.isDragging ? 'rounded-xl ring-1 ring-ring' : 'min-w-0'}
-      style={{
-        transform: drag.isDragging ? undefined : CSS.Transform.toString(drag.transform),
-        transition: drag.isDragging ? undefined : drag.transition,
-        opacity: drag.isDragging ? 0.4 : undefined
-      }}
-    >
-      {children(
-        <button
-          type="button"
-          className="touch-none cursor-grab text-muted-foreground"
-          ref={drag.setActivatorNodeRef}
-          {...drag.attributes}
-          {...drag.listeners}
-          aria-label={data.label}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <GripVertical className="size-3.5" />
-        </button>
-      )}
-    </div>
-  )
-}
-function Column({ status, children }: { status: Item['status']; children: ReactNode }) {
-  const { setNodeRef, isOver } = useDroppable({
-    id: status,
-    data: { target: { kind: 'column', status, groupName: null, label: status } satisfies DragData }
-  })
-  return (
-    <section
-      ref={setNodeRef}
-      data-work-status={status}
-      className={`flex h-full min-h-0 min-w-0 flex-col rounded-xl bg-muted/40 p-2.5 ${
-        isOver ? 'ring-1 ring-inset ring-ring' : ''
-      }`}
-    >
-      {children}
-    </section>
-  )
-}
-const detect: CollisionDetection = (args) => {
-  const source = args.active.data.current?.target
-  const candidates = args.droppableContainers.filter(
-    (c) =>
-      source?.kind !== 'group' ||
-      (c.data.current?.target.kind === 'group' && c.data.current.target.status === source.status)
-  )
-  const hits = (args.pointerCoordinates ? pointerWithin : closestCenter)({
-    ...args,
-    droppableContainers: candidates
-  })
-  const rank = (id: string | number) =>
-    ['item', 'group', 'column'].indexOf(
-      args.droppableContainers.find((c) => c.id === id)?.data.current?.target.kind
-    )
-  return hits.sort((a, b) => rank(a.id) - rank(b.id))
-}
 export function WorkBoardKanban({
   data,
   open,
@@ -149,41 +72,9 @@ export function WorkBoardKanban({
       collisionDetection={detect}
       onDragStart={({ active }) => setActiveDrag(active.data.current?.target ?? null)}
       onDragCancel={() => setActiveDrag(null)}
-      onDragEnd={async ({ active, over }) => {
+      onDragEnd={async (event) => {
         setActiveDrag(null)
-        if (!over || active.id === over.id) {
-          return
-        }
-        const rect = active.rect.current.translated
-        const move = resolveWorkItemMove(
-          data.snapshot,
-          active.data.current?.target,
-          over.data.current?.target,
-          !!rect && rect.top + rect.height / 2 > over.rect.top + over.rect.height / 2
-        )
-        if (!move) {
-          return
-        }
-        try {
-          await (move.kind === 'item'
-            ? boardRpc('move', {
-                id: move.item.id,
-                ifVersion: move.item.version,
-                targetStatus: move.targetStatus,
-                targetGroupName: move.targetGroupName,
-                beforeItemId: move.beforeItemId
-              })
-            : boardRpc('group.move', {
-                status: move.status,
-                groupName: move.groupName,
-                beforeGroupName: move.beforeGroupName,
-                ifVersion: move.ifVersion
-              }))
-        } catch (e) {
-          toast.error(String(e))
-        } finally {
-          await refresh()
-        }
+        await finishWorkBoardDrag(event, data.snapshot, refresh)
       }}
     >
       <div className="min-h-0 flex-1">

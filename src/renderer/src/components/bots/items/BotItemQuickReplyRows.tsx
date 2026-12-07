@@ -11,6 +11,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
+import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
 import { botItemPicksText, type BotItemQuickReply } from '../../../../../shared/bots/bot-item-ask'
 import { BOT_ITEM_CHOICES_ATTRIBUTE } from './bot-item-comment-typing'
 
@@ -19,12 +20,12 @@ const EMPTY_CHECKS: ReadonlySet<string> = new Set()
 const ROW =
   'flex min-h-[34px] w-full items-center gap-2 rounded-md px-2 text-left text-[13px] leading-[19px]'
 
-/** An open question and its rows: a tinted block on the body's edges. */
+/** An open question's rows: a tinted block on the body's edges, under the question. */
 export const BOT_ITEM_OPEN_QUESTION_BLOCK =
   'rounded-[10px] border border-border bg-foreground/[0.035] p-2 dark:bg-foreground/[0.04]'
 
-/** The open question's words, on the rows' key column. */
-export const BOT_ITEM_OPEN_QUESTION_TEXT = 'px-2 pt-0.5 font-semibold [&_p]:font-semibold'
+/** The open question's words, flush with the body above its rows. */
+export const BOT_ITEM_OPEN_QUESTION_TEXT = 'mb-1.5 font-semibold [&_p]:font-semibold'
 
 function Key({ label }: { label: string }): React.JSX.Element {
   return (
@@ -88,7 +89,7 @@ export function BotItemQuickReplyRows({
   const setOther = onOtherChange ?? setOwnOther
   const ownRows = useRef<HTMLDivElement | null>(null)
   const rows = rowsRef ?? ownRows
-  const field = useRef<HTMLInputElement | null>(null)
+  const field = useRef<HTMLTextAreaElement | null>(null)
   const replies = orderedReplies(quickReplies)
   const recommended = replies.find((reply) => reply.recommended) ?? null
   const suggested = t('bots.items.ask.suggested', 'Suggested')
@@ -286,7 +287,10 @@ export function BotItemQuickReplyRows({
         <>
           {/* Clicking anywhere on the row types into it, as on a field. */}
           <div
-            className={cn(ROW, 'cursor-text focus-within:bg-foreground/5 hover:bg-foreground/5')}
+            className={cn(
+              ROW,
+              'cursor-text items-start py-[7.5px] focus-within:bg-foreground/5 hover:bg-foreground/5'
+            )}
             onPointerDown={(event) => {
               if (event.target !== field.current) {
                 event.preventDefault()
@@ -295,8 +299,10 @@ export function BotItemQuickReplyRows({
             }}
           >
             <Key label={String(otherKey)} />
-            <input
+            <ImeTextarea
               ref={field}
+              rows={1}
+              dir="auto"
               value={other}
               aria-label={t('bots.items.ask.otherLabel', 'Other answer')}
               title={t(
@@ -304,8 +310,24 @@ export function BotItemQuickReplyRows({
                 'Shift+Enter answers in the comment box, to attach files'
               )}
               placeholder={t('bots.items.ask.other', 'Other…')}
-              className="h-[34px] min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
-              onChange={(event) => setOther(event.target.value)}
+              className="scrollbar-sleek max-h-[6lh] min-h-[1lh] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground"
+              onChange={(event) => {
+                const input = event.currentTarget
+                const next = input.value.replace(/[\r\n\u2028\u2029]/g, ' ')
+                if (next !== input.value) {
+                  const caret = input.selectionEnd
+                  input.value = next
+                  input.setSelectionRange(caret, caret)
+                }
+                setOther(next)
+                if (
+                  event.nativeEvent instanceof InputEvent &&
+                  event.nativeEvent.inputType === 'insertFromPaste' &&
+                  input.selectionEnd === next.length
+                ) {
+                  input.scrollTop = input.scrollHeight
+                }
+              }}
               onKeyDown={(event) => {
                 if (event.key !== 'Enter' || isImeOwnedKeyboardEvent(event)) {
                   return
@@ -314,7 +336,7 @@ export function BotItemQuickReplyRows({
                 if (event.shiftKey || event.altKey) {
                   // The words go after the box's own draft, which stays.
                   sendToBox()
-                } else {
+                } else if (!event.repeat) {
                   sendOther()
                 }
               }}

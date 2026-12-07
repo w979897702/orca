@@ -1,5 +1,6 @@
 ---
 title: Notifications & Inbox
+description: Configure Orca agent-finished pings, macOS Dock badges, custom sounds, per-workspace mute, per-machine filters, and host mobile push controls.
 ---
 
 ## Agent-finished pings
@@ -12,7 +13,7 @@ In a Work workspace with a registered coordinator, only the coordinator tab can 
 
 The header bell shows unread notifications across all worktrees. Clicking a notification jumps to the matching worktree and pane.
 
-On macOS, the same unread count is mirrored as a badge on the Dock icon, so you can spot pending agent pings without bringing Orca to the foreground.
+On macOS, the same unread count is mirrored as a badge on the Dock icon, so you can spot pending agent pings without bringing Orca to the foreground. The badge clears when you visit the workspace.
 
 ## Mark unread
 
@@ -23,6 +24,16 @@ Right-click a notification to mark unread — useful when you've triaged somethi
 Turn off specific categories (system, sound, chip-only) under [Settings → Notifications](/docs/settings).
 
 To forward desktop notifications to your iPhone and Apple Watch, enter your Bark device URL (such as `https://api.day.app/<device_key>`) under **Push webhook URL (Bark / Apple Watch)**. You can also use an HTTP or HTTPS webhook that accepts JSON. Each delivered desktop notification sends its title and body with group `Orca` and level `timeSensitive`. Choose **Send test notification** to try it, or clear the URL to turn forwarding off.
+
+## Per-workspace mute
+
+Right-click a workspace and mute its notifications when you want fewer interruptions. The workspace still shows its unread dot.
+
+## Per-machine
+
+Under **Settings → Notifications → Machines**, choose which machines can show notifications on this computer — this computer, SSH targets, and paired Orca Servers. A paired server's switch also covers the work you reach through it. Muted machines are stored as an opt-out list, so a machine you add later still notifies. These switches only affect desktop notifications on this computer; phone push is unchanged.
+
+To change the alerts a paired server itself sends, including phone pushes, select that server in the Settings host picker and open **Notifications**. You can change its overall notifications, agent completion, agent input, and terminal bell switches. Update an older server if those controls are unavailable. These server settings are separate from the per-machine switches on your desktop.
 
 ## Custom sounds
 

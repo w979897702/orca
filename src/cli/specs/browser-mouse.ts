@@ -1,40 +1,57 @@
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
+import { withBrowserPageTarget } from './browser-page-target'
 
-export const BROWSER_MOUSE_COMMAND_SPECS: CommandSpec[] = [
-  {
-    path: ['mouse', 'move'],
-    summary: 'Move mouse to x,y coordinates',
-    usage: 'orca mouse move --x <n> --y <n> [--worktree <selector>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'x', 'y', 'worktree']
-  },
-  {
-    path: ['mouse', 'down'],
-    summary: 'Press mouse button',
-    usage:
-      'orca mouse down [--expect-geometry <json>] [--button <left|right|middle|back|forward>] [--worktree <selector>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'button', 'expect-geometry', 'worktree']
-  },
+export const BROWSER_MOUSE_COMMAND_SPECS: CommandSpec[] = withBrowserPageTarget([
   {
     path: ['mouse', 'click'],
-    summary: '校验页面和几何后，在当前指针位置执行左键单击或双击',
+    summary: 'Click at viewport CSS pixel coordinates',
     usage:
-      'orca mouse click --page <id> --expect-url <url> --expect-geometry <json> --mode <single|double> [--hold-ms <ms>] [--double-timing <json>] [--json]',
+      'orca mouse click --x <n> --y <n> [--button <left|right|middle>] [--worktree <selector>] [--json]',
     allowedFlags: [
       ...GLOBAL_FLAGS,
+      'x',
+      'y',
+      'button',
+      'worktree',
       'expect-geometry',
       'mode',
       'hold-ms',
-      'double-timing',
-      'worktree'
+      'double-timing'
+    ],
+    notes: [
+      '校验截图后在当前指针位置点击：orca mouse click --page <id> --expect-url <url> --expect-geometry <json> --mode <single|double> [--hold-ms <ms>] [--double-timing <json>]',
+      'Coordinates are viewport CSS pixels, matching getBoundingClientRect() and desktop `orca screenshot` (divide high-DPI external Chromium screenshots by devicePixelRatio).'
+    ]
+  },
+  {
+    path: ['mouse', 'move'],
+    summary: 'Move mouse to viewport CSS pixel x,y coordinates',
+    usage: 'orca mouse move --x <n> --y <n> [--worktree <selector>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'x', 'y', 'worktree'],
+    notes: [
+      'Coordinates are viewport CSS pixels, matching getBoundingClientRect() and desktop `orca screenshot` (divide high-DPI external Chromium screenshots by devicePixelRatio).'
+    ]
+  },
+  {
+    path: ['mouse', 'down'],
+    summary: 'Press mouse button (optionally at viewport CSS pixel x,y coordinates)',
+    usage:
+      'orca mouse down [--expect-geometry <json>] [--x <n> --y <n>] [--button <left|right|middle|back|forward>] [--worktree <selector>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'x', 'y', 'button', 'expect-geometry', 'worktree'],
+    notes: [
+      'For single clicks, prefer `orca mouse click --x <n> --y <n>` so press and release stay atomic.'
     ]
   },
   {
     path: ['mouse', 'up'],
-    summary: 'Release mouse button',
+    summary: 'Release mouse button (optionally at viewport CSS pixel x,y coordinates)',
     usage:
-      'orca mouse up [--button <left|right|middle|back|forward>] [--worktree <selector>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'button', 'worktree']
+      'orca mouse up [--x <n> --y <n>] [--button <left|right|middle|back|forward>] [--worktree <selector>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'x', 'y', 'button', 'worktree'],
+    notes: [
+      'For single clicks, prefer `orca mouse click --x <n> --y <n>` so press and release stay atomic.'
+    ]
   },
   {
     path: ['mouse', 'wheel'],
@@ -42,4 +59,4 @@ export const BROWSER_MOUSE_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca mouse wheel --dy <n> [--dx <n>] [--worktree <selector>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'dy', 'dx', 'worktree']
   }
-]
+])
