@@ -56,6 +56,47 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['id']
   },
   {
+    path: ['work', 'todo', 'add'],
+    summary: '新增指定待办（仅限用户明确要求时使用）',
+    usage:
+      'orca work todo add <id-or-identifier> --title <title> [--description <desc>] [--request-id <uuid>] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'title', 'description', 'request-id'],
+    positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'todo', 'update'],
+    summary: '修改指定待办（仅限用户明确要求时使用）',
+    usage:
+      'orca work todo update <id-or-identifier> --todo-id <todoId> [--title <title>] [--description <desc>] [--if-revision <revision>] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'todo-id', 'title', 'description', 'if-revision'],
+    positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'todo', 'complete'],
+    summary: '完成指定待办（仅限用户明确要求时使用）',
+    usage:
+      'orca work todo complete <id-or-identifier> --todo-id <todoId> [--if-revision <revision>] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'todo-id', 'if-revision'],
+    positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'todo', 'reopen'],
+    summary: '重开指定待办（仅限用户明确要求时使用）',
+    usage:
+      'orca work todo reopen <id-or-identifier> --todo-id <todoId> [--if-revision <revision>] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'todo-id', 'if-revision'],
+    positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'todo', 'delete'],
+    destructive: true,
+    summary: '删除指定待办（仅限用户明确要求时使用）',
+    usage:
+      'orca work todo delete <id-or-identifier> --todo-id <todoId> [--if-revision <revision>] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'todo-id', 'if-revision'],
+    positionalArgs: ['id']
+  },
+  {
     path: ['work', 'repo', 'list'],
     summary: '查看专属 Workspace 仓库，--full 同时列出全局目录',
     usage: 'orca work repo list <id-or-identifier> [--full] [--json]',

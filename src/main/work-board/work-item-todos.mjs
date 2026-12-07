@@ -29,8 +29,8 @@ export function changeTodo(store, id, action, input, { actorType = 'user', threa
     if (!item) {
       throw new Error('Work Item 不存在')
     }
-    if (actorType !== 'user') {
-      throw Object.assign(new Error('待办仅支持用户手动管理'), { code: 'TODO_MANUAL_ONLY' })
+    if (actorType !== 'user' && actorType !== 'agent') {
+      throw new Error('待办操作者类型无效')
     }
     const timestamp = now()
     let creationStatus
@@ -176,8 +176,8 @@ export function saveTodoDraft(store, id, draft, { actorType = 'user', threadId =
     if (!item) {
       throw new Error('Work Item 不存在')
     }
-    if (actorType !== 'user') {
-      throw Object.assign(new Error('待办仅支持用户手动管理'), { code: 'TODO_MANUAL_ONLY' })
+    if (actorType !== 'user' && actorType !== 'agent') {
+      throw new Error('待办操作者类型无效')
     }
     const canceled = store.db
       .prepare('SELECT work_item_id FROM work_item_todo_cancellations WHERE request_id = ?')

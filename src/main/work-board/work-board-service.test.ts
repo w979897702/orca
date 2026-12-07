@@ -97,6 +97,64 @@ it('工作项支持修改、删除和撤销，并发打开主控只准备一个�
   }
 })
 
+it('记录待办的创建和完成会话，重开时清除完成记录', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'orca-board-'))
+  roots.push(root)
+  const board = await openWorkBoard(
+    root,
+    {},
+    {
+      legacyPath: path.join(root, 'absent.db'),
+      configPaths: []
+    }
+  )
+  try {
+    const work = board.workItems
+    const { identifier } = work.createItem({ title: '待办验收' })
+    const todoId = randomUUID()
+    const draft = { requestId: todoId, title: '核对文案', description: '旧说明' }
+    const author = { actorType: 'agent', threadId: 'orca_session_id:author' }
+    const reviewer = { actorType: 'agent', threadId: 'orca_session_id:reviewer' }
+    work.changeTodoDraft(identifier, { ...draft, action: 'save' }, author)
+    expect(work.listTodos(identifier).pendingCreations).toEqual([
+      { ...draft, createdBy: 'agent', createdThreadId: author.threadId }
+    ])
+    expect(work.changeTodo(identifier, { ...draft, action: 'create' }, author).creationStatus).toBe(
+      'created'
+    )
+    work.changeTodoDraft(identifier, { requestId: todoId, action: 'acknowledge' }, author)
+    expect(work.listTodoDrafts(identifier).drafts).toEqual([])
+
+    work.changeTodo(
+      identifier,
+      { todoId, action: 'update', description: '', ifRevision: 1 },
+      author
+    )
+    work.changeTodo(identifier, { todoId, action: 'complete', ifRevision: 2 }, reviewer)
+    expect(work.listTodos(identifier).todos).toMatchObject([
+      {
+        id: todoId,
+        title: draft.title,
+        description: '',
+        revision: 3,
+        createdBy: 'agent',
+        createdThreadId: author.threadId,
+        completedBy: 'agent',
+        completedThreadId: reviewer.threadId,
+        completedAt: expect.any(String)
+      }
+    ])
+    work.changeTodo(identifier, { todoId, action: 'reopen', ifRevision: 3 }, reviewer)
+    expect(work.listTodos(identifier).todos).toMatchObject([
+      { revision: 4, completedAt: null, completedBy: null, completedThreadId: null }
+    ])
+    work.changeTodo(identifier, { todoId, action: 'delete', ifRevision: 4 }, author)
+    expect(work.listTodos(identifier)).toEqual({ todos: [], pendingCreations: [] })
+  } finally {
+    board.store.close()
+  }
+})
+
 it('旧库损坏时保留原文件，不发布半成品；修复后可以重试', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'orca-board-'))
   roots.push(root)

@@ -103,12 +103,7 @@ function normalizeVersion(value) {
   return version
 }
 
-function assertManualTodoInput(input, context) {
-  if ((context.actorType ?? 'user') !== 'user') {
-    throw Object.assign(new Error('待办仅支持用户在桌面或 iOS 手动管理，Agent 写入已移除'), {
-      code: 'TODO_MANUAL_ONLY'
-    })
-  }
+function assertTodoInput(input) {
   if (
     Object.hasOwn(input || {}, 'continueRequest') ||
     Object.hasOwn(input || {}, 'sourceThreadId')
@@ -251,7 +246,7 @@ export class WorkItemService {
   }
 
   changeTodo(id, input, context = {}) {
-    assertManualTodoInput(input, context)
+    assertTodoInput(input)
     const action = normalizeEnum(
       input?.action,
       ['create', 'update', 'delete', 'complete', 'reopen'],
@@ -278,7 +273,7 @@ export class WorkItemService {
       data.todoId = normalizeId(input.todoId, '待办 ID')
       data.ifRevision = normalizeVersion(input.ifRevision)
     }
-    const actorType = 'user'
+    const actorType = context.actorType === 'agent' ? 'agent' : 'user'
     const result = this.store.changeTodo(normalizeId(id, 'Work Item ID'), action, data, {
       actorType,
       threadId: normalizeOptionalId(context.threadId, '会话 ID')
@@ -291,8 +286,8 @@ export class WorkItemService {
   }
 
   changeTodoDraft(id, input, context = {}) {
-    assertManualTodoInput(input, context)
-    const actorType = 'user'
+    assertTodoInput(input)
+    const actorType = context.actorType === 'agent' ? 'agent' : 'user'
     const threadId = normalizeOptionalId(context.threadId, '会话 ID')
     const itemId = normalizeId(id, 'Work Item ID')
     const requestId = normalizeTodoRequestId(input?.requestId)

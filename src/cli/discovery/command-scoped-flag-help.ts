@@ -6,6 +6,15 @@ const FILE_OPEN_FOCUS_HELP =
 
 const BOT_ITEM_TITLE_HELP = "--title <text>         The item's title"
 
+const WORK_TODO_FLAG_HELP = {
+  id: '--id <id>              工作项 ID 或编号，也可作为位置参数传入',
+  title: '--title <title>        待办标题',
+  description: '--description <desc>   待办说明',
+  'request-id': '--request-id <uuid>    新增请求的 UUID v4，同一会话重试时复用',
+  'todo-id': '--todo-id <todoId>     用户指定的待办 ID',
+  'if-revision': '--if-revision <n>      按指定的待办版本写入，省略时先查询当前版本'
+}
+
 const AGENT_ID_FLAG_HELP =
   "--id <id>              The agent's orca_session_id: ID; also accepted positionally"
 
@@ -13,6 +22,11 @@ const SKILLS_FORCE_FLAG_HELP =
   '--force                Replace skipped copies where possible, moving each to ~/.agents/.orca-skill-backups first.'
 
 const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
+  'work todo add': WORK_TODO_FLAG_HELP,
+  'work todo update': WORK_TODO_FLAG_HELP,
+  'work todo complete': WORK_TODO_FLAG_HELP,
+  'work todo reopen': WORK_TODO_FLAG_HELP,
+  'work todo delete': WORK_TODO_FLAG_HELP,
   'bot item add': {
     title: BOT_ITEM_TITLE_HELP,
     for: '--for bot:<name>       Make the item for another bot'

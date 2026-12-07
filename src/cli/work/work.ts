@@ -1,11 +1,10 @@
-import { getOptionalStringFlagAllowingEmpty, getRequiredStringFlag } from '../arguments/flags'
-import { inspect } from 'node:util'
+import { randomUUID } from 'node:crypto'
 import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { mobileWorkBoardItem } from '../../shared/work-items/mobile-work-board'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
-import { resolveRepoPathArgument } from '../projects/repo-path-arguments'
 import { printResult } from '../output/command-result-output'
-import { RuntimeClientError } from '../runtime/connection/types'
+import { resolveRepoPathArgument } from '../projects/repo-path-arguments'
+import { details, flag, invalid, required, todoUpdateFields, versionFlag } from './work-command-io'
 
 type Item = {
   identifier: string
@@ -25,32 +24,6 @@ type Detail = { item: Item; workspace: Workspace | null }
 type Repository = { id: string; defaultBranch: string }
 type Lease = { owner: string; selector: string; leaseId: string }
 
-function invalid(message: string): never {
-  throw new RuntimeClientError('invalid_argument', message)
-}
-
-function flag(ctx: HandlerContext, key: string, choices?: readonly string[]) {
-  const value = getOptionalStringFlagAllowingEmpty(ctx.flags, key)
-  if (value === undefined) {
-    return undefined
-  }
-  if (choices && !choices.includes(value)) {
-    return invalid(`--${key} 可选值为 ${choices.join('、')}`)
-  }
-  return value
-}
-function required(ctx: HandlerContext, key: string) {
-  return getRequiredStringFlag(ctx.flags, key)
-}
-function details(value: unknown) {
-  return inspect(value, {
-    depth: null,
-    colors: false,
-    maxArrayLength: null,
-    maxStringLength: null,
-    compact: false
-  })
-}
 function summary(item: Item) {
   return [item.identifier, item.status, item.groupName || '未分组', item.title].join('\t')
 }
@@ -109,23 +82,59 @@ async function write(ctx: HandlerContext, create: boolean) {
       invalid('请指定要更新的字段')
     }
     changes.id = required(ctx, 'id')
-    const version = flag(ctx, 'if-version')
-    if (
-      version !== undefined &&
-      (!/^\d+$/.test(version) || !Number.isSafeInteger(Number(version)) || Number(version) < 1)
-    ) {
-      invalid('--if-version 需要正整数')
-    }
     changes.ifVersion =
-      version === undefined
-        ? (await ctx.client.call<Detail>('workBoard.get', { id: changes.id })).result.item.version
-        : Number(version)
+      versionFlag(ctx, 'if-version') ??
+      (await ctx.client.call<Detail>('workBoard.get', { id: changes.id })).result.item.version
   }
   printResult(
     await ctx.client.call<Item>(create ? 'workBoard.create' : 'workBoard.update', changes),
     ctx.json,
     details
   )
+}
+
+async function addTodo(ctx: HandlerContext) {
+  const id = required(ctx, 'id')
+  const title = required(ctx, 'title')
+  const description = flag(ctx, 'description') ?? ''
+  const requestId = flag(ctx, 'request-id') ?? randomUUID()
+  const draft = { id, requestId, title, description }
+  await ctx.client.call('workBoard.todos.changeDraft', { ...draft, action: 'save' })
+  const response = await ctx.client.call<{ creationStatus: string }>('workBoard.todos.change', {
+    ...draft,
+    action: 'create'
+  })
+  if (response.result.creationStatus !== 'canceled') {
+    await ctx.client.call('workBoard.todos.changeDraft', { id, requestId, action: 'acknowledge' })
+  }
+  printResult(response, ctx.json, details)
+}
+
+async function changeTodo(
+  ctx: HandlerContext,
+  action: 'update' | 'complete' | 'reopen' | 'delete'
+) {
+  const id = required(ctx, 'id')
+  const todoId = required(ctx, 'todo-id')
+  const fields = action === 'update' ? todoUpdateFields(ctx) : {}
+  let ifRevision = versionFlag(ctx, 'if-revision')
+  if (ifRevision === undefined) {
+    const { result } = await ctx.client.call<{ todos: { id: string; revision: number }[] }>(
+      'workBoard.todos.list',
+      { id }
+    )
+    ifRevision =
+      result.todos.find((todo) => todo.id === todoId)?.revision ??
+      invalid('未找到指定待办，请核对 --todo-id')
+  }
+  const response = await ctx.client.call('workBoard.todos.change', {
+    id,
+    todoId,
+    action,
+    ifRevision,
+    ...fields
+  })
+  printResult(response, ctx.json, details)
 }
 
 function exclusiveWorkspace({ item, workspace }: Detail) {
@@ -288,6 +297,11 @@ export const WORK_HANDLERS: Record<string, CommandHandler> = {
     const response = await ctx.client.call('workBoard.todos.list', { id: required(ctx, 'id') })
     printResult(response, ctx.json, details)
   },
+  'work todo add': addTodo,
+  'work todo update': (ctx) => changeTodo(ctx, 'update'),
+  'work todo complete': (ctx) => changeTodo(ctx, 'complete'),
+  'work todo reopen': (ctx) => changeTodo(ctx, 'reopen'),
+  'work todo delete': (ctx) => changeTodo(ctx, 'delete'),
   'work repo list': repoList,
   'work repo register': repoRegister,
   'work repo add': repoAdd,
