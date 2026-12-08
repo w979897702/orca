@@ -885,9 +885,12 @@ module.exports = {
     icon: 'resources/build/icon.icns',
     entitlements: 'resources/build/entitlements.mac.plist',
     entitlementsInherit: 'resources/build/entitlements.mac.plist',
-    ...(isMacRelease
-      ? { sign: resolve(__dirname, './scripts/desktop-distribution/macos/sign-mac-app.mjs') }
-      : {}),
+    sign: isMacRelease
+      ? resolve(__dirname, './scripts/desktop-distribution/macos/sign-mac-app.mjs')
+      : async (options) =>
+          (await import('./scripts/desktop-distribution/macos/sign-mac-app.mjs')).signLocal(
+            options
+          ),
     signIgnore: [
       ...bundledRipgrepMacSignIgnore,
       ...orcadTemplateMacSignIgnore,
@@ -1205,6 +1208,8 @@ async function signMacStandaloneHelper(helperPath, helperName, packager, entitle
   const args = ['--force', '--sign', identity]
   if (isMacRelease) {
     args.push('--options', 'runtime', '--timestamp')
+  } else {
+    args.push('--timestamp=none')
   }
   if (entitlements) {
     args.push('--entitlements', entitlements)
@@ -1224,6 +1229,8 @@ function codesignArgs(identity, targetPath) {
       '--entitlements',
       resolve(__dirname, '../resources/build/entitlements.computer-use.mac.plist')
     )
+  } else {
+    args.push('--timestamp=none')
   }
   args.push(targetPath)
   return args

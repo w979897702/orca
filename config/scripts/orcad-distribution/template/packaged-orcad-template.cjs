@@ -72,11 +72,15 @@ function sha256(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
 }
 
-function isMachO(path) {
+function isMachO(path, additionalMagics) {
   const fd = openSync(path, 'r')
   try {
     const header = Buffer.alloc(4)
-    return readSync(fd, header, 0, 4, 0) === 4 && MACH_O_MAGICS.has(header.toString('hex'))
+    if (readSync(fd, header, 0, 4, 0) !== 4) {
+      return false
+    }
+    const magic = header.toString('hex')
+    return MACH_O_MAGICS.has(magic) || (additionalMagics?.has(magic) ?? false)
   } finally {
     closeSync(fd)
   }
@@ -198,6 +202,7 @@ function resealSignedWindowsApp(appDir, signedListFile) {
 
 module.exports = {
   ORCAD_TEMPLATE_RESOURCE_DIR,
+  isMachO,
   assertOrcadTemplateBuilt,
   finalizePackagedOrcadTemplate,
   findOrcadTemplateMachOFiles,

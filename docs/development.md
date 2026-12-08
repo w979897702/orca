@@ -46,7 +46,8 @@ pnpm dev:fresh [--keep] [--seed-from[=<profile dir>]]   # temporary profile, rem
 ## Installs and Builds
 
 - Local installs use pnpm's global virtual store (`~/pnpm/store`) shared by all worktrees. Do not keep a `node_modules` in your home directory: it hides missing-dependency bugs. Set `ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0` in your shell to opt out.
-- Before a cross-architecture build (including `pnpm build:mac`, which builds x64 and arm64), run `pnpm install:release`.
+- macOS 本机用 `pnpm install:mac:local` 构建并覆盖安装。加 `--build-only` 只构建并严格验证 Apple Development 签名，加 `--with-typecheck` 同时运行类型检查。单独构建用 `pnpm build:mac:local-app`，产物为 `dist/mac-<arch>/Orca.app`。
+- `pnpm build:mac` 生成 DMG 和 ZIP。普通安装只构建本机架构，先运行 `pnpm install:release` 补齐依赖即可构建 x64 和 arm64。
 - On Linux, `pnpm build`, `pnpm build:native`, and packaging need a running Docker daemon for the clipboard helper. For native Wayland development, run `pnpm build:native` before `pnpm dev`. See the [clipboard build guide](../native/wayland-clipboard/README.md#building-and-testing).
 
 ## Troubleshooting

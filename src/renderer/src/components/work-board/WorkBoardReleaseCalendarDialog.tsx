@@ -9,7 +9,7 @@ import {
   type ReleaseCalendarState,
   type ReleaseDates
 } from '../../../../shared/work-items/release-calendar'
-import { BoardDialog, FieldSelect, Action } from './work-board-actions'
+import { BoardDialog, FieldSelect, Action, withBoardActionCleanup } from './work-board-actions'
 import { boardRpc } from './work-board-rpc'
 import { type boardVersions, CountdownBadge, milestoneLabels } from './work-board-release-calendar'
 
@@ -51,16 +51,19 @@ export function WorkBoardReleaseCalendarDialog({
   async function change(run: () => Promise<ReleaseCalendarState>, reset = false) {
     setBusy(true)
     setActionError('')
-    try {
-      updated(await run())
-      if (reset) {
-        edit('')
-      }
-    } catch (cause) {
-      setActionError(String(cause))
-    } finally {
-      setBusy(false)
-    }
+    await withBoardActionCleanup(
+      async () => {
+        try {
+          updated(await run())
+          if (reset) {
+            edit('')
+          }
+        } catch (cause) {
+          setActionError(String(cause))
+        }
+      },
+      () => setBusy(false)
+    )
   }
   const health = state?.health
   const hint =
