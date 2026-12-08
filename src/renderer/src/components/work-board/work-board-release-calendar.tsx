@@ -3,16 +3,14 @@ import { Badge } from '@/components/ui/badge'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import {
-  compareReleaseVersions,
-  normalizeVersionKey,
   releaseCalendarDay,
   releaseCountdown,
   type ReleaseCalendarState,
   type ReleaseVersionEntry,
   type ReleaseMilestone
 } from '../../../../shared/work-items/release-calendar'
-import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
-import { boardRpc, type Item } from './work-board-rpc'
+export { boardVersions } from '../../../../shared/work-items/release-readiness'
+import { boardRpc } from './work-board-rpc'
 
 export function useReleaseCalendar(active: boolean) {
   const [state, setState] = useState<ReleaseCalendarState>()
@@ -98,58 +96,4 @@ export function CountdownBadge({ entry }: { entry?: ReleaseVersionEntry }) {
       {countdownLabel(t, countdown)}
     </Badge>
   ) : null
-}
-
-type BoardVersion = {
-  version: string
-  label: string
-  entry?: ReleaseVersionEntry
-  total: number
-  done: number
-  decisions: number
-  activeWork: boolean
-}
-export function boardVersions(items: Item[], calendar: ReleaseVersionEntry[]) {
-  const versions = new Map<string, BoardVersion>(
-    calendar.map((entry) => [
-      entry.version,
-      {
-        version: entry.version,
-        label: entry.label,
-        entry,
-        total: 0,
-        done: 0,
-        activeWork: false,
-        decisions: 0
-      }
-    ])
-  )
-  for (const item of items) {
-    const version = normalizeVersionKey(item.groupName ?? '')
-    if (!version) {
-      continue
-    }
-    const row = versions.get(version) ?? {
-      version,
-      label: item.groupName!,
-      entry: undefined,
-      total: 0,
-      done: 0,
-      activeWork: false,
-      decisions: 0
-    }
-    if (!row.total || item.groupName === version) {
-      row.label = item.groupName!
-    }
-    row.total++
-    row.activeWork ||= !['done', 'canceled'].includes(item.display?.status ?? item.status)
-    if ((item.display?.status ?? item.status) === 'done') {
-      row.done++
-    }
-    if (needsWorkDecision(item)) {
-      row.decisions++
-    }
-    versions.set(version, row)
-  }
-  return [...versions.values()].sort(compareReleaseVersions)
 }

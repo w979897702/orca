@@ -1,0 +1,187 @@
+import { Copy, ExternalLink } from 'lucide-react'
+import { toast } from 'sonner'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { useTranslate } from '@/i18n/use-translate'
+import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
+import { releaseCalendarDay } from '../../../../shared/work-items/release-calendar'
+import {
+  releaseProgressSummary,
+  type BoardVersion
+} from '../../../../shared/work-items/release-readiness'
+import { workflowStageIds } from '../../../../shared/work-items/workflow-stages'
+import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
+import { Action } from './work-board-actions'
+import { reviewStatuses } from './WorkBoardDeliveryTab'
+import { useBoardLabels } from './work-board-labels'
+import type { Item } from './work-board-rpc'
+import { currentWorkStage, workStageLabels } from './work-stage-labels'
+
+export function WorkBoardReleaseReadiness({
+  row,
+  openWork
+}: {
+  row: BoardVersion<Item>
+  openWork: (id: string) => void
+}) {
+  const t = useTranslate()
+  const { statuses } = useBoardLabels()
+  const verdicts = reviewStatuses(t)
+  const decision = t('workBoard.calendar.awaitingDecision', 'Awaiting decision')
+  const pullRequests = t('workBoard.delivery.pr', 'Pull requests')
+  const riskLabel = t('workBoard.calendar.withRisk', 'With risks')
+  const counts = [
+    [t('workBoard.calendar.total', 'Total'), row.total],
+    [statuses.done, row.done],
+    [decision, row.decisions],
+    [t('workBoard.calendar.reviewPassed', 'Review passed'), row.reviewed],
+    [t('workBoard.calendar.withPr', 'With PRs'), row.withPr],
+    [riskLabel, row.withRisks]
+  ] as const
+  return (
+    <section
+      id={`release-readiness-${row.version}`}
+      className="mt-2 grid gap-2 rounded-md border bg-card p-3 text-card-foreground"
+    >
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h5 className="text-sm font-semibold">
+          {t('workBoard.calendar.readinessTitle', 'Release readiness overview')}
+        </h5>
+        <Action
+          size="xs"
+          run={async () => {
+            await window.api.ui.writeClipboardText(
+              releaseProgressSummary(row, releaseCalendarDay())
+            )
+            toast.success(t('workBoard.calendar.progressCopied', 'Release progress copied'))
+          }}
+        >
+          <Copy />
+          {t('workBoard.calendar.copyProgress', 'Copy release progress')}
+        </Action>
+      </header>
+      <div className="flex flex-wrap gap-1.5">
+        {counts.map(([label, count]) => (
+          <Badge
+            key={label}
+            variant={label === riskLabel && count > 0 ? 'warning' : 'compactOutline'}
+          >
+            {label} <strong className="tabular-nums">{count}</strong>
+          </Badge>
+        ))}
+      </div>
+      {!row.total ? (
+        <p className="text-xs text-muted-foreground">
+          {t('workBoard.calendar.noWork', 'No work items in this version.')}
+        </p>
+      ) : (
+        <div className="scrollbar-sleek overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b text-2xs text-muted-foreground">
+              <tr>
+                {[
+                  'Work',
+                  t('workBoard.native.status', 'Status'),
+                  t('workBoard.stages.label', 'Workflow stages'),
+                  pullRequests,
+                  t('workBoard.delivery.review', 'Cross-review'),
+                  t('workBoard.delivery.risks', 'Risks')
+                ].map((label) => (
+                  <th key={label} scope="col" className="py-1.5 pr-3 font-medium last:pr-0">
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {row.items.map((item) => {
+                const stages = workflowStageIds[item.workflowPreset]
+                const progressed = stages.filter((id) =>
+                  ['done', 'skipped'].includes(item.workflowStages[id]?.status)
+                ).length
+                const active = currentWorkStage(item)
+                const status = item.display?.status ?? item.status
+                const delivery = item.deliverySummary
+                const risks = delivery?.risks ?? []
+                return (
+                  <tr
+                    key={item.id}
+                    className="relative hover:bg-accent hover:text-accent-foreground focus-within:bg-accent"
+                  >
+                    <td className="min-w-32 py-1 pr-3">
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => openWork(item.id)}
+                        className="h-auto max-w-full justify-start text-left whitespace-normal after:absolute after:inset-0"
+                      >
+                        <span className="grid gap-0.5">
+                          <span className="font-mono text-2xs text-muted-foreground">
+                            {item.identifier}
+                          </span>
+                          <span>{item.title}</span>
+                        </span>
+                      </Button>
+                    </td>
+                    <td className="pr-3">
+                      {needsWorkDecision(item) ? decision : statuses[status]}
+                    </td>
+                    <td className="pr-3">
+                      {active && (
+                        <span className="block">
+                          {workStageLabels(t, item.workflowPreset)[active]}
+                        </span>
+                      )}
+                      <span className="tabular-nums text-muted-foreground">
+                        {progressed}/{stages.length}
+                      </span>
+                    </td>
+                    <td className="pr-3">
+                      {delivery?.prUrls?.length
+                        ? delivery.prUrls.map((url) => {
+                            const number = url.match(/\/pull\/(\d+)\/?(?:[?#].*)?$/)?.[1]
+                            return (
+                              <a
+                                key={url}
+                                href={url}
+                                title={url}
+                                className="relative z-10 flex w-fit items-center gap-0.5 whitespace-nowrap underline underline-offset-2"
+                                onClick={(event) => {
+                                  event.preventDefault()
+                                  void openSystemHttpLink(url)
+                                }}
+                              >
+                                {number ? `#${number}` : pullRequests}
+                                <ExternalLink className="size-3" />
+                              </a>
+                            )
+                          })
+                        : '—'}
+                    </td>
+                    <td className="max-w-48 py-1 pr-3">
+                      {delivery?.reviewStatus ? verdicts[delivery.reviewStatus] : '—'}
+                      {delivery?.reviewSummary && (
+                        <span className="block break-words text-2xs text-muted-foreground">
+                          {delivery.reviewSummary}
+                        </span>
+                      )}
+                    </td>
+                    <td
+                      className={
+                        risks.length
+                          ? 'font-semibold text-status-warning-text'
+                          : 'text-muted-foreground'
+                      }
+                    >
+                      {risks.length}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}

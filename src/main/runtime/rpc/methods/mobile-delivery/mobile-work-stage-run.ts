@@ -53,6 +53,7 @@ export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, 
       }),
       workspace: z
         .object({
+          hasMediaPrep: z.boolean().optional(),
           repositories: z.array(z.object({ name: z.string() })),
           resources: z.array(z.object({ name: z.string(), url: z.string() })).optional()
         })

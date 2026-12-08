@@ -1,3 +1,5 @@
+import { defaultRoleRouting, isMobileWorkspace } from '../../shared/work-items/role-routing.ts'
+import { hasMediaPrep } from './workspace-media-prep.mjs'
 import { autoPilotInstruction } from '../../shared/work-items/workflow-stages.ts'
 import { writeAtomically } from './atomic-text-file.mjs'
 import { existsSync, lstatSync, readFileSync, readdirSync, unlinkSync } from 'node:fs'
@@ -35,6 +37,16 @@ function relativePath(workspace, target) {
     throw new Error(`仓库 worktree 不在 Workspace 内：${target}`)
   }
   return relative.split(path.sep).join('/')
+}
+
+function withWorkspaceBlock(existing, workspace, filePath) {
+  const range = managedRange(existing, filePath)
+  const block = render(workspace)
+  return range
+    ? existing.slice(0, range.start) + block + existing.slice(range.end)
+    : existing?.trim()
+      ? `${block}\n\n${existing}`
+      : `${block}\n`
 }
 
 function readRegularFile(filePath) {
@@ -108,15 +120,17 @@ function render(workspace) {
     '',
     ...(repositories.length ? repositories : ['- 当前没有仓库。']),
     '',
-    '## 模拟器',
-    '',
-    `- Android：${workspace.androidSimulator ? `\`${inline(workspace.androidSimulator)}\`` : '未选择'}`,
-    `- iOS：${workspace.iosSimulator ? `\`${inline(workspace.iosSimulator)}\`` : '未选择'}`,
-    '- 使用当前会话的 Orca CLI（按 `manage-work-items` Skill 解析，下文以 `orca` 表示）。派工时说明 Work 编号和平台，实际操作会话以自己的身份执行 `orca work simulator acquire <Work编号> --platform <平台> --json`。平台填 android 或 ios。返回 waiting 时稍后重试，返回 acquired 后操作指定设备。遇登录拦截、登录态失效或鉴权失败时暂停，请用户在当前设备完成登录。',
-    '- Android 可绑定黑鲨，未绑定时按登记顺序优先领取在线且空闲的黑鲨。真机用返回的 selector 作为 adb serial，AVD 按名称核对 serial，每条 adb 命令都指定该设备。iOS 指定返回的 UDID。复用已开机的设备。',
-    '- 有代码改动或验收的任务，必须在本次代码 push 成功后才能归还租约并关闭自己启动的模拟器。阶段验收、交付截图或录屏后等待用户确认，以及复验期间，都要保留租约并保持设备运行。用户明确要求提前释放时，或无代码改动的纯只读调研任务已确认结束时，可以直接归还。',
-    '- 归还时保持真机运行，只关闭自己启动的模拟器。实际操作者用 `orca work simulator release <Work编号> --platform <平台> --lease-id <本轮租约> --json` 归还。断连或结果未知时先用 `orca work simulator status <Work编号> --platform <平台> --json` 核对。',
-    '- 当前 Work 绑定的主控核实原会话已停止后，可自行代还遗留租约。先用 status 核对原持有人、平台、设备和 leaseId，再以主控身份执行 `orca work simulator reclaim <Work编号> --platform <平台> --owner <原会话> --selector <设备> --lease-id <本轮租约> --owner-stopped --json`。仅断连或暂时无响应时继续保留租约。',
+    ...(isMobileWorkspace(workspace)
+      ? [
+          '## 移动端仓库与设备',
+          '',
+          '- App UI 优先使用 Android 的 `mobile-android-ui` 或 iOS 的 `mobile-ios-ui`。同时修改双端时，各派一个代码实现会话在对应工作树验证。指定一方维护共享文案、接口和埋点，两端交付后统一验收。',
+          `- 绑定设备：Android ${inline(workspace.androidSimulator) || '未选择'}，iOS ${inline(workspace.iosSimulator) || '未选择'}。`,
+          '- 派工提供 Work 编号和平台。操作者按 manage-work-items Skill 以自己的身份领取租约，acquired 后只操作返回的 Android serial 或 iOS UDID。复用已开机设备，遇到登录拦截请用户在当前设备登录。',
+          '- 代码改动或验收任务在 push 成功后归还；等待确认或复验期间保留租约和设备。用户明确要求提前释放，或纯只读任务已确认结束时可提前归还。保持真机运行，只关闭自己启动的模拟器。',
+          '- 断连或结果未知时按 manage-work-items Skill 查询 status。主控只有在确认原会话已停止后才可按 Skill 代还（reclaim）。'
+        ]
+      : ['涉及移动端设备时，按 manage-work-items Skill 领取和归还模拟器。']),
     '',
     '## 资料链接',
     '',
@@ -151,23 +165,50 @@ const crossReview = {
   }
 }
 
+const roleLabels = {
+  coordinator: ['主控协调', '主控协调'],
+  code: ['代码实现', '代码改动 / UI 改动'],
+  ui_design: ['UI 方案与设计评审', '设计评审'],
+  ui_acceptance: ['UI 验收与评审', 'UI 验收 / UI 评审'],
+  tracking_verify: ['埋点核对与验收', '埋点验收'],
+  code_review: ['独立交叉复核', '代码复核']
+}
+
+function cliValue(value) {
+  return /^[\w./:+-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`
+}
+
+function roleTable(routes) {
+  return [
+    '## 角色派工速查',
+    '',
+    '主控通过 orchestration Skill 使用 `worker-start --worktree current --keep-open` 派工。按角色补齐下列参数；`--task-title` 使用「前缀｜任务名」。主控与设计、UI 验收路由相同时可直接执行，独立复核须另开只读会话。',
+    '',
+    '| 角色 | 派工参数 | 标题前缀 |',
+    '| --- | --- | --- |',
+    ...Object.entries(roleLabels).map(([role, [label, title]]) => {
+      const { agent, model, effort } = routes[role]
+      const flags = [`--agent ${cliValue(agent)}`]
+      if (model || effort) {
+        flags.push(`--model ${model ? cliValue(model) : '<当前默认模型>'}`)
+      }
+      if (effort) {
+        flags.push(`--effort ${cliValue(effort)}`)
+      }
+      return `| ${label}（${role}） | \`${flags.join(' ').replaceAll('|', '\\|')}\` | ${title} |`
+    })
+  ]
+}
+
 const standardWorkflow = [
-  '- 标准需求先对齐目标、范围、关键取舍与验收条件。需用户决定的事项逐项确认，已有定稿时按已确认方案派工。',
-  '- UI 改动先由 Gemini 给出方案和验收要点。Gemini 主控可以直接出方案，Codex 主控先用「设计评审｜任务名」委派 Gemini 出方案。方案写清哪些页面和状态会变、用户操作后会看到什么。已有定稿时直接引用并标明本次范围，小改动用一句话写清改哪里、怎样算通过即可。主控拿到方案和验收要点后，一起交给 Codex 实现。',
-  '- 同一 Work 同时修改 Android 和 iOS 时，主控为两个平台各开一个独立的 Codex 执行会话。两个会话在各自平台的工作树中实现和验证。主控指定一方维护共享文案 key、接口或埋点定义，并把约定同步给另一方。两端分别回传结果后，主控统一验收。',
-  '- 混合需求由主控确定业务规则、接口和状态，仅在界面工作可以独立实施时拆分派工。按钮回调里改变支付、取消或重试行为属于业务逻辑，调整选中描边、间距或字号属于界面改动。',
-  '- 同平台同场景即使分多个会话或工作树并行，主控仍对完整用户体验负责。派工时写明界面使用哪些业务状态、各状态如何呈现和响应操作，以及各入口的验收条件。',
-  '- 默认将逻辑和 UI 整合到一个功能分支、一个 PR，在包含全部改动的同一构建上完成端到端验收。用户要求合并整个功能时，主控先核实逻辑、UI 和整体验收结果均已齐全。',
-  '- 确需分阶段合入时，先说明本次合入后用户能看到什么、还缺什么，取得用户对本次合入范围的明确确认后再合入。子会话完成或局部 PR 合并只更新对应部分的进度。整体验收通过后才报告完整交付。',
-  '- Codex 完成 UI 改动后，Gemini 对照同一方案和验收要点评审代码改动和实际运行的界面。发现问题交回 Codex 修改，再由 Gemini 复核修正后的代码和界面，通过后交付。',
-  '- Gemini 主控可直接执行 UI 验收、UI 评审和设计评审。主控为 Codex 或需要独立 Gemini 会话时，使用 `worker-start --agent antigravity --worktree current --keep-open`，省略模型和推理档位参数，沿用 Orca 的默认设置。按目标设置 `--task-title`，独立核对界面用「UI 验收｜任务名」，评审 UI 改动用「UI 评审｜任务名」，独立设计或交互评审用「设计评审｜任务名」。模型不可用时回报阻塞。',
-  '- 派发 UI 改动、评审或验收时，写明平台、页面入口、设计依据、已登记的仓库工作树、可修改范围和验收标准。独立设计时提供需求、必要背景和已有的设计依据。',
-  '- UI 验收由 Gemini 沿用 `ui-acceptance` Skill 和仓库验收规范，检查布局、文案和用户可见的交互。派发验收时提供可读取的 Skill 路径。Gemini 回传设备、构建、截图、差异和未覆盖项。',
-  '- 埋点验收由 Codex 核对事件、字段和顺序，检查漏报和重复上报，需要时由 Codex 操作设备并用 Orbit 抓包。同时需要 UI 和埋点验收时，分别安排 Gemini 和 Codex。仅要求验收时只提交证据，发现问题时附复现步骤。',
-  '- 主控核对改动和证据后汇总，确有用户取舍时通过原生提问等待决定，最终验收由用户确认。'
+  '- 主控先对齐目标、范围、关键取舍与验收条件。UI 改动先由设计角色写清页面、状态、操作结果和验收要点；已有定稿直接引用，小改用一句话说明。再派给代码实现角色。',
+  '- 混合需求由主控确定业务规则、接口和状态，界面可独立实施时才拆分。派工说明平台、入口、设计依据、工作树、修改范围和验收标准；同一场景多会话并行时由主控负责整体验收。',
+  '- 默认一个功能分支和 PR，在包含全部改动的构建上端到端验收。分阶段合入先说明已交付和未完成的范围，请用户确认；各部分均通过后才报告完整交付。',
+  '- UI 验收角色按同一方案评审代码，用 ui-acceptance Skill 和仓库规范验证实际布局、文案与交互。派工提供 Skill 路径，回传设备、构建、截图、差异与未覆盖项。问题交回实现角色修改，再复验。',
+  '- 埋点验收角色核对事件、字段、顺序、漏报和重复上报，按需用 Orbit 抓包。与 UI 验收同时需要时分别派工；仅验收时回传证据和复现步骤。主控汇总，有取舍时请用户拍板，最终验收由用户确认。'
 ]
 
-function renderWorkItem(item) {
+function renderWorkItem(item, routes, mediaPrep) {
   const quickFix = item.workflowPreset === 'quick_fix'
   const review = crossReview[item.crossReviewMode]
   // 需求中的受管标记仅作正文，避免破坏后续区块定位。
@@ -189,24 +230,24 @@ function renderWorkItem(item) {
     '',
     '以下派工、评审与验收要求由 Orca 指定的工作区主对话执行。子对话按各自的派工范围工作。',
     '',
-    '- 主控通过 orchestration Skill 在当前 Work 派工。所有代码改动都派给 Codex，包括业务逻辑和纯 UI 改动。派给 Codex 时使用 `worker-start --agent codex --worktree current --keep-open`，按目标设置 `--task-title`。业务逻辑等代码改动用「代码改动｜任务名」，界面改动用「UI 改动｜任务名」，埋点验收用「埋点验收｜任务名」。',
+    ...roleTable(routes),
+    '',
+    '所有业务和 UI 代码改动都派给代码实现角色，模型不可用时回报阻塞。',
     ...(quickFix
       ? [
-          '- 本 Work 为**日常小改直跑模式**。边界清晰的小改动跳过前置方案拍板与逐轮访谈，主控直接派 Codex 在当前工作树实现并完成必要验证。若范围扩大、影响共享契约或遇到关键取舍，暂停实施并与用户确认。'
+          '- 本 Work 为**日常小改直跑模式**。跳过前置方案拍板和逐轮访谈，直接派工实现并验证。范围扩大、影响共享契约或遇到关键取舍时暂停并请用户确认。'
         ]
       : standardWorkflow),
-    '- App 的 UI 改动、评审和验收优先使用对应平台的仓库，Android 使用 `mobile-android-ui`，iOS 使用 `mobile-ios-ui`，双端任务分别使用对应仓库。',
     '- Web 改动、评审和验收优先使用 `mobile-web` 仓库，包括 Paramia 官网、分享 H5 等。',
     '- 用户明确指定仓库时按其要求执行。派工前核对当前 Work 中对应仓库的工作树，缺少时按 `manage-work-items` Skill 添加并等待 `ready`，在任务说明里写明实际工作树路径。',
-    '- 派发上机工作时提供 Work 编号和平台，执行会话按本文件「模拟器」一节自行领取和归还。',
     `- 交叉复核：${review.instruction}`,
     ...(item.crossReviewMode === 'off'
       ? []
       : [
-          '- 需要独立复核时，主控用 `worker-start --agent antigravity --worktree current --keep-open --task-title "代码复核｜任务名"` 新开只读 Gemini 会话，对照需求与 diff 检查。发现问题交回 Codex 修复，再由 Gemini 复核，通过后交付。'
+          '- 需要独立复核时，使用「代码复核｜任务名」派独立复核角色对照需求与 diff 检查。发现问题交回实现角色修复，再由原评审复核。'
         ]),
     '',
-    ...(item.autoPilotUntil ? [autoPilotInstruction(item), ''] : []),
+    ...(item.autoPilotUntil ? [autoPilotInstruction(item, mediaPrep), ''] : []),
     '## 当前需求',
     '',
     requirement,
@@ -246,14 +287,7 @@ export function syncWorkspaceAgents(workspace) {
   const filePath = path.join(workspace.workspacePath, 'AGENTS.md')
   try {
     const existing = readRegularFile(filePath)
-    const range = managedRange(existing, filePath)
-    const block = render(workspace)
-    const content =
-      existing === null || !existing.trim()
-        ? `${block}\n`
-        : range
-          ? `${existing.slice(0, range.start)}${block}${existing.slice(range.end)}`
-          : `${block}\n\n${existing}`
+    const content = withWorkspaceBlock(existing, workspace, filePath)
     writeAtomically(filePath, content)
     const warnings = cleanupLegacyManagedDocuments(workspace.workspacePath)
     return { synced: true, warning: warnings.length ? warnings.join('；') : null }
@@ -262,21 +296,18 @@ export function syncWorkspaceAgents(workspace) {
   }
 }
 
-export function syncWorkspaceWorkItemAgents(workspace, item) {
+export function syncWorkspaceWorkItemAgents(workspace, item, routes = defaultRoleRouting) {
   if (!inspectRoot(workspace.workspacePath)) {
     return { synced: false, warning: 'Workspace 根目录不存在' }
   }
   const filePath = path.join(workspace.workspacePath, 'AGENTS.md')
   try {
-    const existing = readRegularFile(filePath)
+    const existing = withWorkspaceBlock(readRegularFile(filePath), workspace, filePath)
     const range = workItemRange(existing, filePath)
-    const block = renderWorkItem(item)
-    const content =
-      existing === null || !existing.trim()
-        ? `${block}\n`
-        : range
-          ? `${existing.slice(0, range.start)}${block}${existing.slice(range.end)}`
-          : `${existing}${existing.endsWith('\n') ? '\n' : '\n\n'}${block}\n`
+    const block = renderWorkItem(item, routes, hasMediaPrep(workspace))
+    const content = range
+      ? `${existing.slice(0, range.start)}${block}${existing.slice(range.end)}`
+      : `${existing}${existing.endsWith('\n') ? '\n' : '\n\n'}${block}\n`
     writeAtomically(filePath, content)
     return { synced: true, warning: null }
   } catch (error) {

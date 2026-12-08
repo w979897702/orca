@@ -151,7 +151,9 @@ export class WorkItemService {
   }
 
   setStage(id, input) {
-    return this.store.setStage(normalizeId(id, 'Work Item ID'), input)
+    const item = this.store.setStage(normalizeId(id, 'Work Item ID'), input)
+    // 已绑定的主控可直接执行阶段，运行前同步现有工作区的角色路由。
+    return input.status === 'in_progress' ? this.syncItem(item) : item
   }
 
   createItem(input, context = {}) {

@@ -347,9 +347,11 @@ export default function WorkBoardPage({
           error={calendar.error}
           versions={versions}
           updated={calendar.updated}
+          refresh={refresh}
           close={() => setCalendarOpen(false)}
-          viewVersion={(key) => {
+          viewVersion={(key, workId) => {
             setCalendarOpen(false)
+            select((current) => workId ?? current)
             setQuery('')
             setDecisionsOnly(false)
             setVersionFilter(key)
@@ -367,10 +369,7 @@ export default function WorkBoardPage({
             firstStageRequest.current = startFirst ? workId : null
             await refresh()
             setQuery('')
-            setVersionFilter(null)
-            setDecisionsOnly(false)
-            select(workId)
-            setView('cockpit')
+            openFromBoard(workId)
             setIntake(false)
           }}
         />

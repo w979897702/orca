@@ -171,7 +171,11 @@ export class WorkspaceService {
 
   updateSimulators(settings) {
     const filename = path.join(path.dirname(this.store.databasePath), 'local-config.json')
-    Object.assign(this.config, saveSimulatorSettings(filename, settings))
+    const { simulators, simulatorColors, simulatorPool, blackSharkDevices } = saveSimulatorSettings(
+      filename,
+      settings
+    )
+    Object.assign(this.config, { simulators, simulatorColors, simulatorPool, blackSharkDevices })
     return this.getSettings()
   }
 

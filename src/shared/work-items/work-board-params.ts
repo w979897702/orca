@@ -223,3 +223,12 @@ export const ReleaseCalendarSaveVersion = lazyZodSchema(() =>
     releaseDate: z.iso.date().optional()
   })
 )
+
+export const ReleaseScheduleSync = lazyZodSchema(() => z.object({ url: id.optional() }))
+export const ReleaseScheduleImport = lazyZodSchema(() =>
+  z.object({
+    recordIds: z.array(id).min(1).max(600),
+    groupStyle: z.enum(['normalized', 'raw']).optional(),
+    sourceUrl: id.optional()
+  })
+)

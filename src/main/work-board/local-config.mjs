@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { resolveRoleRouting } from '../../shared/work-items/role-routing.ts'
 import { writeAtomically } from './atomic-text-file.mjs'
 import os from 'node:os'
 import path from 'node:path'
@@ -144,7 +145,8 @@ function normalizeLocalConfig(value) {
     simulators,
     simulatorColors,
     simulatorPool,
-    blackSharkDevices
+    blackSharkDevices,
+    ...(value.roleRouting !== undefined && { roleRouting: resolveRoleRouting(value.roleRouting) })
   }
 }
 

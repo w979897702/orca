@@ -1,4 +1,4 @@
-import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, readFile, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -7,6 +7,9 @@ import { afterEach, expect, it } from 'vitest'
 import { parseQuickIntakeInput } from '../../shared/work-items/quick-intake'
 import { workflowStageIds, workflowStageInstruction } from '../../shared/work-items/workflow-stages'
 import { openWorkBoard } from './work-board-service.mjs'
+import { syncWorkspaceWorkItemAgents } from './workspace-agents.mjs'
+import { releaseWorks, releaseCalendar } from './release-readiness.fixture'
+import { boardVersions, releaseProgressSummary } from '../../shared/work-items/release-readiness'
 
 const roots: string[] = []
 afterEach(async () => {
@@ -86,11 +89,15 @@ it('旧库升级保留工作项及版本，并补齐标准需求与按需复核'
   }
 })
 
-async function coordinatorBoard() {
+async function coordinatorBoard(roleRouting?: Record<string, object>) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'orca-board-'))
   roots.push(root)
   const config = path.join(root, 'config.json')
   await writeFile(config, JSON.stringify({ workspaceRoot: path.join(root, 'workspaces') }))
+  if (roleRouting) {
+    await mkdir(path.join(root, 'work-board'))
+    await writeFile(path.join(root, 'work-board', 'config.json'), JSON.stringify({ roleRouting }))
+  }
   const repoId = randomUUID()
   const rows = new Map<string, WorkspaceRow>()
   const records = new Map<
@@ -141,6 +148,118 @@ async function coordinatorBoard() {
   })
   return { board, item, rows, records, launch, launches: () => launches }
 }
+
+it('Web 和后端只生成设备指针，移动仓库或设备绑定保留领还与双端规则', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'orca-agents-'))
+  roots.push(root)
+  const item = {
+    identifier: 'WORK-1',
+    title: '发布验收',
+    workflowPreset: 'standard',
+    crossReviewMode: 'auto'
+  }
+  async function rules(name: string, iosSimulator?: string, sourcePath?: string) {
+    const workspace = {
+      id: 'demo',
+      name: 'demo',
+      workspacePath: root,
+      branchName: 'demo',
+      resources: [],
+      iosSimulator,
+      repositories: [
+        {
+          name,
+          sourcePath,
+          worktreePath: path.join(root, name),
+          baseBranch: 'main',
+          status: 'ready'
+        }
+      ]
+    }
+    expect(syncWorkspaceWorkItemAgents(workspace, item).synced).toBe(true)
+    return readFile(path.join(root, 'AGENTS.md'), 'utf8')
+  }
+  for (const name of ['mobile-web', 'backend']) {
+    const web = await rules(name)
+    expect(web).toContain('涉及移动端设备时，按 manage-work-items Skill 领取和归还模拟器。')
+    expect(web).not.toMatch(/UDID|黑鲨|代码改动或验收任务在 push|同时修改双端|simulator reclaim/)
+    // 同等单仓标准 Work 在裁剪前约 4250 字符。
+    expect([...web].length).toBeLessThan(3000)
+  }
+  for (const mobile of [
+    await rules('mobile-android-ui'),
+    await rules('backend', 'sim-id'),
+    await rules('client', undefined, '/repos/ios/app')
+  ]) {
+    expect(mobile).toContain('同时修改双端')
+    expect(mobile).toContain('iOS UDID')
+    expect(mobile).toContain('push 成功后归还')
+    expect(mobile).not.toContain('--owner-stopped')
+  }
+  expect(await rules('mobile-web')).not.toContain('iOS UDID')
+})
+
+it('任务中心 config.json 的角色覆盖同时用于派工表和新建主控，未覆盖的角色沿用默认值', async () => {
+  const coordinator = { agent: 'codex', model: 'gpt-6.2-sol', effort: 'high' }
+  const { board, item, launch } = await coordinatorBoard({
+    coordinator,
+    code_review: { model: 'gemini-pro' }
+  })
+  try {
+    await board.openCoordinator(item.id, undefined, (selector: string, route: unknown) => {
+      expect(route).toEqual(coordinator)
+      return launch(selector)
+    })
+    const { workspace } = board.environments.getContext(item.id)
+    const rules = await readFile(path.join(workspace.workspacePath, 'AGENTS.md'), 'utf8')
+    expect(rules).toContain('（coordinator） | `--agent codex --model gpt-6.2-sol --effort high`')
+    expect(rules).toContain('（code_review） | `--agent antigravity --model gemini-pro`')
+    expect(rules).toContain('（tracking_verify） | `--agent codex`')
+    const skill = path.join(workspace.workspacePath, '.agents', 'skills', 'media-prep')
+    await mkdir(skill, { recursive: true })
+    await writeFile(path.join(skill, 'SKILL.md'), '# media-prep')
+    const refreshed = await board.get(item.id)
+    const instruction = (stage: Parameters<typeof workflowStageInstruction>[1]) =>
+      workflowStageInstruction(refreshed.item, stage, refreshed.workspace)
+    expect(instruction('ui_acceptance')).toContain('media-prep')
+    expect(instruction('prd_design_review')).toContain('media-prep')
+    expect(instruction('tracking_verify')).not.toContain('media-prep')
+  } finally {
+    board.store.close()
+  }
+})
+
+it('版本摘要合并别名，按实际状态互斥分组并带上全部 PR、风险与日程倒计时', () => {
+  const [row] = boardVersions(releaseWorks, releaseCalendar)
+  expect(row).toMatchObject({
+    total: 3,
+    done: 1,
+    decisions: 1,
+    reviewed: 1,
+    withPr: 1,
+    withRisks: 1
+  })
+  expect(releaseProgressSummary(row, '2026-12-09')).toBe(`## 2.1.5 发版进度
+
+- 提测：2026-12-07（已过 2 天）
+- 封板：2026-12-09（今天）
+- 发版：2026-12-11（还有 2 天）
+
+**整体完成率** 33%（1/3） · 已过复核 1 项 · 有 PR 1 项 · 有未解决风险 1 项
+
+### 已完成（1）
+- WORK-1 说明
+  - PR：<https://example.org/pr/1>
+  - PR：<https://example.org/pr/2>
+
+### 进行中（1）
+- WORK-3 筛选
+
+### 待拍板（1）
+- WORK-2 支付
+  - 未解决风险：回归待确认
+  - 未解决风险：依赖升级`)
+})
 
 it('阶段更新保留其他阶段、累计运行次数，并拒绝非法或过期的变更', async () => {
   const { board, item } = await coordinatorBoard()

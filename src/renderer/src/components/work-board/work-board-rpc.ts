@@ -1,3 +1,7 @@
+import type {
+  ReleaseScheduleState,
+  ScheduleImportResult
+} from '../../../../shared/work-items/release-schedule'
 import type { ReleaseCalendarState } from '../../../../shared/work-items/release-calendar'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type {
@@ -113,6 +117,9 @@ export type Job = {
   } | null
 }
 type BoardResults = {
+  'schedule.get': ReleaseScheduleState
+  'schedule.sync': ReleaseScheduleState
+  'schedule.import': ScheduleImportResult
   'calendar.get': ReleaseCalendarState
   'calendar.sync': ReleaseCalendarState
   'calendar.saveVersion': ReleaseCalendarState

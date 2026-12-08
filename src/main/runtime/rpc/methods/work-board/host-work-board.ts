@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 import type { RpcContext } from '../../core'
 import type {
@@ -38,7 +39,7 @@ export async function openCoordinator(p: z.infer<typeof WorkCoordinator>, contex
     getCanonicalUserDataPath(),
     p.id,
     p.selected,
-    async (worktree: string) => {
+    async (worktree, { agent, ...options }) => {
       const { listInstalledWorkspaceAgents } = await import('../preflight/installed-agents')
       const { agents, settings } = installedAgents.parse(
         await listInstalledWorkspaceAgents(context.runtime, {
@@ -46,13 +47,18 @@ export async function openCoordinator(p: z.infer<typeof WorkCoordinator>, contex
           worktreeHostId: 'local'
         })
       )
-      if (!agents.includes('antigravity') || settings?.disabledTuiAgents?.includes('antigravity')) {
-        throw new Error('当前工作区未启用 Gemini 主控，请在 Orca 中启用 Antigravity')
+      if (
+        !isTuiAgent(agent) ||
+        !agents.includes(agent) ||
+        settings?.disabledTuiAgents?.includes(agent)
+      ) {
+        throw new Error(`当前工作区未启用主控 agent：${agent}`)
       }
       const { launchAgentOnHost } = await import('../agent-launch/agent-launch')
       return launchAgentOnHost(
         {
-          agent: 'antigravity',
+          agent,
+          ...(Object.keys(options).length && { sessionOptions: options }),
           target: { kind: 'existing', worktree },
           surface: 'chat',
           presentation: p.presentation

@@ -1,5 +1,6 @@
 import type { MessagePort, Worker } from 'node:worker_threads'
 import type { RpcContext } from '../runtime/rpc/core'
+import type { RoleRoute } from '../../shared/work-items/role-routing'
 import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn'
 import {
   currentWorkerEntryLayout,
@@ -89,7 +90,7 @@ export function launchWithWorkBoardWorker(
   userData: string,
   id: string,
   selected: string | undefined,
-  launch: (worktree: string) => Promise<unknown>
+  launch: (worktree: string, route: RoleRoute) => Promise<unknown>
 ): Promise<unknown> {
   return callWorkBoardPort(workerFor(runtime, userData), 'openCoordinator', [id, selected], launch)
 }

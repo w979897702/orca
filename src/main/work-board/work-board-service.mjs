@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { access, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { openWorkBoardDatabase } from './work-board-database.mjs'
+import { ReleaseScheduleService } from './release-schedule-service.mjs'
 import { ReleaseCalendarService } from './release-calendar-service.mjs'
 import { WorkItemService } from './work-item-service.mjs'
 import { WorkItemWorkspaceService, workItemProjectName } from './work-item-workspace-service.mjs'
@@ -198,7 +199,7 @@ export async function openWorkBoard(userData, host, options) {
       if (!agent && session.kind === 'chat') {
         agent = (await chatRecord(session, optionalRecords))?.provider
       }
-      if (['antigravity', 'codex'].includes(agent)) {
+      if (['antigravity', 'codex', config.roleRouting.coordinator.agent].includes(agent)) {
         result.push({ key: sessionKey(session), title: session.title, agent })
       }
     }
@@ -303,6 +304,7 @@ export async function openWorkBoard(userData, host, options) {
     return { ...root, worktreeId }
   }
   return {
+    schedule: new ReleaseScheduleService(path.dirname(store.databasePath), workItems, environments),
     calendar: new ReleaseCalendarService(path.dirname(store.databasePath)),
     store,
     workItems,
@@ -335,7 +337,7 @@ export async function openWorkBoard(userData, host, options) {
             const root = await host.showManagedWorktree(`id:${linked.worktreeId}`, 'local')
             row = { ...root, worktreeId: linked.worktreeId }
           } else if (selected && !item.orcaCoordinator) {
-            throw new Error('请选择仍可打开的 Gemini 或 Codex 会话作为主控')
+            throw new Error('请选择仍可打开的候选会话作为主控')
           } else {
             row = await registerWorkspace(item, directory)
           }
@@ -363,15 +365,15 @@ export async function openWorkBoard(userData, host, options) {
           session = linkedSession(item, selected)
         } else {
           const { worktreeId } = row
-          const result = await launch(`id:${worktreeId}`)
+          const result = await launch(`id:${worktreeId}`, config.roleRouting.coordinator)
           if (result.worktreeId !== worktreeId || result.outcome.kind !== 'structured') {
-            throw new Error('Gemini 主控需要当前工作区的原生聊天')
+            throw new Error('主控需要当前工作区的原生聊天')
           }
           session = {
             kind: 'chat',
             sessionId: result.outcome.sessionId,
             worktreeId,
-            title: `Gemini 聊天 · ${result.outcome.sessionId.slice(0, 8)}`
+            title: `聊天 · ${result.outcome.sessionId.slice(0, 8)}`
           }
         }
         const key = sessionKey(session)

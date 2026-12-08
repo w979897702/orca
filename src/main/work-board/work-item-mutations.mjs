@@ -11,8 +11,8 @@ export function createItem(store, input, { actorType, creationId } = {}) {
     throw new Error('搁置只能由用户手动设置和恢复')
   }
   const timestamp = now()
-  // 仅内部手机命令上下文提供，不能由 HTTP 请求体指定工作 ID。
-  if (creationId !== undefined && !/^mobile-record-[0-9a-f-]{36}$/i.test(creationId)) {
+  // 手机建单与排期导入的内部重试标识，外部请求不能指定 Work ID。
+  if (creationId !== undefined && !/^(?:mobile|schedule)-record-[0-9a-f-]{36}$/i.test(creationId)) {
     throw new Error('创建请求标识无效')
   }
   const id = creationId || randomUUID()

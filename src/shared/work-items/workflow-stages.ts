@@ -24,15 +24,15 @@ const instructions = {
   ],
   implement: [
     '开发实现',
-    '使用 orchestration 将已确认的实现范围和验收要点派给 Codex。由 Codex 完成代码修改和项目要求的检查。'
+    '按工作区 AGENTS.md 的 code 路由派工，提供已确认的实现范围和验收要点，由实现会话修改代码并完成项目检查。'
   ],
   ui_acceptance: [
     'UI 验收',
-    '由 Gemini 使用 ui-acceptance 对照 PRD 和设计稿，在实际运行的界面验证布局、文案与交互，并记录截图和结论。'
+    '按工作区 AGENTS.md 的 ui_acceptance 路由使用 ui-acceptance，对照 PRD 和设计稿验证实际界面的布局、文案与交互，记录截图和结论。'
   ],
   tracking_verify: [
     '埋点验收',
-    '使用 orchestration 派给 Codex，按埋点评审约定使用 orbit-tracking 核对实际事件、参数、顺序和重复上报。'
+    '按工作区 AGENTS.md 的 tracking_verify 路由派工，使用 orbit-tracking 核对实际事件、参数、顺序和重复上报。'
   ],
   review_deliver: [
     '复核与交付',
@@ -69,14 +69,22 @@ type AutoPilotItem = {
   autoPilotUntil?: WorkflowStageId | null
 }
 
-export function autoPilotInstruction(item: AutoPilotItem) {
+function stageAction(stage: WorkflowStageId, mediaPrep?: boolean) {
+  const hint =
+    mediaPrep && (stage === 'prd_design_review' || stage === 'ui_acceptance')
+      ? '大图或录屏优先用 media-prep 生成轻量版或关键帧供 AI 审阅，保留高清原件用于人工验收。'
+      : ''
+  return instructions[stage][1] + hint
+}
+
+export function autoPilotInstruction(item: AutoPilotItem, mediaPrep?: boolean) {
   if (!item.autoPilotUntil) {
     return ''
   }
   return [
     `自动驾驶至 ${item.autoPilotUntil}（含该阶段）。每一阶段检查通过后运行 \`orca work stage set ${item.identifier} <stageId> done\`。`,
     `推进前读取 \`orca work get ${item.identifier} --json\` 核对最新目标、预设和进度。关闭自动驾驶、Work 已结束或已到达截止阶段时立即停止。按顺序跳过 done 和 skipped，在截止阶段以内将下一阶段标为 in_progress 并执行其指令。阶段顺序与要求如下：`,
-    ...workflowStageIds[item.workflowPreset].map((id) => `- ${id}：${instructions[id][1]}`),
+    ...workflowStageIds[item.workflowPreset].map((id) => `- ${id}：${stageAction(id, mediaPrep)}`),
     '强制刹车红线：遇到以下任一情况，立即暂停并等待用户决定：① 需要用户做关键方案取舍；② 独立交叉复核未通过或打回超过 2 轮；③ UI 或埋点验收发现差异或失败；④ 准备执行 git merge、提 PR 合入、数据库变更，或需要用户协助登录。',
     `收尾前可用 \`orca work delivery set ${item.identifier} ...\` 填写 PR 链接、独立复核结论、UI 与埋点验收摘要及风险。`
   ].join('\n')
@@ -90,11 +98,12 @@ export function workflowStageInstruction(
   },
   stage: WorkflowStageId,
   workspace?: {
+    hasMediaPrep?: boolean
     repositories: { name: string }[]
     resources?: { name: string; url: string }[]
   } | null
 ): string {
-  const [name, action] = instructions[stage]
+  const [name] = instructions[stage]
   const title = item.workflowPreset === 'quick_fix' && stage === 'review_deliver' ? '交付' : name
   return [
     `执行 ${item.identifier}「${item.title}」的「${title}」阶段。`,
@@ -104,8 +113,8 @@ export function workflowStageInstruction(
     workspace?.repositories.length &&
       `工作区仓库：${workspace.repositories.map((r) => r.name).join('、')}`,
     `交叉复核：${reviewModeNames[item.crossReviewMode]}（${item.crossReviewMode}）。`,
-    action,
-    autoPilotInstruction(item),
+    stageAction(stage, workspace?.hasMediaPrep),
+    autoPilotInstruction(item, workspace?.hasMediaPrep),
     `本阶段完成后可用 \`orca work stage set ${item.identifier} ${stage} done\` 更新进度。`
   ]
     .filter(Boolean)

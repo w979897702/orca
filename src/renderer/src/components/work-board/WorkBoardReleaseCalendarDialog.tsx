@@ -1,4 +1,15 @@
-import { Calendar, Check, Copy, Pencil, RefreshCw, Trash2 } from 'lucide-react'
+import {
+  Calendar,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Pencil,
+  RefreshCw,
+  Trash2
+} from 'lucide-react'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { WorkBoardReleaseScheduleTab } from './WorkBoardReleaseScheduleTab'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,24 +21,55 @@ import {
   type ReleaseDates
 } from '../../../../shared/work-items/release-calendar'
 import { BoardDialog, FieldSelect, Action, withBoardActionCleanup } from './work-board-actions'
-import { boardRpc } from './work-board-rpc'
-import { type boardVersions, CountdownBadge, milestoneLabels } from './work-board-release-calendar'
+import { boardRpc, type Item } from './work-board-rpc'
+import type { BoardVersion } from '../../../../shared/work-items/release-readiness'
+import { CountdownBadge, milestoneLabels } from './work-board-release-calendar'
+import { WorkBoardReleaseReadiness } from './WorkBoardReleaseReadiness'
 
-export function WorkBoardReleaseCalendarDialog({
-  state,
-  error,
-  versions,
-  updated,
-  viewVersion,
-  close
-}: {
+type CalendarProps = {
   state?: ReleaseCalendarState
   error: string
-  versions: ReturnType<typeof boardVersions>
+  versions: BoardVersion<Item>[]
   updated: (state: ReleaseCalendarState) => void
-  viewVersion: (version: string) => void
-  close: () => void
-}) {
+  viewVersion: (version: string | null, workId?: string) => void
+}
+
+export function WorkBoardReleaseCalendarDialog({
+  close,
+  refresh,
+  ...calendar
+}: CalendarProps & { close: () => void; refresh: () => Promise<void> }) {
+  const t = useTranslate()
+  return (
+    <BoardDialog
+      width="calendar"
+      title={t('workBoard.calendar.title', 'Release calendar')}
+      close={close}
+    >
+      <Tabs defaultValue="timeline">
+        <TabsList size="segmented">
+          <TabsTrigger value="timeline">
+            {t('workBoard.calendar.timeline', 'Release timeline')}
+          </TabsTrigger>
+          <TabsTrigger value="schedule">
+            {t('workBoard.schedule.tab', 'Feishu schedule import')}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="timeline">
+          <ReleaseTimeline {...calendar} />
+        </TabsContent>
+        <TabsContent value="schedule">
+          <WorkBoardReleaseScheduleTab
+            refresh={refresh}
+            openWork={(id) => calendar.viewVersion(null, id)}
+          />
+        </TabsContent>
+      </Tabs>
+    </BoardDialog>
+  )
+}
+
+function ReleaseTimeline({ state, error, versions, updated, viewVersion }: CalendarProps) {
   const t = useTranslate()
   const locale = useIntlLocale()
   const labels = milestoneLabels(t)
@@ -37,6 +79,7 @@ export function WorkBoardReleaseCalendarDialog({
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState('')
   const [copied, setCopied] = useState(false)
+  const [expanded, setExpanded] = useState<string | null>(null)
   const version = normalizeVersionKey(label)
   const manual = state?.manualVersions.find((entry) => entry.version === version)
   function edit(value: string) {
@@ -83,11 +126,7 @@ export function WorkBoardReleaseCalendarDialog({
             ? (health.message ?? health.hint)
             : undefined
   return (
-    <BoardDialog
-      width="calendar"
-      title={t('workBoard.calendar.title', 'Release calendar')}
-      close={close}
-    >
+    <div className="space-y-3">
       <section className="grid gap-2">
         <div className="flex items-center gap-3">
           <Calendar className="size-4 text-muted-foreground" />
@@ -167,52 +206,72 @@ export function WorkBoardReleaseCalendarDialog({
         )}
         <div className="divide-y">
           {versions.map((row) => (
-            <article key={row.version} className="flex items-center justify-between gap-2 py-2">
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h4 className="font-mono text-sm font-semibold">
-                    {row.entry?.label ?? row.label}
-                  </h4>
-                  <CountdownBadge entry={row.entry} />
-                  <span className="text-xs text-muted-foreground">
-                    {t('workBoard.calendar.completed', '{{done}} / {{total}} completed', {
-                      done: row.done,
-                      total: row.total
-                    })}
-                  </span>
-                  {row.decisions > 0 && (
-                    <span className="text-xs text-status-warning-text">
-                      {t('workBoard.calendar.decisions', 'Awaiting decision: {{count}}', {
-                        count: row.decisions
+            <article key={row.version} className="py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="font-mono text-sm font-semibold">
+                      {row.entry?.label ?? row.label}
+                    </h4>
+                    <CountdownBadge entry={row.entry} />
+                    <span className="text-xs text-muted-foreground">
+                      {t('workBoard.calendar.completed', '{{done}} / {{total}} completed', {
+                        done: row.done,
+                        total: row.total
                       })}
                     </span>
-                  )}
+                    {row.decisions > 0 && (
+                      <span className="text-xs text-status-warning-text">
+                        {t('workBoard.calendar.decisions', 'Awaiting decision: {{count}}', {
+                          count: row.decisions
+                        })}
+                      </span>
+                    )}
+                  </div>
+                  <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                    {releaseMilestones.map((key) => (
+                      <div key={key} className="flex gap-1">
+                        <dt className="text-muted-foreground">{labels[key]}</dt>
+                        <dd className="tabular-nums">{row.entry?.[`${key}Date`] || '—'}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 </div>
-                <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                  {releaseMilestones.map((key) => (
-                    <div key={key} className="flex gap-1">
-                      <dt className="text-muted-foreground">{labels[key]}</dt>
-                      <dd className="tabular-nums">{row.entry?.[`${key}Date`] || '—'}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    aria-expanded={expanded === row.version}
+                    aria-controls={
+                      expanded === row.version ? `release-readiness-${row.version}` : undefined
+                    }
+                    onClick={() => setExpanded(expanded === row.version ? null : row.version)}
+                  >
+                    {expanded === row.version ? <ChevronDown /> : <ChevronRight />}
+                    {t('workBoard.calendar.readiness', 'Readiness')}
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={t('workBoard.calendar.edit', 'Edit {{version}}', {
+                      version: row.label
+                    })}
+                    disabled={busy}
+                    onClick={() => edit(row.entry?.label ?? row.label)}
+                  >
+                    <Pencil />
+                  </Button>
+                  <Button size="xs" variant="outline" onClick={() => viewVersion(row.version)}>
+                    {t('workBoard.calendar.view', 'View in cockpit')}
+                  </Button>
+                </div>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={t('workBoard.calendar.edit', 'Edit {{version}}', {
-                    version: row.label
-                  })}
-                  disabled={busy}
-                  onClick={() => edit(row.entry?.label ?? row.label)}
-                >
-                  <Pencil />
-                </Button>
-                <Button size="xs" variant="outline" onClick={() => viewVersion(row.version)}>
-                  {t('workBoard.calendar.view', 'View in cockpit')}
-                </Button>
-              </div>
+              {expanded === row.version && (
+                <WorkBoardReleaseReadiness
+                  row={row}
+                  openWork={(id) => viewVersion(row.version, id)}
+                />
+              )}
             </article>
           ))}
         </div>
@@ -290,6 +349,6 @@ export function WorkBoardReleaseCalendarDialog({
           </Button>
         </div>
       </form>
-    </BoardDialog>
+    </div>
   )
 }

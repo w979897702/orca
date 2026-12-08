@@ -3,6 +3,9 @@ import { openWorkBoard } from './work-board-service.mjs'
 import { answerWorkBoardPort, callWorkBoardPort } from './work-board-worker-port.mjs'
 
 const operations = new Set([
+  'schedule.get',
+  'schedule.sync',
+  'schedule.import',
   'calendar.deleteVersion',
   'calendar.get',
   'calendar.saveVersion',
@@ -71,8 +74,8 @@ parentPort.on('message', (request) => {
     const board = await opening
     const { operation, args } = request
     if (operation === 'openCoordinator') {
-      return board.openCoordinator(...args, (worktree) =>
-        callWorkBoardPort(request.reply, 'launch', [worktree])
+      return board.openCoordinator(...args, (worktree, route) =>
+        callWorkBoardPort(request.reply, 'launch', [worktree, route])
       )
     }
     if (operation === 'move') {

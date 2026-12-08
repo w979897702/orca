@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { isWorkspaceDirectory } from './workspace-directory.mjs'
+import { hasMediaPrep } from './workspace-media-prep.mjs'
 import { removeWorkspaceWorkItemAgents, syncWorkspaceWorkItemAgents } from './workspace-agents.mjs'
 
 import { workItemProjectName } from './work-item-project-name.mjs'
@@ -18,6 +19,7 @@ export class WorkItemWorkspaceService {
     const exists = item.workspaceId && this.workspaces.store.getWorkspace(item.workspaceId)
     const workspace = exists ? this.workspaces.getWorkspace(item.workspaceId) : null
     if (workspace) {
+      workspace.hasMediaPrep = hasMediaPrep(workspace)
       workspace.workspaceAvailable =
         workspace.workspaceAvailable &&
         workspace.repositories.every(
@@ -78,7 +80,11 @@ export class WorkItemWorkspaceService {
     if (!workspace) {
       return { ...item, contextSyncWarning: '关联的 Workspace 当前不可用' }
     }
-    const result = syncWorkspaceWorkItemAgents(this.workspaces.getWorkspace(workspace.id), item)
+    const result = syncWorkspaceWorkItemAgents(
+      this.workspaces.getWorkspace(workspace.id),
+      item,
+      this.workspaces.config.roleRouting
+    )
     return result.warning ? { ...item, contextSyncWarning: result.warning } : item
   }
 

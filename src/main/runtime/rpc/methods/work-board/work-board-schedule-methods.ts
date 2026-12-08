@@ -1,0 +1,30 @@
+import { defineMethod } from '../../core'
+import { workBoardCall } from './host-work-board'
+import {
+  ReleaseScheduleSync,
+  ReleaseScheduleImport
+} from '../../../../../shared/work-items/work-board-params'
+
+export const WORK_BOARD_SCHEDULE_METHODS = [
+  defineMethod({
+    name: 'workBoard.schedule.get',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: null,
+    handler: async (_p, c) => workBoardCall(c, 'schedule.get')
+  }),
+  defineMethod({
+    name: 'workBoard.schedule.sync',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: ReleaseScheduleSync,
+    handler: async (p, c) => workBoardCall(c, 'schedule.sync', p)
+  }),
+  defineMethod({
+    name: 'workBoard.schedule.import',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: ReleaseScheduleImport,
+    handler: async (p, c) => workBoardCall(c, 'schedule.import', p)
+  })
+]

@@ -6,6 +6,7 @@ import os from 'node:os'
 import { ControlCenterStore } from './control-center-store.mjs'
 import { WorkItemStore } from './work-item-store.mjs'
 import { readLocalConfig } from './local-config.mjs'
+import { defaultRoleRouting } from '../../shared/work-items/role-routing.ts'
 
 function openStores(filename, config) {
   const store = new ControlCenterStore({
@@ -73,6 +74,10 @@ export async function openWorkBoardDatabase(
       await publish(temp, configFile)
     }
     const config = readLocalConfig(configFile)
+    config.roleRouting =
+      readLocalConfig(path.join(directory, 'config.json')).roleRouting ??
+      config.roleRouting ??
+      defaultRoleRouting
     if (!existsSync(databasePath)) {
       const temp = path.join(stage, 'control-center.db')
       if (existsSync(legacyPath)) {
