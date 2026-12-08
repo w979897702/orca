@@ -10,7 +10,12 @@
       "crossReviewOff": "Отключена",
       "crossReviewRequired": "Обязательна",
       "waitingReply": "Ожидает ответа",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Остались незавершённые задачи или черновики ({{value0}}). Завершить работу?"
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Остались незавершённые задачи или черновики ({{value0}}). Завершить работу?",
+      "crossReviewAuto": "По необходимости (≥500 строк)",
+      "unknownGit": "Статус Git уточняется",
+      "dirtyGit": "Есть изменения без коммита или отправки",
+      "clean": "Без изменений",
+      "openTodos": "Открытые задачи: {{count}}"
     },
     "intake": {
       "feishu": "Документ Feishu",
@@ -57,7 +62,18 @@
       "confirm": "Подтвердить сдачу и завершить"
     },
     "decisions": "Ждут решения",
-    "noDecisions": "Нет задач, требующих решения"
+    "noDecisions": "Нет задач, требующих решения",
+    "panel": {
+      "rerun": "Запустить повторно",
+      "prdHint": "С помощью review-prd проверьте требования, макеты и критерии приёмки.",
+      "trackingHint": "Проверьте имена и поля событий, момент их отправки, дубликаты и пропуски.",
+      "uiHint": "Сверьте компоновку, тексты и взаимодействия с макетом.",
+      "verifyHint": "Запустите проверки проекта и пройдите изменённый сценарий с точки входа.",
+      "noDevices": "Симулятор пока не привязан.",
+      "noLinks": "Ссылок на PRD или Figma пока нет.",
+      "confirmDelivery": "Отметить {{identifier}} как завершённую задачу и убрать из активных?",
+      "simulator": "Симулятор {{platform}} · {{name}}"
+    }
   },
   "workspaceCoordinator": {
     "create": "Новый основной диалог",

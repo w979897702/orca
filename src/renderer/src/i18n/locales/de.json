@@ -31475,7 +31475,8 @@
       "feishu": "Feishu-Dokument",
       "figma": "Figma-Design",
       "github": "GitHub-Link",
-      "qse": "QSE-Fehler"
+      "qse": "QSE-Fehler",
+      "createOpen": "Erstellen und Arbeitsbereich öffnen"
     },
     "pilot": {
       "badge": "Automatische Fortsetzung",
@@ -31499,7 +31500,8 @@
       "summary": "Übergabe und Abnahme",
       "edit": "Zusammenfassung bearbeiten",
       "return": "Zurück in Bearbeitung",
-      "confirm": "Übergabe bestätigen und abschließen"
+      "confirm": "Übergabe bestätigen und abschließen",
+      "completed": "{{identifier}} als erledigt markiert"
     },
     "inbox": {
       "back": "Zurück zum Board",
@@ -31549,7 +31551,30 @@
       "crossReviewRequired": "Erforderlich",
       "presetQuickFix": "Kleine Änderung",
       "presetStandard": "Standardanforderung",
-      "workflowPreset": "Workflow-Vorlage"
+      "workflowPreset": "Workflow-Vorlage",
+      "unknownGit": "Git-Status ausstehend",
+      "dirtyGit": "Nicht committete oder nicht gepushte Änderungen",
+      "clean": "Sauber",
+      "openTodos": "Offene Aufgaben: {{count}}",
+      "addRepository": "Repository hinzufügen",
+      "bindSimulator": "Simulator verknüpfen",
+      "undo": "Rückgängig"
+    },
+    "panel": {
+      "rerun": "Erneut ausführen",
+      "noLinks": "Noch keine PRD- oder Figma-Links.",
+      "addLinks": "Links unter Umgebung hinzufügen",
+      "prdHint": "Anforderungen, Entwürfe und Abnahmekriterien mit review-prd prüfen.",
+      "trackingHint": "Ereignisnamen, Felder, Auslösezeitpunkte, Duplikate und fehlende Ereignisse prüfen.",
+      "overview": "Übersicht öffnen",
+      "noCodex": "Noch keine verknüpften Codex-Sitzungen.",
+      "noDevices": "Noch kein Simulator verknüpft.",
+      "uiHint": "Layout, Texte und Interaktionen mit dem Entwurf abgleichen.",
+      "verifyHint": "Die Projektprüfungen ausführen und den geänderten Ablauf ab seinem Einstieg prüfen.",
+      "openDelivery": "Übergabebogen öffnen",
+      "collapse": "Phasendetails einklappen",
+      "simulator": "{{platform}}-Simulator · {{name}}",
+      "codexSession": "Codex-Sitzung · {{title}}"
     }
   }
 }

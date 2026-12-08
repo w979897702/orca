@@ -31071,7 +31071,8 @@
       "feishu": "飛書文件",
       "figma": "Figma 設計稿",
       "github": "GitHub 連結",
-      "qse": "QSE 缺陷"
+      "qse": "QSE 缺陷",
+      "createOpen": "建立並開啟工作台"
     },
     "pilot": {
       "badge": "自動推進",
@@ -31095,7 +31096,8 @@
       "summary": "交付與驗收摘要",
       "edit": "編輯摘要",
       "return": "退回執行中",
-      "confirm": "確認交付（標記完成）"
+      "confirm": "確認交付（標記完成）",
+      "completed": "{{identifier}} 已標記為已完成"
     },
     "inbox": {
       "back": "返回看板",
@@ -31115,13 +31117,13 @@
       "idle": "尚未開始",
       "implement": "開發實作",
       "label": "工作流程階段",
-      "markDone": "標記為已完成",
+      "markDone": "標記完成",
       "prd": "PRD / 設計審查",
-      "reset": "重設為尚未開始",
+      "reset": "重設",
       "reviewDeliver": "複核與交付",
       "run": "執行此階段",
       "sendFailed": "階段指令未送出。",
-      "skip": "略過此階段",
+      "skip": "略過",
       "skipped": "已略過",
       "techDesign": "技術方案",
       "trackingReview": "埋點審查",
@@ -31145,9 +31147,32 @@
       "crossReviewRequired": "必做",
       "presetQuickFix": "日常小改",
       "presetStandard": "標準需求",
-      "workflowPreset": "情境預設"
+      "workflowPreset": "情境預設",
+      "unknownGit": "正在確認 Git 狀態",
+      "dirtyGit": "有未提交或未推送的變更",
+      "clean": "沒有變更",
+      "openTodos": "未完成待辦 {{count}}",
+      "addRepository": "新增儲存庫",
+      "bindSimulator": "綁定模擬器",
+      "undo": "復原"
     },
     "projectUnavailable": "Work 專案暫時無法使用",
-    "title": "任務中心"
+    "title": "任務中心",
+    "panel": {
+      "rerun": "重新執行",
+      "noLinks": "尚未關聯 PRD 或 Figma 連結",
+      "addLinks": "到環境新增連結",
+      "prdHint": "使用 review-prd 核對需求、設計稿與驗收條件。",
+      "trackingHint": "核對事件名稱、欄位與觸發時機，檢查是否重複回報或漏報。",
+      "overview": "查看概覽",
+      "noCodex": "尚未關聯 Codex 子工作階段",
+      "noDevices": "尚未綁定模擬器",
+      "uiHint": "對照設計稿檢查版面、文案與互動。",
+      "verifyHint": "執行專案檢查，並從實際入口驗證修改後的流程。",
+      "openDelivery": "開啟交付單",
+      "collapse": "收合階段面板",
+      "simulator": "{{platform}} 模擬器 · {{name}}",
+      "codexSession": "Codex 工作階段 · {{title}}"
+    }
   }
 }

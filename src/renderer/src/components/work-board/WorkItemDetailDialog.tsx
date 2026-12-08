@@ -87,8 +87,7 @@ export function WorkItemDetailDialog({
     close()
   }
   async function save(patch: WorkPatch) {
-    await updateBoardItem(item, patch, t)
-    await refresh()
+    await updateBoardItem(item, patch, t, refresh)
   }
   async function saveDraft() {
     if (!draft) {
@@ -163,10 +162,22 @@ export function WorkItemDetailDialog({
           dismiss={dismiss}
         />
         <WorkBoardStageStrip
+          key={item.workflowPreset}
           item={item}
           takeFirstStageRequest={takeFirstStageRequest}
-          archived={Boolean(workspace?.archivedAt)}
-          selectCoordinator={(key) => {
+          workspace={workspace}
+          codexSessions={(item.orcaSessions ?? []).filter((s) => {
+            const key = workSessionKey(s)
+            const agent =
+              agents.find((a) => a.key === key)?.agent ??
+              activity?.workers.find((w) => w.sessionId === s.sessionId && w.kind === s.kind)?.agent
+            return key !== item.orcaCoordinator && agent === 'codex'
+          })}
+          openDetails={(nextTab) => {
+            setTab(nextTab)
+            setDetails(true)
+          }}
+          selectChat={(key) => {
             selectSession(key)
             setDetails(false)
           }}

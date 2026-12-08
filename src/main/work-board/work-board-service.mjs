@@ -1,3 +1,4 @@
+import { workStageResources } from '../../shared/work-items/quick-intake.ts'
 import { createHash } from 'node:crypto'
 import { access, realpath } from 'node:fs/promises'
 import path from 'node:path'
@@ -202,12 +203,13 @@ export async function openWorkBoard(userData, host, options) {
     }
     return result
   }
-  async function display(inputItems, rows) {
+  async function display(inputItems, rows, includeStageContext = false) {
     const states = new Map()
     const decorated = []
     for (const input of git.decorate(inputItems)) {
       const { orcaCoordinator: _legacy, ...item } = input
-      const directory = item.workspaceId && store.getWorkspace(item.workspaceId)?.workspacePath
+      const workspace = item.workspaceId ? store.getWorkspace(item.workspaceId) : null
+      const directory = workspace?.workspacePath
       const matching = directory ? rows.filter((row) => row.path === directory) : []
       const { key, session } = await readCoordinator(input, coordinatorRow(matching), rows)
       if (key) {
@@ -244,6 +246,19 @@ export async function openWorkBoard(userData, host, options) {
       const liveSummary = latestAgentSummary(agent, relatedAgents)
       decorated.push({
         ...item,
+        ...(includeStageContext
+          ? {
+              stageContext: {
+                description: item.description.slice(0, 300),
+                resources: workStageResources(item.description, workspace?.resources ?? []).map(
+                  ({ name, url }) => ({ name, url })
+                ),
+                androidSimulator: workspace?.androidSimulator ?? null,
+                iosSimulator: workspace?.iosSimulator ?? null,
+                archived: Boolean(workspace?.archivedAt)
+              }
+            }
+          : {}),
         ...(liveSummary ? { liveSummary } : {}),
         waiting: Boolean(
           agent &&
@@ -292,10 +307,10 @@ export async function openWorkBoard(userData, host, options) {
     workspaces,
     environments,
     cleanup,
-    async list() {
+    async list({ includeStageContext = false } = {}) {
       const snapshot = workItems.getSnapshot()
       const rows = await localRows(host)
-      return { ...snapshot, items: await display(snapshot.items, rows) }
+      return { ...snapshot, items: await display(snapshot.items, rows, includeStageContext) }
     },
     async get(id) {
       const { item, workspace } = environments.getContext(id)

@@ -31976,7 +31976,8 @@
       "feishu": "Document Feishu",
       "figma": "Maquette Figma",
       "github": "Lien GitHub",
-      "qse": "Défaut QSE"
+      "qse": "Défaut QSE",
+      "createOpen": "Créer et ouvrir l’espace de travail"
     },
     "pilot": {
       "badge": "Avancement automatique",
@@ -32000,7 +32001,8 @@
       "summary": "Livraison et recette",
       "edit": "Modifier la synthèse",
       "return": "Remettre en cours",
-      "confirm": "Confirmer la livraison et terminer"
+      "confirm": "Confirmer la livraison et terminer",
+      "completed": "{{identifier}} a été marqué comme terminé"
     },
     "inbox": {
       "back": "Retour au tableau",
@@ -32050,7 +32052,30 @@
       "crossReviewRequired": "Obligatoire",
       "presetQuickFix": "Petite modification",
       "presetStandard": "Demande standard",
-      "workflowPreset": "Type de tâche"
+      "workflowPreset": "Type de tâche",
+      "unknownGit": "État Git en attente",
+      "dirtyGit": "Modifications non validées ou non poussées",
+      "clean": "Aucune modification",
+      "openTodos": "Tâches ouvertes : {{count}}",
+      "addRepository": "Ajouter un dépôt",
+      "bindSimulator": "Associer un simulateur",
+      "undo": "Annuler"
+    },
+    "panel": {
+      "rerun": "Relancer",
+      "noLinks": "Aucun lien vers un PRD ou Figma pour le moment.",
+      "addLinks": "Ajouter des liens dans Environnement",
+      "prdHint": "Utilisez review-prd pour vérifier les exigences, les maquettes et les critères de recette.",
+      "trackingHint": "Vérifiez les noms, les champs et le déclenchement des événements, ainsi que les doublons et les omissions.",
+      "overview": "Voir la synthèse",
+      "noCodex": "Aucune session Codex associée.",
+      "noDevices": "Aucun simulateur associé.",
+      "uiHint": "Comparez la mise en page, les textes et les interactions avec la maquette.",
+      "verifyHint": "Lancez les contrôles du projet et vérifiez le parcours modifié depuis son point d’entrée.",
+      "openDelivery": "Ouvrir la fiche de livraison",
+      "collapse": "Replier le panneau de l’étape",
+      "simulator": "Simulateur {{platform}} · {{name}}",
+      "codexSession": "Session Codex · {{title}}"
     }
   }
 }

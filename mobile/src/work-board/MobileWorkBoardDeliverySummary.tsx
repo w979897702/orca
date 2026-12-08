@@ -5,6 +5,15 @@ import { useThemedStyles } from '../theme/themed-styles'
 import { workBoardStylesSheet } from './work-board-styles'
 import type { MobileWorkBoardItem } from './work-board-model'
 
+export function deliveryVerdicts(t: ReturnType<typeof useMobileTranslation>) {
+  return {
+    pending: t('workBoard.delivery.pending', 'Pending review'),
+    passed: t('workBoard.delivery.passed', 'Passed'),
+    changes_requested: t('workBoard.delivery.changes', 'Changes requested'),
+    skipped: t('workBoard.stages.skipped', 'Skipped')
+  }
+}
+
 export function DeliverySummary({
   item,
   onError
@@ -18,12 +27,7 @@ export function DeliverySummary({
   if (!d) {
     return null
   }
-  const verdict = {
-    pending: t('workBoard.delivery.pending', 'Pending review'),
-    passed: t('workBoard.delivery.passed', 'Passed'),
-    changes_requested: t('workBoard.delivery.changes', 'Changes requested'),
-    skipped: t('workBoard.stages.skipped', 'Skipped')
-  }
+  const verdict = deliveryVerdicts(t)
   const rows = [
     [
       t('workBoard.delivery.review', 'Cross-review'),

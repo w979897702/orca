@@ -31908,7 +31908,8 @@
       "feishu": "Feishu belgesi",
       "figma": "Figma tasarımı",
       "github": "GitHub bağlantısı",
-      "qse": "QSE hatası"
+      "qse": "QSE hatası",
+      "createOpen": "Oluştur ve çalışma alanını aç"
     },
     "pilot": {
       "badge": "Otomatik ilerleme",
@@ -31932,7 +31933,8 @@
       "summary": "Teslim ve kabul",
       "edit": "Özeti düzenle",
       "return": "Devam ediyor durumuna al",
-      "confirm": "Teslimi onayla ve tamamla"
+      "confirm": "Teslimi onayla ve tamamla",
+      "completed": "{{identifier}} tamamlandı olarak işaretlendi"
     },
     "inbox": {
       "back": "Panoya dön",
@@ -31982,7 +31984,30 @@
       "crossReviewRequired": "Zorunlu",
       "presetQuickFix": "Küçük değişiklik",
       "presetStandard": "Standart istek",
-      "workflowPreset": "İş akışı"
+      "workflowPreset": "İş akışı",
+      "unknownGit": "Git durumu bekleniyor",
+      "dirtyGit": "Commit edilmemiş veya gönderilmemiş değişiklikler",
+      "clean": "Değişiklik yok",
+      "openTodos": "Açık görevler: {{count}}",
+      "addRepository": "Depo ekle",
+      "bindSimulator": "Simülatör bağla",
+      "undo": "Geri al"
+    },
+    "panel": {
+      "rerun": "Yeniden çalıştır",
+      "noLinks": "Henüz PRD veya Figma bağlantısı yok.",
+      "addLinks": "Ortam sekmesine bağlantı ekle",
+      "prdHint": "Gereksinimleri, tasarımları ve kabul ölçütlerini review-prd ile doğrulayın.",
+      "trackingHint": "Olay adlarını, alanları, tetiklenme zamanlarını, yinelenen ve eksik olayları kontrol edin.",
+      "overview": "Genel bakışı aç",
+      "noCodex": "Henüz bağlı bir Codex oturumu yok.",
+      "noDevices": "Henüz bağlı bir simülatör yok.",
+      "uiHint": "Yerleşimi, metinleri ve etkileşimleri tasarımla karşılaştırın.",
+      "verifyHint": "Proje kontrollerini çalıştırın ve değişen akışı giriş noktasından başlayarak doğrulayın.",
+      "openDelivery": "Teslim formunu aç",
+      "collapse": "Aşama panelini daralt",
+      "simulator": "{{platform}} simülatörü · {{name}}",
+      "codexSession": "Codex oturumu · {{title}}"
     }
   }
 }

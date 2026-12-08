@@ -31059,7 +31059,8 @@
       "feishu": "飛書ドキュメント",
       "figma": "Figma デザイン",
       "github": "GitHub リンク",
-      "qse": "QSE 不具合"
+      "qse": "QSE 不具合",
+      "createOpen": "作成してワークベンチを開く"
     },
     "pilot": {
       "badge": "自動進行",
@@ -31083,7 +31084,8 @@
       "summary": "納品・受け入れ結果",
       "edit": "概要を編集",
       "return": "進行中に戻す",
-      "confirm": "納品を確認して完了"
+      "confirm": "納品を確認して完了",
+      "completed": "{{identifier}} を完了にしました"
     },
     "inbox": {
       "back": "ボードに戻る",
@@ -31133,7 +31135,30 @@
       "crossReviewRequired": "必須",
       "presetQuickFix": "軽微な修正",
       "presetStandard": "標準の依頼",
-      "workflowPreset": "作業プリセット"
+      "workflowPreset": "作業プリセット",
+      "unknownGit": "Git 状態を確認中",
+      "dirtyGit": "未コミットまたは未プッシュの変更あり",
+      "clean": "変更なし",
+      "openTodos": "未完了のタスク {{count}} 件",
+      "addRepository": "リポジトリを追加",
+      "bindSimulator": "シミュレーターを関連付け",
+      "undo": "元に戻す"
+    },
+    "panel": {
+      "rerun": "再実行",
+      "noLinks": "PRD または Figma のリンクはまだありません。",
+      "addLinks": "環境でリンクを追加",
+      "prdHint": "review-prd を使って要件、デザイン、受け入れ条件を確認します。",
+      "trackingHint": "イベント名、フィールド、発火タイミング、重複送信と送信漏れを確認します。",
+      "overview": "概要を表示",
+      "noCodex": "関連する Codex セッションはまだありません。",
+      "noDevices": "シミュレーターはまだ関連付けられていません。",
+      "uiHint": "レイアウト、文言、操作をデザインと照合します。",
+      "verifyHint": "プロジェクトのチェックを実行し、変更したフローを入口から確認します。",
+      "openDelivery": "納品シートを開く",
+      "collapse": "ステージパネルを閉じる",
+      "simulator": "{{platform}} シミュレーター · {{name}}",
+      "codexSession": "Codex セッション · {{title}}"
     }
   }
 }

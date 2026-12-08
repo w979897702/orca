@@ -23,7 +23,7 @@ export const workBoardStylesSheet = themedStyleSheet((colors) => ({
     borderColor: 'transparent',
     borderRadius: radii.pill
   },
-  activeStage: { backgroundColor: colors.skillTokenSurface },
+  selectedStage: { borderColor: colors.textSecondary, backgroundColor: colors.translucentFill },
   stageText: { fontSize: typography.metaSize, fontWeight: '500' },
   skippedStage: { textDecorationLine: 'line-through' },
   deliveryActions: {

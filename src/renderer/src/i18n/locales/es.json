@@ -31990,7 +31990,8 @@
       "feishu": "Documento de Feishu",
       "figma": "Diseño de Figma",
       "github": "Enlace de GitHub",
-      "qse": "Defecto de QSE"
+      "qse": "Defecto de QSE",
+      "createOpen": "Crear y abrir el espacio de trabajo"
     },
     "pilot": {
       "badge": "Avance automático",
@@ -32014,7 +32015,8 @@
       "summary": "Entrega y aceptación",
       "edit": "Editar resumen",
       "return": "Devolver a en curso",
-      "confirm": "Confirmar entrega y completar"
+      "confirm": "Confirmar entrega y completar",
+      "completed": "{{identifier}} se ha marcado como terminado"
     },
     "inbox": {
       "back": "Volver al tablero",
@@ -32064,7 +32066,30 @@
       "crossReviewRequired": "Obligatoria",
       "presetQuickFix": "Cambio menor",
       "presetStandard": "Solicitud estándar",
-      "workflowPreset": "Flujo de trabajo"
+      "workflowPreset": "Flujo de trabajo",
+      "unknownGit": "Estado de Git pendiente",
+      "dirtyGit": "Cambios sin confirmar o sin enviar",
+      "clean": "Sin cambios",
+      "openTodos": "Tareas pendientes: {{count}}",
+      "addRepository": "Añadir repositorio",
+      "bindSimulator": "Vincular simulador",
+      "undo": "Deshacer"
+    },
+    "panel": {
+      "rerun": "Volver a ejecutar",
+      "noLinks": "Aún no hay enlaces al PRD ni a Figma.",
+      "addLinks": "Añadir enlaces en Entorno",
+      "prdHint": "Usa review-prd para revisar los requisitos, los diseños y los criterios de aceptación.",
+      "trackingHint": "Revisa los nombres, campos y momentos de activación de los eventos, así como duplicados y omisiones.",
+      "overview": "Ver resumen",
+      "noCodex": "Aún no hay sesiones de Codex vinculadas.",
+      "noDevices": "Aún no hay simuladores vinculados.",
+      "uiHint": "Compara la disposición, los textos y las interacciones con el diseño.",
+      "verifyHint": "Ejecuta las comprobaciones del proyecto y verifica el flujo modificado desde su punto de entrada.",
+      "openDelivery": "Abrir ficha de entrega",
+      "collapse": "Contraer el panel de la etapa",
+      "simulator": "Simulador de {{platform}} · {{name}}",
+      "codexSession": "Sesión de Codex · {{title}}"
     }
   }
 }

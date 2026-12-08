@@ -47,6 +47,17 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
     deliverySummary: deliverySummary.nullish(),
     liveSummary: z.string().nullish(),
     waiting: z.boolean().optional(),
+    todoCount: z.number().int().nonnegative().optional(),
+    stageContext: z
+      .object({
+        description: z.string(),
+        resources: z.array(z.object({ name: z.string(), url: z.url({ protocol: /^https?$/ }) })),
+        androidSimulator: z.string().nullable(),
+        iosSimulator: z.string().nullable(),
+        archived: z.boolean()
+      })
+      .optional(),
+    cleanRepos: z.array(z.string()).optional(),
     repos: z.array(z.string()),
     coordinator: z
       .object({

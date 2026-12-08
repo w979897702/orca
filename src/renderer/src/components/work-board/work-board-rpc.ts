@@ -67,6 +67,7 @@ export type Workspace = {
     repositoryId: string
     name: string
     baseBranch: string
+    worktreePath?: string | null
     branchName: string | null
     status: string
   }[]

@@ -10,7 +10,12 @@
       "crossReviewOff": "Désactivée",
       "crossReviewRequired": "Obligatoire",
       "waitingReply": "En attente de réponse",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Il reste {{value0}} tâches ou brouillons en attente. Terminer ce travail ?"
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Il reste {{value0}} tâches ou brouillons en attente. Terminer ce travail ?",
+      "crossReviewAuto": "Au besoin (≥500 lignes)",
+      "unknownGit": "État Git en attente",
+      "dirtyGit": "Modifications non validées ou non poussées",
+      "clean": "Aucune modification",
+      "openTodos": "Tâches ouvertes : {{count}}"
     },
     "intake": {
       "feishu": "Document Feishu",
@@ -57,7 +62,18 @@
       "confirm": "Confirmer la livraison et terminer"
     },
     "decisions": "Décisions",
-    "noDecisions": "Aucune décision en attente"
+    "noDecisions": "Aucune décision en attente",
+    "panel": {
+      "rerun": "Relancer",
+      "prdHint": "Utilisez review-prd pour vérifier les exigences, les maquettes et les critères de recette.",
+      "trackingHint": "Vérifiez les noms, les champs et le déclenchement des événements, ainsi que les doublons et les omissions.",
+      "uiHint": "Comparez la mise en page, les textes et les interactions avec la maquette.",
+      "verifyHint": "Lancez les contrôles du projet et vérifiez le parcours modifié depuis son point d’entrée.",
+      "noDevices": "Aucun simulateur associé.",
+      "noLinks": "Aucun lien vers un PRD ou Figma pour le moment.",
+      "confirmDelivery": "Marquer {{identifier}} comme terminé et le retirer des tâches actives ?",
+      "simulator": "Simulateur {{platform}} · {{name}}"
+    }
   },
   "workspaceCoordinator": {
     "create": "Nouvelle conversation principale",

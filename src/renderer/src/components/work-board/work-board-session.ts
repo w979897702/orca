@@ -98,3 +98,16 @@ export async function prepareWorkChat(session: WorkBoardSession, signal: AbortSi
   }
   throw new Error(translate('workBoard.native.chatUnavailable', 'This chat could not be opened.'))
 }
+
+export async function loadWorkChatSender() {
+  const { sendStructuredAgentSessionMessage } =
+    await import('@/components/native-chat/session/structured/delivery/structured-agent-session-message-sender')
+  return (sessionId: string, text: string) =>
+    sendStructuredAgentSessionMessage({
+      sessionId,
+      target: localChatTarget,
+      text,
+      delivery: 'queue-if-active',
+      callerKeepsText: true
+    })?.outcome
+}

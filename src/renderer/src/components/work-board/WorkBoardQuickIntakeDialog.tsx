@@ -14,7 +14,7 @@ import {
   maxWorkspaceResources,
   maxResourceNameLength
 } from '../../../../shared/work-items/workspace-limits'
-import { BoardDialog, FieldSelect } from './work-board-actions'
+import { BoardDialog, FieldSelect, withBoardActionCleanup } from './work-board-actions'
 import { useBoardLabels } from './work-board-labels'
 import { boardRpc, type Item, type Repository } from './work-board-rpc'
 
@@ -33,7 +33,7 @@ export function WorkBoardQuickIntakeDialog({
   const [titleOverride, setTitle] = useState<string>()
   const [presetOverride, setPreset] = useState<Item['workflowPreset']>()
   const [selected, setSelected] = useState<string[]>([])
-  const [start, setStart] = useState(true)
+  const [start, setStart] = useState(false)
   const [created, setCreated] = useState<Item>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -60,27 +60,30 @@ export function WorkBoardQuickIntakeDialog({
   async function submit() {
     setBusy(true)
     setError('')
-    try {
-      const item =
-        created ?? (await boardRpc('create', { title, description: text, workflowPreset }))
-      setCreated(item)
-      if (parsed.resources.length || selected.length) {
-        const current = created ? (await boardRpc('get', { id: item.id })).item : item
-        await boardRpc('workspace.prepare', {
-          id: item.id,
-          ifVersion: current.version,
-          resources: parsed.resources,
-          repositories: repos
-            .filter((repo) => selected.includes(repo.id))
-            .map((repo) => ({ repositoryId: repo.id, baseBranch: repo.defaultBranch }))
-        })
-      }
-      await open(item.id, start)
-    } catch (failure) {
-      setError(String(failure))
-    } finally {
-      setBusy(false)
-    }
+    await withBoardActionCleanup(
+      async () => {
+        try {
+          const item =
+            created ?? (await boardRpc('create', { title, description: text, workflowPreset }))
+          setCreated(item)
+          if (parsed.resources.length || selected.length) {
+            const current = created ? (await boardRpc('get', { id: item.id })).item : item
+            await boardRpc('workspace.prepare', {
+              id: item.id,
+              ifVersion: current.version,
+              resources: parsed.resources,
+              repositories: repos
+                .filter((repo) => selected.includes(repo.id))
+                .map((repo) => ({ repositoryId: repo.id, baseBranch: repo.defaultBranch }))
+            })
+          }
+          await open(item.id, start)
+        } catch (failure) {
+          setError(String(failure))
+        }
+      },
+      () => setBusy(false)
+    )
   }
   const paste = t(
     'workBoard.intake.paste',
@@ -101,8 +104,10 @@ export function WorkBoardQuickIntakeDialog({
             {t('workBoard.native.cancelDialog', 'Cancel')}
           </Button>
           <Button onClick={() => void submit()} disabled={busy || !!limitError || !title.trim()}>
-            {busy ? <Loader2 className="motion-safe:animate-spin" /> : <Zap />}
-            {t('workBoard.intake.submit', 'Start work')}
+            {busy ? <Loader2 className="motion-safe:animate-spin" /> : start ? <Zap /> : null}
+            {start
+              ? t('workBoard.intake.submit', 'Start work')
+              : t('workBoard.intake.createOpen', 'Create and open workbench')}
           </Button>
         </>
       }

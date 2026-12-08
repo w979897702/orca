@@ -33265,7 +33265,8 @@
       "feishu": "Feishu document",
       "figma": "Figma design",
       "github": "GitHub link",
-      "qse": "QSE defect"
+      "qse": "QSE defect",
+      "createOpen": "Create and open workbench"
     },
     "pilot": {
       "badge": "Auto-advancing",
@@ -33289,7 +33290,8 @@
       "summary": "Delivery and acceptance",
       "edit": "Edit summary",
       "return": "Return to in progress",
-      "confirm": "Confirm delivery (mark done)"
+      "confirm": "Confirm delivery (mark done)",
+      "completed": "{{identifier}} marked as done"
     },
     "inbox": {
       "back": "Back to board",
@@ -33526,6 +33528,22 @@
       "workspaces": "Workspaces"
     },
     "projectUnavailable": "Work project is unavailable",
-    "title": "Task Center"
+    "title": "Task Center",
+    "panel": {
+      "rerun": "Run again",
+      "noLinks": "No PRD or Figma links yet.",
+      "addLinks": "Add links in Environment",
+      "prdHint": "Use review-prd to check requirements, designs and acceptance criteria.",
+      "trackingHint": "Check event names, fields, timing, duplicates and missing events.",
+      "overview": "View overview",
+      "noCodex": "No linked Codex sessions yet.",
+      "noDevices": "No simulator linked yet.",
+      "uiHint": "Check layout, copy and interactions against the design.",
+      "verifyHint": "Run project checks and verify the changed flow from its entry point.",
+      "openDelivery": "Open delivery sheet",
+      "collapse": "Collapse stage panel",
+      "simulator": "{{platform}} simulator · {{name}}",
+      "codexSession": "Codex session · {{title}}"
+    }
   }
 }

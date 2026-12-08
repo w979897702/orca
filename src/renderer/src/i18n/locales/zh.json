@@ -31582,7 +31582,8 @@
       "feishu": "飞书文档",
       "figma": "Figma 设计稿",
       "github": "GitHub 链接",
-      "qse": "QSE 缺陷"
+      "qse": "QSE 缺陷",
+      "createOpen": "创建并打开工作台"
     },
     "pilot": {
       "badge": "自动推进",
@@ -31606,7 +31607,8 @@
       "summary": "交付与验收摘要",
       "edit": "编辑摘要",
       "return": "打回执行中",
-      "confirm": "确认交付（标记完成）"
+      "confirm": "确认交付（标记完成）",
+      "completed": "{{identifier}} 已标记为已完成"
     },
     "inbox": {
       "back": "返回看板",
@@ -31827,13 +31829,13 @@
       "idle": "未开始",
       "implement": "开发实现",
       "label": "工作流阶段",
-      "markDone": "标记为已完成",
+      "markDone": "标记完成",
       "prd": "PRD / 设计评审",
-      "reset": "重置为未开始",
+      "reset": "重置",
       "reviewDeliver": "复核与交付",
-      "run": "运行此阶段",
+      "run": "执行此阶段",
       "sendFailed": "阶段指令未发送。",
-      "skip": "跳过此阶段",
+      "skip": "跳过",
       "skipped": "已跳过",
       "techDesign": "技术方案",
       "trackingReview": "埋点评审",
@@ -31843,6 +31845,22 @@
       "verify": "验证验收"
     },
     "projectUnavailable": "Work 项目暂不可用",
-    "title": "任务中心"
+    "title": "任务中心",
+    "panel": {
+      "rerun": "重新执行",
+      "noLinks": "尚未关联 PRD 或 Figma 链接",
+      "addLinks": "去环境添链接",
+      "prdHint": "使用 review-prd 核对需求、设计稿和验收条件。",
+      "trackingHint": "核对事件名、字段和触发时机，检查是否重复上报或漏报。",
+      "overview": "查看概览",
+      "noCodex": "尚未关联 Codex 子会话",
+      "noDevices": "尚未绑定模拟器",
+      "uiHint": "对照设计稿检查布局、文案和交互。",
+      "verifyHint": "运行项目检查，并从实际入口验证改动后的流程。",
+      "openDelivery": "打开交付单",
+      "collapse": "收起阶段面板",
+      "simulator": "{{platform}} 模拟器 · {{name}}",
+      "codexSession": "Codex 会话 · {{title}}"
+    }
   }
 }

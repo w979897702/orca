@@ -182,7 +182,12 @@ export async function withBoardActionCleanup(
   }
 }
 
-export async function updateBoardItem(item: Item, patch: WorkPatch, t: Translate) {
+export async function updateBoardItem(
+  item: Item,
+  patch: WorkPatch,
+  t: Translate,
+  refresh: () => Promise<void>
+) {
   let confirmedTodoIds: string[] | undefined
   if (patch.status === 'done' && item.status !== 'done') {
     const { todos, pendingCreations } = await boardRpc('todos.list', { id: item.id })
@@ -212,4 +217,33 @@ export async function updateBoardItem(item: Item, patch: WorkPatch, t: Translate
   if (updated.contextSyncWarning) {
     toast.warning(updated.contextSyncWarning)
   }
+  if (patch.status === 'done' && item.status !== 'done') {
+    toast.success(
+      t('workBoard.delivery.completed', '{{identifier}} marked as done', {
+        identifier: item.identifier
+      }),
+      {
+        action: {
+          label: t('workBoard.native.undo', 'Undo'),
+          onClick: async () => {
+            try {
+              const restored = await boardRpc('update', {
+                id: item.id,
+                ifVersion: updated.version,
+                status: item.status
+              })
+              if (restored.contextSyncWarning) {
+                toast.warning(restored.contextSyncWarning)
+              }
+            } catch (error) {
+              toast.error(String(error))
+            } finally {
+              await refresh()
+            }
+          }
+        }
+      }
+    )
+  }
+  await refresh()
 }

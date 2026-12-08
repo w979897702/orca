@@ -10,7 +10,12 @@
       "crossReviewOff": "オフ",
       "crossReviewRequired": "必須",
       "waitingReply": "返信待ち",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "未完了のタスクまたは下書きが {{value0}} 件あります。この作業を完了しますか？"
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "未完了のタスクまたは下書きが {{value0}} 件あります。この作業を完了しますか？",
+      "crossReviewAuto": "必要に応じて（500行以上）",
+      "unknownGit": "Git 状態を確認中",
+      "dirtyGit": "未コミットまたは未プッシュの変更あり",
+      "clean": "変更なし",
+      "openTodos": "未完了のタスク {{count}} 件"
     },
     "intake": {
       "feishu": "飛書ドキュメント",
@@ -57,7 +62,18 @@
       "confirm": "納品を確認して完了"
     },
     "decisions": "判断待ち",
-    "noDecisions": "判断待ちのタスクはありません"
+    "noDecisions": "判断待ちのタスクはありません",
+    "panel": {
+      "rerun": "再実行",
+      "prdHint": "review-prd を使って要件、デザイン、受け入れ条件を確認します。",
+      "trackingHint": "イベント名、フィールド、発火タイミング、重複送信と送信漏れを確認します。",
+      "uiHint": "レイアウト、文言、操作をデザインと照合します。",
+      "verifyHint": "プロジェクトのチェックを実行し、変更したフローを入口から確認します。",
+      "noDevices": "シミュレーターはまだ関連付けられていません。",
+      "noLinks": "PRD または Figma のリンクはまだありません。",
+      "confirmDelivery": "{{identifier}} を完了にして進行中の作業から外しますか？",
+      "simulator": "{{platform}} シミュレーター · {{name}}"
+    }
   },
   "workspaceCoordinator": {
     "create": "メイン会話を作成",

@@ -28,26 +28,24 @@ export function WorkBoardConversationEmpty({
   const finished = ['done', 'canceled'].includes(item.status)
   async function start(selected?: string) {
     setStarting(true)
-    try {
-      const result = await boardRpc('openCoordinator', {
-        id: item.id,
-        selected,
-        presentation: 'background'
-      })
-      if (!result.session) {
-        throw new Error(
-          t(
-            'workBoard.native.coordinatorSessionIsUnavailable',
-            'Coordinator session is unavailable'
+    await boardRpc('openCoordinator', {
+      id: item.id,
+      selected,
+      presentation: 'background'
+    })
+      .then(async (result) => {
+        if (!result.session) {
+          throw new Error(
+            t(
+              'workBoard.native.coordinatorSessionIsUnavailable',
+              'Coordinator session is unavailable'
+            )
           )
-        )
-      }
-      await onStarted(result.key)
-    } catch (error) {
-      toast.error(String(error))
-    } finally {
-      setStarting(false)
-    }
+        }
+        await onStarted(result.key)
+      })
+      .catch((error) => toast.error(String(error)))
+      .finally(() => setStarting(false))
   }
   const terminal = session?.kind === 'terminal'
   const Icon = terminal ? Terminal : MessageSquare

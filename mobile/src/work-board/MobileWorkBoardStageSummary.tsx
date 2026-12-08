@@ -1,0 +1,153 @@
+import { Linking, Text, View } from 'react-native'
+import type { WorkflowStageId } from '../../../src/shared/work-items/workflow-stages'
+import { defaultCrossReviewMode } from '../../../src/shared/work-items/workflow-preset'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { useThemedStyles } from '../theme/themed-styles'
+import { workBoardStylesSheet } from './work-board-styles'
+import type { MobileWorkBoardItem } from './work-board-model'
+import { workReviewLabels, workStageLabels } from './work-board-workflow'
+import { deliveryVerdicts } from './MobileWorkBoardDeliverySummary'
+
+export function MobileWorkBoardStageSummary({
+  item,
+  stage,
+  onError
+}: {
+  item: MobileWorkBoardItem
+  stage: WorkflowStageId
+  onError: (message: string) => void
+}) {
+  const t = useMobileTranslation()
+  const styles = useThemedStyles(workBoardStylesSheet)
+  const context = item.stageContext
+  const summary = item.deliverySummary
+  const preset = item.workflowPreset ?? 'standard'
+  const links =
+    stage === 'review_deliver'
+      ? summary?.prUrls?.map((url) => ({ name: url, url }))
+      : stage === 'prd_design_review' || stage === 'tracking_review'
+        ? context?.resources
+        : undefined
+  const repositories = item.repos.map((name) => {
+    const status = item.modifiedRepos?.includes(name)
+      ? t('workBoard.native.dirtyGit', 'Uncommitted or unpushed changes')
+      : item.cleanRepos?.includes(name)
+        ? t('workBoard.native.clean', 'Clean')
+        : t('workBoard.native.unknownGit', 'Git status pending')
+    return name + ' · ' + status
+  })
+  const repos = repositories.length
+    ? repositories.join('\n')
+    : t('workBoard.detail.noRepos', 'No repositories')
+  const tracking = t(
+    'workBoard.panel.trackingHint',
+    'Check event names, fields, timing, duplicates and missing events.'
+  )
+  function lines() {
+    switch (stage) {
+      case 'prd_design_review':
+        return [
+          context?.description || item.title,
+          t(
+            'workBoard.panel.prdHint',
+            'Use review-prd to check requirements, designs and acceptance criteria.'
+          ),
+          context && !links?.length && t('workBoard.panel.noLinks', 'No PRD or Figma links yet.')
+        ]
+      case 'tracking_review':
+        return [
+          tracking,
+          context && !links?.length && t('workBoard.panel.noLinks', 'No PRD or Figma links yet.')
+        ]
+      case 'tech_design':
+        return [
+          context?.description || item.title,
+          item.todoCount !== undefined &&
+            t('workBoard.native.openTodos', 'To-dos {{count}}', { count: item.todoCount }),
+          item.repos.join(' · ') || t('workBoard.detail.noRepos', 'No repositories')
+        ]
+      case 'implement':
+        return [repos]
+      case 'ui_acceptance':
+        return [
+          context?.androidSimulator &&
+            t('workBoard.panel.simulator', '{{platform}} simulator · {{name}}', {
+              platform: 'Android',
+              name: context.androidSimulator
+            }),
+          context?.iosSimulator &&
+            t('workBoard.panel.simulator', '{{platform}} simulator · {{name}}', {
+              platform: 'iOS',
+              name: context.iosSimulator
+            }),
+          context &&
+            !context.androidSimulator &&
+            !context.iosSimulator &&
+            t('workBoard.panel.noDevices', 'No simulator linked yet.'),
+          summary?.uiSummary ||
+            t('workBoard.panel.uiHint', 'Check layout, copy and interactions against the design.')
+        ]
+      case 'tracking_verify':
+        return [summary?.trackingSummary || tracking, repos]
+      case 'verify':
+        return [
+          t(
+            'workBoard.panel.verifyHint',
+            'Run project checks and verify the changed flow from its entry point.'
+          ),
+          repos
+        ]
+      case 'review_deliver': {
+        const mode = item.crossReviewMode ?? defaultCrossReviewMode(preset)
+        const policy =
+          mode === 'auto'
+            ? t('workBoard.native.crossReviewAuto', 'As needed (≥500 lines)')
+            : workReviewLabels(t)[mode]
+        return [
+          t('workBoard.delivery.review', 'Cross-review') +
+            ' · ' +
+            policy +
+            ' · ' +
+            deliveryVerdicts(t)[summary?.reviewStatus ?? 'pending'],
+          summary?.reviewSummary,
+          summary?.risks?.length &&
+            t('workBoard.delivery.risks', 'Risks') + ' · ' + summary.risks.join(' · ')
+        ]
+      }
+    }
+  }
+  return (
+    <>
+      <Text style={styles.bannerTitle}>{workStageLabels(t, preset)[stage]}</Text>
+      {[
+        ...new Set(lines().filter((line): line is string => typeof line === 'string' && !!line))
+      ].map((line) => (
+        <Text
+          key={line}
+          numberOfLines={line === context?.description ? 2 : undefined}
+          style={styles.deliveryText}
+        >
+          {line}
+        </Text>
+      ))}
+      {!!links?.length && (
+        <View style={styles.formChips}>
+          {links.map(({ name, url }) => (
+            <Text
+              key={url}
+              accessibilityRole="link"
+              style={styles.deliveryLink}
+              onPress={() => void Linking.openURL(url).catch((error) => onError(String(error)))}
+            >
+              {name === '飞书文档'
+                ? t('workBoard.intake.feishu', 'Feishu document')
+                : name === 'Figma 设计稿'
+                  ? t('workBoard.intake.figma', 'Figma design')
+                  : name}
+            </Text>
+          ))}
+        </View>
+      )}
+    </>
+  )
+}

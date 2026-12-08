@@ -36,13 +36,72 @@ function deliveryLabels(t: Translate) {
   }
 }
 
-function reviewStatuses(t: Translate) {
+export function reviewStatuses(t: Translate) {
   return {
     pending: t('workBoard.delivery.pending', 'Pending review'),
     passed: t('workBoard.delivery.passed', 'Passed'),
     changes_requested: t('workBoard.delivery.changes', 'Changes requested'),
     skipped: t('workBoard.stages.skipped', 'Skipped')
   } satisfies Record<DeliveryReviewStatus, string>
+}
+
+export function WorkRepositoryStatusList({
+  item,
+  workspace,
+  showPaths = false
+}: {
+  item: Item
+  workspace?: Workspace
+  showPaths?: boolean
+}) {
+  const t = useTranslate()
+  const statuses = item.workspaceGitStatus?.repositories ?? []
+  const bindings =
+    workspace?.repositories.filter((repo) => repo.status !== 'cleaned') ??
+    statuses.map((repo) => ({
+      repositoryId: repo.repositoryId,
+      name: repo.name ?? repo.repositoryId,
+      worktreePath: null,
+      branchName: null
+    }))
+  if (!bindings.length) {
+    return <p>{t('workBoard.delivery.noRepos', 'No linked repositories')}</p>
+  }
+  return (
+    <ul className="grid gap-1.5">
+      {bindings.map((repo) => {
+        const status = statuses.find((entry) => entry.repositoryId === repo.repositoryId)
+        const dirty = !status?.error && status?.hasChanges
+        return (
+          <li key={repo.repositoryId} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <strong className="font-medium">{repo.name}</strong>
+            <span className="inline-flex items-center gap-1 font-mono">
+              <GitBranch className="size-3" />
+              {repo.branchName ?? workspace?.branchName}
+            </span>
+            <Badge
+              variant={dirty ? 'warning' : 'compactOutline'}
+              title={status?.error ?? undefined}
+            >
+              {!status || status.error || status.hasChanges === null
+                ? t('workBoard.native.unknownGit', 'Git status pending')
+                : dirty
+                  ? t('workBoard.native.dirtyGit', 'Uncommitted or unpushed changes')
+                  : t('workBoard.native.clean', 'Clean')}
+            </Badge>
+            {showPaths && repo.worktreePath && (
+              <span
+                className="min-w-0 truncate font-mono text-2xs text-muted-foreground"
+                title={repo.worktreePath}
+              >
+                {repo.worktreePath}
+              </span>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
 }
 
 function DeliveryEditor({
@@ -157,13 +216,11 @@ export function WorkBoardDeliveryTab({
   } as const
   const fields = deliveryLabels(t)
   const summary = item.deliverySummary
-  const repos = item.workspaceGitStatus?.repositories ?? []
   const ended = ['done', 'canceled'].includes(item.status)
   const verdict = summary?.reviewStatus ?? 'pending'
   const heading = 'mb-2 text-xs font-semibold'
   const updateStatus = async (status: 'done' | 'in_progress') => {
-    await updateBoardItem(item, { status }, t)
-    await refresh()
+    await updateBoardItem(item, { status }, t, refresh)
   }
   return (
     <div className="grid divide-y text-xs">
@@ -197,47 +254,7 @@ export function WorkBoardDeliveryTab({
       </section>
       <section className="py-3">
         <h3 className={heading}>{t('workBoard.delivery.repos', 'Repository changes')}</h3>
-        {repos.length ? (
-          <ul className="space-y-1.5">
-            {repos.map((repo) => {
-              const binding = workspace?.repositories.find(
-                (r) => r.repositoryId === repo.repositoryId
-              )
-              return (
-                <li
-                  key={repo.repositoryId}
-                  className="flex flex-wrap items-center gap-x-2 gap-y-0.5"
-                >
-                  <strong className="font-medium">
-                    {repo.name ?? binding?.name ?? repo.repositoryId}
-                  </strong>
-                  <span className="flex min-w-0 items-center gap-1 font-mono text-2xs text-muted-foreground">
-                    <GitBranch className="size-3 shrink-0" />
-                    {binding?.branchName ?? workspace?.branchName}
-                  </span>
-                  <span
-                    title={repo.error ?? undefined}
-                    className={
-                      repo.hasChanges && !repo.error
-                        ? 'text-status-warning-foreground'
-                        : 'text-muted-foreground'
-                    }
-                  >
-                    {repo.error || repo.hasChanges === null
-                      ? t('workBoard.native.unknownGit', 'Git status pending')
-                      : repo.hasChanges
-                        ? t('workBoard.native.dirtyGit', 'Uncommitted or unpushed changes')
-                        : t('workBoard.native.clean', 'Clean')}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-        ) : (
-          <span className="text-muted-foreground">
-            {t('workBoard.delivery.noRepos', 'No linked repositories')}
-          </span>
-        )}
+        <WorkRepositoryStatusList item={item} workspace={workspace} />
       </section>
       <section className="py-3">
         <div className="mb-2 flex items-center justify-between gap-1">

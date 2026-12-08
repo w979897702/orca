@@ -23,7 +23,13 @@ const displayedBoard = lazyZodSchema(() =>
   z.object({
     items: z.array(
       mobileWorkBoardItem
-        .omit({ group: true, repos: true, modifiedRepos: true, coordinator: true })
+        .omit({
+          group: true,
+          repos: true,
+          modifiedRepos: true,
+          cleanRepos: true,
+          coordinator: true
+        })
         .extend({
           orcaCoordinator: z.string().nullish(),
           orcaSessions: z.array(mobileWorkBoardItem.shape.coordinator.unwrap()).nullish(),
@@ -31,7 +37,13 @@ const displayedBoard = lazyZodSchema(() =>
           workspaceGitStatus: z
             .object({
               repositories: z
-                .array(z.object({ name: z.string(), hasChanges: z.boolean().nullable() }))
+                .array(
+                  z.object({
+                    name: z.string(),
+                    hasChanges: z.boolean().nullable(),
+                    error: z.string().nullish()
+                  })
+                )
                 .optional()
             })
             .optional(),
@@ -42,7 +54,7 @@ const displayedBoard = lazyZodSchema(() =>
 )
 
 async function readBoard(_params: unknown, context: RpcContext) {
-  const snapshot = await workBoardCall(context, 'list')
+  const snapshot = await workBoardCall(context, 'list', { includeStageContext: true })
   return {
     items: displayedBoard
       .parse(snapshot)
@@ -57,8 +69,11 @@ async function readBoard(_params: unknown, context: RpcContext) {
             group: groupName,
             status: display?.status ?? item.status,
             repos: repositories.map((repo) => repo.name),
+            cleanRepos: repositories
+              .filter((repo) => !repo.error && repo.hasChanges === false)
+              .map((repo) => repo.name),
             modifiedRepos: repositories
-              .filter((repo) => repo.hasChanges === true)
+              .filter((repo) => !repo.error && repo.hasChanges === true)
               .map((repo) => repo.name)
           }
         }

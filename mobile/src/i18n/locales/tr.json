@@ -10,7 +10,12 @@
       "crossReviewOff": "Kapalı",
       "crossReviewRequired": "Zorunlu",
       "waitingReply": "Yanıt bekleniyor",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "{{value0}} açık görev veya taslak var. Bu iş tamamlansın mı?"
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "{{value0}} açık görev veya taslak var. Bu iş tamamlansın mı?",
+      "crossReviewAuto": "Gerektiğinde (≥500 satır)",
+      "unknownGit": "Git durumu bekleniyor",
+      "dirtyGit": "Commit edilmemiş veya gönderilmemiş değişiklikler",
+      "clean": "Değişiklik yok",
+      "openTodos": "Açık görevler: {{count}}"
     },
     "intake": {
       "feishu": "Feishu belgesi",
@@ -57,7 +62,18 @@
       "confirm": "Teslimi onayla ve tamamla"
     },
     "decisions": "Karar bekleyenler",
-    "noDecisions": "Karar bekleyen görev yok"
+    "noDecisions": "Karar bekleyen görev yok",
+    "panel": {
+      "rerun": "Yeniden çalıştır",
+      "prdHint": "Gereksinimleri, tasarımları ve kabul ölçütlerini review-prd ile doğrulayın.",
+      "trackingHint": "Olay adlarını, alanları, tetiklenme zamanlarını, yinelenen ve eksik olayları kontrol edin.",
+      "uiHint": "Yerleşimi, metinleri ve etkileşimleri tasarımla karşılaştırın.",
+      "verifyHint": "Proje kontrollerini çalıştırın ve değişen akışı giriş noktasından başlayarak doğrulayın.",
+      "noDevices": "Henüz bağlı bir simülatör yok.",
+      "noLinks": "Henüz PRD veya Figma bağlantısı yok.",
+      "confirmDelivery": "{{identifier}} tamamlandı olarak işaretlenip etkin işlerden kaldırılsın mı?",
+      "simulator": "{{platform}} simülatörü · {{name}}"
+    }
   },
   "workspaceCoordinator": {
     "create": "Yeni ana sohbet",

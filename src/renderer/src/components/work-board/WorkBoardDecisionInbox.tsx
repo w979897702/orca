@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import { Action, updateBoardItem } from './work-board-actions'
 import { boardRpc, type Item } from './work-board-rpc'
-import { localChatTarget, workSessionKey } from './work-board-session'
+import { loadWorkChatSender, workSessionKey } from './work-board-session'
 import { currentWorkStage, workStageLabels } from './work-stage-labels'
 import {
   needsWorkDecision,
@@ -39,43 +39,35 @@ function QuickReply({
     }
     sending.current = true
     setBusy(true)
-    try {
-      const { item: current } = await boardRpc('get', { id: item.id })
-      if (current.orcaCoordinator !== workSessionKey(session) || !needsWorkDecision(current)) {
-        throw new Error(
-          t('workBoard.inbox.changed', 'This task changed. Check the workbench before replying.')
-        )
-      }
-      const { sendStructuredAgentSessionMessage } =
-        await import('@/components/native-chat/session/structured/delivery/structured-agent-session-message-sender')
-      const sent = sendStructuredAgentSessionMessage({
-        sessionId: session.sessionId,
-        target: localChatTarget,
-        text: draft.trim(),
-        delivery: 'queue-if-active',
-        callerKeepsText: true
-      })
-      const outcome = await sent?.outcome
-      if (outcome === 'recorded') {
-        setDraft('')
-        toast.success(t('workBoard.inbox.replySent', 'Reply sent to the coordinator.'))
-      } else if (outcome === 'unconfirmed') {
-        toast.warning(
-          t(
-            'workBoard.stages.unconfirmed',
-            'Delivery is unconfirmed. Check the coordinator chat before retrying.'
+    await boardRpc('get', { id: item.id })
+      .then(async ({ item: current }) => {
+        if (current.orcaCoordinator !== workSessionKey(session) || !needsWorkDecision(current)) {
+          throw new Error(
+            t('workBoard.inbox.changed', 'This task changed. Check the workbench before replying.')
           )
-        )
-      } else {
-        toast.error(t('components.native-chat.messageNotSent', 'Message not sent'))
-      }
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
-    } finally {
-      await refresh()
-      sending.current = false
-      setBusy(false)
-    }
+        }
+        const sendMessage = await loadWorkChatSender()
+        const outcome = await sendMessage(session.sessionId, draft.trim())
+        if (outcome === 'recorded') {
+          setDraft('')
+          toast.success(t('workBoard.inbox.replySent', 'Reply sent to the coordinator.'))
+        } else if (outcome === 'unconfirmed') {
+          toast.warning(
+            t(
+              'workBoard.stages.unconfirmed',
+              'Delivery is unconfirmed. Check the coordinator chat before retrying.'
+            )
+          )
+        } else {
+          toast.error(t('components.native-chat.messageNotSent', 'Message not sent'))
+        }
+      })
+      .catch((error) => toast.error(error instanceof Error ? error.message : String(error)))
+      .finally(async () => {
+        await refresh()
+        sending.current = false
+        setBusy(false)
+      })
   }
 
   return (
@@ -144,8 +136,7 @@ function DecisionRow({ item, open, refresh }: { item: Item } & InboxActions) {
             <Action
               variant="ghost"
               run={async () => {
-                await updateBoardItem(item, { status: 'done' }, t)
-                await refresh()
+                await updateBoardItem(item, { status: 'done' }, t, refresh)
               }}
             >
               <Check />

@@ -10,7 +10,12 @@
       "crossReviewOff": "Desativada",
       "crossReviewRequired": "Obrigatória",
       "waitingReply": "Aguardando resposta",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Há {{value0}} tarefas ou rascunhos pendentes. Concluir este trabalho?"
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Há {{value0}} tarefas ou rascunhos pendentes. Concluir este trabalho?",
+      "crossReviewAuto": "Conforme necessário (≥500 linhas)",
+      "unknownGit": "Estado do Git pendente",
+      "dirtyGit": "Alterações sem commit ou não enviadas",
+      "clean": "Sem alterações",
+      "openTodos": "Tarefas pendentes: {{count}}"
     },
     "intake": {
       "feishu": "Documento do Feishu",
@@ -57,7 +62,18 @@
       "confirm": "Confirmar entrega e concluir"
     },
     "decisions": "Decisões",
-    "noDecisions": "Nenhuma tarefa exige uma decisão"
+    "noDecisions": "Nenhuma tarefa exige uma decisão",
+    "panel": {
+      "rerun": "Executar novamente",
+      "prdHint": "Use review-prd para verificar os requisitos, os designs e os critérios de aceitação.",
+      "trackingHint": "Verifique nomes, campos e momentos de disparo dos eventos, além de duplicatas e omissões.",
+      "uiHint": "Compare o layout, os textos e as interações com o design.",
+      "verifyHint": "Execute as verificações do projeto e valide o fluxo alterado a partir do ponto de entrada.",
+      "noDevices": "Nenhum simulador vinculado.",
+      "noLinks": "Ainda não há links para o PRD ou o Figma.",
+      "confirmDelivery": "Marcar {{identifier}} como concluído e removê-lo das tarefas ativas?",
+      "simulator": "Simulador de {{platform}} · {{name}}"
+    }
   },
   "workspaceCoordinator": {
     "create": "Nova conversa principal",

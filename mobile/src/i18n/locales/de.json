@@ -10,7 +10,12 @@
       "crossReviewOff": "Aus",
       "crossReviewRequired": "Erforderlich",
       "waitingReply": "Antwort ausstehend",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Es gibt noch {{value0}} offene Aufgaben oder Entwürfe. Diesen Auftrag abschließen?"
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Es gibt noch {{value0}} offene Aufgaben oder Entwürfe. Diesen Auftrag abschließen?",
+      "crossReviewAuto": "Bei Bedarf (≥500 Zeilen)",
+      "unknownGit": "Git-Status ausstehend",
+      "dirtyGit": "Nicht committete oder nicht gepushte Änderungen",
+      "clean": "Sauber",
+      "openTodos": "Offene Aufgaben: {{count}}"
     },
     "intake": {
       "feishu": "Feishu-Dokument",
@@ -57,7 +62,18 @@
       "confirm": "Übergabe bestätigen und abschließen"
     },
     "decisions": "Entscheidungen",
-    "noDecisions": "Keine Entscheidungen ausstehend"
+    "noDecisions": "Keine Entscheidungen ausstehend",
+    "panel": {
+      "rerun": "Erneut ausführen",
+      "prdHint": "Anforderungen, Entwürfe und Abnahmekriterien mit review-prd prüfen.",
+      "trackingHint": "Ereignisnamen, Felder, Auslösezeitpunkte, Duplikate und fehlende Ereignisse prüfen.",
+      "uiHint": "Layout, Texte und Interaktionen mit dem Entwurf abgleichen.",
+      "verifyHint": "Die Projektprüfungen ausführen und den geänderten Ablauf ab seinem Einstieg prüfen.",
+      "noDevices": "Noch kein Simulator verknüpft.",
+      "noLinks": "Noch keine PRD- oder Figma-Links.",
+      "confirmDelivery": "{{identifier}} als erledigt markieren und aus den aktiven Aufgaben entfernen?",
+      "simulator": "{{platform}}-Simulator · {{name}}"
+    }
   },
   "workspaceCoordinator": {
     "create": "Neues Hauptgespräch",

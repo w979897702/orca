@@ -10,7 +10,12 @@
       "crossReviewOff": "끄기",
       "crossReviewRequired": "필수",
       "waitingReply": "답변 대기",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "미완료 할 일 또는 초안이 {{value0}}개 있습니다. 이 작업을 완료할까요?"
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "미완료 할 일 또는 초안이 {{value0}}개 있습니다. 이 작업을 완료할까요?",
+      "crossReviewAuto": "필요 시(500줄 이상)",
+      "unknownGit": "Git 상태 확인 중",
+      "dirtyGit": "커밋 또는 푸시되지 않은 변경 사항",
+      "clean": "변경 사항 없음",
+      "openTodos": "미완료 할 일 {{count}}개"
     },
     "intake": {
       "feishu": "Feishu 문서",
@@ -57,7 +62,18 @@
       "confirm": "납품 확인 및 완료"
     },
     "decisions": "결정 대기",
-    "noDecisions": "결정이 필요한 작업이 없습니다"
+    "noDecisions": "결정이 필요한 작업이 없습니다",
+    "panel": {
+      "rerun": "다시 실행",
+      "prdHint": "review-prd로 요구사항, 디자인, 인수 기준을 확인하세요.",
+      "trackingHint": "이벤트 이름, 필드, 발생 시점과 중복 또는 누락 여부를 확인하세요.",
+      "uiHint": "레이아웃, 문구, 상호작용을 디자인과 비교하세요.",
+      "verifyHint": "프로젝트 검사를 실행하고 시작 지점부터 변경된 흐름을 검증하세요.",
+      "noDevices": "연결된 시뮬레이터가 없습니다.",
+      "noLinks": "연결된 PRD 또는 Figma 링크가 없습니다.",
+      "confirmDelivery": "{{identifier}}을(를) 완료로 표시하고 진행 중인 작업에서 제외할까요?",
+      "simulator": "{{platform}} 시뮬레이터 · {{name}}"
+    }
   },
   "workspaceCoordinator": {
     "create": "새 주 대화",

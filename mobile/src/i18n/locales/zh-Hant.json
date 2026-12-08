@@ -10,7 +10,12 @@
       "crossReviewOff": "關閉",
       "crossReviewRequired": "必做",
       "waitingReply": "待回覆",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "還有 {{value0}} 個未完成的待辦或草稿。要完成此工作項嗎？"
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "還有 {{value0}} 個未完成的待辦或草稿。要完成此工作項嗎？",
+      "crossReviewAuto": "按需（≥500行）",
+      "unknownGit": "正在確認 Git 狀態",
+      "dirtyGit": "有未提交或未推送的變更",
+      "clean": "沒有變更",
+      "openTodos": "未完成待辦 {{count}}"
     },
     "intake": {
       "feishu": "飛書文件",
@@ -37,9 +42,9 @@
       "idle": "尚未開始",
       "skipped": "已略過",
       "run": "執行此階段",
-      "markDone": "標記為已完成",
-      "skip": "略過此階段",
-      "reset": "重設為尚未開始",
+      "markDone": "標記完成",
+      "skip": "略過",
+      "reset": "重設",
       "chatRequired": "執行階段前，請將原生聊天設為主控。",
       "coordinatorChanged": "主控已變更，請重新執行此階段。",
       "unconfirmed": "尚未確認指令是否送達，請先查看主控對話再重試。",
@@ -57,7 +62,18 @@
       "confirm": "確認交付（標記完成）"
     },
     "decisions": "待決定",
-    "noDecisions": "目前沒有待決定的任務"
+    "noDecisions": "目前沒有待決定的任務",
+    "panel": {
+      "rerun": "重新執行",
+      "prdHint": "使用 review-prd 核對需求、設計稿與驗收條件。",
+      "trackingHint": "核對事件名稱、欄位與觸發時機，檢查是否重複回報或漏報。",
+      "uiHint": "對照設計稿檢查版面、文案與互動。",
+      "verifyHint": "執行專案檢查，並從實際入口驗證修改後的流程。",
+      "noDevices": "尚未綁定模擬器",
+      "noLinks": "尚未關聯 PRD 或 Figma 連結",
+      "confirmDelivery": "將 {{identifier}} 標記為已完成並移出進行中的工作項目？",
+      "simulator": "{{platform}} 模擬器 · {{name}}"
+    }
   },
   "workspaceCoordinator": {
     "create": "新增主對話",

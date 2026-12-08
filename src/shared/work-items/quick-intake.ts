@@ -64,3 +64,17 @@ export function parseQuickIntakeInput(rawText: string) {
       : 'standard'
   return { title, resources, workflowPreset }
 }
+
+// 环境中手工命名的资料优先于正文里提取的同一链接。
+export function workStageResources(description: string, attached: { name: string; url: string }[]) {
+  const byUrl = new Map<string, { name: string; url: string; primary: boolean }>()
+  for (const resource of [...parseQuickIntakeInput(description).resources, ...attached]) {
+    const url = new URL(resource.url)
+    const kind = linkName(url)
+    byUrl.set(url.href, {
+      ...resource,
+      primary: kind === '飞书文档' || kind === 'Figma 设计稿'
+    })
+  }
+  return [...byUrl.values()].sort((a, b) => Number(b.primary) - Number(a.primary))
+}

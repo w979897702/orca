@@ -9221,7 +9221,12 @@
       "crossReviewOff": "Off",
       "crossReviewRequired": "Required",
       "waitingReply": "Awaiting reply",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "There are {{value0}} open to-dos or drafts. Complete this Work?"
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "There are {{value0}} open to-dos or drafts. Complete this Work?",
+      "unknownGit": "Git status pending",
+      "dirtyGit": "Uncommitted or unpushed changes",
+      "clean": "Clean",
+      "openTodos": "To-dos {{count}}",
+      "crossReviewAuto": "As needed (≥500 lines)"
     },
     "intake": {
       "feishu": "Feishu document",
@@ -9314,6 +9319,17 @@
       "group": "Group",
       "repos": "Repositories",
       "noRepos": "No repositories"
+    },
+    "panel": {
+      "rerun": "Run again",
+      "prdHint": "Use review-prd to check requirements, designs and acceptance criteria.",
+      "trackingHint": "Check event names, fields, timing, duplicates and missing events.",
+      "uiHint": "Check layout, copy and interactions against the design.",
+      "verifyHint": "Run project checks and verify the changed flow from its entry point.",
+      "noDevices": "No simulator linked yet.",
+      "noLinks": "No PRD or Figma links yet.",
+      "confirmDelivery": "Mark {{identifier}} as done and remove it from active Work?",
+      "simulator": "{{platform}} simulator · {{name}}"
     }
   }
 }
