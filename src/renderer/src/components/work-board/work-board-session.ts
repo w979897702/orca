@@ -1,5 +1,9 @@
 import { boardRpc } from './work-board-rpc'
 import { useAppStore } from '@/store'
+import { findStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
+import { revealStructuredSession } from '@/lib/agent-session/open/structured-session-restore'
+import { refreshLocalStructuredSessionWorktreeTabs } from '@/runtime/local-structured-session-tabs-sync/inventory-refresh'
+import { translate } from '@/i18n/i18n'
 import { toast } from 'sonner'
 import { openOrchestrationWorker } from '@/lib/open-orchestration-worker'
 import { openDesktopStructuredSession } from '@/lib/agent-session/open/activate-ai-vault-structured-session'
@@ -51,4 +55,46 @@ export async function openWorkBoardSession(session: WorkBoardSession): Promise<v
     throw new Error('Orca 原终端已不可用')
   }
   useAppStore.getState().activateTab(tab.id, { worktreeId, preservePreview: true })
+}
+
+export function workSessionKey(session: WorkBoardSession) {
+  return `orca:${session.kind}:${session.sessionId}`
+}
+
+export const localChatTarget = { kind: 'local' } as const
+
+export function workChatTab(
+  state: ReturnType<typeof useAppStore.getState>,
+  session: WorkBoardSession
+) {
+  return findStructuredAgentSessionTab(state.unifiedTabsByWorktree, {
+    workspaceId: session.worktreeId,
+    sessionId: session.sessionId,
+    target: localChatTarget
+  })
+}
+
+export async function prepareWorkChat(session: WorkBoardSession, signal: AbortSignal) {
+  const { worktreeId, sessionId } = session
+  await refreshLocalStructuredSessionWorktreeTabs(worktreeId)
+  if (signal.aborted || workChatTab(useAppStore.getState(), session)?.agentSessionAgent) {
+    return
+  }
+  const result = await revealStructuredSession({
+    worktreeId,
+    sessionId,
+    target: localChatTarget,
+    presentation: 'background',
+    signal
+  })
+  if (signal.aborted) {
+    return
+  }
+  if (typeof result === 'object' && 'worktreeId' in result && result.worktreeId === worktreeId) {
+    await refreshLocalStructuredSessionWorktreeTabs(worktreeId, { reacceptCurrentVersion: true })
+    if (workChatTab(useAppStore.getState(), session)?.agentSessionAgent) {
+      return
+    }
+  }
+  throw new Error(translate('workBoard.native.chatUnavailable', 'This chat could not be opened.'))
 }

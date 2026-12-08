@@ -31963,5 +31963,94 @@
     "removal": {
       "replacementCheckoutKept": "Ce dossier a été conservé car un nouveau checkout l’utilise désormais"
     }
+  },
+  "workBoard": {
+    "intake": {
+      "longName": "Retirez le lien dont le nom d’hôte est trop long ({{name}}).",
+      "limit": "Sélectionnez au maximum {{repos}} dépôts et {{links}} liens.",
+      "title": "Démarrage rapide",
+      "paste": "Collez un lien vers un PRD Feishu, une maquette Figma ou un défaut QSE, ou décrivez la demande…",
+      "submit": "Démarrer",
+      "noRepos": "Aucun dépôt enregistré",
+      "start": "Lancer le coordinateur et la première étape dès la création",
+      "feishu": "Document Feishu",
+      "figma": "Maquette Figma",
+      "github": "Lien GitHub",
+      "qse": "Défaut QSE"
+    },
+    "pilot": {
+      "badge": "Avancement automatique",
+      "until": "Jusqu’à {{stage}}",
+      "off": "Pilotage automatique · Désactivé"
+    },
+    "delivery": {
+      "title": "Fiche de livraison",
+      "pr": "Pull requests",
+      "review": "Revue croisée",
+      "risks": "Risques",
+      "pending": "À vérifier",
+      "passed": "Validée",
+      "changes": "Modifications demandées",
+      "verdict": "État de la revue",
+      "onePerLine": "Une entrée par ligne",
+      "invalidUrl": "Utilisez une URL HTTP ou HTTPS pour chaque pull request.",
+      "stages": "Liste des étapes",
+      "repos": "Modifications des dépôts",
+      "noRepos": "Aucun dépôt associé",
+      "summary": "Livraison et recette",
+      "edit": "Modifier la synthèse",
+      "return": "Remettre en cours",
+      "confirm": "Confirmer la livraison et terminer"
+    },
+    "inbox": {
+      "back": "Retour au tableau",
+      "changed": "La tâche a changé. Consultez l’espace de travail avant de répondre.",
+      "collapseSidebar": "Replier la barre latérale",
+      "empty": "Tout est à jour. Aucune tâche n’attend votre décision.",
+      "expandSidebar": "Déployer la barre latérale",
+      "openWorkbench": "Ouvrir l’espace de travail",
+      "quickReply": "Réponse rapide",
+      "replySent": "Réponse envoyée au coordinateur.",
+      "title": "Décisions en attente"
+    },
+    "stages": {
+      "chatRequired": "Choisissez un chat natif comme coordinateur pour lancer une étape.",
+      "coordinatorChanged": "Le coordinateur a changé. Relancez cette étape.",
+      "deliver": "Livraison",
+      "idle": "Non démarrée",
+      "implement": "Développement",
+      "label": "Étapes du processus",
+      "markDone": "Marquer comme terminée",
+      "prd": "Revue du PRD et du design",
+      "reset": "Revenir à « Non démarrée »",
+      "reviewDeliver": "Revue et livraison",
+      "run": "Lancer cette étape",
+      "sendFailed": "La consigne de cette étape n’a pas été envoyée.",
+      "skip": "Ignorer cette étape",
+      "skipped": "Ignorée",
+      "techDesign": "Conception technique",
+      "trackingReview": "Revue du suivi analytique",
+      "trackingVerify": "Vérification du suivi",
+      "uiAcceptance": "Recette UI",
+      "unconfirmed": "La réception reste à confirmer. Consultez le chat du coordinateur avant de réessayer.",
+      "verify": "Vérification"
+    },
+    "native": {
+      "chatUnavailable": "Impossible d’ouvrir cette discussion.",
+      "details": "Détails",
+      "historyHintDetails": "Consultez les exigences et les sessions liées dans les détails.",
+      "noCoordinator": "Aucun coordinateur associé",
+      "openInWorkspace": "Ouvrir dans l’espace de travail",
+      "startChatHint": "Lancez un coordinateur pour discuter de cette tâche ici.",
+      "terminalHint": "Ouvrez l’espace de travail pour utiliser cette session de terminal.",
+      "waitingReply": "En attente de réponse",
+      "crossReviewAuto": "Au besoin (≥500 lignes)",
+      "crossReviewMode": "Relecture indépendante",
+      "crossReviewOff": "Désactivée",
+      "crossReviewRequired": "Obligatoire",
+      "presetQuickFix": "Petite modification",
+      "presetStandard": "Demande standard",
+      "workflowPreset": "Type de tâche"
+    }
   }
 }

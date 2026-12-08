@@ -1,3 +1,8 @@
+import {
+  maxWorkspaceRepositories,
+  maxWorkspaceResources,
+  maxResourceNameLength
+} from '../../shared/work-items/workspace-limits.ts'
 import { saveSimulatorSettings } from './local-config.mjs'
 import { worktreeProblem, isRepairableWorktree } from './workspace-worktree-inspection.mjs'
 import {
@@ -23,8 +28,6 @@ import { syncWorkspaceAgents } from './workspace-agents.mjs'
 
 const MAX_WORKSPACE_NAME = 160
 const MAX_REPOSITORY_NAME = 80
-const MAX_REPOSITORIES = 20
-const MAX_RESOURCES = 50
 
 function expandHome(value) {
   if (value === '~') {
@@ -66,11 +69,11 @@ function normalizeResources(value) {
   if (value === undefined) {
     return []
   }
-  if (!Array.isArray(value) || value.length > MAX_RESOURCES) {
-    throw new Error(`资料链接最多 ${MAX_RESOURCES} 条`)
+  if (!Array.isArray(value) || value.length > maxWorkspaceResources) {
+    throw new Error(`资料链接最多 ${maxWorkspaceResources} 条`)
   }
   return value.map((item, index) => {
-    const name = normalizeText(item?.name, `第 ${index + 1} 条资料名称`, 120)
+    const name = normalizeText(item?.name, `第 ${index + 1} 条资料名称`, maxResourceNameLength)
     const rawUrl = typeof item?.url === 'string' ? item.url.trim() : ''
     let url
     try {
@@ -307,9 +310,9 @@ export class WorkspaceService {
     if (
       !Array.isArray(value) ||
       (!allowEmpty && !value.length) ||
-      value.length > MAX_REPOSITORIES
+      value.length > maxWorkspaceRepositories
     ) {
-      throw new Error(`Workspace 必须选择 1 到 ${MAX_REPOSITORIES} 个仓库`)
+      throw new Error(`Workspace 必须选择 1 到 ${maxWorkspaceRepositories} 个仓库`)
     }
     const seen = new Set()
     const repositories = []

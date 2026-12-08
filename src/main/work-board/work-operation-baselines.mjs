@@ -50,6 +50,8 @@ export class WorkOperationBaselines {
       status: ['in_progress', 'in_review'].includes(row.status) ? 'active' : row.status,
       priority: row.priority,
       assignee: row.assignee,
+      workflowPreset: row.workflow_preset,
+      crossReviewMode: row.cross_review_mode,
       groupName: row.group_name,
       blockedByIds: dependencies
     }

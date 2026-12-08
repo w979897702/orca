@@ -1,5 +1,10 @@
 import { WORK_ITEM_STATUSES } from './work-item-statuses.mjs'
 const now = () => new Date().toISOString()
+const workflowPresetColumn =
+  "workflow_preset TEXT NOT NULL DEFAULT 'standard' CHECK (workflow_preset IN ('standard', 'quick_fix'))"
+const crossReviewModeColumn =
+  "cross_review_mode TEXT NOT NULL DEFAULT 'auto' CHECK (cross_review_mode IN ('auto', 'required', 'off'))"
+const workflowStagesColumn = "workflow_stages_json TEXT NOT NULL DEFAULT '{}'"
 function legacyDescription(row) {
   return [
     row.next_action ? `## 下一步\n\n${row.next_action}` : null,
@@ -24,6 +29,9 @@ function createCurrentSchema(store) {
         status TEXT NOT NULL CHECK (status IN ('todo', 'in_progress', 'in_review', 'pending', 'done', 'canceled')),
         priority TEXT NOT NULL DEFAULT 'none' CHECK (priority IN ('none', 'urgent', 'high', 'medium', 'low')),
         assignee TEXT NOT NULL DEFAULT 'user' CHECK (assignee IN ('user', 'agent')),
+        ${workflowPresetColumn},
+        ${crossReviewModeColumn},
+        ${workflowStagesColumn},
         group_name TEXT,
         workspace_id TEXT,
         sort_order INTEGER NOT NULL,
@@ -288,6 +296,21 @@ function removeReviewKind(store) {
   }
 }
 
+function migrateWorkflowPreset(store) {
+  store.transaction(() => {
+    const columns = store.db.prepare('PRAGMA table_info(work_items)').all()
+    if (!columns.some((column) => column.name === 'workflow_stages_json')) {
+      store.db.exec(`ALTER TABLE work_items ADD COLUMN ${workflowStagesColumn}`)
+    }
+    if (!columns.some((column) => column.name === 'workflow_preset')) {
+      store.db.exec(`ALTER TABLE work_items ADD COLUMN ${workflowPresetColumn}`)
+    }
+    if (!columns.some((column) => column.name === 'cross_review_mode')) {
+      store.db.exec(`ALTER TABLE work_items ADD COLUMN ${crossReviewModeColumn}`)
+    }
+  })
+}
+
 function migrateCurrentContext(store) {
   const columns = new Set(
     store.db
@@ -326,6 +349,7 @@ export function migrate(store) {
     store.db.exec('ALTER TABLE work_item_todo_drafts ADD COLUMN created_thread_id TEXT')
   }
   migrateWorkItemStatuses(store)
+  migrateWorkflowPreset(store)
   removeReviewKind(store)
   migrateCurrentContext(store)
   migratePendingStates(store)

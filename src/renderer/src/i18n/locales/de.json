@@ -31462,5 +31462,94 @@
     "removal": {
       "replacementCheckoutKept": "Der Ordner blieb erhalten, da ihn jetzt ein neuer Checkout nutzt"
     }
+  },
+  "workBoard": {
+    "intake": {
+      "longName": "Entferne den Link mit dem zu langen Hostnamen ({{name}}).",
+      "limit": "Wähle höchstens {{repos}} Repositorys und {{links}} Links.",
+      "title": "Schnellstart",
+      "paste": "Link zu einem Feishu-PRD, Figma-Design oder QSE-Fehler einfügen oder die Anforderung beschreiben…",
+      "submit": "Arbeit starten",
+      "noRepos": "Keine registrierten Repositorys",
+      "start": "Nach dem Erstellen den Koordinator und die erste Phase starten",
+      "feishu": "Feishu-Dokument",
+      "figma": "Figma-Design",
+      "github": "GitHub-Link",
+      "qse": "QSE-Fehler"
+    },
+    "pilot": {
+      "badge": "Automatische Fortsetzung",
+      "until": "Automatisch bis {{stage}}",
+      "off": "Autopilot · Aus"
+    },
+    "delivery": {
+      "title": "Übergabe",
+      "pr": "Pull Requests",
+      "review": "Gegenprüfung",
+      "risks": "Risiken",
+      "pending": "Prüfung ausstehend",
+      "passed": "Bestanden",
+      "changes": "Änderungen angefordert",
+      "verdict": "Prüfstatus",
+      "onePerLine": "Ein Eintrag pro Zeile",
+      "invalidUrl": "Für jeden Pull Request eine HTTP- oder HTTPS-URL angeben.",
+      "stages": "Phasenübersicht",
+      "repos": "Repository-Änderungen",
+      "noRepos": "Keine verknüpften Repositorys",
+      "summary": "Übergabe und Abnahme",
+      "edit": "Zusammenfassung bearbeiten",
+      "return": "Zurück in Bearbeitung",
+      "confirm": "Übergabe bestätigen und abschließen"
+    },
+    "inbox": {
+      "back": "Zurück zum Board",
+      "changed": "Die Aufgabe hat sich geändert. Prüfe vor der Antwort die Arbeitsansicht.",
+      "collapseSidebar": "Seitenleiste einklappen",
+      "empty": "Alles erledigt. Keine Aufgabe wartet auf deine Entscheidung.",
+      "expandSidebar": "Seitenleiste ausklappen",
+      "openWorkbench": "Arbeitsansicht öffnen",
+      "quickReply": "Schnellantwort",
+      "replySent": "Antwort an den Koordinator gesendet.",
+      "title": "Entscheidungen"
+    },
+    "stages": {
+      "chatRequired": "Zum Starten einer Phase muss ein nativer Chat als Koordinator festgelegt sein.",
+      "coordinatorChanged": "Der Koordinator hat gewechselt. Starte die Phase erneut.",
+      "deliver": "Übergabe",
+      "idle": "Nicht begonnen",
+      "implement": "Implementierung",
+      "label": "Workflow-Phasen",
+      "markDone": "Als erledigt markieren",
+      "prd": "PRD-/Designprüfung",
+      "reset": "Auf „Nicht begonnen“ zurücksetzen",
+      "reviewDeliver": "Prüfung und Übergabe",
+      "run": "Phase starten",
+      "sendFailed": "Die Phasenanweisung wurde nicht gesendet.",
+      "skip": "Phase überspringen",
+      "skipped": "Übersprungen",
+      "techDesign": "Technisches Konzept",
+      "trackingReview": "Tracking-Prüfung",
+      "trackingVerify": "Tracking-Abnahme",
+      "uiAcceptance": "UI-Abnahme",
+      "unconfirmed": "Die Zustellung ist unbestätigt. Prüfe vor einem neuen Versuch den Koordinator-Chat.",
+      "verify": "Verifizierung"
+    },
+    "native": {
+      "chatUnavailable": "Dieser Chat konnte nicht geöffnet werden.",
+      "details": "Details",
+      "historyHintDetails": "Anforderungen und verknüpfte Sitzungen stehen in den Details.",
+      "noCoordinator": "Kein Koordinator verknüpft",
+      "openInWorkspace": "Im Arbeitsbereich öffnen",
+      "startChatHint": "Starte einen Koordinator, um diese Aufgabe hier zu besprechen.",
+      "terminalHint": "Öffne den Arbeitsbereich, um diese Terminalsitzung zu verwenden.",
+      "waitingReply": "Antwort ausstehend",
+      "crossReviewAuto": "Bei Bedarf (≥500 Zeilen)",
+      "crossReviewMode": "Unabhängige Prüfung",
+      "crossReviewOff": "Aus",
+      "crossReviewRequired": "Erforderlich",
+      "presetQuickFix": "Kleine Änderung",
+      "presetStandard": "Standardanforderung",
+      "workflowPreset": "Workflow-Vorlage"
+    }
   }
 }

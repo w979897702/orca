@@ -267,6 +267,18 @@ const MANAGE_WORK_ITEMS_MARKDOWN = [
   "",
   "仅在用户明确要求时，用 `ORCA work create --title <标题> --json` 创建工作项，或用 `ORCA work update WORK-12 --if-version <已读版本> --status <状态> --json` 更新。标记完成使用 `done`。有未决待办时先请用户处理。版本冲突或写入结果未知时，重新读取工作项并核对变化。任务执行结果直接回复当前会话。",
   "",
+  "创建和更新都支持 `--preset standard|quick_fix` 和 `--cross-review auto|required|off`。新建时默认使用标准需求和按需复核，日常小改默认关闭复核。更新时两个属性独立保存。主控按专属工作区根目录 `AGENTS.md` 中的当前预设和复核规则执行。",
+  "",
+  "工作台点击阶段会把执行指令直接发给主控。主控完成指定阶段后，用 `ORCA work stage set WORK-12 tracking_review done` 回写进度。状态可选 `idle`、`in_progress`、`done`、`skipped`。用 `ORCA work get WORK-12 --json` 查看当前预设和 `workflowStages`。标准需求依次使用 `prd_design_review`、`tracking_review`、`tech_design`、`implement`、`ui_acceptance`、`tracking_verify`、`review_deliver`，日常小改使用 `implement`、`verify`、`review_deliver`。",
+  "",
+  "## 自动驾驶与交付单",
+  "",
+  "在任务中心点「快速开工」，粘贴资料或填写需求，检查标题、场景和仓库后即可创建 Work。默认在工作台启动主控并执行第一阶段。",
+  "",
+  "用 `ORCA work autopilot set WORK-12 review_deliver` 将自动推进的终点设为复核与交付，用 `ORCA work autopilot set WORK-12 off` 关闭。主控每完成一阶段并通过检查就回写进度，再按最新设置执行下一未跳过的阶段。遇到关键方案取舍、独立复核未通过或打回超过两轮、UI 或埋点验收有差异或失败，以及合并、数据库变更或需要协助登录时，立即暂停并等用户决定。",
+  "",
+  "收尾时用 `ORCA work delivery set WORK-12 --pr <URL> --review-status passed --review <复核结论> --ui <UI验收摘要> --tracking <埋点验收摘要> --risk <未决风险>` 回填交付单。复核状态可选 `pending`、`passed`、`changes_requested`、`skipped`。`--pr` 和 `--risk` 可重复，分别替换对应列表。省略的字段保留原值。用户在工作台「交付单」核对阶段、仓库和摘要后，可确认交付或打回执行中。",
+  "",
 ].join('\n')
 
 // oxfmt-ignore

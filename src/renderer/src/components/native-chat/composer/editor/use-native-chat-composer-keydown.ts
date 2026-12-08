@@ -1,4 +1,5 @@
 import { cancelNativeChatReplyFrom } from '../reply/native-chat-reply-target'
+import { wasEditorEscapeConsumed } from '@/lib/overlay-interaction/editor-escape'
 import {
   useCallback,
   useRef,
@@ -86,7 +87,11 @@ export function useNativeChatComposerKeyDown({
       }
       // An open layer that keeps focus here, like the context card, already spent this Escape closing
       // itself; a layer around the composer (a launch panel) leaves an open picker to take it.
-      if (event.key === 'Escape' && event.defaultPrevented && autocomplete.mode === 'none') {
+      if (
+        event.key === 'Escape' &&
+        wasEditorEscapeConsumed(event.nativeEvent) &&
+        autocomplete.mode === 'none'
+      ) {
         return
       }
       if (mentionKey?.(event, activeSuggestion)) {

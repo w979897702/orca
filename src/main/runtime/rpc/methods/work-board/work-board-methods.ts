@@ -12,6 +12,9 @@ import {
   WorkId,
   WorkMove,
   WorkSession,
+  WorkStageSet,
+  WorkAutoPilotSet,
+  WorkDeliverySet,
   WorkSimulator,
   WorkSimulatorSettings,
   WorkTodoDraft,
@@ -77,6 +80,27 @@ export const WORK_BOARD_METHODS = [
     handler: async (p, c) => {
       return workBoardCall(c, 'update', p.id, p, workActor(c))
     }
+  }),
+  defineMethod({
+    name: 'workBoard.autoPilot.set',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkAutoPilotSet,
+    handler: async (p, c) => workBoardCall(c, 'workItems.setAutoPilot', p.id, p)
+  }),
+  defineMethod({
+    name: 'workBoard.delivery.set',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkDeliverySet,
+    handler: async ({ id, ...patch }, c) => workBoardCall(c, 'workItems.setDelivery', id, patch)
+  }),
+  defineMethod({
+    name: 'workBoard.stage.set',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkStageSet,
+    handler: async (p, c) => workBoardCall(c, 'workItems.setStage', p.id, p)
   }),
   defineMethod({
     name: 'workBoard.delete',

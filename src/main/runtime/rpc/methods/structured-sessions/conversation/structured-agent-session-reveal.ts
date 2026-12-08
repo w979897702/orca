@@ -146,7 +146,7 @@ export const STRUCTURED_AGENT_SESSION_REVEAL_METHODS = [
             publication = surface
             personList = surface.personList
           },
-          activate: params.navigation !== 'caller',
+          activate: params.navigation !== 'caller' && params.presentation !== 'background',
           ...(params.navigation ? { navigation: params.navigation } : {})
         })
         check()

@@ -14,10 +14,22 @@ import {
   mobileWorkBoardSnapshot
 } from '../../../../src/shared/work-items/mobile-work-board'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { isRpcDeliveryUnknown } from '../../transport/rpc/rpc-delivery-ambiguity'
 import { isMobileMethodUnavailableError } from '../../transport/rpc/mobile-method-unavailable'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { MobileWorkBoard } from '../../work-board/MobileWorkBoard'
+
+const coordinator = mobileWorkBoardItem.shape.coordinator.unwrap()
+const mutationResult = z.object({
+  confirmation: z.array(z.string()).optional(),
+  contextSyncWarning: z.string().nullish()
+})
+const stageResult = z.discriminatedUnion('outcome', [
+  z.object({ outcome: z.literal('recorded'), session: coordinator }),
+  z.object({ outcome: z.enum(['chatRequired', 'coordinatorChanged', 'unconfirmed']) }),
+  z.object({ outcome: z.literal('sendFailed'), reason: z.string() })
+])
 
 export default function HostWorkBoard({
   hostId,
@@ -68,6 +80,10 @@ export default function HostWorkBoard({
   async function request(
     method:
       | 'mobileRelay.workBoard.create'
+      | 'mobileRelay.workBoard.update'
+      | 'mobileRelay.workBoard.stage.set'
+      | 'mobileRelay.workBoard.stage.run'
+      | 'mobileRelay.workBoard.autoPilot.set'
       | 'mobileRelay.workBoard.coordinatorChoices'
       | 'mobileRelay.workBoard.openCoordinator',
     input: unknown
@@ -80,6 +96,89 @@ export default function HostWorkBoard({
       throw new Error(reply.error.message)
     }
     return reply.result
+  }
+  async function change(
+    method:
+      | 'mobileRelay.workBoard.update'
+      | 'mobileRelay.workBoard.stage.set'
+      | 'mobileRelay.workBoard.stage.run'
+      | 'mobileRelay.workBoard.autoPilot.set',
+    input: unknown
+  ) {
+    try {
+      return await request(method, input)
+    } catch (error) {
+      if (method === 'mobileRelay.workBoard.stage.run' && isRpcDeliveryUnknown(error)) {
+        throw new Error(
+          t(
+            'workBoard.stages.unconfirmed',
+            'Delivery is unconfirmed. Check the coordinator chat before retrying.'
+          )
+        )
+      }
+      throw error
+    } finally {
+      await board.refetch()
+    }
+  }
+  async function revealCoordinator(target: z.infer<typeof coordinator>, current: () => boolean) {
+    if (!client) {
+      throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
+    }
+    if (!current()) {
+      return
+    }
+    if (target.kind === 'chat') {
+      const reply = await structuredOpenReveal.request(
+        client,
+        { sessionId: target.sessionId, navigation: 'caller' },
+        { failWhenDisconnected: true }
+      )
+      if (!current()) {
+        return
+      }
+      if (!reply.ok) {
+        throw new Error(reply.error.message)
+      }
+      const result = structuredOpenReveal.interpret(reply)
+      if (!result.ok) {
+        const failure = structuredSessionOpenFailure(result.refusal)
+        throw new Error(
+          mobileStructuredSessionOpenMessage(
+            failure.reason,
+            undefined,
+            failure.surface,
+            failure.workspaceKind
+          )
+        )
+      }
+      onOpen(result.workspaceId, chatPaneKey(result.sessionId))
+      return
+    }
+    const reply = await structuredOpenTabs.request(
+      client,
+      { worktree: 'id:' + target.worktreeId },
+      { failWhenDisconnected: true, timeoutMs: 8000 }
+    )
+    if (!current()) {
+      return
+    }
+    if (!reply.ok) {
+      throw new Error(reply.error.message)
+    }
+    const tabs = structuredOpenTabs.interpret(reply).tabs
+    const tab = tabs.find(
+      (row) =>
+        row.type === 'terminal' &&
+        (row.parentTabId ?? row.id) === target.sessionId &&
+        typeof row.leafId === 'string'
+    )
+    if (!tab || typeof tab.leafId !== 'string') {
+      throw new Error(
+        t('workBoard.detail.coordinatorClosed', 'The coordinator tab is no longer open.')
+      )
+    }
+    onOpen(target.worktreeId, makePaneKey(target.sessionId, tab.leafId))
   }
   return (
     <Modal visible animationType="slide" onRequestClose={onBack}>
@@ -118,66 +217,76 @@ export default function HostWorkBoard({
           }
           const opened = await request('mobileRelay.workBoard.openCoordinator', {
             id: item.id,
-            selected
+            selected,
+            presentation: 'background'
           })
           void board.refetch()
           const target = z
             .object({ session: mobileWorkBoardItem.shape.coordinator.unwrap() })
             .parse(opened).session
-          if (!current()) {
-            return
-          }
-          if (target.kind === 'chat') {
-            const reply = await structuredOpenReveal.request(
-              client,
-              { sessionId: target.sessionId, navigation: 'caller' },
-              { failWhenDisconnected: true }
+          await revealCoordinator(target, current)
+        }}
+        workflowActions={{
+          update: async (id, ifVersion, patch) =>
+            mutationResult.parse(
+              await change('mobileRelay.workBoard.update', { id, ifVersion, ...patch })
+            ),
+          setPilot: async (id, untilStage) =>
+            mutationResult.parse(
+              await change('mobileRelay.workBoard.autoPilot.set', { id, untilStage })
+            ),
+          setStage: async (item, stage, status) => {
+            await change('mobileRelay.workBoard.stage.set', {
+              id: item.id,
+              stage,
+              status,
+              ifStageUpdatedAt: item.workflowStages?.[stage]?.updatedAt ?? null
+            })
+          },
+          runStage: async (item, stage, current) => {
+            const result = stageResult.parse(
+              await change('mobileRelay.workBoard.stage.run', {
+                id: item.id,
+                stage,
+                ifStageUpdatedAt: item.workflowStages?.[stage]?.updatedAt ?? null
+              })
             )
-            if (!current()) {
-              return
-            }
-            if (!reply.ok) {
-              throw new Error(reply.error.message)
-            }
-            const result = structuredOpenReveal.interpret(reply)
-            if (!result.ok) {
-              const failure = structuredSessionOpenFailure(result.refusal)
-              throw new Error(
-                mobileStructuredSessionOpenMessage(
-                  failure.reason,
-                  undefined,
-                  failure.surface,
-                  failure.workspaceKind
+            switch (result.outcome) {
+              case 'recorded':
+                await revealCoordinator(result.session, current)
+                return
+              case 'chatRequired':
+                throw new Error(
+                  t(
+                    'workBoard.stages.chatRequired',
+                    'Choose a native chat as the coordinator to run a stage.'
+                  )
                 )
-              )
+              case 'coordinatorChanged':
+                throw new Error(
+                  t(
+                    'workBoard.stages.coordinatorChanged',
+                    'The coordinator changed. Run the stage again.'
+                  )
+                )
+              case 'unconfirmed':
+                throw new Error(
+                  t(
+                    'workBoard.stages.unconfirmed',
+                    'Delivery is unconfirmed. Check the coordinator chat before retrying.'
+                  )
+                )
+              case 'sendFailed':
+                throw new Error(
+                  [
+                    t('workBoard.stages.sendFailed', 'The stage instruction was not sent.'),
+                    result.reason
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                )
             }
-            onOpen(result.workspaceId, chatPaneKey(result.sessionId))
-            return
           }
-          const reply = await structuredOpenTabs.request(
-            client,
-            { worktree: 'id:' + target.worktreeId },
-            { failWhenDisconnected: true, timeoutMs: 8000 }
-          )
-          if (!current()) {
-            return
-          }
-          if (!reply.ok) {
-            throw new Error(reply.error.message)
-          }
-          const tabs = structuredOpenTabs.interpret(reply).tabs
-          const tab = tabs.find(
-            (row) =>
-              row.type === 'terminal' &&
-              (row.parentTabId ?? row.id) === target.sessionId &&
-              typeof row.leafId === 'string'
-          )
-          if (!tab || typeof tab.leafId !== 'string') {
-            throw new Error(
-              t('workBoard.detail.coordinatorClosed', 'The coordinator tab is no longer open.')
-            )
-          }
-          onOpen(target.worktreeId, makePaneKey(target.sessionId, tab.leafId))
         }}
         onBack={onBack}
       />

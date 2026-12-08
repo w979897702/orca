@@ -1,4 +1,64 @@
 {
+  "workBoard": {
+    "reviewAsNeeded": "按需",
+    "autoPilot": "自動駕駛",
+    "native": {
+      "workflowPreset": "情境預設",
+      "presetStandard": "標準需求",
+      "presetQuickFix": "日常小改",
+      "crossReviewMode": "交叉複核",
+      "crossReviewOff": "關閉",
+      "crossReviewRequired": "必做",
+      "waitingReply": "待回覆",
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "還有 {{value0}} 個未完成的待辦或草稿。要完成此工作項嗎？"
+    },
+    "intake": {
+      "feishu": "飛書文件",
+      "figma": "Figma 設計稿",
+      "qse": "QSE 缺陷",
+      "github": "GitHub 連結",
+      "paste": "貼上飛書 PRD、Figma、QSE 缺陷連結或用一句話描述需求…"
+    },
+    "pilot": {
+      "badge": "自動推進",
+      "until": "自動至 {{stage}}"
+    },
+    "stages": {
+      "prd": "PRD / 設計審查",
+      "trackingReview": "埋點審查",
+      "techDesign": "技術方案",
+      "implement": "開發實作",
+      "uiAcceptance": "UI 驗收",
+      "trackingVerify": "埋點驗收",
+      "deliver": "交付",
+      "reviewDeliver": "複核與交付",
+      "verify": "驗證驗收",
+      "label": "工作流程階段",
+      "idle": "尚未開始",
+      "skipped": "已略過",
+      "run": "執行此階段",
+      "markDone": "標記為已完成",
+      "skip": "略過此階段",
+      "reset": "重設為尚未開始",
+      "chatRequired": "執行階段前，請將原生聊天設為主控。",
+      "coordinatorChanged": "主控已變更，請重新執行此階段。",
+      "unconfirmed": "尚未確認指令是否送達，請先查看主控對話再重試。",
+      "sendFailed": "階段指令未送出。"
+    },
+    "delivery": {
+      "review": "交叉複核",
+      "pending": "待複核",
+      "passed": "已通過",
+      "changes": "需修改",
+      "risks": "風險提示",
+      "title": "交付單",
+      "pr": "PR 連結",
+      "return": "退回執行中",
+      "confirm": "確認交付（標記完成）"
+    },
+    "decisions": "待決定",
+    "noDecisions": "目前沒有待決定的任務"
+  },
   "workspaceCoordinator": {
     "create": "新增主對話",
     "set": "設為主對話",

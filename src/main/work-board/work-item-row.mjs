@@ -1,3 +1,5 @@
+import { parseWorkflowState } from '../../shared/work-items/workflow-delivery.ts'
+
 export function mapItem(row, threadIds = [], workspaceBinding = 'none') {
   if (!row) {
     return null
@@ -10,6 +12,9 @@ export function mapItem(row, threadIds = [], workspaceBinding = 'none') {
     status: row.status,
     priority: row.priority,
     assignee: row.assignee,
+    workflowPreset: row.workflow_preset,
+    ...parseWorkflowState(row.workflow_stages_json),
+    crossReviewMode: row.cross_review_mode,
     groupName: row.group_name,
     workspaceId: row.workspace_id,
     workspaceBinding,
@@ -21,4 +26,24 @@ export function mapItem(row, threadIds = [], workspaceBinding = 'none') {
     updatedAt: row.updated_at
   }
   return item
+}
+
+export function currentItemContext(item, callerThreadId) {
+  return {
+    status: item.status,
+    version: item.version,
+    workspaceBinding: item.workspaceBinding,
+    workflowPreset: item.workflowPreset,
+    workflowStages: item.workflowStages,
+    autoPilotUntil: item.autoPilotUntil,
+    deliverySummary: item.deliverySummary,
+    crossReviewMode: item.crossReviewMode,
+    blockedBy: item.blockedBy,
+    execution: {
+      bindingScope: 'caller',
+      callerThreadId: callerThreadId || null,
+      bindingCount: item.execution.bindings.length,
+      binding: item.execution.bindings.find((entry) => entry.threadId === callerThreadId) || null
+    }
+  }
 }

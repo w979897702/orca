@@ -44,7 +44,6 @@ export function WorkBoardDeleteDialog({
                   }
                 }
               })
-              await refresh()
             }}
           >
             {t('workBoard.native.deleteWork', 'Delete Work')}

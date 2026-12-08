@@ -17,7 +17,17 @@ import type { Item } from './work-board-rpc'
 import type { BoardData } from './WorkBoardPage'
 
 export type WorkPatch = Partial<
-  Pick<Item, 'title' | 'description' | 'status' | 'groupName' | 'assignee' | 'priority'>
+  Pick<
+    Item,
+    | 'title'
+    | 'description'
+    | 'status'
+    | 'groupName'
+    | 'assignee'
+    | 'priority'
+    | 'workflowPreset'
+    | 'crossReviewMode'
+  >
 >
 function PropertySelect<T extends string>({
   value,
@@ -76,7 +86,7 @@ export function WorkItemProperties({
   children: ReactNode
 }) {
   const t = useTranslate()
-  const { statuses, priorities } = useBoardLabels()
+  const { statuses, priorities, presets, reviews } = useBoardLabels()
   const [open, setOpen] = useState(false)
   const [group, setGroup] = useState('')
   const groups = Array.from(
@@ -85,6 +95,8 @@ export function WorkItemProperties({
   const status = item.display?.status ?? item.status
   const assignees = { user: t('workBoard.native.user', 'User'), agent: 'Agent' }
   const groupLabel = t('workBoard.native.group', 'Group')
+  const presetLabel = t('workBoard.native.workflowPreset', 'Workflow preset')
+  const reviewLabel = t('workBoard.native.crossReviewMode', 'Cross-review')
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
       <PropertySelect
@@ -154,6 +166,22 @@ export function WorkItemProperties({
         {item.priority === 'none'
           ? `＋ ${t('workBoard.native.priority', 'Priority')}`
           : priorities[item.priority]}
+      </PropertySelect>
+      <PropertySelect
+        label={presetLabel}
+        value={item.workflowPreset}
+        options={presets}
+        change={(workflowPreset) => save({ workflowPreset })}
+      >
+        {presetLabel} · {presets[item.workflowPreset]}
+      </PropertySelect>
+      <PropertySelect
+        label={reviewLabel}
+        value={item.crossReviewMode}
+        options={reviews}
+        change={(crossReviewMode) => save({ crossReviewMode })}
+      >
+        {reviewLabel} · {reviews[item.crossReviewMode]}
       </PropertySelect>
       {children}
     </div>

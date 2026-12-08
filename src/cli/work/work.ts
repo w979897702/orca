@@ -4,7 +4,18 @@ import { mobileWorkBoardItem } from '../../shared/work-items/mobile-work-board'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { resolveRepoPathArgument } from '../projects/repo-path-arguments'
-import { details, flag, invalid, required, todoUpdateFields, versionFlag } from './work-command-io'
+import {
+  details,
+  flag,
+  invalid,
+  required,
+  todoUpdateFields,
+  setWorkStage,
+  setAutoPilot,
+  setDelivery,
+  versionFlag,
+  workItemChanges
+} from './work-command-io'
 
 type Item = {
   identifier: string
@@ -59,21 +70,7 @@ async function read(ctx: HandlerContext, method: 'get' | 'context') {
 }
 
 async function write(ctx: HandlerContext, create: boolean) {
-  const changes: Record<string, unknown> = {}
-  for (const key of ['title', 'group', 'priority', 'description', 'status', 'assignee']) {
-    const choices =
-      key === 'priority'
-        ? mobileWorkBoardItem.shape.priority.options
-        : key === 'status'
-          ? mobileWorkBoardItem.shape.status.options
-          : key === 'assignee'
-            ? ['user', 'agent']
-            : undefined
-    const value = flag(ctx, key, choices)
-    if (value !== undefined) {
-      changes[key === 'group' && !create ? 'groupName' : key] = value
-    }
-  }
+  const changes = workItemChanges(ctx, create)
   if (create || ctx.flags.has('title')) {
     required(ctx, 'title')
   }
@@ -293,6 +290,9 @@ export const WORK_HANDLERS: Record<string, CommandHandler> = {
   'work context': (ctx) => read(ctx, 'context'),
   'work create': (ctx) => write(ctx, true),
   'work update': (ctx) => write(ctx, false),
+  'work autopilot set': setAutoPilot,
+  'work delivery set': setDelivery,
+  'work stage set': setWorkStage,
   'work todos': async (ctx) => {
     const response = await ctx.client.call('workBoard.todos.list', { id: required(ctx, 'id') })
     printResult(response, ctx.json, details)

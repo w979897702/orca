@@ -69,6 +69,7 @@ export async function revealStructuredSession(target: {
   worktreeId: string
   sessionId: string
   target?: RuntimeClientTarget
+  presentation?: 'background'
   signal?: AbortSignal
   admissionSignal?: AbortSignal
   beforeSend?: () => void
@@ -109,6 +110,7 @@ export async function revealStructuredSession(target: {
       // A shared agent's host moves only the asking window, never its owner's.
       {
         sessionId: target.sessionId,
+        ...(target.presentation && { presentation: target.presentation }),
         ...(answersAsTeammateDevice(host) && { navigation: 'caller' })
       },
       {

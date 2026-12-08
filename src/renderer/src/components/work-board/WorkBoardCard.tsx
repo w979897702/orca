@@ -1,26 +1,40 @@
 import type { ReactNode, CSSProperties } from 'react'
+import { Zap } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
 import { useBoardLabels } from './work-board-labels'
 import type { BoardData } from './WorkBoardPage'
 import type { Item } from './work-board-rpc'
-import { Coordinator } from './WorkBoardCoordinator'
+
+import {
+  workflowStageIds,
+  type WorkflowStageId
+} from '../../../../shared/work-items/workflow-stages'
+import { currentWorkStage, workStageLabels } from './work-stage-labels'
 
 export function WorkBoardCard({
   item,
   data,
   open,
-  refresh,
   handle
 }: {
   item: Item
   data: BoardData
   open: (id: string) => void
-  refresh: () => Promise<void>
   handle?: ReactNode
 }) {
   const t = useTranslate(),
-    { priorities } = useBoardLabels()
+    { priorities, presets } = useBoardLabels()
+  const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
+  const labels = workStageLabels(t, item.workflowPreset)
+  const activeStage = currentWorkStage(item)
+  const completed = stages.filter((id) => item.workflowStages[id]?.status === 'done').length
+  const showProgress = stages.some(
+    (id) => item.workflowStages[id] && item.workflowStages[id].status !== 'idle'
+  )
+  const progress = activeStage
+    ? `${labels[activeStage]} · ${stages.indexOf(activeStage) + 1}/${stages.length}`
+    : `${completed}/${stages.length}`
   const locale = useIntlLocale()
   const gitRepositories = item.workspaceGitStatus?.repositories ?? []
   const space = data.spaces.find((s) => s.id === item.workspaceId)
@@ -98,6 +112,10 @@ export function WorkBoardCard({
           )}
         </div>
       )}
+      {item.liveSummary &&
+        ['in_progress', 'in_review'].includes(item.display?.status ?? item.status) && (
+          <p className="truncate text-xs text-muted-foreground">{item.liveSummary}</p>
+        )}
       {space && (space.androidSimulator || space.iosSimulator) && (
         <div className="flex flex-wrap gap-2 text-xs">
           {(['android', 'ios'] as const).map((platform) => {
@@ -131,20 +149,26 @@ export function WorkBoardCard({
         <Badge variant={item.priority}>{priorities[item.priority]}</Badge>
       )}
       <div className="flex flex-wrap items-center justify-between gap-1 empty:hidden">
+        {item.autoPilotUntil && !['done', 'canceled'].includes(item.status) && (
+          <Badge variant="compactOutline">
+            <Zap />
+            {t('workBoard.pilot.badge', 'Auto-advancing')}
+          </Badge>
+        )}
+        {showProgress && <Badge variant="compactMuted">{progress}</Badge>}
+        {item.workflowPreset === 'quick_fix' && (
+          <Badge variant="compactMuted">{presets.quick_fix}</Badge>
+        )}
         {item.todoCount > 0 && (
           <p className="text-xs text-muted-foreground">
             {t('workBoard.native.openTodos', 'To-dos {{count}}', { count: item.todoCount })}
           </p>
         )}
         {waiting && (
-          <p className="text-xs text-muted-foreground">
-            {t('workBoard.native.question', 'Awaiting an answer')}
-          </p>
-        )}
-        {!['done', 'canceled'].includes(item.status) && (
-          <div className="ml-auto" onClick={(e) => e.stopPropagation()}>
-            <Coordinator compact item={{ ...item, waiting }} refresh={refresh} />
-          </div>
+          <Badge variant="warning" className="ml-auto">
+            <span className="size-1.5 rounded-full bg-status-warning" />
+            {t('workBoard.native.waitingReply', 'Awaiting reply')}
+          </Badge>
         )}
       </div>
     </article>

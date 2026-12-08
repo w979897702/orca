@@ -1,3 +1,4 @@
+import { MobileWorkBoardWorkflow } from './MobileWorkBoardWorkflow'
 import { formatAgentTypeLabel } from '../../../src/shared/agent-status/presentation/agent-type-label'
 import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -25,10 +26,12 @@ import {
 
 export function MobileWorkBoardDetailSheet({
   item,
+  workflowActions,
   onOpenCoordinator,
   onChoices,
   onClose
 }: {
+  workflowActions?: MobileWorkBoardProps['workflowActions']
   onChoices: MobileWorkBoardProps['onChoices']
   onOpenCoordinator?: OpenWorkBoardCoordinator
   item: MobileWorkBoardItem | null
@@ -38,6 +41,8 @@ export function MobileWorkBoardDetailSheet({
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
 
+  const [expandedItem, setExpandedItem] = useState<string | null>(null)
+  const expanded = !!item && (item.version === undefined || expandedItem === item.id)
   const repos = item ? normalizeRepos(item.repos) : []
   const dotColor = item ? statusDotColor(item.status, colors) : colors.textMuted
   const pTone = item ? priorityTone(item.priority, colors) : null
@@ -61,59 +66,75 @@ export function MobileWorkBoardDetailSheet({
               open={onOpenCoordinator}
             />
           ) : null}
-          <SectionHeader title={t('workBoard.detail.properties', 'Details')} first />
-          <ListGroup>
-            <ListRow key="id" title={t('workBoard.detail.id', 'ID')} value={item.identifier} />
-            <ListRow
-              key="status"
-              title={t('workBoard.detail.status', 'Status')}
-              value={statusLabel}
-              valueIcon={<View style={[styles.dot, { backgroundColor: dotColor }]} />}
-            />
-            <ListRow
-              key="priority"
-              title={t('workBoard.detail.priority', 'Priority')}
-              value={workBoardPriorityLabel(item.priority, t)}
-              valueColor={item.priority === 'none' ? undefined : pTone?.text}
-            />
-            <ListRow
-              key="group"
-              title={t('workBoard.detail.group', 'Group')}
-              value={formatGroupLabel(normalizeGroup(item.group), t)}
-            />
-          </ListGroup>
-
           <SectionHeader
-            title={t('workBoard.detail.repos', 'Repositories')}
-            trailing={repos.length > 0 ? String(repos.length) : undefined}
+            title={t('workBoard.detail.properties', 'Details')}
+            first
+            expanded={expanded}
+            onToggle={
+              item.version !== undefined
+                ? () => setExpandedItem(expanded ? null : item.id)
+                : undefined
+            }
           />
-          {repos.length > 0 ? (
-            <View style={styles.repoSurface}>
-              {repos.map((repo) => {
-                const modifiedColor = item.modifiedRepos?.includes(repo)
-                  ? colors.gitDecorationModified
-                  : undefined
-                return (
-                  <View key={repo} style={styles.repoChip}>
-                    <GitBranch
-                      size={12}
-                      color={modifiedColor ?? colors.textMuted}
-                      strokeWidth={2.1}
-                    />
-                    <Text
-                      style={[styles.repoText, modifiedColor && { color: modifiedColor }]}
-                      selectable
-                    >
-                      {repo}
-                    </Text>
-                  </View>
-                )
-              })}
-            </View>
-          ) : (
-            <ListGroup>
-              <ListRow key="empty" title={t('workBoard.detail.noRepos', 'No repositories')} />
-            </ListGroup>
+          {expanded && (
+            <>
+              <ListGroup>
+                <ListRow key="id" title={t('workBoard.detail.id', 'ID')} value={item.identifier} />
+                <ListRow
+                  key="status"
+                  title={t('workBoard.detail.status', 'Status')}
+                  value={statusLabel}
+                  valueIcon={<View style={[styles.dot, { backgroundColor: dotColor }]} />}
+                />
+                <ListRow
+                  key="priority"
+                  title={t('workBoard.detail.priority', 'Priority')}
+                  value={workBoardPriorityLabel(item.priority, t)}
+                  valueColor={item.priority === 'none' ? undefined : pTone?.text}
+                />
+                <ListRow
+                  key="group"
+                  title={t('workBoard.detail.group', 'Group')}
+                  value={formatGroupLabel(normalizeGroup(item.group), t)}
+                />
+              </ListGroup>
+
+              <SectionHeader
+                title={t('workBoard.detail.repos', 'Repositories')}
+                trailing={repos.length > 0 ? String(repos.length) : undefined}
+              />
+              {repos.length > 0 ? (
+                <View style={styles.repoSurface}>
+                  {repos.map((repo) => {
+                    const modifiedColor = item.modifiedRepos?.includes(repo)
+                      ? colors.gitDecorationModified
+                      : undefined
+                    return (
+                      <View key={repo} style={styles.repoChip}>
+                        <GitBranch
+                          size={12}
+                          color={modifiedColor ?? colors.textMuted}
+                          strokeWidth={2.1}
+                        />
+                        <Text
+                          style={[styles.repoText, modifiedColor && { color: modifiedColor }]}
+                          selectable
+                        >
+                          {repo}
+                        </Text>
+                      </View>
+                    )
+                  })}
+                </View>
+              ) : (
+                <ListGroup>
+                  <ListRow key="empty" title={t('workBoard.detail.noRepos', 'No repositories')} />
+                </ListGroup>
+              )}
+            </>
+          )}
+          {item.workflowPreset && (
+            <MobileWorkBoardWorkflow key={item.id} item={item} actions={workflowActions} />
           )}
         </View>
       ) : null}

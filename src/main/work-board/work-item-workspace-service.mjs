@@ -133,6 +133,7 @@ export class WorkItemWorkspaceService {
         name,
         branchName: `codex/${name}`,
         repositories,
+        resources: input?.resources,
         androidSimulator: input?.androidSimulator,
         iosSimulator: input?.iosSimulator
       },

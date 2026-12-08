@@ -8943,6 +8943,64 @@
     "working": "请等待智能体完成任务，再发送队列中的消息"
   },
   "workBoard": {
+    "reviewAsNeeded": "按需",
+    "autoPilot": "自动驾驶",
+    "native": {
+      "workflowPreset": "场景预设",
+      "presetStandard": "标准需求",
+      "presetQuickFix": "日常小改",
+      "crossReviewMode": "交叉复核",
+      "crossReviewOff": "关闭",
+      "crossReviewRequired": "必做",
+      "waitingReply": "待回复",
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "仍有 {{value0}} 个未完成待办或草稿，确认完成 Work？"
+    },
+    "intake": {
+      "feishu": "飞书文档",
+      "figma": "Figma 设计稿",
+      "qse": "QSE 缺陷",
+      "github": "GitHub 链接",
+      "paste": "粘贴飞书 PRD、Figma、QSE 缺陷链接或一句话需求…"
+    },
+    "pilot": {
+      "badge": "自动推进",
+      "until": "自动至 {{stage}}"
+    },
+    "stages": {
+      "prd": "PRD / 设计评审",
+      "trackingReview": "埋点评审",
+      "techDesign": "技术方案",
+      "implement": "开发实现",
+      "uiAcceptance": "UI 验收",
+      "trackingVerify": "埋点验收",
+      "deliver": "交付",
+      "reviewDeliver": "复核与交付",
+      "verify": "验证验收",
+      "label": "工作流阶段",
+      "idle": "未开始",
+      "skipped": "已跳过",
+      "run": "运行此阶段",
+      "markDone": "标记为已完成",
+      "skip": "跳过此阶段",
+      "reset": "重置为未开始",
+      "chatRequired": "运行阶段需要将原生聊天设为主控。",
+      "coordinatorChanged": "主控已变更，请重新运行此阶段。",
+      "unconfirmed": "尚未确认指令是否送达，请先查看主控对话再重试。",
+      "sendFailed": "阶段指令未发送。"
+    },
+    "delivery": {
+      "review": "交叉复核",
+      "pending": "待复核",
+      "passed": "已通过",
+      "changes": "需修改",
+      "risks": "风险提示",
+      "title": "交付单",
+      "pr": "PR 链接",
+      "return": "打回执行中",
+      "confirm": "确认交付（标记完成）"
+    },
+    "decisions": "待拍板",
+    "noDecisions": "暂无待拍板的任务",
     "create": "新建 Work",
     "submit": "创建",
     "workTitle": "标题",

@@ -31977,5 +31977,94 @@
     "removal": {
       "replacementCheckoutKept": "Se conservó esta carpeta porque ahora la usa un nuevo checkout"
     }
+  },
+  "workBoard": {
+    "intake": {
+      "longName": "Quita el enlace cuyo nombre de host es demasiado largo ({{name}}).",
+      "limit": "Selecciona hasta {{repos}} repositorios y {{links}} enlaces.",
+      "title": "Inicio rápido",
+      "paste": "Pega un enlace a un PRD de Feishu, Figma o un defecto de QSE, o describe la solicitud…",
+      "submit": "Iniciar trabajo",
+      "noRepos": "No hay repositorios registrados",
+      "start": "Iniciar el coordinador y ejecutar la primera etapa al crear el trabajo",
+      "feishu": "Documento de Feishu",
+      "figma": "Diseño de Figma",
+      "github": "Enlace de GitHub",
+      "qse": "Defecto de QSE"
+    },
+    "pilot": {
+      "badge": "Avance automático",
+      "until": "Avanzar hasta {{stage}}",
+      "off": "Piloto automático · Desactivado"
+    },
+    "delivery": {
+      "title": "Ficha de entrega",
+      "pr": "Pull requests",
+      "review": "Revisión cruzada",
+      "risks": "Riesgos",
+      "pending": "Pendiente de revisión",
+      "passed": "Aprobada",
+      "changes": "Cambios solicitados",
+      "verdict": "Estado de revisión",
+      "onePerLine": "Una entrada por línea",
+      "invalidUrl": "Usa una URL HTTP o HTTPS para cada pull request.",
+      "stages": "Lista de etapas",
+      "repos": "Cambios en repositorios",
+      "noRepos": "Sin repositorios vinculados",
+      "summary": "Entrega y aceptación",
+      "edit": "Editar resumen",
+      "return": "Devolver a en curso",
+      "confirm": "Confirmar entrega y completar"
+    },
+    "inbox": {
+      "back": "Volver al tablero",
+      "changed": "La tarea ha cambiado. Revisa el panel de trabajo antes de responder.",
+      "collapseSidebar": "Contraer barra lateral",
+      "empty": "Todo al día. Ninguna tarea espera tu decisión.",
+      "expandSidebar": "Expandir barra lateral",
+      "openWorkbench": "Abrir panel de trabajo",
+      "quickReply": "Respuesta rápida",
+      "replySent": "Respuesta enviada al coordinador.",
+      "title": "Decisiones pendientes"
+    },
+    "stages": {
+      "chatRequired": "Elige un chat nativo como coordinador para ejecutar una etapa.",
+      "coordinatorChanged": "El coordinador ha cambiado. Vuelve a ejecutar la etapa.",
+      "deliver": "Entrega",
+      "idle": "Sin iniciar",
+      "implement": "Implementación",
+      "label": "Etapas del flujo de trabajo",
+      "markDone": "Marcar como completada",
+      "prd": "Revisión de PRD y diseño",
+      "reset": "Restablecer a sin iniciar",
+      "reviewDeliver": "Revisión y entrega",
+      "run": "Ejecutar esta etapa",
+      "sendFailed": "No se envió la instrucción de la etapa.",
+      "skip": "Omitir esta etapa",
+      "skipped": "Omitida",
+      "techDesign": "Diseño técnico",
+      "trackingReview": "Revisión de analítica",
+      "trackingVerify": "Verificación de analítica",
+      "uiAcceptance": "Aceptación de UI",
+      "unconfirmed": "La entrega no está confirmada. Revisa el chat del coordinador antes de reintentar.",
+      "verify": "Verificación"
+    },
+    "native": {
+      "chatUnavailable": "No se pudo abrir este chat.",
+      "details": "Detalles",
+      "historyHintDetails": "Consulta los requisitos y las sesiones vinculadas en Detalles.",
+      "noCoordinator": "Sin coordinador vinculado",
+      "openInWorkspace": "Abrir en el espacio de trabajo",
+      "startChatHint": "Inicia un coordinador para hablar aquí de esta tarea.",
+      "terminalHint": "Abre el espacio de trabajo para usar esta sesión de terminal.",
+      "waitingReply": "Esperando respuesta",
+      "crossReviewAuto": "Según sea necesario (≥500 líneas)",
+      "crossReviewMode": "Revisión independiente",
+      "crossReviewOff": "Desactivada",
+      "crossReviewRequired": "Obligatoria",
+      "presetQuickFix": "Cambio menor",
+      "presetStandard": "Solicitud estándar",
+      "workflowPreset": "Flujo de trabajo"
+    }
   }
 }

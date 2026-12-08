@@ -9211,6 +9211,64 @@
     }
   },
   "workBoard": {
+    "reviewAsNeeded": "As needed",
+    "autoPilot": "Auto-pilot",
+    "native": {
+      "workflowPreset": "Workflow preset",
+      "presetStandard": "Standard request",
+      "presetQuickFix": "Quick fix",
+      "crossReviewMode": "Cross-review",
+      "crossReviewOff": "Off",
+      "crossReviewRequired": "Required",
+      "waitingReply": "Awaiting reply",
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "There are {{value0}} open to-dos or drafts. Complete this Work?"
+    },
+    "intake": {
+      "feishu": "Feishu document",
+      "figma": "Figma design",
+      "qse": "QSE defect",
+      "github": "GitHub link",
+      "paste": "Paste a Feishu PRD, Figma or QSE link, or describe your request…"
+    },
+    "pilot": {
+      "badge": "Auto-advancing",
+      "until": "Auto to {{stage}}"
+    },
+    "stages": {
+      "prd": "PRD / design review",
+      "trackingReview": "Tracking review",
+      "techDesign": "Technical design",
+      "implement": "Implementation",
+      "uiAcceptance": "UI acceptance",
+      "trackingVerify": "Tracking verification",
+      "deliver": "Delivery",
+      "reviewDeliver": "Review and delivery",
+      "verify": "Verification",
+      "label": "Workflow stages",
+      "idle": "Not started",
+      "skipped": "Skipped",
+      "run": "Run this stage",
+      "markDone": "Mark as done",
+      "skip": "Skip this stage",
+      "reset": "Reset to not started",
+      "chatRequired": "Choose a native chat as the coordinator to run a stage.",
+      "coordinatorChanged": "The coordinator changed. Run the stage again.",
+      "unconfirmed": "Delivery is unconfirmed. Check the coordinator chat before retrying.",
+      "sendFailed": "The stage instruction was not sent."
+    },
+    "delivery": {
+      "review": "Cross-review",
+      "pending": "Pending review",
+      "passed": "Passed",
+      "changes": "Changes requested",
+      "risks": "Risks",
+      "title": "Delivery sheet",
+      "pr": "Pull requests",
+      "return": "Return to in progress",
+      "confirm": "Confirm delivery (mark done)"
+    },
+    "decisions": "Decisions",
+    "noDecisions": "No tasks need a decision",
     "create": "New Work",
     "submit": "Create",
     "workTitle": "Title",

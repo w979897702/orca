@@ -1,4 +1,64 @@
 {
+  "workBoard": {
+    "reviewAsNeeded": "По необходимости",
+    "autoPilot": "Автопилот",
+    "native": {
+      "workflowPreset": "Тип задачи",
+      "presetStandard": "Стандартный запрос",
+      "presetQuickFix": "Небольшая правка",
+      "crossReviewMode": "Независимая проверка",
+      "crossReviewOff": "Отключена",
+      "crossReviewRequired": "Обязательна",
+      "waitingReply": "Ожидает ответа",
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Остались незавершённые задачи или черновики ({{value0}}). Завершить работу?"
+    },
+    "intake": {
+      "feishu": "Документ Feishu",
+      "figma": "Макет Figma",
+      "qse": "Дефект QSE",
+      "github": "Ссылка GitHub",
+      "paste": "Вставьте ссылку на PRD в Feishu, макет Figma или дефект QSE либо опишите задачу…"
+    },
+    "pilot": {
+      "badge": "Автопродвижение",
+      "until": "Автоматически до «{{stage}}»"
+    },
+    "stages": {
+      "prd": "Проверка PRD и дизайна",
+      "trackingReview": "Проверка плана аналитики",
+      "techDesign": "Технический проект",
+      "implement": "Разработка",
+      "uiAcceptance": "Приёмка UI",
+      "trackingVerify": "Проверка событий",
+      "deliver": "Сдача",
+      "reviewDeliver": "Проверка и сдача",
+      "verify": "Приёмка",
+      "label": "Этапы процесса",
+      "idle": "Не начат",
+      "skipped": "Пропущен",
+      "run": "Запустить этап",
+      "markDone": "Отметить как завершённый",
+      "skip": "Пропустить этап",
+      "reset": "Вернуть в состояние «Не начат»",
+      "chatRequired": "Чтобы запустить этап, назначьте встроенный чат координатором.",
+      "coordinatorChanged": "Координатор изменился. Запустите этап снова.",
+      "unconfirmed": "Доставка не подтверждена. Перед повторной отправкой проверьте чат координатора.",
+      "sendFailed": "Не удалось отправить инструкции для этапа."
+    },
+    "delivery": {
+      "review": "Перекрёстная проверка",
+      "pending": "Ожидает проверки",
+      "passed": "Пройдена",
+      "changes": "Нужны изменения",
+      "risks": "Риски",
+      "title": "Лист сдачи",
+      "pr": "Пул-реквесты",
+      "return": "Вернуть в работу",
+      "confirm": "Подтвердить сдачу и завершить"
+    },
+    "decisions": "Ждут решения",
+    "noDecisions": "Нет задач, требующих решения"
+  },
   "workspaceCoordinator": {
     "create": "Новый основной диалог",
     "set": "Назначить основным диалогом",

@@ -5,6 +5,10 @@ import type {
 } from '../../../../shared/rpc-contract/rpc-params-catalog.generated'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
 import type { MobileWorkBoardItem } from '../../../../shared/work-items/mobile-work-board'
+import type { WorkflowPreset, CrossReviewMode } from '../../../../shared/work-items/workflow-preset'
+
+import type { WorkDeliverySummary } from '../../../../shared/work-items/workflow-delivery'
+import type { WorkflowStages, WorkflowStageId } from '../../../../shared/work-items/workflow-stages'
 
 export type Item = Pick<
   MobileWorkBoardItem,
@@ -13,6 +17,12 @@ export type Item = Pick<
   description: string
   groupName: string | null
   assignee: 'agent' | 'user'
+  workflowPreset: WorkflowPreset
+  workflowStages: WorkflowStages
+  autoPilotUntil: WorkflowStageId | null
+  deliverySummary: WorkDeliverySummary | null
+  liveSummary?: string
+  crossReviewMode: CrossReviewMode
   updatedAt?: string
   version: number
   workspaceId: string | null
@@ -49,6 +59,7 @@ export type Workspace = {
   branchName: string
   status: string
   agentsError?: string | null
+  resources: { name: string; url: string }[]
   archivedAt: string | null
   androidSimulator: string | null
   iosSimulator: string | null
@@ -100,6 +111,11 @@ export type Job = {
   } | null
 }
 type BoardResults = {
+  create: Item
+  update: Item
+  'autoPilot.set': Item
+  'delivery.set': Item
+  'stage.set': Item
   get: { item: Item; workspace: Workspace | null; sessionAgents: Choice[] }
   list: {
     items: Item[]

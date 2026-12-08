@@ -1,3 +1,4 @@
+import { workflowStageIds, workflowStageStatuses } from '../../shared/work-items/workflow-stages.ts'
 import { randomUUID } from 'node:crypto'
 const WORK_ITEM_UNDO_WINDOW_MS = 10000
 const now = () => new Date().toISOString()
@@ -30,8 +31,8 @@ export function createItem(store, input, { actorType, creationId } = {}) {
       .prepare(`
         INSERT INTO work_items (
           id, identifier, legacy_todo_id, title, description, status, priority, assignee,
-          group_name, workspace_id, sort_order, version, completed_at, deleted_at, created_at, updated_at
-        ) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NULL, ?, ?)
+          workflow_preset, cross_review_mode, group_name, workspace_id, sort_order, version, completed_at, deleted_at, created_at, updated_at
+        ) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NULL, ?, ?)
       `)
       .run(
         id,
@@ -41,6 +42,8 @@ export function createItem(store, input, { actorType, creationId } = {}) {
         input.status,
         input.priority,
         input.assignee,
+        input.workflowPreset,
+        input.crossReviewMode,
         input.groupName,
         input.workspaceId,
         sortOrder,
@@ -93,12 +96,24 @@ export function updateItem(
     if (bodyChanged) {
       store.contexts.record(item, undefined, { actorType, threadId })
     }
+    if (changes.workflowPreset && changes.workflowPreset !== item.workflow_preset) {
+      const stages = JSON.parse(item.workflow_stages_json)
+      if (
+        stages.$meta?.autoPilotUntil &&
+        !workflowStageIds[changes.workflowPreset].includes(stages.$meta.autoPilotUntil)
+      ) {
+        stages.$meta.autoPilotUntil = null
+        store.db
+          .prepare('UPDATE work_items SET workflow_stages_json = ? WHERE id = ?')
+          .run(JSON.stringify(stages), item.id)
+      }
+    }
     const nextStatus = changes.status ?? item.status
     const timestamp = now()
     store.db
       .prepare(`
         UPDATE work_items SET title = ?, description = ?, status = ?, priority = ?, assignee = ?, group_name = ?, workspace_id = ?,
-          completed_at = ?, version = version + 1, updated_at = ? WHERE id = ?
+          workflow_preset = ?, cross_review_mode = ?, completed_at = ?, version = version + 1, updated_at = ? WHERE id = ?
       `)
       .run(
         changes.title ?? item.title,
@@ -108,6 +123,8 @@ export function updateItem(
         changes.assignee ?? item.assignee,
         Object.hasOwn(changes, 'groupName') ? changes.groupName : item.group_name,
         Object.hasOwn(changes, 'workspaceId') ? changes.workspaceId : item.workspace_id,
+        changes.workflowPreset ?? item.workflow_preset,
+        changes.crossReviewMode ?? item.cross_review_mode,
         nextStatus === 'done' ? item.completed_at || timestamp : null,
         timestamp,
         item.id
@@ -281,4 +298,61 @@ export function undoDeleteItem(store, id) {
     store.ensureGroup(item.status, item.group_name)
   })
   return store.getSnapshot()
+}
+
+export function setStage(store, id, { stage, status, incrementRunCount, ifStageUpdatedAt }) {
+  return store.transaction(() => {
+    const item = store.itemRow(id)
+    if (!item) {
+      throw new Error('Work Item 不存在')
+    }
+    if (['done', 'canceled'].includes(item.status)) {
+      throw new Error('已结束的工作项只能查看阶段进度')
+    }
+    if (
+      !workflowStageIds[item.workflow_preset].includes(stage) ||
+      !workflowStageStatuses.includes(status)
+    ) {
+      throw new Error('当前工作项的阶段或阶段状态无效')
+    }
+    const stages = JSON.parse(item.workflow_stages_json)
+    const previous = stages[stage]
+    if (ifStageUpdatedAt !== undefined && ifStageUpdatedAt !== (previous?.updatedAt ?? null)) {
+      throw new Error('阶段状态已变化，请刷新后重试')
+    }
+    // 同一毫秒的连续操作也各有版本，发送失败只撤回自己的状态变更。
+    const updatedAt = new Date(
+      Math.max(Date.now(), (previous?.updatedAt ? Date.parse(previous.updatedAt) : 0) + 1)
+    ).toISOString()
+    stages[stage] = {
+      status,
+      updatedAt,
+      runCount: (previous?.runCount ?? 0) + (incrementRunCount ? 1 : 0)
+    }
+    store.db
+      .prepare(
+        'UPDATE work_items SET workflow_stages_json = ?, version = version + 1, updated_at = ? WHERE id = ?'
+      )
+      .run(JSON.stringify(stages), updatedAt, item.id)
+    return store.getItem(item.id)
+  })
+}
+
+export function updateWorkflowMeta(store, id, update) {
+  return store.transaction(() => {
+    const item = store.itemRow(id)
+    if (!item) {
+      throw new Error('Work Item 不存在')
+    }
+    const stages = JSON.parse(item.workflow_stages_json)
+    const updatedAt = now()
+    stages.$meta ??= {}
+    update(stages.$meta, item, updatedAt)
+    store.db
+      .prepare(
+        'UPDATE work_items SET workflow_stages_json = ?, version = version + 1, updated_at = ? WHERE id = ?'
+      )
+      .run(JSON.stringify(stages), updatedAt, item.id)
+    return store.getItem(item.id)
+  })
 }

@@ -19,6 +19,9 @@ const operations = new Set([
   'workItems.changeTodo',
   'workItems.changeTodoDraft',
   'workItems.createItem',
+  'workItems.setStage',
+  'workItems.setAutoPilot',
+  'workItems.setDelivery',
   'workItems.listTodoDrafts',
   'workItems.listTodos',
   'workItems.moveGroup',
@@ -68,12 +71,11 @@ parentPort.on('message', (request) => {
         callWorkBoardPort(request.reply, 'launch', [worktree])
       )
     }
-    if (operation === 'move' || operation === 'update') {
-      const item =
-        operation === 'move'
-          ? board.workItems.moveItem(...args)
-          : board.workItems.updateItem(...args)
-      return board.environments.syncItem(item)
+    if (operation === 'move') {
+      return board.environments.syncItem(board.workItems.moveItem(...args))
+    }
+    if (operation === 'update') {
+      return board.workItems.updateItem(...args)
     }
     if (!operations.has(operation)) {
       throw new Error('未知的任务中心操作')

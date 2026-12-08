@@ -1,4 +1,64 @@
 {
+  "workBoard": {
+    "reviewAsNeeded": "必要に応じて",
+    "autoPilot": "自動進行",
+    "native": {
+      "workflowPreset": "作業プリセット",
+      "presetStandard": "標準の依頼",
+      "presetQuickFix": "軽微な修正",
+      "crossReviewMode": "クロスレビュー",
+      "crossReviewOff": "オフ",
+      "crossReviewRequired": "必須",
+      "waitingReply": "返信待ち",
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "未完了のタスクまたは下書きが {{value0}} 件あります。この作業を完了しますか？"
+    },
+    "intake": {
+      "feishu": "飛書ドキュメント",
+      "figma": "Figma デザイン",
+      "qse": "QSE 不具合",
+      "github": "GitHub リンク",
+      "paste": "飛書の PRD、Figma、QSE の不具合リンクを貼り付けるか、要件を入力…"
+    },
+    "pilot": {
+      "badge": "自動進行",
+      "until": "{{stage}}まで自動進行"
+    },
+    "stages": {
+      "prd": "PRD・デザインレビュー",
+      "trackingReview": "計測設計レビュー",
+      "techDesign": "技術設計",
+      "implement": "実装",
+      "uiAcceptance": "UI 受け入れ",
+      "trackingVerify": "計測検証",
+      "deliver": "引き渡し",
+      "reviewDeliver": "レビューと引き渡し",
+      "verify": "検証",
+      "label": "ワークフローのステージ",
+      "idle": "未開始",
+      "skipped": "スキップ済み",
+      "run": "このステージを実行",
+      "markDone": "完了にする",
+      "skip": "このステージをスキップ",
+      "reset": "未開始に戻す",
+      "chatRequired": "ステージを実行するにはネイティブチャットをコーディネーターに設定してください。",
+      "coordinatorChanged": "コーディネーターが変更されました。もう一度実行してください。",
+      "unconfirmed": "送達を確認できません。再試行する前にコーディネーターのチャットを確認してください。",
+      "sendFailed": "ステージの指示を送信できませんでした。"
+    },
+    "delivery": {
+      "review": "クロスレビュー",
+      "pending": "レビュー待ち",
+      "passed": "合格",
+      "changes": "修正依頼",
+      "risks": "リスク",
+      "title": "納品シート",
+      "pr": "プルリクエスト",
+      "return": "進行中に戻す",
+      "confirm": "納品を確認して完了"
+    },
+    "decisions": "判断待ち",
+    "noDecisions": "判断待ちのタスクはありません"
+  },
   "workspaceCoordinator": {
     "create": "メイン会話を作成",
     "set": "メイン会話に設定",

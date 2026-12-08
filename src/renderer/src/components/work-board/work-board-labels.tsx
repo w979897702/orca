@@ -1,5 +1,6 @@
 import { useTranslate } from '@/i18n/use-translate'
 import type { MobileWorkBoardItem } from '../../../../shared/work-items/mobile-work-board'
+import type { WorkflowPreset, CrossReviewMode } from '../../../../shared/work-items/workflow-preset'
 export function useBoardLabels() {
   const t = useTranslate()
 
@@ -18,7 +19,16 @@ export function useBoardLabels() {
     high: t('workBoard.native.high', 'High'),
     urgent: t('workBoard.native.urgent', 'Urgent')
   } satisfies Record<MobileWorkBoardItem['priority'], string>
-  return { statuses, priorities }
+  const presets = {
+    standard: t('workBoard.native.presetStandard', 'Standard request'),
+    quick_fix: t('workBoard.native.presetQuickFix', 'Quick fix')
+  } satisfies Record<WorkflowPreset, string>
+  const reviews = {
+    auto: t('workBoard.native.crossReviewAuto', 'As needed (≥500 lines)'),
+    required: t('workBoard.native.crossReviewRequired', 'Required'),
+    off: t('workBoard.native.crossReviewOff', 'Off')
+  } satisfies Record<CrossReviewMode, string>
+  return { statuses, priorities, presets, reviews }
 }
 
 export const statusColors = {

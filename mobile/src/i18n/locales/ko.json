@@ -1,4 +1,64 @@
 {
+  "workBoard": {
+    "reviewAsNeeded": "필요할 때",
+    "autoPilot": "자동 진행",
+    "native": {
+      "workflowPreset": "작업 프리셋",
+      "presetStandard": "표준 요청",
+      "presetQuickFix": "간단한 수정",
+      "crossReviewMode": "교차 검토",
+      "crossReviewOff": "끄기",
+      "crossReviewRequired": "필수",
+      "waitingReply": "답변 대기",
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "미완료 할 일 또는 초안이 {{value0}}개 있습니다. 이 작업을 완료할까요?"
+    },
+    "intake": {
+      "feishu": "Feishu 문서",
+      "figma": "Figma 디자인",
+      "qse": "QSE 결함",
+      "github": "GitHub 링크",
+      "paste": "Feishu PRD, Figma, QSE 결함 링크를 붙여넣거나 요구사항을 입력하세요…"
+    },
+    "pilot": {
+      "badge": "자동 진행",
+      "until": "{{stage}}까지 자동 진행"
+    },
+    "stages": {
+      "prd": "PRD / 디자인 검토",
+      "trackingReview": "이벤트 추적 검토",
+      "techDesign": "기술 설계",
+      "implement": "개발 구현",
+      "uiAcceptance": "UI 인수 검증",
+      "trackingVerify": "이벤트 추적 검증",
+      "deliver": "인도",
+      "reviewDeliver": "검토 및 인도",
+      "verify": "검증",
+      "label": "워크플로 단계",
+      "idle": "시작 전",
+      "skipped": "건너뜀",
+      "run": "이 단계 실행",
+      "markDone": "완료로 표시",
+      "skip": "이 단계 건너뛰기",
+      "reset": "시작 전으로 재설정",
+      "chatRequired": "단계를 실행하려면 네이티브 채팅을 코디네이터로 지정하세요.",
+      "coordinatorChanged": "코디네이터가 변경되었습니다. 단계를 다시 실행하세요.",
+      "unconfirmed": "전달 여부가 확인되지 않았습니다. 다시 시도하기 전에 코디네이터 채팅을 확인하세요.",
+      "sendFailed": "단계 지시를 보내지 못했습니다."
+    },
+    "delivery": {
+      "review": "교차 검토",
+      "pending": "검토 대기",
+      "passed": "통과",
+      "changes": "수정 요청",
+      "risks": "위험 요소",
+      "title": "납품 확인서",
+      "pr": "풀 리퀘스트",
+      "return": "진행 중으로 되돌리기",
+      "confirm": "납품 확인 및 완료"
+    },
+    "decisions": "결정 대기",
+    "noDecisions": "결정이 필요한 작업이 없습니다"
+  },
   "workspaceCoordinator": {
     "create": "새 주 대화",
     "set": "주 대화로 설정",

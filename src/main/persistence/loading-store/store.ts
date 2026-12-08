@@ -142,7 +142,8 @@ export class Store {
     this.runtime.state = this.state
     this.runtime.activeViewPreference = new ActiveViewPreference(
       this.runtime.dataFile,
-      this.state.ui?.activeView
+      this.state.ui?.activeView,
+      !imported && this.runtime.storageAuthority === 'desktop' ? 'work-board' : 'terminal'
     )
     this.domains.adaptation.hydrateFolderWorkspaceDiffComments()
     const adaptedProjectGroups = this.domains.adaptation.adaptLoadedProjectGroups()

@@ -1,9 +1,14 @@
+import {
+  needsWorkDecision,
+  workPriorityRank
+} from '../../../src/shared/work-items/work-board-decisions'
 import type { RpcParams } from '../../../src/shared/rpc-contract/rpc-params-catalog.generated'
 import type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
 export type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
 import type { Translate } from '../i18n/mobile-i18n'
 import type { MobilePalette } from '../theme/mobile-theme'
 
+import type { WorkBoardWorkflowActions } from './work-board-workflow'
 export const WORK_BOARD_ACTIVE_STATUSES = ['todo', 'in_progress', 'in_review', 'pending'] as const
 export const WORK_BOARD_HISTORY_STATUSES = ['done', 'canceled'] as const
 export const WORK_BOARD_STATUSES = [
@@ -27,6 +32,7 @@ export type MobileWorkBoardProps = {
   loading: boolean
   error: string | null
   onRefresh: () => void
+  workflowActions?: WorkBoardWorkflowActions
   onCreate: CreateWork
   onChoices: (id: string) => Promise<CoordinatorChoice[]>
   onOpenCoordinator?: OpenWorkBoardCoordinator
@@ -47,19 +53,12 @@ export type WorkBoardGroupSection = {
 export type WorkBoardProjection = {
   totalCount: number
   activeCount: number
+  decisionCount: number
   filteredCount: number
   counts: WorkBoardCounts
   activeItems: readonly MobileWorkBoardItem[]
   groups: readonly WorkBoardGroupSection[]
   otherMatches: readonly { status: MobileWorkBoardStatus; count: number }[]
-}
-
-const PRIORITY_ORDER: Record<MobileWorkBoardPriority, number> = {
-  urgent: 0,
-  high: 1,
-  medium: 2,
-  low: 3,
-  none: 4
 }
 
 const INITIAL_ORDER: readonly MobileWorkBoardStatus[] = [
@@ -204,35 +203,10 @@ export type WorkBoardListEntry =
   | { type: 'group'; key: string; groupKey: string; label: string; count: number; closed: boolean }
   | { type: 'item'; key: string; item: MobileWorkBoardItem }
 
-export function buildWorkBoardListEntries(
-  groups: readonly WorkBoardGroupSection[],
-  status: MobileWorkBoardStatus,
-  closedKeys: ReadonlySet<string>
-): WorkBoardListEntry[] {
-  const rows: WorkBoardListEntry[] = []
-  for (const section of groups) {
-    const closed = closedKeys.has(section.key)
-    rows.push({
-      type: 'group',
-      key: `g:${status}:${section.key}`,
-      groupKey: section.key,
-      label: section.label,
-      count: section.items.length,
-      closed
-    })
-    if (!closed) {
-      for (const item of section.items) {
-        rows.push({ type: 'item', key: `i:${item.id}`, item })
-      }
-    }
-  }
-  return rows
-}
-
 export function projectWorkBoard(
   items: readonly MobileWorkBoardItem[],
   options: {
-    status: MobileWorkBoardStatus
+    status: MobileWorkBoardStatus | 'decisions'
     query: string
     selectedGroup: string | null | undefined
     t: Translate
@@ -275,7 +249,11 @@ export function projectWorkBoard(
     filtered.push(item)
   }
 
-  const activeItems = filtered.filter((item) => item.status === options.status)
+  const decisions = filtered.filter(needsWorkDecision)
+  const activeItems =
+    options.status === 'decisions'
+      ? decisions
+      : filtered.filter((item) => item.status === options.status)
   const byGroup = new Map<string | null, MobileWorkBoardItem[]>()
   for (const item of activeItems) {
     const group = normalizeGroup(item.group)
@@ -305,12 +283,13 @@ export function projectWorkBoard(
     group,
     label: formatGroupLabel(group, options.t),
     items: [...(byGroup.get(group) ?? [])].sort(
-      (left, right) => (PRIORITY_ORDER[left.priority] ?? 4) - (PRIORITY_ORDER[right.priority] ?? 4)
+      (left, right) =>
+        (workPriorityRank[left.priority] ?? 4) - (workPriorityRank[right.priority] ?? 4)
     )
   }))
 
   const otherMatches =
-    activeItems.length === 0 && filtered.length > 0
+    options.status !== 'decisions' && activeItems.length === 0 && filtered.length > 0
       ? WORK_BOARD_STATUSES.filter((status) => status !== options.status && counts[status] > 0).map(
           (status) => ({ status, count: counts[status] })
         )
@@ -319,6 +298,7 @@ export function projectWorkBoard(
   return {
     totalCount: items.length,
     activeCount,
+    decisionCount: decisions.length,
     filteredCount: filtered.length,
     counts,
     activeItems,

@@ -1,4 +1,64 @@
 {
+  "workBoard": {
+    "reviewAsNeeded": "Bei Bedarf",
+    "autoPilot": "Autopilot",
+    "native": {
+      "workflowPreset": "Workflow-Vorlage",
+      "presetStandard": "Standardanforderung",
+      "presetQuickFix": "Kleine Änderung",
+      "crossReviewMode": "Unabhängige Prüfung",
+      "crossReviewOff": "Aus",
+      "crossReviewRequired": "Erforderlich",
+      "waitingReply": "Antwort ausstehend",
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Es gibt noch {{value0}} offene Aufgaben oder Entwürfe. Diesen Auftrag abschließen?"
+    },
+    "intake": {
+      "feishu": "Feishu-Dokument",
+      "figma": "Figma-Design",
+      "qse": "QSE-Fehler",
+      "github": "GitHub-Link",
+      "paste": "Link zu einem Feishu-PRD, Figma-Design oder QSE-Fehler einfügen oder die Anforderung beschreiben…"
+    },
+    "pilot": {
+      "badge": "Automatische Fortsetzung",
+      "until": "Automatisch bis {{stage}}"
+    },
+    "stages": {
+      "prd": "PRD-/Designprüfung",
+      "trackingReview": "Tracking-Prüfung",
+      "techDesign": "Technisches Konzept",
+      "implement": "Implementierung",
+      "uiAcceptance": "UI-Abnahme",
+      "trackingVerify": "Tracking-Abnahme",
+      "deliver": "Übergabe",
+      "reviewDeliver": "Prüfung und Übergabe",
+      "verify": "Verifizierung",
+      "label": "Workflow-Phasen",
+      "idle": "Nicht begonnen",
+      "skipped": "Übersprungen",
+      "run": "Phase starten",
+      "markDone": "Als erledigt markieren",
+      "skip": "Phase überspringen",
+      "reset": "Auf „Nicht begonnen“ zurücksetzen",
+      "chatRequired": "Zum Starten einer Phase muss ein nativer Chat als Koordinator festgelegt sein.",
+      "coordinatorChanged": "Der Koordinator hat gewechselt. Starte die Phase erneut.",
+      "unconfirmed": "Die Zustellung ist unbestätigt. Prüfe vor einem neuen Versuch den Koordinator-Chat.",
+      "sendFailed": "Die Phasenanweisung wurde nicht gesendet."
+    },
+    "delivery": {
+      "review": "Gegenprüfung",
+      "pending": "Prüfung ausstehend",
+      "passed": "Bestanden",
+      "changes": "Änderungen angefordert",
+      "risks": "Risiken",
+      "title": "Übergabe",
+      "pr": "Pull Requests",
+      "return": "Zurück in Bearbeitung",
+      "confirm": "Übergabe bestätigen und abschließen"
+    },
+    "decisions": "Entscheidungen",
+    "noDecisions": "Keine Entscheidungen ausstehend"
+  },
   "workspaceCoordinator": {
     "create": "Neues Hauptgespräch",
     "set": "Als Hauptgespräch festlegen",

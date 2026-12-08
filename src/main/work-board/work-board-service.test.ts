@@ -4,6 +4,8 @@ import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import { afterEach, expect, it } from 'vitest'
+import { parseQuickIntakeInput } from '../../shared/work-items/quick-intake'
+import { workflowStageIds, workflowStageInstruction } from '../../shared/work-items/workflow-stages'
 import { openWorkBoard } from './work-board-service.mjs'
 
 const roots: string[] = []
@@ -56,6 +58,33 @@ type WorkspaceRow = {
     state: string
   }[]
 }
+
+it('旧库升级保留工作项及版本，并补齐标准需求与按需复核', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'orca-board-'))
+  roots.push(root)
+  const options = { legacyPath: path.join(root, 'absent.db'), configPaths: [] }
+  const board = await openWorkBoard(root, {}, options)
+  try {
+    board.workItems.createItem({ title: '升级前的需求' })
+    board.store.db.exec(
+      'ALTER TABLE work_items DROP COLUMN workflow_preset; ALTER TABLE work_items DROP COLUMN cross_review_mode; ALTER TABLE work_items DROP COLUMN workflow_stages_json;'
+    )
+  } finally {
+    board.store.close()
+  }
+  const upgraded = await openWorkBoard(root, {}, options)
+  try {
+    expect(upgraded.workItems.getItem('WORK-1').item).toMatchObject({
+      title: '升级前的需求',
+      workflowStages: {},
+      version: 1,
+      workflowPreset: 'standard',
+      crossReviewMode: 'auto'
+    })
+  } finally {
+    upgraded.store.close()
+  }
+})
 
 async function coordinatorBoard() {
   const root = await mkdtemp(path.join(os.tmpdir(), 'orca-board-'))
@@ -112,6 +141,145 @@ async function coordinatorBoard() {
   })
   return { board, item, rows, records, launch, launches: () => launches }
 }
+
+it('阶段更新保留其他阶段、累计运行次数，并拒绝非法或过期的变更', async () => {
+  const { board, item } = await coordinatorBoard()
+  try {
+    const set = (stage: string, status: string, incrementRunCount = false) =>
+      board.workItems.setStage(item.identifier, { stage, status, incrementRunCount })
+    const first = set('tracking_review', 'in_progress', true)
+    set('prd_design_review', 'skipped')
+    set('tracking_review', 'done')
+    const rerun = set('tracking_review', 'in_progress', true)
+    expect(rerun.workflowStages).toMatchObject({
+      prd_design_review: { status: 'skipped', runCount: 0 },
+      tracking_review: { status: 'in_progress', runCount: 2 }
+    })
+    expect(() =>
+      board.workItems.setStage(item.id, {
+        stage: 'tracking_review',
+        status: 'idle',
+        ifStageUpdatedAt: first.workflowStages.tracking_review.updatedAt
+      })
+    ).toThrow('阶段状态已变化')
+    expect(() => set('verify', 'done')).toThrow('无效')
+    expect(() => set('implement', 'invalid')).toThrow('无效')
+    expect((await board.get(item.id)).item.version).toBe(rerun.version)
+    expect((await board.list()).items[0].workflowStages).toEqual(rerun.workflowStages)
+    const quick = board.workItems.createItem({ title: '小改', workflowPreset: 'quick_fix' })
+    expect(() =>
+      board.workItems.setStage(quick.id, { stage: 'tracking_review', status: 'done' })
+    ).toThrow('无效')
+    expect(
+      board.workItems.setStage(quick.id, { stage: 'verify', status: 'done' }).workflowStages.verify
+        .status
+    ).toBe('done')
+    board.workItems.updateItem(item.id, { ifVersion: rerun.version, status: 'done' })
+    expect(() => set('implement', 'in_progress', true)).toThrow('只能查看')
+  } finally {
+    board.store.close()
+  }
+})
+
+it('两种预设按约定顺序生成带资料、仓库、技能和阶段回写命令的指令', () => {
+  expect(workflowStageIds.standard).toEqual([
+    'prd_design_review',
+    'tracking_review',
+    'tech_design',
+    'implement',
+    'ui_acceptance',
+    'tracking_verify',
+    'review_deliver'
+  ])
+  expect(workflowStageIds.quick_fix).toEqual(['implement', 'verify', 'review_deliver'])
+  const item = {
+    identifier: 'WORK-21',
+    title: '通知入口',
+    description: '确认曝光时机',
+    crossReviewMode: 'required',
+    workflowPreset: 'standard'
+  } as const
+  const instruction = workflowStageInstruction(item, 'tracking_review', {
+    repositories: [{ name: 'mobile' }],
+    resources: [{ name: '埋点表', url: 'https://example.org/tracking' }]
+  })
+  for (const expected of [
+    'WORK-21',
+    '通知入口',
+    '确认曝光时机',
+    '埋点评审',
+    'mobile',
+    'https://example.org/tracking',
+    '必须独立交叉复核',
+    'orbit-tracking',
+    '`orca work stage set WORK-21 tracking_review done`'
+  ]) {
+    expect(instruction).toContain(expected)
+  }
+  const quick = workflowStageInstruction(
+    { ...item, workflowPreset: 'quick_fix', crossReviewMode: 'off' },
+    'review_deliver'
+  )
+  expect(quick).toContain('「交付」阶段')
+  expect(quick).toContain('豁免独立交叉复核')
+})
+
+it('日常小改默认豁免复核，修改任一属性只重写专属工作区对应规则', async () => {
+  const { board } = await coordinatorBoard()
+  try {
+    const work = board.workItems
+    expect(
+      work.createItem({
+        title: '手工覆盖',
+        workflowPreset: 'quick_fix',
+        crossReviewMode: 'required'
+      }).crossReviewMode
+    ).toBe('required')
+    const item = work.createItem({ title: '调整标题', workflowPreset: 'quick_fix' })
+    expect(item.crossReviewMode).toBe('off')
+    const bound = await board.environments.prepare(item.id, {
+      ifVersion: item.version,
+      repositories: []
+    })
+    const file = path.join(bound.workspace.workspacePath, 'AGENTS.md')
+    const initial = await readFile(file, 'utf8')
+    expect(initial).toContain('日常小改直跑模式')
+    expect(initial).toContain('豁免独立交叉复核')
+    expect(initial).not.toContain('代码复核｜任务名')
+    await writeFile(file, `${initial}\n用户补充的验收要求\n`)
+
+    const required = work.updateItem(item.id, {
+      ifVersion: bound.item.version,
+      crossReviewMode: 'required'
+    })
+    const requiredRules = await readFile(file, 'utf8')
+    expect(requiredRules).toContain('日常小改直跑模式')
+    expect(requiredRules).toContain('无论改动行数')
+    expect(requiredRules).toContain('代码复核｜任务名')
+    expect(requiredRules).not.toContain('豁免独立交叉复核')
+
+    const standard = work.updateItem(item.id, {
+      ifVersion: required.version,
+      workflowPreset: 'standard'
+    })
+    const standardRules = await readFile(file, 'utf8')
+    expect(standardRules).toContain('标准需求（standard）')
+    expect(standardRules).toContain('无论改动行数')
+    expect(standardRules).not.toContain('日常小改直跑模式')
+
+    work.updateItem(item.id, { ifVersion: standard.version, crossReviewMode: 'auto' })
+    const autoRules = await readFile(file, 'utf8')
+    expect(autoRules).toContain('达到 500 行')
+    expect(autoRules).toContain('数据库变更')
+    expect(autoRules).toContain('用户补充的验收要求')
+    expect((await board.get(item.id)).item).toMatchObject({
+      workflowPreset: 'standard',
+      crossReviewMode: 'auto'
+    })
+  } finally {
+    board.store.close()
+  }
+})
 
 it('工作项支持修改、删除和撤销，并发打开主控只准备一个空 Workspace 和一条会话', async () => {
   const { board, item, rows, launch, launches } = await coordinatorBoard()
@@ -419,4 +587,118 @@ it('旧库损坏时保留原文件，不发布半成品；修复后可以重试'
   } finally {
     board.store.close()
   }
+})
+
+it('阶段 JSON 中的自动驾驶和交付摘要可独立回写，并同步专属工作区规则', async () => {
+  const { board, item } = await coordinatorBoard()
+  const work = board.workItems
+  try {
+    const { workspace } = await board.environments.prepare(item.id, {
+      ifVersion: item.version,
+      repositories: []
+    })
+    const file = path.join(workspace.workspacePath, 'AGENTS.md')
+    const original = await readFile(file, 'utf8')
+    await writeFile(file, `${original}\n保留的用户备注\n`)
+    expect(item.autoPilotUntil).toBeNull()
+    expect(item.deliverySummary).toBeNull()
+    const pilot = work.setAutoPilot(item.id, { untilStage: 'tracking_review' })
+    const instruction = workflowStageInstruction(pilot, 'prd_design_review')
+    for (const content of [await readFile(file, 'utf8'), instruction]) {
+      for (const rule of [
+        'tracking_review',
+        '强制刹车红线',
+        '关键方案取舍',
+        '独立交叉复核未通过',
+        'UI 或埋点验收发现差异',
+        'git merge',
+        '数据库变更',
+        '协助登录',
+        'orca work delivery set'
+      ]) {
+        expect(content).toContain(rule)
+      }
+    }
+    work.setDelivery(item.id, {
+      prUrls: ['https://github.com/demo/app/pull/7'],
+      risks: ['待确认兼容性']
+    })
+    work.setStage(item.id, { stage: 'prd_design_review', status: 'done' })
+    work.setDelivery(item.identifier, {
+      reviewStatus: 'passed',
+      reviewSummary: '复核通过',
+      uiSummary: '两种布局已验收',
+      trackingSummary: '已核对上报'
+    })
+    const saved = (await board.get(item.identifier)).item
+    expect(saved.deliverySummary).toEqual({
+      prUrls: ['https://github.com/demo/app/pull/7'],
+      risks: ['待确认兼容性'],
+      reviewStatus: 'passed',
+      reviewSummary: '复核通过',
+      uiSummary: '两种布局已验收',
+      trackingSummary: '已核对上报',
+      updatedAt: expect.any(String)
+    })
+    expect(Object.keys(saved.workflowStages)).toEqual(['prd_design_review'])
+    expect(saved.autoPilotUntil).toBe('tracking_review')
+    const row = board.store.db
+      .prepare('SELECT workflow_stages_json FROM work_items WHERE id=?')
+      .get(item.id)
+    expect(JSON.parse(row.workflow_stages_json)).toEqual({
+      ...saved.workflowStages,
+      $meta: { autoPilotUntil: 'tracking_review', delivery: saved.deliverySummary }
+    })
+    expect(() => work.setAutoPilot(item.id, { untilStage: 'verify' })).toThrow('截止阶段')
+    expect(
+      work.updateItem(item.id, { ifVersion: saved.version, workflowPreset: 'quick_fix' })
+        .autoPilotUntil
+    ).toBeNull()
+    work.setAutoPilot(item.id, { untilStage: 'verify' })
+    expect(work.setAutoPilot(item.id, { untilStage: null }).deliverySummary).toEqual(
+      saved.deliverySummary
+    )
+    const disabled = await readFile(file, 'utf8')
+    expect(disabled).not.toContain('强制刹车红线')
+    expect(disabled).toContain('保留的用户备注')
+  } finally {
+    board.store.close()
+  }
+})
+
+it('快速开工提取链接、标题与场景，兼容纯链接和纯文本', () => {
+  expect(
+    parseQuickIntakeInput(
+      '调整邀请入口 https://team.feishu.cn/wiki/abc\n设计 https://www.figma.com/design/A，缺陷 https://qse.example.com/t/7。'
+    )
+  ).toEqual({
+    title: '调整邀请入口',
+    workflowPreset: 'quick_fix',
+    resources: [
+      { name: '飞书文档', url: 'https://team.feishu.cn/wiki/abc' },
+      { name: 'Figma 设计稿', url: 'https://www.figma.com/design/A' },
+      { name: 'QSE 缺陷', url: 'https://qse.example.com/t/7' }
+    ]
+  })
+  expect(parseQuickIntakeInput('https://team.larksuite.com/docx/abc')).toMatchObject({
+    title: '飞书文档',
+    workflowPreset: 'standard'
+  })
+  expect(
+    parseQuickIntakeInput('https://github.com/demo/app,https://example.org/wiki/Page_(UI)')
+      .resources
+  ).toEqual([
+    { name: 'GitHub 链接', url: 'https://github.com/demo/app' },
+    { name: 'example.org', url: 'https://example.org/wiki/Page_(UI)' }
+  ])
+  expect(parseQuickIntakeInput('修复启动闪退')).toEqual({
+    title: '修复启动闪退',
+    resources: [],
+    workflowPreset: 'quick_fix'
+  })
+  expect(parseQuickIntakeInput('调整邀请入口')).toEqual({
+    title: '调整邀请入口',
+    resources: [],
+    workflowPreset: 'standard'
+  })
 })

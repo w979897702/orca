@@ -31046,5 +31046,94 @@
     "removal": {
       "replacementCheckoutKept": "新しいチェックアウトがこのフォルダーを使用しているため、フォルダーを残しました"
     }
+  },
+  "workBoard": {
+    "intake": {
+      "longName": "ホスト名が長すぎるリンク（{{name}}）を削除してください。",
+      "limit": "リポジトリは {{repos}} 件、リンクは {{links}} 件まで選べます。",
+      "title": "クイック開始",
+      "paste": "飛書の PRD、Figma、QSE の不具合リンクを貼り付けるか、要件を入力…",
+      "submit": "作業を開始",
+      "noRepos": "登録済みリポジトリなし",
+      "start": "作成後すぐにコーディネーターを起動して最初のステージを実行",
+      "feishu": "飛書ドキュメント",
+      "figma": "Figma デザイン",
+      "github": "GitHub リンク",
+      "qse": "QSE 不具合"
+    },
+    "pilot": {
+      "badge": "自動進行",
+      "until": "{{stage}}まで自動進行",
+      "off": "自動進行 · オフ"
+    },
+    "delivery": {
+      "title": "納品シート",
+      "pr": "プルリクエスト",
+      "review": "クロスレビュー",
+      "risks": "リスク",
+      "pending": "レビュー待ち",
+      "passed": "合格",
+      "changes": "修正依頼",
+      "verdict": "レビュー状況",
+      "onePerLine": "1 行に 1 件",
+      "invalidUrl": "各プルリクエストの URL は HTTP または HTTPS で入力してください。",
+      "stages": "ステージ完了一覧",
+      "repos": "リポジトリの変更状況",
+      "noRepos": "関連リポジトリなし",
+      "summary": "納品・受け入れ結果",
+      "edit": "概要を編集",
+      "return": "進行中に戻す",
+      "confirm": "納品を確認して完了"
+    },
+    "inbox": {
+      "back": "ボードに戻る",
+      "changed": "タスクが変更されました。返信する前にワークベンチを確認してください。",
+      "collapseSidebar": "サイドバーを閉じる",
+      "empty": "すべて対応済みです。判断待ちのタスクはありません。",
+      "expandSidebar": "サイドバーを開く",
+      "openWorkbench": "ワークベンチを開く",
+      "quickReply": "クイック返信",
+      "replySent": "コーディネーターに返信を送信しました。",
+      "title": "判断待ち"
+    },
+    "stages": {
+      "chatRequired": "ステージを実行するにはネイティブチャットをコーディネーターに設定してください。",
+      "coordinatorChanged": "コーディネーターが変更されました。もう一度実行してください。",
+      "deliver": "引き渡し",
+      "idle": "未開始",
+      "implement": "実装",
+      "label": "ワークフローのステージ",
+      "markDone": "完了にする",
+      "prd": "PRD・デザインレビュー",
+      "reset": "未開始に戻す",
+      "reviewDeliver": "レビューと引き渡し",
+      "run": "このステージを実行",
+      "sendFailed": "ステージの指示を送信できませんでした。",
+      "skip": "このステージをスキップ",
+      "skipped": "スキップ済み",
+      "techDesign": "技術設計",
+      "trackingReview": "計測設計レビュー",
+      "trackingVerify": "計測検証",
+      "uiAcceptance": "UI 受け入れ",
+      "unconfirmed": "送達を確認できません。再試行する前にコーディネーターのチャットを確認してください。",
+      "verify": "検証"
+    },
+    "native": {
+      "chatUnavailable": "このチャットを開けませんでした。",
+      "details": "詳細",
+      "historyHintDetails": "詳細で要件と関連セッションを確認できます。",
+      "noCoordinator": "コーディネーター未接続",
+      "openInWorkspace": "ワークスペースで開く",
+      "startChatHint": "コーディネーターを起動すると、ここでこの作業について相談できます。",
+      "terminalHint": "このターミナルセッションを使うには、ワークスペースを開いてください。",
+      "waitingReply": "返信待ち",
+      "crossReviewAuto": "必要に応じて（500行以上）",
+      "crossReviewMode": "クロスレビュー",
+      "crossReviewOff": "オフ",
+      "crossReviewRequired": "必須",
+      "presetQuickFix": "軽微な修正",
+      "presetStandard": "標準の依頼",
+      "workflowPreset": "作業プリセット"
+    }
   }
 }

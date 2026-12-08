@@ -7,6 +7,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useBoardLabels } from './work-board-labels'
 import { Action, BoardDialog, FieldSelect } from './work-board-actions'
 import { boardRpc, type Item } from './work-board-rpc'
+import { defaultCrossReviewMode } from '../../../../shared/work-items/workflow-preset'
 type DialogProps = { close: () => void; refresh: () => Promise<void> }
 export function WorkBoardCreateDialog({
   close,
@@ -16,7 +17,10 @@ export function WorkBoardCreateDialog({
 }: DialogProps & { initialStatus?: Item['status']; initialGroup?: string | null }) {
   const t = useTranslate()
 
-  const { statuses, priorities } = useBoardLabels()
+  const { statuses, priorities, presets, reviews } = useBoardLabels()
+  const [workflowPreset, setPreset] = useState<Item['workflowPreset']>('standard')
+  const [reviewOverride, setReviewOverride] = useState<Item['crossReviewMode']>()
+  const crossReviewMode = reviewOverride ?? defaultCrossReviewMode(workflowPreset)
   const [title, setTitle] = useState(''),
     [description, setDesc] = useState(''),
     [status, setStatus] = useState<Item['status']>(initialStatus ?? 'todo'),
@@ -78,6 +82,20 @@ export function WorkBoardCreateDialog({
               <Input value={group} onChange={(e) => setGroup(e.target.value)} />
             </label>
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <FieldSelect
+              label={t('workBoard.native.workflowPreset', 'Workflow preset')}
+              value={workflowPreset}
+              options={presets}
+              change={setPreset}
+            />
+            <FieldSelect
+              label={t('workBoard.native.crossReviewMode', 'Cross-review')}
+              value={crossReviewMode}
+              options={reviews}
+              change={setReviewOverride}
+            />
+          </div>
           <p className="text-xs text-muted-foreground">
             {t('workBoard.native.createHint', 'You can link a workspace after creating this Work.')}
           </p>
@@ -96,7 +114,9 @@ export function WorkBoardCreateDialog({
                 group: group.trim() || null,
                 assignee,
                 status,
-                priority
+                priority,
+                workflowPreset,
+                crossReviewMode
               })
               close()
               await refresh()

@@ -1,3 +1,4 @@
+import { workPriorityRank } from '../../../../shared/work-items/work-board-decisions'
 import { Sortable, Column, detect, finishWorkBoardDrag } from './WorkBoardDragTargets'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -21,7 +22,6 @@ import { WorkBoardCard } from './WorkBoardCard'
 import { Cleanup } from './WorkBoardCleanup'
 import { columnGroupNames, type DragData } from './work-board-drop'
 
-const priorityRank = { urgent: 0, high: 1, medium: 2, low: 3, none: 4 }
 const columns = ['todo', 'in_progress', 'in_review', 'pending'] as const
 const groupId = (status: string, name: string | null) => JSON.stringify([status, name])
 export function WorkBoardKanban({
@@ -105,7 +105,7 @@ export function WorkBoardKanban({
                           .filter((i) => i.groupName === groupName)
                           .sort(
                             (left, right) =>
-                              priorityRank[left.priority] - priorityRank[right.priority]
+                              workPriorityRank[left.priority] - workPriorityRank[right.priority]
                           ),
                         label = groupName ?? t('workBoard.native.ungrouped', 'Ungrouped'),
                         collapsed = query
@@ -174,10 +174,7 @@ export function WorkBoardKanban({
                                         }}
                                       >
                                         {(grip) => (
-                                          <WorkBoardCard
-                                            {...{ data, item, refresh, open }}
-                                            handle={grip}
-                                          />
+                                          <WorkBoardCard {...{ data, item, open }} handle={grip} />
                                         )}
                                       </Sortable>
                                     ))}
@@ -241,7 +238,7 @@ export function WorkBoardKanban({
                   {statuses[s]} {rows(s).length}
                 </h3>
                 {rows(s).map((item) => (
-                  <WorkBoardCard key={item.id} {...{ data, item, open, refresh }} />
+                  <WorkBoardCard key={item.id} {...{ data, item, open }} />
                 ))}
               </section>
             ))}
@@ -259,7 +256,7 @@ export function WorkBoardKanban({
               {activeItem && (
                 <WorkBoardCard
                   item={activeItem}
-                  {...{ data, open, refresh }}
+                  {...{ data, open }}
                   handle={<GripVertical className="size-3.5 text-muted-foreground" />}
                 />
               )}

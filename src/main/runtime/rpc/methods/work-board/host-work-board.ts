@@ -51,7 +51,12 @@ export async function openCoordinator(p: z.infer<typeof WorkCoordinator>, contex
       }
       const { launchAgentOnHost } = await import('../agent-launch/agent-launch')
       return launchAgentOnHost(
-        { agent: 'antigravity', target: { kind: 'existing', worktree }, surface: 'chat' },
+        {
+          agent: 'antigravity',
+          target: { kind: 'existing', worktree },
+          surface: 'chat',
+          presentation: p.presentation
+        },
         context
       )
     }

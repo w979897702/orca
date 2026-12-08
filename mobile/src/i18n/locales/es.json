@@ -1,4 +1,64 @@
 {
+  "workBoard": {
+    "reviewAsNeeded": "Según sea necesario",
+    "autoPilot": "Piloto automático",
+    "native": {
+      "workflowPreset": "Flujo de trabajo",
+      "presetStandard": "Solicitud estándar",
+      "presetQuickFix": "Cambio menor",
+      "crossReviewMode": "Revisión independiente",
+      "crossReviewOff": "Desactivada",
+      "crossReviewRequired": "Obligatoria",
+      "waitingReply": "Esperando respuesta",
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Quedan {{value0}} tareas o borradores pendientes. ¿Completar este trabajo?"
+    },
+    "intake": {
+      "feishu": "Documento de Feishu",
+      "figma": "Diseño de Figma",
+      "qse": "Defecto de QSE",
+      "github": "Enlace de GitHub",
+      "paste": "Pega un enlace a un PRD de Feishu, Figma o un defecto de QSE, o describe la solicitud…"
+    },
+    "pilot": {
+      "badge": "Avance automático",
+      "until": "Avanzar hasta {{stage}}"
+    },
+    "stages": {
+      "prd": "Revisión de PRD y diseño",
+      "trackingReview": "Revisión de analítica",
+      "techDesign": "Diseño técnico",
+      "implement": "Implementación",
+      "uiAcceptance": "Aceptación de UI",
+      "trackingVerify": "Verificación de analítica",
+      "deliver": "Entrega",
+      "reviewDeliver": "Revisión y entrega",
+      "verify": "Verificación",
+      "label": "Etapas del flujo de trabajo",
+      "idle": "Sin iniciar",
+      "skipped": "Omitida",
+      "run": "Ejecutar esta etapa",
+      "markDone": "Marcar como completada",
+      "skip": "Omitir esta etapa",
+      "reset": "Restablecer a sin iniciar",
+      "chatRequired": "Elige un chat nativo como coordinador para ejecutar una etapa.",
+      "coordinatorChanged": "El coordinador ha cambiado. Vuelve a ejecutar la etapa.",
+      "unconfirmed": "La entrega no está confirmada. Revisa el chat del coordinador antes de reintentar.",
+      "sendFailed": "No se envió la instrucción de la etapa."
+    },
+    "delivery": {
+      "review": "Revisión cruzada",
+      "pending": "Pendiente de revisión",
+      "passed": "Aprobada",
+      "changes": "Cambios solicitados",
+      "risks": "Riesgos",
+      "title": "Ficha de entrega",
+      "pr": "Pull requests",
+      "return": "Devolver a en curso",
+      "confirm": "Confirmar entrega y completar"
+    },
+    "decisions": "Decisiones",
+    "noDecisions": "Ninguna tarea requiere una decisión"
+  },
   "workspaceCoordinator": {
     "create": "Nueva conversación principal",
     "set": "Establecer como conversación principal",

@@ -46,8 +46,8 @@ export type PersistedUIState = {
   jiraQuickFilterState?: JiraQuickFilterState
   lastActiveRepoId: string | null
   lastActiveWorktreeId: string | null
-  /** Active top-level view at save time, restored on relaunch; sanitized to 'terminal' if unknown or now-gated. */
-  activeView: TopLevelView
+  /** 首次启动与旧配置可缺失；已保存的视图优先从独立偏好文件恢复。 */
+  activeView?: TopLevelView
   sidebarWidth: number
   sidebarOpen?: boolean
   rightSidebarOpen: boolean

@@ -4,6 +4,13 @@ import {
   WORK_ITEM_PRIORITIES,
   WORK_ITEM_STATUSES
 } from './work-item-store.mjs'
+import {
+  crossReviewModes,
+  defaultCrossReviewMode,
+  workflowPresets
+} from '../../shared/work-items/workflow-preset.ts'
+
+import { workflowStageIds } from '../../shared/work-items/workflow-stages.ts'
 
 const MAX_TITLE = 500
 const MAX_GROUP_NAME = 80
@@ -113,8 +120,9 @@ function assertTodoInput(input) {
 }
 
 export class WorkItemService {
-  constructor({ store } = {}) {
+  constructor({ store, syncItem }) {
     this.store = store
+    this.syncItem = syncItem
   }
 
   getSnapshot() {
@@ -125,12 +133,39 @@ export class WorkItemService {
     return { item: this.store.getItem(normalizeId(id, 'Work Item ID')) }
   }
 
+  setAutoPilot(id, { untilStage }) {
+    return this.syncItem(
+      this.store.updateWorkflowMeta(id, (meta, item) => {
+        if (untilStage !== null && !workflowStageIds[item.workflow_preset].includes(untilStage)) {
+          throw new Error('自动驾驶的截止阶段不属于当前预设')
+        }
+        meta.autoPilotUntil = untilStage
+      })
+    )
+  }
+
+  setDelivery(id, patch) {
+    return this.store.updateWorkflowMeta(id, (meta, _item, updatedAt) => {
+      meta.delivery = { ...meta.delivery, ...patch, updatedAt }
+    })
+  }
+
+  setStage(id, input) {
+    return this.store.setStage(normalizeId(id, 'Work Item ID'), input)
+  }
+
   createItem(input, context = {}) {
     const threadId = normalizeOptionalId(context.threadId, '会话 ID')
+    const {
+      workflowPreset = 'standard',
+      crossReviewMode = defaultCrossReviewMode(workflowPreset)
+    } = input ?? {}
     return this.store.createItem(
       {
         title: normalizeText(input?.title, 'Work Item 标题', MAX_TITLE),
         description: normalizeDescription(input?.description),
+        workflowPreset: normalizeEnum(workflowPreset, workflowPresets, '场景预设'),
+        crossReviewMode: normalizeEnum(crossReviewMode, crossReviewModes, '交叉复核'),
         status: normalizeEnum(input?.status ?? 'todo', WORK_ITEM_STATUSES, 'Work Item 状态'),
         priority: normalizeEnum(
           input?.priority ?? 'none',
@@ -157,6 +192,12 @@ export class WorkItemService {
 
   updateItem(id, input, context = {}) {
     const changes = {}
+    if (Object.hasOwn(input || {}, 'workflowPreset')) {
+      changes.workflowPreset = normalizeEnum(input.workflowPreset, workflowPresets, '场景预设')
+    }
+    if (Object.hasOwn(input || {}, 'crossReviewMode')) {
+      changes.crossReviewMode = normalizeEnum(input.crossReviewMode, crossReviewModes, '交叉复核')
+    }
     if (Object.hasOwn(input || {}, 'title')) {
       changes.title = normalizeText(input.title, 'Work Item 标题', MAX_TITLE)
     }
@@ -187,7 +228,7 @@ export class WorkItemService {
     if (!Object.keys(changes).length) {
       throw new Error('没有可更新的 Work Item 字段')
     }
-    return this.store.updateItem(normalizeId(id, 'Work Item ID'), changes, {
+    const item = this.store.updateItem(normalizeId(id, 'Work Item ID'), changes, {
       ifVersion: input?.baseline ? undefined : normalizeVersion(input?.ifVersion),
       baseline: input?.baseline,
       confirmedTodoIds:
@@ -197,6 +238,7 @@ export class WorkItemService {
       threadId: normalizeOptionalId(context.threadId, '会话 ID'),
       actorType: context.actorType
     })
+    return this.syncItem(item)
   }
 
   moveItem(id, input, context = {}) {

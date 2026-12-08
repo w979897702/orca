@@ -28,6 +28,30 @@ function agentFor(rows, session) {
         : tab === session.sessionId
     })
 }
+function latestAgentSummary(coordinator, relatedAgents) {
+  const candidates = relatedAgents.filter(
+    (agent) => agent !== coordinator && agent.state === 'working'
+  )
+  if (coordinator) {
+    candidates.push(coordinator)
+  }
+  for (const agent of candidates.sort((a, b) => b.updatedAt - a.updatedAt)) {
+    if (agent.restoredUnconfirmed) {
+      continue
+    }
+    const fields =
+      agent.state === 'working'
+        ? [agent.toolName, agent.lastAssistantMessage, agent.taskTitle]
+        : [agent.lastAssistantMessage]
+    for (const field of fields) {
+      const line = field?.trim().split(/\r?\n/, 1)[0]
+      if (line) {
+        return line.length > 120 ? `${line.slice(0, 119)}…` : line
+      }
+    }
+  }
+}
+
 async function localRows(host) {
   const { worktrees } = await host.getWorktreePs(10000, true, false)
   return worktrees.filter((row) => row.hostId === 'local' && !row.isArchived)
@@ -44,7 +68,10 @@ function linkedSession(item, key) {
 
 export async function openWorkBoard(userData, host, options) {
   const { store, items, config } = await openWorkBoardDatabase(userData, options)
-  const workItems = new WorkItemService({ store: items })
+  const workItems = new WorkItemService({
+    store: items,
+    syncItem: (item) => environments.syncItem(item)
+  })
   const workspaces = new WorkspaceService({ store, config })
   const environments = new WorkItemWorkspaceService({ workItems, workspaces })
   const git = new WorkspaceGitStatus(workspaces)
@@ -72,6 +99,10 @@ export async function openWorkBoard(userData, host, options) {
   }
   async function context(id) {
     let ctx = environments.getContext(id)
+    if (ctx.workspace?.status === 'creating' && workspaces.jobs.has(ctx.workspace.id)) {
+      await workspaces.jobs.get(ctx.workspace.id)
+      ctx = environments.getContext(id)
+    }
     if (
       ['done', 'canceled'].includes(ctx.item.status) ||
       ctx.item.blockedBy.some((dep) => dep.unavailable || dep.status !== 'done')
@@ -206,8 +237,14 @@ export async function openWorkBoard(userData, host, options) {
         states.set(item.workspaceId, null)
       }
       const agent = agentFor(rows, session)
+      const relatedAgents =
+        item.workspaceBinding === 'exclusive'
+          ? matching.flatMap((row) => row.agents ?? [])
+          : (item.orcaSessions ?? []).map((s) => agentFor(rows, s)).filter(Boolean)
+      const liveSummary = latestAgentSummary(agent, relatedAgents)
       decorated.push({
         ...item,
+        ...(liveSummary ? { liveSummary } : {}),
         waiting: Boolean(
           agent &&
           !agent.restoredUnconfirmed &&

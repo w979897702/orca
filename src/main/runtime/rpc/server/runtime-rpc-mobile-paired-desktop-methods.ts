@@ -39,6 +39,10 @@ export const PAIRED_DESKTOP_METHODS = [
   'mobileRelay.projectSections',
   'mobileRelay.workBoard',
   'mobileRelay.workBoard.create',
+  'mobileRelay.workBoard.update',
+  'mobileRelay.workBoard.stage.set',
+  'mobileRelay.workBoard.stage.run',
+  'mobileRelay.workBoard.autoPilot.set',
   'mobileRelay.workBoard.coordinatorChoices',
   'mobileRelay.workBoard.openCoordinator',
 

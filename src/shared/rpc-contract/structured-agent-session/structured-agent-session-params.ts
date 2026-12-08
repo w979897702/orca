@@ -42,6 +42,7 @@ export const MAX_RESTART_RESUME_SESSIONS = 512
 export const RevealParams = lazyZodSchema(() =>
   OptionsParams.extend({
     botLinkTarget: BotLinkOpenTargetSchema.optional(),
+    presentation: z.literal('background').optional(),
     navigation: z.literal('caller').optional()
   }).strict()
 )

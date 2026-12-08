@@ -4,6 +4,46 @@ import { themedStyleSheet } from '../theme/themed-styles'
 
 export const workBoardStylesSheet = themedStyleSheet((colors) => ({
   formChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  pickerChips: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    flexWrap: 'wrap',
+    paddingHorizontal: spacing.sm
+  },
+  stageStrip: { gap: spacing.xs, paddingBottom: spacing.xs },
+  stageTouch: { minHeight: 44, justifyContent: 'center' },
+  stageChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.bgRaised,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    borderRadius: radii.pill
+  },
+  activeStage: { backgroundColor: colors.skillTokenSurface },
+  stageText: { fontSize: typography.metaSize, fontWeight: '500' },
+  skippedStage: { textDecorationLine: 'line-through' },
+  deliveryActions: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.md
+  },
+  deliverySurface: {
+    backgroundColor: colors.sheetGroup,
+    borderRadius: radii.surface,
+    padding: spacing.md,
+    gap: spacing.sm
+  },
+  deliveryRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'baseline' },
+  deliveryLabel: { width: 80, fontSize: typography.metaSize, color: colors.textSecondary },
+  deliveryValue: { flex: 1, minWidth: 0 },
+  deliveryText: { fontSize: 13, color: colors.textPrimary },
+  deliveryLink: { fontSize: 13, textDecorationLine: 'underline', color: colors.skillToken },
   formError: { color: colors.statusRed, padding: spacing.sm },
   screen: { flex: 1, backgroundColor: colors.bgBase },
   body: { flex: 1, minHeight: 0 },
@@ -41,7 +81,15 @@ export const workBoardStylesSheet = themedStyleSheet((colors) => ({
     borderBottomColor: colors.borderSubtle,
     gap: spacing.sm
   },
-  searchWrap: { paddingHorizontal: spacing.lg },
+  searchWrap: {
+    paddingHorizontal: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm
+  },
+  searchField: { flex: 1, minWidth: 0 },
+  decisionPill: { borderColor: colors.statusAmber },
+  decisionText: { color: colors.statusAmberText },
   statusGrid: { paddingHorizontal: spacing.lg, gap: 6 },
   statusRow: { flexDirection: 'row', gap: 6 },
   statusTile: {
@@ -153,6 +201,18 @@ export const workBoardStylesSheet = themedStyleSheet((colors) => ({
     borderWidth: StyleSheet.hairlineWidth
   },
   priorityText: { fontSize: 11, fontWeight: '600', lineHeight: 14 },
+  signal: {
+    maxWidth: '100%',
+    borderRadius: radii.pill,
+    backgroundColor: colors.bgRaised,
+    color: colors.textSecondary,
+    fontSize: typography.metaSize,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2
+  },
+  waitingSignal: { backgroundColor: colors.agentQuestionTint, color: colors.statusAmberText },
+  pilotSignal: { backgroundColor: colors.skillTokenSurface, color: colors.skillToken },
+  summaryLine: { fontSize: typography.metaSize, color: colors.textSecondary },
   cardTitle: { fontSize: 15, fontWeight: '600', lineHeight: 21, color: colors.textPrimary },
   repoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   repoChip: {

@@ -4,9 +4,18 @@ import { mobileWorkBoardItem } from '../../../../../shared/work-items/mobile-wor
 import { defineMethod } from '../../core'
 
 import type { RpcContext } from '../../core'
-import { workBoardCall, createWork, openCoordinator } from '../work-board/host-work-board'
+import {
+  workBoardCall,
+  createWork,
+  openCoordinator,
+  workActor
+} from '../work-board/host-work-board'
 import {
   WorkCreate,
+  WorkUpdate,
+  WorkStageSet,
+  MobileWorkStageRun,
+  WorkAutoPilotSet,
   WorkId,
   WorkCoordinator
 } from '../../../../../shared/work-items/work-board-params'
@@ -57,6 +66,27 @@ async function readBoard(_params: unknown, context: RpcContext) {
   }
 }
 
+async function updateWork(p: z.infer<typeof WorkUpdate>, c: RpcContext) {
+  if (p.status === 'done' && !p.confirmedTodoIds) {
+    const { todos, pendingCreations } = z
+      .object({
+        todos: z.array(
+          z.object({ id: z.string(), revision: z.number(), completedAt: z.string().nullish() })
+        ),
+        pendingCreations: z.array(z.object({ requestId: z.string() }))
+      })
+      .parse(await workBoardCall(c, 'workItems.listTodos', p.id))
+    const confirmation = [
+      ...todos.filter((todo) => !todo.completedAt).map((todo) => `${todo.id}:${todo.revision}`),
+      ...pendingCreations.map((draft) => `draft:${draft.requestId}`)
+    ]
+    if (confirmation.length) {
+      return { confirmation }
+    }
+  }
+  return workBoardCall(c, 'update', p.id, p, workActor(c))
+}
+
 export const MOBILE_WORK_BOARD_METHODS = [
   defineMethod({
     name: 'mobileRelay.workBoard',
@@ -71,6 +101,37 @@ export const MOBILE_WORK_BOARD_METHODS = [
     share: 'not-shared',
     params: WorkCreate,
     handler: createWork
+  }),
+  defineMethod({
+    name: 'mobileRelay.workBoard.update',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkUpdate,
+    handler: updateWork
+  }),
+  defineMethod({
+    name: 'mobileRelay.workBoard.stage.set',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkStageSet,
+    handler: async (p, c) => workBoardCall(c, 'workItems.setStage', p.id, p)
+  }),
+  defineMethod({
+    name: 'mobileRelay.workBoard.stage.run',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: MobileWorkStageRun,
+    handler: async (p, c) => {
+      const { runMobileWorkStage } = await import('./mobile-work-stage-run')
+      return runMobileWorkStage(p, c)
+    }
+  }),
+  defineMethod({
+    name: 'mobileRelay.workBoard.autoPilot.set',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkAutoPilotSet,
+    handler: async (p, c) => workBoardCall(c, 'workItems.setAutoPilot', p.id, p)
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.coordinatorChoices',

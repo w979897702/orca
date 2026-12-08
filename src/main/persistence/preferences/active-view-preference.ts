@@ -45,10 +45,15 @@ export class ActiveViewPreference {
   private quitFlushPromise: Promise<void> | null = null
   private maintenancePaused = false
 
-  constructor(dataFile: string, legacyActiveView: unknown) {
+  constructor(dataFile: string, legacyActiveView: unknown, initialView: TopLevelView = 'terminal') {
     this.file = getActiveViewPreferenceFile(dataFile)
     const storedActiveView = readActiveView(this.file)
-    const fallbackActiveView = isTopLevelView(legacyActiveView) ? legacyActiveView : 'terminal'
+    const fallbackActiveView =
+      legacyActiveView === undefined
+        ? initialView
+        : isTopLevelView(legacyActiveView)
+          ? legacyActiveView
+          : 'terminal'
     this.activeView = storedActiveView ?? fallbackActiveView
     this.persistedActiveView = storedActiveView
   }

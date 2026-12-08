@@ -1,3 +1,4 @@
+import { workStageProgress, workPresetLabels } from './work-board-workflow'
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 import { ChevronDown, ChevronRight, GitBranch } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
@@ -8,6 +9,8 @@ import {
   normalizeRepos,
   priorityTone,
   workBoardPriorityLabel,
+  type WorkBoardGroupSection,
+  type MobileWorkBoardStatus,
   type WorkBoardListEntry
 } from './work-board-model'
 import { workBoardStylesSheet } from './work-board-styles'
@@ -103,6 +106,9 @@ export function MobileWorkBoardList({
         const pTone = priorityTone(item.priority, colors)
         const repos = normalizeRepos(item.repos)
         const visibleRepos = repos.slice(0, MAX_CARD_REPOS)
+        const progress = workStageProgress(item, t)
+        const pilot = item.autoPilotUntil && item.status !== 'done' && item.status !== 'canceled'
+        const live = ['in_progress', 'in_review'].includes(item.status) && item.liveSummary?.trim()
         const overflow = repos.length - visibleRepos.length
         return (
           <Pressable
@@ -134,6 +140,33 @@ export function MobileWorkBoardList({
             <Text style={styles.cardTitle} numberOfLines={2}>
               {item.title}
             </Text>
+            {item.waiting || pilot || progress || item.workflowPreset === 'quick_fix' ? (
+              <View style={styles.repoRow}>
+                {item.waiting && (
+                  <Text style={[styles.signal, styles.waitingSignal]}>
+                    {t('workBoard.native.waitingReply', 'Awaiting reply')}
+                  </Text>
+                )}
+                {item.workflowPreset === 'quick_fix' && (
+                  <Text style={styles.signal}>{workPresetLabels(t).quick_fix}</Text>
+                )}
+                {!!pilot && (
+                  <Text style={[styles.signal, styles.pilotSignal]}>
+                    {t('workBoard.pilot.badge', 'Auto-advancing')}
+                  </Text>
+                )}
+                {!!progress && (
+                  <Text numberOfLines={1} style={styles.signal}>
+                    {progress}
+                  </Text>
+                )}
+              </View>
+            ) : null}
+            {!!live && (
+              <Text style={styles.summaryLine} numberOfLines={1}>
+                {live}
+              </Text>
+            )}
             {visibleRepos.length > 0 ? (
               <View style={styles.repoRow}>
                 {visibleRepos.map((repo) => {
@@ -168,4 +201,29 @@ export function MobileWorkBoardList({
       }}
     />
   )
+}
+
+export function buildWorkBoardListEntries(
+  groups: readonly WorkBoardGroupSection[],
+  status: MobileWorkBoardStatus | 'decisions',
+  closedKeys: ReadonlySet<string>
+): WorkBoardListEntry[] {
+  const rows: WorkBoardListEntry[] = []
+  for (const section of groups) {
+    const closed = closedKeys.has(section.key)
+    rows.push({
+      type: 'group',
+      key: `g:${status}:${section.key}`,
+      groupKey: section.key,
+      label: section.label,
+      count: section.items.length,
+      closed
+    })
+    if (!closed) {
+      for (const item of section.items) {
+        rows.push({ type: 'item', key: `i:${item.id}`, item })
+      }
+    }
+  }
+  return rows
 }

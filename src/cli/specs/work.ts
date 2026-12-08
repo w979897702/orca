@@ -11,6 +11,7 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['work', 'get'],
+    aliases: [['work', 'show']],
     summary: '查看 Work、待办和工作区',
     usage: 'orca work get <id-or-identifier> [--json]',
     allowedFlags: [...CLI_GLOBAL_FLAGS, 'id'],
@@ -20,14 +21,22 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
     path: ['work', 'create'],
     summary: '创建 Work',
     usage:
-      'orca work create --title <title> [--group <group>] [--priority <priority>] [--description <desc>] [--json]',
-    allowedFlags: [...CLI_GLOBAL_FLAGS, 'title', 'group', 'priority', 'description']
+      'orca work create --title <title> [--group <group>] [--priority <priority>] [--description <desc>] [--preset <standard|quick_fix>] [--cross-review <auto|required|off>] [--json]',
+    allowedFlags: [
+      ...CLI_GLOBAL_FLAGS,
+      'title',
+      'group',
+      'priority',
+      'description',
+      'preset',
+      'cross-review'
+    ]
   },
   {
     path: ['work', 'update'],
     summary: '按版本更新 Work',
     usage:
-      'orca work update <id-or-identifier> [--status <status>] [--title <title>] [--group <group>] [--priority <priority>] [--description <desc>] [--assignee <user|agent>] [--if-version <version>] [--json]',
+      'orca work update <id-or-identifier> [--status <status>] [--title <title>] [--group <group>] [--priority <priority>] [--description <desc>] [--assignee <user|agent>] [--preset <standard|quick_fix>] [--cross-review <auto|required|off>] [--if-version <version>] [--json]',
     allowedFlags: [
       ...CLI_GLOBAL_FLAGS,
       'id',
@@ -37,9 +46,43 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
       'priority',
       'description',
       'assignee',
+      'preset',
+      'cross-review',
       'if-version'
     ],
     positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'autopilot', 'set'],
+    summary: '设置自动驾驶截止阶段或关闭自动驾驶',
+    usage: 'orca work autopilot set <id> <stage|off> [--json]',
+    positionalArgs: ['id', 'stage'],
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'stage']
+  },
+  {
+    path: ['work', 'delivery', 'set'],
+    summary: '回填交付单与验收摘要',
+    usage:
+      'orca work delivery set <id> [--pr <url>] [--review-status <pending|passed|changes_requested|skipped>] [--review <text>] [--ui <text>] [--tracking <text>] [--risk <text>] [--json]',
+    positionalArgs: ['id'],
+    allowedFlags: [
+      ...CLI_GLOBAL_FLAGS,
+      'id',
+      'pr',
+      'review-status',
+      'review',
+      'ui',
+      'tracking',
+      'risk'
+    ],
+    repeatableFlags: ['pr', 'risk']
+  },
+  {
+    path: ['work', 'stage', 'set'],
+    summary: '更新当前预设中一个阶段的进度',
+    usage: 'orca work stage set <id> <stage> <idle|in_progress|done|skipped> [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'stage', 'status'],
+    positionalArgs: ['id', 'stage', 'status']
   },
   {
     path: ['work', 'context'],

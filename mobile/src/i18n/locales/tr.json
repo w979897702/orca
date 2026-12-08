@@ -1,4 +1,64 @@
 {
+  "workBoard": {
+    "reviewAsNeeded": "Gerektiğinde",
+    "autoPilot": "Otomatik pilot",
+    "native": {
+      "workflowPreset": "İş akışı",
+      "presetStandard": "Standart istek",
+      "presetQuickFix": "Küçük değişiklik",
+      "crossReviewMode": "Çapraz inceleme",
+      "crossReviewOff": "Kapalı",
+      "crossReviewRequired": "Zorunlu",
+      "waitingReply": "Yanıt bekleniyor",
+      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "{{value0}} açık görev veya taslak var. Bu iş tamamlansın mı?"
+    },
+    "intake": {
+      "feishu": "Feishu belgesi",
+      "figma": "Figma tasarımı",
+      "qse": "QSE hatası",
+      "github": "GitHub bağlantısı",
+      "paste": "Feishu PRD, Figma veya QSE hata bağlantısı yapıştırın ya da isteğinizi açıklayın…"
+    },
+    "pilot": {
+      "badge": "Otomatik ilerleme",
+      "until": "{{stage}} aşamasına kadar"
+    },
+    "stages": {
+      "prd": "PRD / tasarım incelemesi",
+      "trackingReview": "Olay izleme incelemesi",
+      "techDesign": "Teknik tasarım",
+      "implement": "Geliştirme",
+      "uiAcceptance": "Arayüz kabulü",
+      "trackingVerify": "Olay izleme doğrulaması",
+      "deliver": "Teslim",
+      "reviewDeliver": "İnceleme ve teslim",
+      "verify": "Doğrulama",
+      "label": "İş akışı aşamaları",
+      "idle": "Başlamadı",
+      "skipped": "Atlandı",
+      "run": "Bu aşamayı çalıştır",
+      "markDone": "Tamamlandı olarak işaretle",
+      "skip": "Bu aşamayı atla",
+      "reset": "Başlamadı olarak sıfırla",
+      "chatRequired": "Bir aşamayı çalıştırmak için yerleşik bir sohbeti koordinatör olarak seçin.",
+      "coordinatorChanged": "Koordinatör değişti. Aşamayı yeniden çalıştırın.",
+      "unconfirmed": "Teslimat doğrulanmadı. Yeniden denemeden önce koordinatör sohbetini kontrol edin.",
+      "sendFailed": "Aşama talimatı gönderilemedi."
+    },
+    "delivery": {
+      "review": "Çapraz inceleme",
+      "pending": "İnceleme bekliyor",
+      "passed": "Onaylandı",
+      "changes": "Değişiklik istendi",
+      "risks": "Riskler",
+      "title": "Teslim formu",
+      "pr": "Çekme istekleri",
+      "return": "Devam ediyor durumuna al",
+      "confirm": "Teslimi onayla ve tamamla"
+    },
+    "decisions": "Karar bekleyenler",
+    "noDecisions": "Karar bekleyen görev yok"
+  },
   "workspaceCoordinator": {
     "create": "Yeni ana sohbet",
     "set": "Ana sohbet olarak ayarla",

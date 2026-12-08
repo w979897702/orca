@@ -1,6 +1,8 @@
-import { mapItem } from './work-item-row.mjs'
+import { currentItemContext, mapItem } from './work-item-row.mjs'
 import {
   createItem,
+  setStage,
+  updateWorkflowMeta,
   updateItem,
   moveItem,
   deleteItem,
@@ -539,6 +541,14 @@ export class WorkItemStore {
     return this.#mapItem(row)
   }
 
+  updateWorkflowMeta(...args) {
+    return updateWorkflowMeta(this, ...args)
+  }
+
+  setStage(...args) {
+    return setStage(this, ...args)
+  }
+
   listTodos(...args) {
     return listTodos(this, ...args)
   }
@@ -579,20 +589,7 @@ export class WorkItemStore {
       return {
         ...result,
         ...operationContext,
-        current: {
-          status: item.status,
-          version: item.version,
-          workspaceBinding: item.workspaceBinding,
-          blockedBy: item.blockedBy,
-          execution: {
-            bindingScope: 'caller',
-            callerThreadId: options.callerThreadId || null,
-            bindingCount: item.execution.bindings.length,
-            binding:
-              item.execution.bindings.find((entry) => entry.threadId === options.callerThreadId) ||
-              null
-          }
-        }
+        current: currentItemContext(item, options.callerThreadId)
       }
     })
   }

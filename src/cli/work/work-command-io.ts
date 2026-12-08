@@ -1,5 +1,12 @@
+import { printResult } from '../output/command-result-output'
 import { inspect } from 'node:util'
-import { getOptionalStringFlagAllowingEmpty, getRequiredStringFlag } from '../arguments/flags'
+import { crossReviewModes, workflowPresets } from '../../shared/work-items/workflow-preset'
+import { mobileWorkBoardItem } from '../../shared/work-items/mobile-work-board'
+import {
+  getOptionalStringFlagAllowingEmpty,
+  getRequiredStringFlag,
+  getRepeatedStringFlag
+} from '../arguments/flags'
 import type { HandlerContext } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
 
@@ -51,4 +58,53 @@ export function todoUpdateFields(ctx: HandlerContext) {
     invalid('请指定要更新的待办字段')
   }
   return { title, description }
+}
+
+export function workItemChanges(ctx: HandlerContext, create: boolean) {
+  const changes: Record<string, unknown> = {}
+  const fields = [
+    ['title', 'title'],
+    ['group', create ? 'group' : 'groupName'],
+    ['priority', 'priority', mobileWorkBoardItem.shape.priority.options],
+    ['description', 'description'],
+    ['status', 'status', mobileWorkBoardItem.shape.status.options],
+    ['assignee', 'assignee', ['user', 'agent']],
+    ['preset', 'workflowPreset', workflowPresets],
+    ['cross-review', 'crossReviewMode', crossReviewModes]
+  ] as const
+  for (const [option, field, choices] of fields) {
+    const value = flag(ctx, option, choices)
+    if (value !== undefined) {
+      changes[field] = value
+    }
+  }
+  return changes
+}
+
+export async function setAutoPilot(ctx: HandlerContext) {
+  const stage = required(ctx, 'stage')
+  const params = { id: required(ctx, 'id'), untilStage: stage === 'off' ? null : stage }
+  printResult(await ctx.client.call('workBoard.autoPilot.set', params), ctx.json, details)
+}
+
+export async function setDelivery(ctx: HandlerContext) {
+  const params = {
+    id: required(ctx, 'id'),
+    prUrls: ctx.flags.has('pr') ? getRepeatedStringFlag(ctx.flags, 'pr') : undefined,
+    reviewStatus: flag(ctx, 'review-status'),
+    reviewSummary: flag(ctx, 'review'),
+    uiSummary: flag(ctx, 'ui'),
+    trackingSummary: flag(ctx, 'tracking'),
+    risks: ctx.flags.has('risk') ? getRepeatedStringFlag(ctx.flags, 'risk') : undefined
+  }
+  printResult(await ctx.client.call('workBoard.delivery.set', params), ctx.json, details)
+}
+
+export async function setWorkStage(ctx: HandlerContext) {
+  const params = {
+    id: required(ctx, 'id'),
+    stage: required(ctx, 'stage'),
+    status: required(ctx, 'status')
+  }
+  printResult(await ctx.client.call('workBoard.stage.set', params), ctx.json, details)
 }

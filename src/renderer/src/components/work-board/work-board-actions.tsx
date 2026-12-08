@@ -1,3 +1,6 @@
+import { boardRpc, type Item } from './work-board-rpc'
+import type { WorkPatch } from './WorkItemProperties'
+import type { Translate } from '@/i18n/use-translate'
 import {
   Select,
   SelectContent,
@@ -176,5 +179,37 @@ export async function withBoardActionCleanup(
     await run()
   } finally {
     await finish()
+  }
+}
+
+export async function updateBoardItem(item: Item, patch: WorkPatch, t: Translate) {
+  let confirmedTodoIds: string[] | undefined
+  if (patch.status === 'done' && item.status !== 'done') {
+    const { todos, pendingCreations } = await boardRpc('todos.list', { id: item.id })
+    confirmedTodoIds = [
+      ...todos.filter((todo) => !todo.completedAt).map((todo) => `${todo.id}:${todo.revision}`),
+      ...pendingCreations.map((p) => `draft:${p.requestId}`)
+    ]
+    if (
+      confirmedTodoIds.length &&
+      !window.confirm(
+        t(
+          'workBoard.native.thereAreValue0OpenTodosOrDraftsCompleteThisWork',
+          'There are {{value0}} open to-dos or drafts. Complete this Work?',
+          { value0: confirmedTodoIds.length }
+        )
+      )
+    ) {
+      return
+    }
+  }
+  const updated = await boardRpc('update', {
+    id: item.id,
+    ifVersion: item.version,
+    ...patch,
+    confirmedTodoIds
+  })
+  if (updated.contextSyncWarning) {
+    toast.warning(updated.contextSyncWarning)
   }
 }

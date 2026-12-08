@@ -1,3 +1,4 @@
+import { autoPilotInstruction } from '../../shared/work-items/workflow-stages.ts'
 import { writeAtomically } from './atomic-text-file.mjs'
 import { existsSync, lstatSync, readFileSync, readdirSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
@@ -134,7 +135,41 @@ function render(workspace) {
   ].join('\n')
 }
 
+const crossReview = {
+  auto: {
+    label: '按需（有效改动 ≥ 500 行或高风险触发）',
+    instruction:
+      '提 PR 或合入前，主控核对 diff。排除测试与文档后，有效业务代码的新增与删除合计达到 500 行，或涉及数据库变更、鉴权/权限边界、跨端协议契约、核心状态流转中的任一项，须独立复核。其余常规小改动由主控核对 diff 和验证结果后交付。'
+  },
+  required: {
+    label: '必做（提 PR/合入前须独立复核）',
+    instruction: '提 PR 或合入前，无论改动行数，主控都须完成独立复核。'
+  },
+  off: {
+    label: '关闭（本次豁免）',
+    instruction: '本次 Work 豁免独立交叉复核，由主控核对改动与验证结果后直接交付。'
+  }
+}
+
+const standardWorkflow = [
+  '- 标准需求先对齐目标、范围、关键取舍与验收条件。需用户决定的事项逐项确认，已有定稿时按已确认方案派工。',
+  '- UI 改动先由 Gemini 给出方案和验收要点。Gemini 主控可以直接出方案，Codex 主控先用「设计评审｜任务名」委派 Gemini 出方案。方案写清哪些页面和状态会变、用户操作后会看到什么。已有定稿时直接引用并标明本次范围，小改动用一句话写清改哪里、怎样算通过即可。主控拿到方案和验收要点后，一起交给 Codex 实现。',
+  '- 同一 Work 同时修改 Android 和 iOS 时，主控为两个平台各开一个独立的 Codex 执行会话。两个会话在各自平台的工作树中实现和验证。主控指定一方维护共享文案 key、接口或埋点定义，并把约定同步给另一方。两端分别回传结果后，主控统一验收。',
+  '- 混合需求由主控确定业务规则、接口和状态，仅在界面工作可以独立实施时拆分派工。按钮回调里改变支付、取消或重试行为属于业务逻辑，调整选中描边、间距或字号属于界面改动。',
+  '- 同平台同场景即使分多个会话或工作树并行，主控仍对完整用户体验负责。派工时写明界面使用哪些业务状态、各状态如何呈现和响应操作，以及各入口的验收条件。',
+  '- 默认将逻辑和 UI 整合到一个功能分支、一个 PR，在包含全部改动的同一构建上完成端到端验收。用户要求合并整个功能时，主控先核实逻辑、UI 和整体验收结果均已齐全。',
+  '- 确需分阶段合入时，先说明本次合入后用户能看到什么、还缺什么，取得用户对本次合入范围的明确确认后再合入。子会话完成或局部 PR 合并只更新对应部分的进度。整体验收通过后才报告完整交付。',
+  '- Codex 完成 UI 改动后，Gemini 对照同一方案和验收要点评审代码改动和实际运行的界面。发现问题交回 Codex 修改，再由 Gemini 复核修正后的代码和界面，通过后交付。',
+  '- Gemini 主控可直接执行 UI 验收、UI 评审和设计评审。主控为 Codex 或需要独立 Gemini 会话时，使用 `worker-start --agent antigravity --worktree current --keep-open`，省略模型和推理档位参数，沿用 Orca 的默认设置。按目标设置 `--task-title`，独立核对界面用「UI 验收｜任务名」，评审 UI 改动用「UI 评审｜任务名」，独立设计或交互评审用「设计评审｜任务名」。模型不可用时回报阻塞。',
+  '- 派发 UI 改动、评审或验收时，写明平台、页面入口、设计依据、已登记的仓库工作树、可修改范围和验收标准。独立设计时提供需求、必要背景和已有的设计依据。',
+  '- UI 验收由 Gemini 沿用 `ui-acceptance` Skill 和仓库验收规范，检查布局、文案和用户可见的交互。派发验收时提供可读取的 Skill 路径。Gemini 回传设备、构建、截图、差异和未覆盖项。',
+  '- 埋点验收由 Codex 核对事件、字段和顺序，检查漏报和重复上报，需要时由 Codex 操作设备并用 Orbit 抓包。同时需要 UI 和埋点验收时，分别安排 Gemini 和 Codex。仅要求验收时只提交证据，发现问题时附复现步骤。',
+  '- 主控核对改动和证据后汇总，确有用户取舍时通过原生提问等待决定，最终验收由用户确认。'
+]
+
 function renderWorkItem(item) {
+  const quickFix = item.workflowPreset === 'quick_fix'
+  const review = crossReview[item.crossReviewMode]
   // 需求中的受管标记仅作正文，避免破坏后续区块定位。
   const requirement = String(item.description || item.title).replace(
     /<!-- codex-control-center:/g,
@@ -146,30 +181,32 @@ function renderWorkItem(item) {
     '',
     `- 编号：${inline(item.identifier)}`,
     `- 标题：${inline(item.title)}`,
+    `- 场景预设：${quickFix ? '日常小改（quick_fix）' : '标准需求（standard）'}`,
+    `- 交叉复核：${review.label}`,
     '- 按用户要求管理工作项，遵循 manage-work-items Skill。',
     '',
     '## 工作项协作',
     '',
     '以下派工、评审与验收要求由 Orca 指定的工作区主对话执行。子对话按各自的派工范围工作。',
     '',
-    '- UI 改动先由 Gemini 给出方案和验收要点。Gemini 主控可以直接出方案，Codex 主控先用「设计评审｜任务名」委派 Gemini 出方案。方案写清哪些页面和状态会变、用户操作后会看到什么。已有定稿时直接引用并标明本次范围，小改动用一句话写清改哪里、怎样算通过即可。主控拿到方案和验收要点后，一起交给 Codex 实现。',
     '- 主控通过 orchestration Skill 在当前 Work 派工。所有代码改动都派给 Codex，包括业务逻辑和纯 UI 改动。派给 Codex 时使用 `worker-start --agent codex --worktree current --keep-open`，按目标设置 `--task-title`。业务逻辑等代码改动用「代码改动｜任务名」，界面改动用「UI 改动｜任务名」，埋点验收用「埋点验收｜任务名」。',
-    '- 同一 Work 同时修改 Android 和 iOS 时，主控为两个平台各开一个独立的 Codex 执行会话。两个会话在各自平台的工作树中实现和验证。主控指定一方维护共享文案 key、接口或埋点定义，并把约定同步给另一方。两端分别回传结果后，主控统一验收。',
-    '- 混合需求由主控确定业务规则、接口和状态，仅在界面工作可以独立实施时拆分派工。按钮回调里改变支付、取消或重试行为属于业务逻辑，调整选中描边、间距或字号属于界面改动。',
-    '- 同平台同场景即使分多个会话或工作树并行，主控仍对完整用户体验负责。派工时写明界面使用哪些业务状态、各状态如何呈现和响应操作，以及各入口的验收条件。',
-    '- 默认将逻辑和 UI 整合到一个功能分支、一个 PR，在包含全部改动的同一构建上完成端到端验收。用户要求合并整个功能时，主控先核实逻辑、UI 和整体验收结果均已齐全。',
-    '- 确需分阶段合入时，先说明本次合入后用户能看到什么、还缺什么，取得用户对本次合入范围的明确确认后再合入。子会话完成或局部 PR 合并只更新对应部分的进度。整体验收通过后才报告完整交付。',
+    ...(quickFix
+      ? [
+          '- 本 Work 为**日常小改直跑模式**。边界清晰的小改动跳过前置方案拍板与逐轮访谈，主控直接派 Codex 在当前工作树实现并完成必要验证。若范围扩大、影响共享契约或遇到关键取舍，暂停实施并与用户确认。'
+        ]
+      : standardWorkflow),
     '- App 的 UI 改动、评审和验收优先使用对应平台的仓库，Android 使用 `mobile-android-ui`，iOS 使用 `mobile-ios-ui`，双端任务分别使用对应仓库。',
     '- Web 改动、评审和验收优先使用 `mobile-web` 仓库，包括 Paramia 官网、分享 H5 等。',
     '- 用户明确指定仓库时按其要求执行。派工前核对当前 Work 中对应仓库的工作树，缺少时按 `manage-work-items` Skill 添加并等待 `ready`，在任务说明里写明实际工作树路径。',
     '- 派发上机工作时提供 Work 编号和平台，执行会话按本文件「模拟器」一节自行领取和归还。',
-    '- Codex 完成 UI 改动后，Gemini 对照同一方案和验收要点评审代码改动和实际运行的界面。发现问题交回 Codex 修改，再由 Gemini 复核修正后的代码和界面，通过后交付。',
-    '- Gemini 主控可直接执行 UI 验收、UI 评审和设计评审。主控为 Codex 或需要独立 Gemini 会话时，使用 `worker-start --agent antigravity --worktree current --keep-open`，省略模型和推理档位参数，沿用 Orca 的默认设置。按目标设置 `--task-title`，独立核对界面用「UI 验收｜任务名」，评审 UI 改动用「UI 评审｜任务名」，独立设计或交互评审用「设计评审｜任务名」。模型不可用时回报阻塞。',
-    '- 派发 UI 改动、评审或验收时，写明平台、页面入口、设计依据、已登记的仓库工作树、可修改范围和验收标准。独立设计时提供需求、必要背景和已有的设计依据。',
-    '- UI 验收由 Gemini 沿用 `ui-acceptance` Skill 和仓库验收规范，检查布局、文案和用户可见的交互。派发验收时提供可读取的 Skill 路径。Gemini 回传设备、构建、截图、差异和未覆盖项。',
-    '- 埋点验收由 Codex 核对事件、字段和顺序，检查漏报和重复上报，需要时由 Codex 操作设备并用 Orbit 抓包。同时需要 UI 和埋点验收时，分别安排 Gemini 和 Codex。仅要求验收时只提交证据，发现问题时附复现步骤。',
-    '- 主控核对改动和证据后汇总，确有用户取舍时通过原生提问等待决定，最终验收由用户确认。',
+    `- 交叉复核：${review.instruction}`,
+    ...(item.crossReviewMode === 'off'
+      ? []
+      : [
+          '- 需要独立复核时，主控用 `worker-start --agent antigravity --worktree current --keep-open --task-title "代码复核｜任务名"` 新开只读 Gemini 会话，对照需求与 diff 检查。发现问题交回 Codex 修复，再由 Gemini 复核，通过后交付。'
+        ]),
     '',
+    ...(item.autoPilotUntil ? [autoPilotInstruction(item), ''] : []),
     '## 当前需求',
     '',
     requirement,

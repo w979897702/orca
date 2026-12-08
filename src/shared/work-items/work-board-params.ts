@@ -1,6 +1,10 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { mobileWorkBoardItem } from './mobile-work-board'
+import { crossReviewModes, workflowPresets } from './workflow-preset'
+
+import { deliveryReviewStatuses } from './workflow-delivery'
+import { workflowStageStatuses } from './workflow-stages'
 
 const id = lazyZodSchema(() => z.string().min(1))
 const version = lazyZodSchema(() => z.number().int().positive())
@@ -9,12 +13,37 @@ const repos = lazyZodSchema(() =>
   z.array(z.object({ repositoryId: id, baseBranch: id, branchName: id.optional() }))
 )
 export const WorkId = lazyZodSchema(() => z.object({ id }))
+const resources = lazyZodSchema(() => z.array(z.object({ name: id, url: id })).optional())
+export const WorkAutoPilotSet = lazyZodSchema(() => WorkId.extend({ untilStage: id.nullable() }))
+export const WorkDeliverySet = lazyZodSchema(() =>
+  WorkId.extend({
+    prUrls: z.array(z.url({ protocol: /^https?$/ })).optional(),
+    reviewStatus: z.enum(deliveryReviewStatuses).optional(),
+    reviewSummary: z.string().optional(),
+    uiSummary: z.string().optional(),
+    trackingSummary: z.string().optional(),
+    risks: z.array(id).optional()
+  }).refine((p) => Object.keys(p).some((key) => key !== 'id'), '请指定交付单字段')
+)
+export const WorkStageSet = lazyZodSchema(() =>
+  WorkId.extend({
+    stage: id,
+    status: z.enum(workflowStageStatuses),
+    incrementRunCount: z.boolean().optional(),
+    ifStageUpdatedAt: z.string().nullable().optional()
+  })
+)
+export const MobileWorkStageRun = lazyZodSchema(() =>
+  WorkId.extend({ stage: id, ifStageUpdatedAt: z.string().nullable() })
+)
 export const WorkVersion = lazyZodSchema(() => z.object({ id, ifVersion: version }))
 export const WorkCreate = lazyZodSchema(() =>
   z.object({
     title: id,
     description: z.string().optional(),
     group,
+    workflowPreset: z.enum(workflowPresets).optional(),
+    crossReviewMode: z.enum(crossReviewModes).optional(),
     assignee: z.enum(['user', 'agent']).optional(),
     status: mobileWorkBoardItem.shape.status.optional(),
     priority: mobileWorkBoardItem.shape.priority.optional()
@@ -25,6 +54,8 @@ export const WorkUpdate = lazyZodSchema(() =>
     title: id.optional(),
     description: z.string().optional(),
     groupName: group,
+    workflowPreset: z.enum(workflowPresets).optional(),
+    crossReviewMode: z.enum(crossReviewModes).optional(),
     priority: mobileWorkBoardItem.shape.priority.optional(),
     status: mobileWorkBoardItem.shape.status.optional(),
     assignee: z.enum(['user', 'agent']).optional(),
@@ -60,7 +91,12 @@ export const WorkTodo = lazyZodSchema(() =>
   })
 )
 export const WorkPrepare = lazyZodSchema(() =>
-  WorkVersion.extend({ repositories: repos, androidSimulator: group, iosSimulator: group })
+  WorkVersion.extend({
+    repositories: repos,
+    resources,
+    androidSimulator: group,
+    iosSimulator: group
+  })
 )
 export const WorkContext = lazyZodSchema(() =>
   WorkId.extend({
@@ -72,7 +108,9 @@ export const WorkContext = lazyZodSchema(() =>
     limit: version.optional()
   })
 )
-export const WorkCoordinator = lazyZodSchema(() => WorkId.extend({ selected: id.optional() }))
+export const WorkCoordinator = lazyZodSchema(() =>
+  WorkId.extend({ selected: id.optional(), presentation: z.literal('background').optional() })
+)
 export const WorkSession = lazyZodSchema(() =>
   WorkId.extend({ kind: z.enum(['chat', 'terminal']), sessionId: id, worktreeId: id, title: id })
 )
@@ -90,7 +128,7 @@ export const WorkWorkspaceUpdate = lazyZodSchema(() =>
     name: id.optional(),
     androidSimulator: group,
     iosSimulator: group,
-    resources: z.array(z.object({ name: id, url: id })).optional()
+    resources
   })
 )
 export const WorkWorkspaceRepository = lazyZodSchema(() =>

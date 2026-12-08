@@ -85,6 +85,8 @@ const dialogContentVariants = cva('', {
         'gap-0 bg-[color-mix(in_srgb,var(--foreground)_8%,var(--background))] p-0 dark:bg-[color-mix(in_srgb,var(--foreground)_16%,var(--background))]',
       /** Edge to edge, for an embedded panel that brings its own header and padding. */
       panel: 'gap-0 p-0',
+      workbench:
+        'flex h-[90dvh] w-[min(92vw,1520px)] max-w-none flex-col overflow-hidden rounded-xl bg-background shadow-floating sm:max-w-none dark:shadow-floating',
       /** `panel`, opaque: content scrolling under sticky headings (`bg-popover`) must not show through. */
       'opaque-panel': 'gap-0 bg-popover p-0',
       /** Full window over the frosted scrim, keeping controls stationary with no scale bounce. */

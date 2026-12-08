@@ -31895,5 +31895,94 @@
     "removal": {
       "replacementCheckoutKept": "Yeni bir checkout artık bu klasörü kullandığı için klasör korundu"
     }
+  },
+  "workBoard": {
+    "intake": {
+      "longName": "Ana makine adı çok uzun olan bağlantıyı kaldırın ({{name}}).",
+      "limit": "En fazla {{repos}} depo ve {{links}} bağlantı seçin.",
+      "title": "Hızlı başlangıç",
+      "paste": "Feishu PRD, Figma veya QSE hata bağlantısı yapıştırın ya da isteğinizi açıklayın…",
+      "submit": "Çalışmayı başlat",
+      "noRepos": "Kayıtlı depo yok",
+      "start": "Oluşturduktan sonra koordinatörü başlat ve ilk aşamayı çalıştır",
+      "feishu": "Feishu belgesi",
+      "figma": "Figma tasarımı",
+      "github": "GitHub bağlantısı",
+      "qse": "QSE hatası"
+    },
+    "pilot": {
+      "badge": "Otomatik ilerleme",
+      "until": "{{stage}} aşamasına kadar",
+      "off": "Otomatik pilot · Kapalı"
+    },
+    "delivery": {
+      "title": "Teslim formu",
+      "pr": "Çekme istekleri",
+      "review": "Çapraz inceleme",
+      "risks": "Riskler",
+      "pending": "İnceleme bekliyor",
+      "passed": "Onaylandı",
+      "changes": "Değişiklik istendi",
+      "verdict": "İnceleme durumu",
+      "onePerLine": "Her satıra bir öğe",
+      "invalidUrl": "Her çekme isteği için bir HTTP veya HTTPS adresi girin.",
+      "stages": "Aşama listesi",
+      "repos": "Depo değişiklikleri",
+      "noRepos": "Bağlı depo yok",
+      "summary": "Teslim ve kabul",
+      "edit": "Özeti düzenle",
+      "return": "Devam ediyor durumuna al",
+      "confirm": "Teslimi onayla ve tamamla"
+    },
+    "inbox": {
+      "back": "Panoya dön",
+      "changed": "Görev değişti. Yanıtlamadan önce çalışma panelini kontrol edin.",
+      "collapseSidebar": "Kenar çubuğunu daralt",
+      "empty": "Tamamlandı. Kararınızı bekleyen görev yok.",
+      "expandSidebar": "Kenar çubuğunu genişlet",
+      "openWorkbench": "Çalışma panelini aç",
+      "quickReply": "Hızlı yanıt",
+      "replySent": "Yanıt koordinatöre gönderildi.",
+      "title": "Karar bekleyenler"
+    },
+    "stages": {
+      "chatRequired": "Bir aşamayı çalıştırmak için yerleşik bir sohbeti koordinatör olarak seçin.",
+      "coordinatorChanged": "Koordinatör değişti. Aşamayı yeniden çalıştırın.",
+      "deliver": "Teslim",
+      "idle": "Başlamadı",
+      "implement": "Geliştirme",
+      "label": "İş akışı aşamaları",
+      "markDone": "Tamamlandı olarak işaretle",
+      "prd": "PRD / tasarım incelemesi",
+      "reset": "Başlamadı olarak sıfırla",
+      "reviewDeliver": "İnceleme ve teslim",
+      "run": "Bu aşamayı çalıştır",
+      "sendFailed": "Aşama talimatı gönderilemedi.",
+      "skip": "Bu aşamayı atla",
+      "skipped": "Atlandı",
+      "techDesign": "Teknik tasarım",
+      "trackingReview": "Olay izleme incelemesi",
+      "trackingVerify": "Olay izleme doğrulaması",
+      "uiAcceptance": "Arayüz kabulü",
+      "unconfirmed": "Teslimat doğrulanmadı. Yeniden denemeden önce koordinatör sohbetini kontrol edin.",
+      "verify": "Doğrulama"
+    },
+    "native": {
+      "chatUnavailable": "Bu sohbet açılamadı.",
+      "details": "Ayrıntılar",
+      "historyHintDetails": "Gereksinimleri ve bağlı oturumları Ayrıntılar bölümünde görüntüleyin.",
+      "noCoordinator": "Bağlı koordinatör yok",
+      "openInWorkspace": "Çalışma alanında aç",
+      "startChatHint": "Bu çalışma hakkında burada sohbet etmek için bir koordinatör başlatın.",
+      "terminalHint": "Bu terminal oturumunu kullanmak için çalışma alanını açın.",
+      "waitingReply": "Yanıt bekleniyor",
+      "crossReviewAuto": "Gerektiğinde (≥500 satır)",
+      "crossReviewMode": "Çapraz inceleme",
+      "crossReviewOff": "Kapalı",
+      "crossReviewRequired": "Zorunlu",
+      "presetQuickFix": "Küçük değişiklik",
+      "presetStandard": "Standart istek",
+      "workflowPreset": "İş akışı"
+    }
   }
 }

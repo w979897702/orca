@@ -32397,5 +32397,94 @@
     "removal": {
       "replacementCheckoutKept": "Esta pasta foi mantida porque um novo checkout passou a usá-la"
     }
+  },
+  "workBoard": {
+    "intake": {
+      "longName": "Remova o link com o nome de host longo demais ({{name}}).",
+      "limit": "Selecione até {{repos}} repositórios e {{links}} links.",
+      "title": "Início rápido",
+      "paste": "Cole um link de PRD do Feishu, do Figma ou de um defeito no QSE, ou descreva a solicitação…",
+      "submit": "Iniciar trabalho",
+      "noRepos": "Nenhum repositório cadastrado",
+      "start": "Iniciar o coordenador e executar a primeira etapa após a criação",
+      "feishu": "Documento do Feishu",
+      "figma": "Design do Figma",
+      "github": "Link do GitHub",
+      "qse": "Defeito no QSE"
+    },
+    "pilot": {
+      "badge": "Avanço automático",
+      "until": "Avançar até {{stage}}",
+      "off": "Piloto automático · Desligado"
+    },
+    "delivery": {
+      "title": "Ficha de entrega",
+      "pr": "Pull requests",
+      "review": "Revisão cruzada",
+      "risks": "Riscos",
+      "pending": "Aguardando revisão",
+      "passed": "Aprovada",
+      "changes": "Alterações solicitadas",
+      "verdict": "Status da revisão",
+      "onePerLine": "Uma entrada por linha",
+      "invalidUrl": "Use uma URL HTTP ou HTTPS para cada pull request.",
+      "stages": "Lista de etapas",
+      "repos": "Alterações nos repositórios",
+      "noRepos": "Nenhum repositório vinculado",
+      "summary": "Entrega e aceitação",
+      "edit": "Editar resumo",
+      "return": "Retornar para em andamento",
+      "confirm": "Confirmar entrega e concluir"
+    },
+    "inbox": {
+      "back": "Voltar ao quadro",
+      "changed": "A tarefa mudou. Confira a área de trabalho antes de responder.",
+      "collapseSidebar": "Recolher barra lateral",
+      "empty": "Tudo em dia. Nenhuma tarefa aguarda sua decisão.",
+      "expandSidebar": "Expandir barra lateral",
+      "openWorkbench": "Abrir área de trabalho",
+      "quickReply": "Resposta rápida",
+      "replySent": "Resposta enviada ao coordenador.",
+      "title": "Decisões pendentes"
+    },
+    "stages": {
+      "chatRequired": "Escolha um chat nativo como coordenador para executar uma etapa.",
+      "coordinatorChanged": "O coordenador mudou. Execute a etapa novamente.",
+      "deliver": "Entrega",
+      "idle": "Não iniciada",
+      "implement": "Implementação",
+      "label": "Etapas do fluxo de trabalho",
+      "markDone": "Marcar como concluída",
+      "prd": "Revisão de PRD e design",
+      "reset": "Redefinir para não iniciada",
+      "reviewDeliver": "Revisão e entrega",
+      "run": "Executar esta etapa",
+      "sendFailed": "A instrução da etapa não foi enviada.",
+      "skip": "Ignorar esta etapa",
+      "skipped": "Ignorada",
+      "techDesign": "Projeto técnico",
+      "trackingReview": "Revisão de rastreamento",
+      "trackingVerify": "Verificação de rastreamento",
+      "uiAcceptance": "Aceitação da UI",
+      "unconfirmed": "A entrega não foi confirmada. Confira o chat do coordenador antes de tentar novamente.",
+      "verify": "Verificação"
+    },
+    "native": {
+      "chatUnavailable": "Não foi possível abrir esta conversa.",
+      "details": "Detalhes",
+      "historyHintDetails": "Veja os requisitos e as sessões vinculadas em Detalhes.",
+      "noCoordinator": "Nenhum coordenador vinculado",
+      "openInWorkspace": "Abrir no espaço de trabalho",
+      "startChatHint": "Inicie um coordenador para conversar aqui sobre esta tarefa.",
+      "terminalHint": "Abra o espaço de trabalho para usar esta sessão de terminal.",
+      "waitingReply": "Aguardando resposta",
+      "crossReviewAuto": "Conforme necessário (≥500 linhas)",
+      "crossReviewMode": "Revisão independente",
+      "crossReviewOff": "Desativada",
+      "crossReviewRequired": "Obrigatória",
+      "presetQuickFix": "Pequena alteração",
+      "presetStandard": "Solicitação padrão",
+      "workflowPreset": "Fluxo de trabalho"
+    }
   }
 }

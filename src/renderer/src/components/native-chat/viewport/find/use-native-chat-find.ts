@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { keybindingMatchesAction } from '../../../../../../shared/keybindings/matching'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { wasEditorEscapeConsumed } from '@/lib/overlay-interaction/editor-escape'
 import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useAppStore } from '../../../../store/index'
@@ -198,7 +199,7 @@ export function useNativeChatFind(
         // Under a subagent sheet the bar is out of reach; Esc belongs to the sheet.
         rootRef.current?.querySelector(`[${NATIVE_CHAT_SUBAGENT_SHEET_ATTRIBUTE}]`) ||
         event.key !== 'Escape' ||
-        event.defaultPrevented ||
+        wasEditorEscapeConsumed(event.nativeEvent) ||
         event.nativeEvent.isComposing ||
         event.keyCode === 229 ||
         ownsEscape(event.target)
