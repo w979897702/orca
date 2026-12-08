@@ -56,11 +56,13 @@ export function WorkBoardConversationEmpty({
           <Icon className="size-5" />
         </span>
         <h2 className="text-lg font-semibold">
-          {terminal
-            ? t('workBoard.native.terminal', 'Terminal')
-            : finished || item.orcaCoordinator
-              ? t('workBoard.native.noCoordinator', 'No linked coordinator')
-              : t('workBoard.native.coordinator', 'Coordinator')}
+          {finished && session
+            ? session.title
+            : terminal
+              ? t('workBoard.native.terminal', 'Terminal')
+              : finished || item.orcaCoordinator
+                ? t('workBoard.native.noCoordinator', 'No linked coordinator')
+                : t('workBoard.native.coordinator', 'Coordinator')}
         </h2>
         <p className="text-sm text-muted-foreground">
           {terminal
@@ -75,7 +77,7 @@ export function WorkBoardConversationEmpty({
                   'Start a coordinator to chat here about this work.'
                 )}
         </p>
-        {terminal ? (
+        {terminal || (finished && session) ? (
           <Action variant="default" run={openWorkspace}>
             {t('workBoard.native.openInWorkspace', 'Open in workspace')} <ArrowUpRight />
           </Action>

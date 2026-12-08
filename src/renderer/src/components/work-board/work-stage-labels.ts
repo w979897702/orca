@@ -31,3 +31,18 @@ export function currentWorkStage(item: Item) {
       (item.workflowStages[b].updatedAt ?? '').localeCompare(item.workflowStages[a].updatedAt ?? '')
     )[0]
 }
+
+export function nextWorkStage(item: Item) {
+  const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
+  let previous: WorkflowStageId | undefined
+  for (const stage of stages) {
+    const status = item.workflowStages[stage]?.status ?? 'idle'
+    if (status === 'done') {
+      previous = stage
+    }
+    if (previous && status === 'idle') {
+      return { previous, next: stage }
+    }
+  }
+  return undefined
+}

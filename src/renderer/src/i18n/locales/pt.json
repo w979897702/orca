@@ -32399,6 +32399,20 @@
     }
   },
   "workBoard": {
+    "cockpit": {
+      "title": "Painel de comando",
+      "list": "Lista de tarefas",
+      "collapse": "Recolher lista de tarefas",
+      "expand": "Expandir lista de tarefas",
+      "autoPilot": "Piloto automático",
+      "nextDecision": "Próxima decisão ({{count}})",
+      "nextStage": "“{{previous}}” concluída → Próxima etapa: {{next}}",
+      "viewStage": "Ver",
+      "runStage": "Executar",
+      "hideSuggestion": "Ocultar sugestão de etapa",
+      "empty": "Crie sua primeira tarefa para começar.",
+      "historyOnly": "Expanda o histórico para ver as tarefas encerradas."
+    },
     "intake": {
       "longName": "Remova o link com o nome de host longo demais ({{name}}).",
       "limit": "Selecione até {{repos}} repositórios e {{links}} links.",
@@ -32439,14 +32453,9 @@
       "completed": "{{identifier}} marcado como concluído"
     },
     "inbox": {
-      "back": "Voltar ao quadro",
-      "changed": "A tarefa mudou. Confira a área de trabalho antes de responder.",
       "collapseSidebar": "Recolher barra lateral",
       "empty": "Tudo em dia. Nenhuma tarefa aguarda sua decisão.",
       "expandSidebar": "Expandir barra lateral",
-      "openWorkbench": "Abrir área de trabalho",
-      "quickReply": "Resposta rápida",
-      "replySent": "Resposta enviada ao coordenador.",
       "title": "Decisões pendentes"
     },
     "stages": {

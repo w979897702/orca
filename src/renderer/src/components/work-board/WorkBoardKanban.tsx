@@ -28,11 +28,13 @@ export function WorkBoardKanban({
   data,
   open,
   query,
+  visible,
   refresh,
   create
 }: {
   data: BoardData
   open: (id: string) => void
+  visible: Item[]
   query: string
   refresh: () => Promise<void>
   create: (group: string | null, status: Item['status']) => void
@@ -58,12 +60,6 @@ export function WorkBoardKanban({
     }
   })
   const [searchClosed, setSearchClosed] = useState<string[]>([])
-  const visible = data.snapshot.items.filter((i) =>
-    [i.title, i.identifier, i.groupName, i.description]
-      .join(' ')
-      .toLowerCase()
-      .includes(query.toLowerCase())
-  )
   const rows = (status: Item['status']) =>
     visible.filter((i) => (i.display?.status ?? i.status) === status)
   return (

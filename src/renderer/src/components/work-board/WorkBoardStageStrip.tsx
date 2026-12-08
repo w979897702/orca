@@ -6,7 +6,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { Check, Loader2, Zap } from 'lucide-react'
+import { Check, Loader2, Play, X, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,7 +21,7 @@ import { boardRpc, type Item } from './work-board-rpc'
 import { useAppStore } from '@/store'
 import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { loadWorkChatSender, workChatTab, workSessionKey } from './work-board-session'
-import { workStageLabels } from './work-stage-labels'
+import { workStageLabels, nextWorkStage } from './work-stage-labels'
 import {
   workflowStageIds,
   workflowStageInstruction,
@@ -68,7 +68,7 @@ async function runWorkStage(
     stage,
     status: 'in_progress',
     incrementRunCount: true,
-    ifStageUpdatedAt: previous?.updatedAt ?? null
+    ifStageUpdatedAt: item.workflowStages[stage]?.updatedAt ?? null
   })
   const outcome = await sendMessage(
     session.sessionId,
@@ -127,6 +127,11 @@ export function WorkBoardStageStrip({
   const readOnly = !!workspace?.archivedAt || item.status === 'done' || item.status === 'canceled'
   const disabled = readOnly || !!pending
   const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
+  const [dismissedSuggestion, setDismissedSuggestion] = useState<string | null>(null)
+  const suggested = nextWorkStage(item)
+  const suggestion =
+    suggested &&
+    `${suggested.previous}:${item.workflowStages[suggested.previous]?.updatedAt}:${suggested.next}`
   async function change(stage: WorkflowStageId, status?: WorkflowStageStatus) {
     if (disabled) {
       return
@@ -265,6 +270,41 @@ export function WorkBoardStageStrip({
           </SelectContent>
         </Select>
       </div>
+      {!selectedStage &&
+        item.status !== 'done' &&
+        item.status !== 'canceled' &&
+        suggested &&
+        suggestion !== dismissedSuggestion && (
+          <div className="flex h-8 min-w-0 shrink-0 items-center gap-1.5 border-b bg-muted/40 px-4 text-xs">
+            <span className="min-w-0 truncate">
+              {t('workBoard.cockpit.nextStage', 'Completed “{{previous}}” → Next: {{next}}', {
+                previous: labels[suggested.previous],
+                next: labels[suggested.next]
+              })}
+            </span>
+            <Button size="xs" variant="ghost" onClick={() => setSelectedStage(suggested.next)}>
+              {t('workBoard.cockpit.viewStage', 'View')}
+            </Button>
+            <Button
+              size="xs"
+              variant="outline"
+              disabled={disabled}
+              onClick={() => void change(suggested.next)}
+            >
+              <Play />
+              {t('workBoard.cockpit.runStage', 'Run')}
+            </Button>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              className="ml-auto"
+              aria-label={t('workBoard.cockpit.hideSuggestion', 'Dismiss stage suggestion')}
+              onClick={() => setDismissedSuggestion(suggestion || null)}
+            >
+              <X />
+            </Button>
+          </div>
+        )}
       {selectedStage && stages.includes(selectedStage) && (
         <WorkBoardStagePanel
           item={item}

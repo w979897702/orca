@@ -33254,6 +33254,20 @@
     }
   },
   "workBoard": {
+    "cockpit": {
+      "title": "Cockpit",
+      "list": "Command list",
+      "collapse": "Collapse command list",
+      "expand": "Expand command list",
+      "autoPilot": "Auto-pilot",
+      "nextDecision": "Next decision ({{count}})",
+      "nextStage": "Completed “{{previous}}” → Next: {{next}}",
+      "viewStage": "View",
+      "runStage": "Run",
+      "hideSuggestion": "Dismiss stage suggestion",
+      "empty": "Create your first Work to get started.",
+      "historyOnly": "Expand History to view finished work."
+    },
     "intake": {
       "longName": "Remove the link with the oversized hostname: {{name}}",
       "limit": "Select up to {{repos}} repositories and {{links}} links.",
@@ -33294,14 +33308,9 @@
       "completed": "{{identifier}} marked as done"
     },
     "inbox": {
-      "back": "Back to board",
-      "changed": "This task changed. Check the workbench before replying.",
       "collapseSidebar": "Collapse sidebar",
       "empty": "All clear. No tasks are waiting for your decision.",
       "expandSidebar": "Expand sidebar",
-      "openWorkbench": "Open workbench",
-      "quickReply": "Quick reply",
-      "replySent": "Reply sent to the coordinator.",
       "title": "Decision inbox"
     },
     "stages": {
@@ -33408,7 +33417,6 @@
       "dirtyCleanup": "Uncommitted changes",
       "dirtyGit": "Uncommitted or unpushed changes",
       "dirtyWarning": "Forced cleanup permanently deletes uncommitted changes and untracked files.",
-      "discard": "Discard unsaved changes?",
       "done": "Done",
       "duplicateDevice": "This device is already on the list.",
       "edit": "Edit",

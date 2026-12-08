@@ -13,6 +13,7 @@ import { useAppStore } from '@/store'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
 import { prepareWorkChat, workChatTab, localChatTarget } from './work-board-session'
 
+const WorkBoardHistoryChat = lazyWithRetry(() => import('./WorkBoardHistoryChat'))
 const NativeChatView = lazyWithRetry(() => import('@/components/native-chat/NativeChatView'))
 
 function LoadingChat() {
@@ -26,9 +27,13 @@ function LoadingChat() {
 function ChatSlot({
   session,
   visible,
+  focused,
+  readOnly,
   container
 }: {
   session: WorkBoardSession
+  focused: boolean
+  readOnly: boolean
   visible: boolean
   container: HTMLElement
 }) {
@@ -82,16 +87,24 @@ function ChatSlot({
             <ActivityPortalContainer visible={visible} parent={container}>
               <Activity mode={visible ? 'visible' : 'hidden'}>
                 <Suspense fallback={<LoadingChat />}>
-                  <NativeChatView
-                    mode="structured"
-                    tabId={tab.id}
-                    groupId={tab.groupId}
-                    sessionId={sessionId}
-                    agent={tab.agentSessionAgent}
-                    target={localChatTarget}
-                    isVisible={visible}
-                    isFocusedGroup={visible}
-                  />
+                  {readOnly ? (
+                    <WorkBoardHistoryChat
+                      sessionId={sessionId}
+                      agent={tab.agentSessionAgent}
+                      visible={visible}
+                    />
+                  ) : (
+                    <NativeChatView
+                      mode="structured"
+                      tabId={tab.id}
+                      groupId={tab.groupId}
+                      sessionId={sessionId}
+                      agent={tab.agentSessionAgent}
+                      target={localChatTarget}
+                      isVisible={visible}
+                      isFocusedGroup={visible && focused}
+                    />
+                  )}
                 </Suspense>
               </Activity>
             </ActivityPortalContainer>
@@ -104,22 +117,36 @@ function ChatSlot({
 
 export function WorkBoardEmbeddedChat({
   container,
+  focused,
+  readOnly,
   session
 }: {
   container: HTMLElement
+  focused: boolean
+  readOnly: boolean
   session?: WorkBoardSession
 }) {
-  const [recent, setRecent] = useState<WorkBoardSession[]>([])
-  if (session && recent[0]?.sessionId !== session.sessionId) {
-    setRecent([session, ...recent.filter((s) => s.sessionId !== session.sessionId)].slice(0, 2))
+  const [recent, setRecent] = useState<{ session: WorkBoardSession; readOnly: boolean }[]>([])
+  if (
+    session &&
+    (recent[0]?.session.sessionId !== session.sessionId || recent[0]?.readOnly !== readOnly)
+  ) {
+    setRecent(
+      [
+        { session, readOnly },
+        ...recent.filter((s) => s.session.sessionId !== session.sessionId)
+      ].slice(0, 3)
+    )
   }
-  // 稳定的 portal 宿主随弹层移入移出，保留两个会话的编辑器与阅读位置。
+  // 工作台切换 Work 时共用 portal 宿主，最近三个聊天保留草稿与阅读位置。
   return createPortal(
-    recent.map((s) => (
+    recent.map(({ session: s, readOnly: history }) => (
       <ChatSlot
         key={s.sessionId}
         session={s}
         container={container}
+        readOnly={history}
+        focused={focused}
         visible={s.sessionId === session?.sessionId}
       />
     )),

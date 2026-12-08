@@ -32,7 +32,7 @@ export function Action({
 }: {
   children: ReactNode
   run: () => Promise<unknown>
-  variant?: 'outline' | 'default' | 'ghost' | 'secondary' | 'destructive'
+  variant?: 'outline' | 'default' | 'ghost' | 'ghost-muted' | 'secondary' | 'destructive'
   size?: 'sm' | 'xs' | 'toolbar' | 'icon-sm'
   className?: string
   title?: string

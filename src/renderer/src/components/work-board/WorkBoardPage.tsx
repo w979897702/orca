@@ -1,26 +1,28 @@
-import { Badge } from '@/components/ui/badge'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { WorkBoardToolbar } from './WorkBoardToolbar'
 import { useAppStore } from '@/store'
 import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
-import { WorkBoardDecisionInbox } from './WorkBoardDecisionInbox'
-import { PanelLeftClose, PanelLeftOpen, Plus, Zap, RefreshCw, Smartphone } from 'lucide-react'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
+import {
+  WorkBoardCommandList,
+  groupCommandItems,
+  visibleCommandItems
+} from './WorkBoardCommandList'
+import { Plus, Zap } from 'lucide-react'
 import { WorkBoardSimulatorSettingsDialog } from './WorkBoardSimulatorSettingsDialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { boardRpc, type Item } from './work-board-rpc'
 import { WorkBoardKanban } from './WorkBoardKanban'
 import { WorkBoardQuickIntakeDialog } from './WorkBoardQuickIntakeDialog'
 import { WorkBoardCreateDialog } from './WorkBoardCreateDialog'
 import { WorkBoardEmbeddedChat } from './WorkBoardEmbeddedChat'
 import { workSessionKey } from './work-board-session'
-import { WorkItemDetailDialog } from './WorkItemDetailDialog'
+import { WorkBoardWorkbench, type WorkDescriptionDraft } from './WorkBoardWorkbench'
 import { WorkBoardRepositoriesView } from './WorkBoardRepositoriesView'
 import { WorkBoardWorkspacesView } from './WorkBoardEnvironment'
-import { Action } from './work-board-actions'
 
 async function loadBoard() {
   const [snapshot, spaces, repos, settings] = await Promise.all([
@@ -40,22 +42,20 @@ export default function WorkBoardPage({
   onReady: () => void
 }) {
   const t = useTranslate()
-  const sidebarOpen = useAppStore((s) => s.sidebarOpen)
-  const toggleSidebar = useAppStore((s) => s.toggleSidebar)
-  const sidebarLabel = sidebarOpen
-    ? t('workBoard.inbox.collapseSidebar', 'Collapse sidebar')
-    : t('workBoard.inbox.expandSidebar', 'Expand sidebar')
-
-  const [view, setView] = useState('board'),
+  const [view, setView] = useState('cockpit'),
     [query, setQuery] = useState(''),
-    [selection, setSelection] = useState<{
-      workId: string
-      sessionKey?: string
-    }>(),
+    [selectedId, select] = useState<string>(),
+    [sessionKeys, setSessionKeys] = useState<Record<string, string | undefined>>({}),
     [create, setCreate] = useState<{ group: string | null; status: Item['status'] }>()
+  const [decisionsOnly, setDecisionsOnly] = useState(false)
+  const [history, setHistory] = useState(false)
+  const [listCollapsed, setListCollapsed] = useState(false)
+  const [drafts, setDrafts] = useState<Record<string, WorkDescriptionDraft>>({})
+  const sidebarExpandedByUser = useRef(false)
   const [data, setData] = useState<BoardData>(),
     [error, setError] = useState('')
   const firstStageRequest = useRef<string | null>(null)
+  const [focusedChatWorkId, setFocusedChatWorkId] = useState<string>()
   const [intake, setIntake] = useState(false)
   const [simulatorSettingsOpen, setSimulatorSettingsOpen] = useState(false)
   const [chatContainer] = useState(() => {
@@ -102,95 +102,121 @@ export default function WorkBoardPage({
       slowWhileUnfocused: true
     })
   }, [active, refresh])
+  const cockpit = active && view === 'cockpit'
+  useEffect(() => {
+    if (!cockpit || sidebarExpandedByUser.current) {
+      return
+    }
+    useAppStore.getState().setSidebarOpen(false)
+    return useAppStore.subscribe((state, previous) => {
+      if (state.sidebarOpen && !previous.sidebarOpen) {
+        sidebarExpandedByUser.current = true
+      }
+    })
+  }, [cockpit])
+  const items = data?.snapshot.items ?? []
+  const needle = query.trim().toLowerCase()
+  const matching = items.filter((i) =>
+    [i.title, i.identifier, i.groupName, i.description, i.liveSummary]
+      .join(' ')
+      .toLowerCase()
+      .includes(needle)
+  )
+  const groups = groupCommandItems(matching)
+  const visible = visibleCommandItems(groups, decisionsOnly, history)
+  const item = visible.find((row) => row.id === selectedId) ?? visible[0]
+  if (cockpit && data && item?.id !== selectedId) {
+    select(item?.id)
+  }
+  const session =
+    item?.orcaSessions?.find((s) => workSessionKey(s) === sessionKeys[item.id]) ??
+    item?.orcaSessions?.find((s) => workSessionKey(s) === item.orcaCoordinator)
+  function openFromBoard(workId: string) {
+    const target = items.find((row) => row.id === workId)
+    if (target && ['done', 'canceled'].includes(target.display?.status ?? target.status)) {
+      setHistory(true)
+    }
+    setDecisionsOnly(false)
+    select(workId)
+    setView('cockpit')
+  }
+  function move(step: number, fromId?: string) {
+    const currentId = fromId ?? item?.id
+    const index = visible.findIndex((row) => row.id === currentId)
+    if (index === -1) {
+      return undefined
+    }
+    const target = visible[(index + step + visible.length) % visible.length]
+    setFocusedChatWorkId(undefined)
+    select(target.id)
+    return target.id
+  }
+  const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
+    const modifier =
+      getShortcutPlatform() === 'darwin'
+        ? event.metaKey && !event.ctrlKey
+        : event.ctrlKey && !event.metaKey
+    if (
+      !modifier ||
+      event.altKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.defaultPrevented ||
+      isEditableTarget(event.target) ||
+      document.body.hasAttribute('data-modal-overlay-open') ||
+      (event.target instanceof Element &&
+        event.target.closest(
+          '[role="dialog"], [role="menu"], [role="listbox"], [data-workspace-composer-root]'
+        ))
+    ) {
+      return
+    }
+    if (event.code !== 'BracketLeft' && event.code !== 'BracketRight') {
+      return
+    }
+    if (move(event.code === 'BracketRight' ? 1 : -1)) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+  })
+  useEffect(() => {
+    if (!cockpit) {
+      return
+    }
+    window.addEventListener('keydown', handleShortcut, true)
+    return () => window.removeEventListener('keydown', handleShortcut, true)
+  }, [cockpit])
   if (!active) {
     return null
   }
-  const decisions = data?.snapshot.items.filter(needsWorkDecision) ?? []
-  const item = data?.snapshot.items.find((i) => i.id === selection?.workId)
-  const session =
-    item?.orcaSessions?.find((s) => workSessionKey(s) === selection?.sessionKey) ??
-    item?.orcaSessions?.find((s) => workSessionKey(s) === item.orcaCoordinator)
+  const decisionIndex = groups.in_review.findIndex((row) => row.id === item?.id)
+  const otherDecisions = groups.in_review.length - Number(decisionIndex !== -1)
+  const decisionCount = items.filter(needsWorkDecision).length
   return (
     <section
       aria-label={t('workBoard.native.taskCenter', 'Task Center')}
+      onFocusCapture={(event) =>
+        setFocusedChatWorkId(chatContainer.contains(event.target) ? item?.id : undefined)
+      }
       className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
     >
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b px-5">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={sidebarLabel}
-              aria-expanded={sidebarOpen}
-              onClick={toggleSidebar}
-            >
-              {sidebarOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{sidebarLabel}</TooltipContent>
-        </Tooltip>
-        <Tabs
-          value={view}
-          onValueChange={(v) => {
-            setView(v)
-            setQuery('')
-          }}
-        >
-          <TabsList size="segmented">
-            {Object.entries({
-              board: t('workBoard.native.board', 'Board'),
-              inbox: t('workBoard.inbox.title', 'Decision inbox'),
-              repositories: t('workBoard.native.repositories', 'Repositories'),
-              workspaces: t('workBoard.native.workspaces', 'Workspaces')
-            }).map(([v, label]) => (
-              <TabsTrigger key={v} value={v}>
-                {label}
-                {v === 'inbox' && decisions.length > 0 && (
-                  <Badge variant="warning">{decisions.length}</Badge>
-                )}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        <Input
-          density="compact"
-          aria-label={t('workBoard.native.search', 'Search')}
-          placeholder={
-            view === 'board' || view === 'inbox'
-              ? t('workBoard.native.searchBoard', 'Search ID, title, group…')
-              : t('workBoard.native.search', 'Search')
-          }
-          className="ml-auto w-48 min-w-12 shrink"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={!data}
-          onClick={() => setSimulatorSettingsOpen(true)}
-        >
-          <Smartphone />
-          {t('workBoard.native.simulators', 'Simulators')}
-        </Button>
-        <Action
-          run={refresh}
-          size="icon-sm"
-          variant="ghost"
-          title={t('workBoard.native.refresh', 'Refresh')}
-        >
-          <RefreshCw />
-        </Action>
-        <Button size="toolbar" variant="outline" disabled={!data} onClick={() => setIntake(true)}>
-          <Zap />
-          {t('workBoard.intake.title', 'Quick intake')}
-        </Button>
-        <Button size="toolbar" onClick={() => setCreate({ group: null, status: 'todo' })}>
-          <Plus />
-          {t('workBoard.native.newWork', 'New Work')}
-        </Button>
-      </header>
+      <WorkBoardToolbar
+        view={view}
+        setView={setView}
+        query={query}
+        setQuery={setQuery}
+        decisionCount={decisionCount}
+        listCollapsed={listCollapsed}
+        restoreList={() => setListCollapsed(false)}
+        onExpandSidebar={() => {
+          sidebarExpandedByUser.current = true
+        }}
+        loaded={!!data}
+        refresh={refresh}
+        openSettings={() => setSimulatorSettingsOpen(true)}
+        openIntake={() => setIntake(true)}
+        openCreate={() => setCreate({ group: null, status: 'todo' })}
+      />
       {error && (
         <p role="alert" className="p-3 text-destructive">
           {error}
@@ -198,9 +224,11 @@ export default function WorkBoardPage({
       )}
       <div
         className={
-          view === 'board'
-            ? 'flex min-h-0 flex-1 flex-col overflow-hidden px-5 py-4'
-            : 'scrollbar-sleek min-h-0 flex-1 overflow-auto p-4'
+          view === 'cockpit'
+            ? 'flex min-h-0 min-w-0 flex-1 overflow-hidden'
+            : view === 'board'
+              ? 'flex min-h-0 flex-1 flex-col overflow-hidden px-5 py-4'
+              : 'scrollbar-sleek min-h-0 flex-1 overflow-auto p-4'
         }
       >
         {data ? (
@@ -209,20 +237,96 @@ export default function WorkBoardPage({
               create={(group, status) => setCreate({ group, status })}
               data={data}
               query={query}
-              open={(workId) => setSelection({ workId })}
+              visible={matching}
+              open={openFromBoard}
               refresh={refresh}
             />
-          ) : view === 'inbox' ? (
-            <WorkBoardDecisionInbox
-              items={decisions}
-              query={query}
-              open={(workId) => setSelection({ workId })}
-              refresh={refresh}
-              back={() => {
-                setView('board')
-                setQuery('')
-              }}
-            />
+          ) : view === 'cockpit' ? (
+            <>
+              {!listCollapsed && (
+                <WorkBoardCommandList
+                  groups={groups}
+                  decisionsOnly={decisionsOnly}
+                  toggleDecisions={() => setDecisionsOnly(!decisionsOnly)}
+                  history={history}
+                  toggleHistory={() => setHistory(!history)}
+                  selected={item?.id}
+                  select={select}
+                  move={move}
+                  collapse={() => setListCollapsed(true)}
+                />
+              )}
+              {item ? (
+                <WorkBoardWorkbench
+                  key={item.id}
+                  data={data}
+                  item={item}
+                  otherDecisions={otherDecisions}
+                  nextDecision={() =>
+                    select(groups.in_review[(decisionIndex + 1) % groups.in_review.length].id)
+                  }
+                  draft={drafts[item.id]}
+                  setDraft={(draft) =>
+                    setDrafts((current) => {
+                      const next = { ...current }
+                      if (draft) {
+                        next[item.id] = draft
+                      } else {
+                        delete next[item.id]
+                      }
+                      return next
+                    })
+                  }
+                  takeFirstStageRequest={() => {
+                    if (firstStageRequest.current !== item.id) {
+                      return false
+                    }
+                    firstStageRequest.current = null
+                    return true
+                  }}
+                  openSimulatorSettings={() => setSimulatorSettingsOpen(true)}
+                  session={session}
+                  selectSession={(key, focusChat) => {
+                    if (focusChat) {
+                      setFocusedChatWorkId(item.id)
+                    }
+                    setSessionKeys((current) => ({ ...current, [item.id]: key }))
+                  }}
+                  mountChat={mountChat}
+                  refresh={refresh}
+                />
+              ) : (
+                <div className="m-auto flex flex-col items-center gap-3">
+                  <p className="text-sm text-muted-foreground">
+                    {!items.length
+                      ? t('workBoard.cockpit.empty', 'Create your first Work to get started.')
+                      : decisionsOnly && !needle
+                        ? t(
+                            'workBoard.inbox.empty',
+                            'All clear. No tasks are waiting for your decision.'
+                          )
+                        : !needle && groups.history.length
+                          ? t(
+                              'workBoard.cockpit.historyOnly',
+                              'Expand History to view finished work.'
+                            )
+                          : t('components.native-chat.find.noResults', 'No results')}
+                  </p>
+                  {!items.length && (
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => setIntake(true)}>
+                        <Zap />
+                        {t('workBoard.intake.title', 'Quick intake')}
+                      </Button>
+                      <Button size="sm" onClick={() => setCreate({ group: null, status: 'todo' })}>
+                        <Plus />
+                        {t('workBoard.native.newWork', 'New Work')}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
           ) : view === 'repositories' ? (
             <WorkBoardRepositoriesView repos={data.repos} query={query} refresh={refresh} />
           ) : (
@@ -237,10 +341,13 @@ export default function WorkBoardPage({
           repos={data.repos}
           close={() => setIntake(false)}
           open={async (workId, startFirst) => {
-            setIntake(false)
             firstStageRequest.current = startFirst ? workId : null
-            setSelection({ workId })
             await refresh()
+            setQuery('')
+            setDecisionsOnly(false)
+            select(workId)
+            setView('cockpit')
+            setIntake(false)
           }}
         />
       )}
@@ -252,36 +359,11 @@ export default function WorkBoardPage({
           refresh={refresh}
         />
       )}
-      {data && item && (
-        <WorkItemDetailDialog
-          key={item.id}
-          data={data}
-          item={item}
-          takeFirstStageRequest={() => {
-            if (firstStageRequest.current !== item.id) {
-              return false
-            }
-            firstStageRequest.current = null
-            return true
-          }}
-          openSimulatorSettings={() => setSimulatorSettingsOpen(true)}
-          session={session}
-          selectSession={(sessionKey) =>
-            setSelection((current) =>
-              current?.workId === item.id ? { ...current, sessionKey } : current
-            )
-          }
-          mountChat={mountChat}
-          close={() => {
-            setSelection(undefined)
-            void refresh()
-          }}
-          refresh={refresh}
-        />
-      )}
       <WorkBoardEmbeddedChat
         container={chatContainer}
-        session={session?.kind === 'chat' ? session : undefined}
+        focused={!!item && focusedChatWorkId === item.id}
+        readOnly={item?.status === 'done' || item?.status === 'canceled'}
+        session={cockpit && session?.kind === 'chat' ? session : undefined}
       />
       {simulatorSettingsOpen && data && (
         <WorkBoardSimulatorSettingsDialog

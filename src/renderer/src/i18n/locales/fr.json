@@ -31965,6 +31965,20 @@
     }
   },
   "workBoard": {
+    "cockpit": {
+      "title": "Poste de pilotage",
+      "list": "Liste des tâches",
+      "collapse": "Réduire la liste des tâches",
+      "expand": "Développer la liste des tâches",
+      "autoPilot": "Pilotage automatique",
+      "nextDecision": "Décision suivante ({{count}})",
+      "nextStage": "« {{previous}} » terminée → Suite : {{next}}",
+      "viewStage": "Voir",
+      "runStage": "Exécuter",
+      "hideSuggestion": "Masquer la suggestion d’étape",
+      "empty": "Créez votre première tâche pour commencer.",
+      "historyOnly": "Développez l’historique pour consulter les tâches terminées."
+    },
     "intake": {
       "longName": "Retirez le lien dont le nom d’hôte est trop long ({{name}}).",
       "limit": "Sélectionnez au maximum {{repos}} dépôts et {{links}} liens.",
@@ -32005,14 +32019,9 @@
       "completed": "{{identifier}} a été marqué comme terminé"
     },
     "inbox": {
-      "back": "Retour au tableau",
-      "changed": "La tâche a changé. Consultez l’espace de travail avant de répondre.",
       "collapseSidebar": "Replier la barre latérale",
       "empty": "Tout est à jour. Aucune tâche n’attend votre décision.",
       "expandSidebar": "Déployer la barre latérale",
-      "openWorkbench": "Ouvrir l’espace de travail",
-      "quickReply": "Réponse rapide",
-      "replySent": "Réponse envoyée au coordinateur.",
       "title": "Décisions en attente"
     },
     "stages": {

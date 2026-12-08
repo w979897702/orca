@@ -1907,12 +1907,12 @@ body[data-modal-overlay-open]
 
 /* A short divider sits between two unselected, unhovered tabs only. It is the left tab's ::after, because the active slot's
    ::before is the docked tab's backing; [data-active-tab-dock] marks the selected slot. */
-:where([data-shell-card] [data-tab-group-strip-id]) [data-tab-strip-slot] {
+:where([data-shell-card] [data-tab-group-strip-id], [data-work-session-strip])
+  [data-tab-strip-slot] {
   position: relative;
 }
 
-[data-shell-card]
-  [data-tab-group-strip-id]
+:is([data-shell-card] [data-tab-group-strip-id], [data-work-session-strip])
   [data-tab-strip-slot]:not([data-active-tab-dock], :hover):has(
     + [data-tab-strip-slot]:not([data-active-tab-dock], :hover)
   )::after,

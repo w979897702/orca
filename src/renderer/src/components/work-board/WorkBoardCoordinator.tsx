@@ -61,6 +61,9 @@ export function useWorkActivity(item: Item, refresh: () => Promise<void>) {
             }
             setActivity({ key: key!, value: next })
             setError(undefined)
+            if (item.status === 'done' || item.status === 'canceled') {
+              return
+            }
             const missing = next.workers.filter(
               (w) =>
                 w.sessionId &&

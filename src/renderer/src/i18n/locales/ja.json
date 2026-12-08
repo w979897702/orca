@@ -31048,6 +31048,20 @@
     }
   },
   "workBoard": {
+    "cockpit": {
+      "title": "コックピット",
+      "list": "タスクリスト",
+      "collapse": "タスクリストを折りたたむ",
+      "expand": "タスクリストを展開",
+      "autoPilot": "自動進行",
+      "nextDecision": "次の判断待ち ({{count}})",
+      "nextStage": "「{{previous}}」完了 → 次の段階：{{next}}",
+      "viewStage": "表示",
+      "runStage": "実行",
+      "hideSuggestion": "段階の提案を閉じる",
+      "empty": "最初の Work を作成して始めましょう。",
+      "historyOnly": "履歴を展開して終了した Work を表示します。"
+    },
     "intake": {
       "longName": "ホスト名が長すぎるリンク（{{name}}）を削除してください。",
       "limit": "リポジトリは {{repos}} 件、リンクは {{links}} 件まで選べます。",
@@ -31088,14 +31102,9 @@
       "completed": "{{identifier}} を完了にしました"
     },
     "inbox": {
-      "back": "ボードに戻る",
-      "changed": "タスクが変更されました。返信する前にワークベンチを確認してください。",
       "collapseSidebar": "サイドバーを閉じる",
       "empty": "すべて対応済みです。判断待ちのタスクはありません。",
       "expandSidebar": "サイドバーを開く",
-      "openWorkbench": "ワークベンチを開く",
-      "quickReply": "クイック返信",
-      "replySent": "コーディネーターに返信を送信しました。",
       "title": "判断待ち"
     },
     "stages": {

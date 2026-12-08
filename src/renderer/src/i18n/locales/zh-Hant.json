@@ -31060,6 +31060,20 @@
     }
   },
   "workBoard": {
+    "cockpit": {
+      "title": "指揮艙",
+      "list": "指揮清單",
+      "collapse": "收合指揮清單",
+      "expand": "展開指揮清單",
+      "autoPilot": "自動推進",
+      "nextDecision": "下一項待決定 ({{count}})",
+      "nextStage": "已完成「{{previous}}」→ 下一步：{{next}}",
+      "viewStage": "查看",
+      "runStage": "執行",
+      "hideSuggestion": "關閉階段建議",
+      "empty": "建立第一項 Work，開始工作。",
+      "historyOnly": "展開歷史任務，查看已完成或已取消的 Work。"
+    },
     "intake": {
       "longName": "請移除網域名稱過長的資料連結（{{name}}）。",
       "limit": "最多可選 {{repos}} 個儲存庫、{{links}} 個資料連結。",
@@ -31100,14 +31114,9 @@
       "completed": "{{identifier}} 已標記為已完成"
     },
     "inbox": {
-      "back": "返回看板",
-      "changed": "任務狀態或主控已變更，請打開工作台確認後再回覆。",
       "collapseSidebar": "收合側欄",
       "empty": "已全部清空，目前沒有等待你決定的任務",
       "expandSidebar": "展開側欄",
-      "openWorkbench": "打開工作台",
-      "quickReply": "快速回覆",
-      "replySent": "回覆已傳送給主控。",
       "title": "待我決定"
     },
     "stages": {

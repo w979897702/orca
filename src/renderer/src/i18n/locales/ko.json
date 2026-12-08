@@ -31823,6 +31823,20 @@
     }
   },
   "workBoard": {
+    "cockpit": {
+      "title": "지휘실",
+      "list": "작업 목록",
+      "collapse": "작업 목록 접기",
+      "expand": "작업 목록 펼치기",
+      "autoPilot": "자동 진행",
+      "nextDecision": "다음 결정 대기 작업 ({{count}})",
+      "nextStage": "«{{previous}}» 완료 → 다음 단계: {{next}}",
+      "viewStage": "보기",
+      "runStage": "실행",
+      "hideSuggestion": "단계 제안 닫기",
+      "empty": "첫 작업을 만들어 시작하세요.",
+      "historyOnly": "기록을 펼쳐 종료된 작업을 확인하세요."
+    },
     "intake": {
       "longName": "호스트 이름이 너무 긴 링크({{name}})를 삭제하세요.",
       "limit": "저장소는 {{repos}}개, 링크는 {{links}}개까지 선택하세요.",
@@ -31863,14 +31877,9 @@
       "completed": "{{identifier}}을(를) 완료로 표시했습니다"
     },
     "inbox": {
-      "back": "보드로 돌아가기",
-      "changed": "작업이 변경되었습니다. 답장하기 전에 작업대를 확인하세요.",
       "collapseSidebar": "사이드바 접기",
       "empty": "모두 처리했습니다. 결정을 기다리는 작업이 없습니다.",
       "expandSidebar": "사이드바 펼치기",
-      "openWorkbench": "작업대 열기",
-      "quickReply": "빠른 답장",
-      "replySent": "조정자에게 답장을 보냈습니다.",
       "title": "결정 대기"
     },
     "stages": {

@@ -31571,6 +31571,20 @@
     }
   },
   "workBoard": {
+    "cockpit": {
+      "title": "指挥舱",
+      "list": "指挥流",
+      "collapse": "收起指挥流",
+      "expand": "展开指挥流",
+      "autoPilot": "自动推进",
+      "nextDecision": "下一条待拍板 ({{count}})",
+      "nextStage": "已完成「{{previous}}」→ 下一步：{{next}}",
+      "viewStage": "查看",
+      "runStage": "执行",
+      "hideSuggestion": "关闭阶段建议",
+      "empty": "创建第一项 Work，开始工作。",
+      "historyOnly": "展开历史任务，查看已完成或已取消的 Work。"
+    },
     "intake": {
       "longName": "请移除域名过长的资料链接（{{name}}）。",
       "limit": "最多可选 {{repos}} 个仓库、{{links}} 条资料链接。",
@@ -31611,14 +31625,9 @@
       "completed": "{{identifier}} 已标记为已完成"
     },
     "inbox": {
-      "back": "返回看板",
-      "changed": "任务状态或主控已变更，请打开工作台核对后再回复。",
       "collapseSidebar": "收起侧栏",
       "empty": "全部已清空，暂无等待你拍板的任务",
       "expandSidebar": "展开侧栏",
-      "openWorkbench": "打开工作台",
-      "quickReply": "快速回复",
-      "replySent": "回复已发送给主控。",
       "title": "待我拍板"
     },
     "native": {
@@ -31703,7 +31712,6 @@
       "dirtyCleanup": "有未提交修改",
       "dirtyGit": "有未提交或未推送改动",
       "dirtyWarning": "勾选强制清理会永久删除未提交修改及未跟踪文件。",
-      "discard": "放弃未保存的修改？",
       "done": "已完成",
       "duplicateDevice": "该设备已在名单中。",
       "edit": "编辑",

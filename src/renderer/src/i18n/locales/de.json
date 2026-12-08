@@ -31464,6 +31464,20 @@
     }
   },
   "workBoard": {
+    "cockpit": {
+      "title": "Cockpit",
+      "list": "Aufgabenliste",
+      "collapse": "Aufgabenliste einklappen",
+      "expand": "Aufgabenliste ausklappen",
+      "autoPilot": "Autopilot",
+      "nextDecision": "Nächste Entscheidung ({{count}})",
+      "nextStage": "„{{previous}}“ abgeschlossen → Weiter mit {{next}}",
+      "viewStage": "Ansehen",
+      "runStage": "Starten",
+      "hideSuggestion": "Phasenvorschlag ausblenden",
+      "empty": "Erstelle deine erste Aufgabe, um loszulegen.",
+      "historyOnly": "Klappe den Verlauf aus, um beendete Aufgaben anzusehen."
+    },
     "intake": {
       "longName": "Entferne den Link mit dem zu langen Hostnamen ({{name}}).",
       "limit": "Wähle höchstens {{repos}} Repositorys und {{links}} Links.",
@@ -31504,14 +31518,9 @@
       "completed": "{{identifier}} als erledigt markiert"
     },
     "inbox": {
-      "back": "Zurück zum Board",
-      "changed": "Die Aufgabe hat sich geändert. Prüfe vor der Antwort die Arbeitsansicht.",
       "collapseSidebar": "Seitenleiste einklappen",
       "empty": "Alles erledigt. Keine Aufgabe wartet auf deine Entscheidung.",
       "expandSidebar": "Seitenleiste ausklappen",
-      "openWorkbench": "Arbeitsansicht öffnen",
-      "quickReply": "Schnellantwort",
-      "replySent": "Antwort an den Koordinator gesendet.",
       "title": "Entscheidungen"
     },
     "stages": {

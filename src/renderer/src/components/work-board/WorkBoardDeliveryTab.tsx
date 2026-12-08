@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useKeepFloatingTerminalTriggerClear } from '@/components/floating-terminal/trigger/floating-terminal-trigger-keep-clear'
 import {
   Check,
   Circle,
@@ -217,6 +218,8 @@ export function WorkBoardDeliveryTab({
   const fields = deliveryLabels(t)
   const summary = item.deliverySummary
   const ended = ['done', 'canceled'].includes(item.status)
+  const footer = useRef<HTMLElement>(null)
+  useKeepFloatingTerminalTriggerClear(footer, !ended)
   const verdict = summary?.reviewStatus ?? 'pending'
   const heading = 'mb-2 text-xs font-semibold'
   const updateStatus = async (status: 'done' | 'in_progress') => {
@@ -261,14 +264,14 @@ export function WorkBoardDeliveryTab({
           <h3 className="font-semibold">
             {t('workBoard.delivery.summary', 'Delivery and acceptance')}
           </h3>
-          {!editing && (
+          {!ended && !editing && (
             <Button size="xs" variant="ghost" onClick={() => setEditing(true)}>
               <Pencil />
               {t('workBoard.delivery.edit', 'Edit summary')}
             </Button>
           )}
         </div>
-        {editing ? (
+        {editing && !ended ? (
           <DeliveryEditor item={item} refresh={refresh} close={() => setEditing(false)} />
         ) : (
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 [&>dt]:text-muted-foreground">
@@ -319,7 +322,7 @@ export function WorkBoardDeliveryTab({
         )}
       </section>
       {!ended && (
-        <footer className="flex flex-wrap items-center justify-end gap-1.5 pt-3">
+        <footer ref={footer} className="flex flex-wrap items-center justify-end gap-1.5 pt-3">
           <Action
             size="xs"
             disabled={item.status === 'in_progress' || editing}

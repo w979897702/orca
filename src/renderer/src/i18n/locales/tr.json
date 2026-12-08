@@ -31897,6 +31897,20 @@
     }
   },
   "workBoard": {
+    "cockpit": {
+      "title": "Kokpit",
+      "list": "Görev listesi",
+      "collapse": "Görev listesini daralt",
+      "expand": "Görev listesini genişlet",
+      "autoPilot": "Otomatik ilerleme",
+      "nextDecision": "Sıradaki karar ({{count}})",
+      "nextStage": "“{{previous}}” tamamlandı → Sıradaki aşama: {{next}}",
+      "viewStage": "Görüntüle",
+      "runStage": "Çalıştır",
+      "hideSuggestion": "Aşama önerisini kapat",
+      "empty": "Başlamak için ilk görevinizi oluşturun.",
+      "historyOnly": "Tamamlanan görevleri görmek için geçmişi genişletin."
+    },
     "intake": {
       "longName": "Ana makine adı çok uzun olan bağlantıyı kaldırın ({{name}}).",
       "limit": "En fazla {{repos}} depo ve {{links}} bağlantı seçin.",
@@ -31937,14 +31951,9 @@
       "completed": "{{identifier}} tamamlandı olarak işaretlendi"
     },
     "inbox": {
-      "back": "Panoya dön",
-      "changed": "Görev değişti. Yanıtlamadan önce çalışma panelini kontrol edin.",
       "collapseSidebar": "Kenar çubuğunu daralt",
       "empty": "Tamamlandı. Kararınızı bekleyen görev yok.",
       "expandSidebar": "Kenar çubuğunu genişlet",
-      "openWorkbench": "Çalışma panelini aç",
-      "quickReply": "Hızlı yanıt",
-      "replySent": "Yanıt koordinatöre gönderildi.",
       "title": "Karar bekleyenler"
     },
     "stages": {
