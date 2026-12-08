@@ -21,19 +21,25 @@ function agentFor(rows, session) {
     .find((row) => row.worktreeId === session.worktreeId)
     ?.agents?.find((agent) => {
       const tab = agent.paneKey?.split(':')[0]
-      return (
-        ['antigravity', 'codex'].includes(agent.agentType) &&
-        (session.kind === 'chat'
-          ? tab === `structured-agent-session-${session.sessionId}` ||
+      return session.kind === 'chat'
+        ? tab === `structured-agent-session-${session.sessionId}` ||
             (agent.orcaSessionId === session.sessionId &&
               tab?.startsWith('structured-agent-session-'))
-          : tab === session.sessionId)
-      )
+        : tab === session.sessionId
     })
 }
 async function localRows(host) {
   const { worktrees } = await host.getWorktreePs(10000, true, false)
   return worktrees.filter((row) => row.hostId === 'local' && !row.isArchived)
+}
+
+function coordinatorRow(matching) {
+  // Work 创建的文件夹项目以根工作区为入口，同路径还可能列出独立工作区实例。
+  return matching.find((row) => row.isMainWorktree) ?? matching[0]
+}
+
+function linkedSession(item, key) {
+  return item.orcaSessions?.find((session) => sessionKey(session) === key)
 }
 
 export async function openWorkBoard(userData, host, options) {
@@ -101,20 +107,63 @@ export async function openWorkBoard(userData, host, options) {
     }
     return ctx
   }
-  async function choices(item, rows) {
+  async function chatRecord(session, optional) {
+    try {
+      const records = await host.openAgentSessionRecordStore()
+      const record = await records.getRecord(session.sessionId)
+      if (
+        record?.location.executionHostId === 'local' &&
+        record.location.workspaceId === session.worktreeId
+      ) {
+        return record
+      }
+    } catch (error) {
+      if (!optional) {
+        throw error
+      }
+      console.warn(`任务看板无法读取会话 ${session.sessionId} 的展示信息`, error)
+    }
+  }
+
+  async function readCoordinator(item, row, rows, { includeTitle = true } = {}) {
+    let key = row ? row.coordinatorKey : item.orcaCoordinator
+    if (row && key === undefined && item.orcaCoordinator) {
+      const updated = await host.updateManagedWorktreeMeta(
+        `id:${row.worktreeId}`,
+        { coordinatorKey: item.orcaCoordinator },
+        undefined,
+        { initializeCoordinatorOnly: true }
+      )
+      key = updated.coordinatorKey === undefined ? item.orcaCoordinator : updated.coordinatorKey
+    }
+    let session = linkedSession(item, key)
+    if (row && key && !session) {
+      const match = /^orca:(chat|terminal):(.+)$/.exec(key)
+      if (match) {
+        const [, kind, sessionId] = match
+        session = { kind, sessionId, worktreeId: row.worktreeId }
+        if (!includeTitle) {
+          return { key, session }
+        }
+        const agent = agentFor(rows, session)
+        let title =
+          agent?.conversationName?.trim() || agent?.displayName?.trim() || agent?.taskTitle?.trim()
+        if (!title && kind === 'chat') {
+          title = (await chatRecord(session, true))?.conversationName?.trim()
+        }
+        session.title =
+          title?.slice(0, 512) || `${kind === 'chat' ? '聊天' : '终端'} · ${sessionId.slice(0, 8)}`
+      }
+    }
+    return { key, session }
+  }
+
+  async function choices(item, rows, optionalRecords = false) {
     const result = []
-    let records
     for (const session of item.orcaSessions ?? []) {
       let agent = agentFor(rows, session)?.agentType
       if (!agent && session.kind === 'chat') {
-        records ??= await host.openAgentSessionRecordStore()
-        const record = await records.getRecord(session.sessionId)
-        if (
-          record?.location.executionHostId === 'local' &&
-          record.location.workspaceId === session.worktreeId
-        ) {
-          agent = record.provider
-        }
+        agent = (await chatRecord(session, optionalRecords))?.provider
       }
       if (['antigravity', 'codex'].includes(agent)) {
         result.push({ key: sessionKey(session), title: session.title, agent })
@@ -122,11 +171,20 @@ export async function openWorkBoard(userData, host, options) {
     }
     return result
   }
-  function display(inputItems, rows) {
+  async function display(inputItems, rows) {
     const states = new Map()
-    const decorated = git.decorate(inputItems).map((item) => {
+    const decorated = []
+    for (const input of git.decorate(inputItems)) {
+      const { orcaCoordinator: _legacy, ...item } = input
       const directory = item.workspaceId && store.getWorkspace(item.workspaceId)?.workspacePath
       const matching = directory ? rows.filter((row) => row.path === directory) : []
+      const { key, session } = await readCoordinator(input, coordinatorRow(matching), rows)
+      if (key) {
+        item.orcaCoordinator = key
+        if (session && !linkedSession(input, key)) {
+          item.orcaSessions = [...(input.orcaSessions ?? []), session]
+        }
+      }
       if (matching.length) {
         const statuses = matching.map((row) => row.sidebarStatus)
         states.set(
@@ -147,11 +205,8 @@ export async function openWorkBoard(userData, host, options) {
       ) {
         states.set(item.workspaceId, null)
       }
-      const agent = agentFor(
-        rows,
-        (item.orcaSessions ?? []).find((s) => sessionKey(s) === item.orcaCoordinator)
-      )
-      return {
+      const agent = agentFor(rows, session)
+      decorated.push({
         ...item,
         waiting: Boolean(
           agent &&
@@ -161,9 +216,38 @@ export async function openWorkBoard(userData, host, options) {
         hasHistorySessions: Boolean(
           (item.orcaSessions ?? []).length || item.execution.bindings.length
         )
-      }
-    })
+      })
+    }
     return projectWorkItems(decorated, [], { orcaStates: states }).items
+  }
+  async function registerWorkspace(item, directory) {
+    const repo =
+      (await host.listVisibleRepos()).find(
+        (repo) =>
+          repo.path === directory &&
+          !repo.connectionId &&
+          (!repo.executionHostId || repo.executionHostId === 'local')
+      ) ?? (await host.addRepo(directory, 'folder', undefined, workItemProjectName(item)))
+    if (repo.kind !== 'folder' || repo.path !== directory) {
+      throw new Error('Orca 项目与 Work 文件夹不匹配')
+    }
+    const worktreeId = `${repo.id}::${directory}`
+    const name = workItemProjectName(item)
+    if (repo.displayName !== name) {
+      await host.updateProjectHostSetup({
+        setupId: repo.id,
+        hostId: 'local',
+        updates: { displayName: name }
+      })
+    }
+    const root = await host.showManagedWorktree(`id:${worktreeId}`, 'local')
+    if (root.displayName !== name) {
+      await host.updateManagedWorktreeMeta(`id:${worktreeId}`, {
+        displayName: name,
+        displayNameIsPinned: true
+      })
+    }
+    return { ...root, worktreeId }
   }
   return {
     store,
@@ -174,123 +258,100 @@ export async function openWorkBoard(userData, host, options) {
     async list() {
       const snapshot = workItems.getSnapshot()
       const rows = await localRows(host)
-      const missing = new Set(
-        rows.filter((row) => row.coordinatorKey === undefined).map((row) => row.worktreeId)
-      )
-      for (const item of snapshot.items) {
-        const session =
-          item.orcaCoordinator &&
-          item.orcaSessions?.find((s) => sessionKey(s) === item.orcaCoordinator)
-        if (session && missing.has(session.worktreeId)) {
-          await host.updateManagedWorktreeMeta(
-            `id:${session.worktreeId}`,
-            { coordinatorKey: item.orcaCoordinator },
-            undefined,
-            { initializeCoordinatorOnly: true }
-          )
-        }
-      }
-      return { ...snapshot, items: display(snapshot.items, rows) }
+      return { ...snapshot, items: await display(snapshot.items, rows) }
     },
     async get(id) {
       const { item, workspace } = environments.getContext(id)
       const rows = await localRows(host)
-      const [projected] = display([item], rows)
-      return { item: projected, workspace, sessionAgents: await choices(item, rows) }
+      const [projected] = await display([item], rows)
+      return { item: projected, workspace, sessionAgents: await choices(projected, rows, true) }
     },
     coordinatorChoices(id) {
       return withItem(id, async (key) => choices((await context(key)).item, await localRows(host)))
     },
     openCoordinator(id, selected, launch) {
-      return withItem(id, async (key) => {
-        const { item, workspace } = await context(key)
-        const finish = async (key, session) => {
-          if (session) {
-            const selector = `id:${session.worktreeId}`
-            const root = await host.showManagedWorktree(selector, 'local')
-            // 旧工作项首次打开时迁移。此后的改绑与显式清空由工作区拥有。
-            if (root.coordinatorKey === undefined || !item.orcaCoordinator) {
-              await host.updateManagedWorktreeMeta(
-                selector,
-                { coordinatorKey: key },
-                undefined,
-                item.orcaCoordinator ? { initializeCoordinatorOnly: true } : undefined
-              )
-            }
+      return withItem(id, async (id) => {
+        const { item, workspace } = await context(id)
+        const rows = await localRows(host)
+        const directory = workspace.workspacePath
+        let row = coordinatorRow(rows.filter((row) => row.path === directory))
+        if (!row) {
+          const linked = linkedSession(item, item.orcaCoordinator || selected)
+          if (linked) {
+            const root = await host.showManagedWorktree(`id:${linked.worktreeId}`, 'local')
+            row = { ...root, worktreeId: linked.worktreeId }
+          } else if (selected && !item.orcaCoordinator) {
+            throw new Error('请选择仍可打开的 Gemini 或 Codex 会话作为主控')
+          } else {
+            row = await registerWorkspace(item, directory)
           }
-          const current = items.getItem(item.id)
-          const next =
-            current.status === 'todo'
-              ? items.updateItem(
-                  item.id,
-                  { status: 'in_progress' },
-                  { ifVersion: current.version, actorType: 'system' }
-                )
-              : current
-          const synced = environments.syncItem(next)
-          if (synced.contextSyncWarning) {
-            throw new Error(`主控已绑定，工作区上下文同步失败：${synced.contextSyncWarning}`)
-          }
-          return { key, session }
+        } else if (
+          row.coordinatorKey === undefined &&
+          !item.orcaCoordinator &&
+          !selected &&
+          row.worktreeId === `${row.repoId}::${directory}`
+        ) {
+          row = await registerWorkspace(item, directory)
         }
-        if (item.orcaCoordinator) {
-          if (selected && selected !== item.orcaCoordinator) {
+        const current = await readCoordinator(item, row, rows)
+        let session = current.session
+        if (current.key) {
+          if (selected && selected !== current.key) {
             throw new Error('主控已被其他窗口选定，请刷新看板')
           }
-          return finish(
-            item.orcaCoordinator,
-            (item.orcaSessions ?? []).find((s) => sessionKey(s) === item.orcaCoordinator)
-          )
-        }
-        if (selected) {
-          if (!(await choices(item, await localRows(host))).some((c) => c.key === selected)) {
+          if (!session) {
+            throw new Error('无法识别工作区的主对话会话')
+          }
+        } else if (selected) {
+          if (!(await choices(item, rows)).some((choice) => choice.key === selected)) {
             throw new Error('请选择仍可打开的 Gemini 或 Codex 会话作为主控')
           }
-          items.bindOrcaCoordinator(key, selected)
-          return finish(
-            selected,
-            item.orcaSessions.find((s) => sessionKey(s) === selected)
+          session = linkedSession(item, selected)
+        } else {
+          const { worktreeId } = row
+          const result = await launch(`id:${worktreeId}`)
+          if (result.worktreeId !== worktreeId || result.outcome.kind !== 'structured') {
+            throw new Error('Gemini 主控需要当前工作区的原生聊天')
+          }
+          session = {
+            kind: 'chat',
+            sessionId: result.outcome.sessionId,
+            worktreeId,
+            title: `Gemini 聊天 · ${result.outcome.sessionId.slice(0, 8)}`
+          }
+        }
+        const key = sessionKey(session)
+        if (!linkedSession(item, key)) {
+          items.linkOrcaSession(id, { ...session, source }, row)
+        }
+        if (!current.key) {
+          const updated = await host.updateManagedWorktreeMeta(
+            `id:${row.worktreeId}`,
+            { coordinatorKey: key },
+            undefined,
+            current.key === null ? { ifCoordinatorKey: null } : { initializeCoordinatorOnly: true }
           )
+          if (updated.coordinatorKey !== key) {
+            throw new Error('主控已被其他窗口选定，请刷新看板')
+          }
         }
-        const directory = workspace.workspacePath
-        const repo =
-          (await host.listVisibleRepos()).find(
-            (repo) =>
-              repo.path === directory &&
-              !repo.connectionId &&
-              (!repo.executionHostId || repo.executionHostId === 'local')
-          ) ?? (await host.addRepo(directory, 'folder', undefined, workItemProjectName(item)))
-        if (repo.kind !== 'folder' || repo.path !== directory) {
-          throw new Error('Orca 项目与 Work 文件夹不匹配')
+        if (item.orcaCoordinator !== key) {
+          items.bindOrcaCoordinator(id, key)
         }
-        const worktreeId = `${repo.id}::${directory}`
-        const name = workItemProjectName(item)
-        if (repo.displayName !== name) {
-          await host.updateProjectHostSetup({
-            setupId: repo.id,
-            hostId: 'local',
-            updates: { displayName: name }
-          })
+        const bound = items.getItem(id)
+        const next =
+          bound.status === 'todo'
+            ? items.updateItem(
+                id,
+                { status: 'in_progress' },
+                { ifVersion: bound.version, actorType: 'system' }
+              )
+            : bound
+        const synced = environments.syncItem(next)
+        if (synced.contextSyncWarning) {
+          throw new Error(`主控已绑定，工作区上下文同步失败：${synced.contextSyncWarning}`)
         }
-        const root = await host.showManagedWorktree(`id:${worktreeId}`, 'local')
-        if (root.displayName !== name) {
-          await host.updateManagedWorktreeMeta(`id:${worktreeId}`, {
-            displayName: name,
-            displayNameIsPinned: true
-          })
-        }
-        const result = await launch(`id:${worktreeId}`)
-        if (result.worktreeId !== worktreeId || result.outcome.kind !== 'structured') {
-          throw new Error('Gemini 主控需要当前工作区的原生聊天')
-        }
-        const session = {
-          kind: 'chat',
-          sessionId: result.outcome.sessionId,
-          worktreeId,
-          title: `Gemini 聊天 · ${result.outcome.sessionId.slice(0, 8)}`
-        }
-        items.linkOrcaSession(key, { ...session, source }, true)
-        return finish(sessionKey(session), session)
+        return { key, session }
       })
     },
     async simulator(action, input, owner) {
@@ -305,17 +366,15 @@ export async function openWorkBoard(userData, host, options) {
         return store.releaseSimulator(item.identifier, owner, input.platform, input.leaseId)
       }
       if (action === 'reclaim') {
-        const session = (item.orcaSessions ?? []).find(
-          (session) => sessionKey(session) === item.orcaCoordinator
-        )
-        const terminal = session?.kind === 'terminal' && agentFor(await localRows(host), session)
+        const rows = await localRows(host)
+        const workspace = item.workspaceId && store.getWorkspace(item.workspaceId)
+        const row =
+          workspace && coordinatorRow(rows.filter((row) => row.path === workspace.workspacePath))
+        const { session } = await readCoordinator(item, row, rows, { includeTitle: false })
+        const terminal = session?.kind === 'terminal' && agentFor(rows, session)
         const coordinatorCaller =
           session?.kind === 'chat' ? session.sessionId === owner : terminal?.orcaSessionId === owner
-        return store.reclaimSimulator(
-          item.identifier,
-          coordinatorCaller ? item.orcaCoordinator : owner,
-          input
-        )
+        return store.reclaimSimulator(item.identifier, coordinatorCaller, input)
       }
       const result = store.acquireSimulator(
         item,
@@ -328,9 +387,13 @@ export async function openWorkBoard(userData, host, options) {
       }
       return result
     },
-    linkSession(id, input) {
+    async linkSession(id, input) {
       const { item } = workItems.getItem(id)
-      items.linkOrcaSession(item.id, { ...input, source })
+      const row =
+        typeof input.worktreeId === 'string' && input.worktreeId.startsWith('folder:')
+          ? (await localRows(host)).find((row) => row.worktreeId === input.worktreeId)
+          : undefined
+      items.linkOrcaSession(item.id, { ...input, source }, row)
       return workItems.getItem(id)
     },
     async deleteWithCleanup(id, input) {

@@ -64,7 +64,7 @@ type Ports = {
 
 export async function updateRuntimeManagedWorktreeMetadata(args: {
   selector: string
-  initializeCoordinatorOnly?: boolean
+  coordinatorCondition?: { expected: null | undefined }
   updates: Updates
   store: RuntimeStore
   ports: Ports
@@ -191,8 +191,9 @@ export async function updateRuntimeManagedWorktreeMetadata(args: {
       : `id:${worktree.id}`
   // 旧看板迁移与手机改绑可能同时发生，在实际写入前保留用户的选择。
   if (
-    args.initializeCoordinatorOnly &&
-    readWorktreeMetaForHost(args.store, target.id, target.hostId)?.coordinatorKey !== undefined
+    args.coordinatorCondition &&
+    readWorktreeMetaForHost(args.store, target.id, target.hostId)?.coordinatorKey !==
+      args.coordinatorCondition.expected
   ) {
     return args.ports.showWorktree(readBack)
   }

@@ -427,19 +427,24 @@ export class ControlCenterStore {
     return { status: 'released' }
   }
 
-  reclaimSimulator(workId, caller, { platform, leaseId, owner, selector, ownerStopped }) {
+  reclaimSimulator(
+    workId,
+    coordinatorCaller,
+    { platform, leaseId, owner, selector, ownerStopped }
+  ) {
     if (ownerStopped !== true) {
       throw new Error('主控须先核实原执行会话已停止')
     }
     if (![owner, selector, leaseId].every((value) => typeof value === 'string' && value.length)) {
       throw new Error('需要原会话、设备标识和租约凭据')
     }
+    if (coordinatorCaller !== true) {
+      throw new Error('当前 Work 的主控绑定或目标租约不匹配，请重新核对')
+    }
     const result = this.db
       .prepare(`DELETE FROM simulator_leases
-      WHERE work_id = ? AND owner = ? AND platform = ? AND selector = ? AND lease_id = ?
-      AND EXISTS (SELECT 1 FROM work_items w JOIN work_item_orca_coordinators c ON c.work_item_id = w.id
-        WHERE w.identifier = simulator_leases.work_id AND c.session_key = ?)`)
-      .run(workId, owner, platform, selector, leaseId, caller)
+      WHERE work_id = ? AND owner = ? AND platform = ? AND selector = ? AND lease_id = ?`)
+      .run(workId, owner, platform, selector, leaseId)
     if (!result.changes) {
       throw new Error('当前 Work 的主控绑定或目标租约不匹配，请重新核对')
     }

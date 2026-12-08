@@ -86,6 +86,33 @@ export function WorkspaceCoordinatorMenuItem({
   )
 }
 
+async function createWorkspaceCoordinator(worktreeId: string, groupId: string) {
+  const host = selectKnownWorktreeById(useAppStore.getState(), worktreeId)?.hostId
+  const { launchAgentInNewTabWithOutcome } =
+    await import('@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab')
+  const { settleAgentTabLaunch } =
+    await import('@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab-host-agents')
+  const launch = launchAgentInNewTabWithOutcome({
+    requestId: createNonSecureContextUuid(),
+    agent: 'antigravity',
+    requestedSurface: 'chat',
+    worktreeId,
+    workspaceExecutionHostId: host,
+    groupId
+  })
+  const result = await settleAgentTabLaunch(launch)
+  if (result.kind === 'structured') {
+    await bind(worktreeId, workspaceCoordinatorKey('chat', result.sessionId), host)
+  } else if (result.kind !== 'failed' || !result.notified) {
+    toast.error(
+      translate(
+        'workspaceCoordinator.unavailable',
+        'Could not open an Antigravity chat in this workspace.'
+      )
+    )
+  }
+}
+
 export function NewWorkspaceCoordinatorMenuItem({
   worktreeId,
   groupId
@@ -97,36 +124,14 @@ export function NewWorkspaceCoordinatorMenuItem({
   if (isFloatingWorkspaceId(worktreeId)) {
     return null
   }
-  const create = async () => {
-    const host = selectKnownWorktreeById(useAppStore.getState(), worktreeId)?.hostId
-    const { launchAgentInNewTabWithOutcome } =
-      await import('@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab')
-    const { settleAgentTabLaunch } =
-      await import('@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab-host-agents')
-    const launch = launchAgentInNewTabWithOutcome({
-      requestId: createNonSecureContextUuid(),
-      agent: 'antigravity',
-      requestedSurface: 'chat',
-      worktreeId,
-      workspaceExecutionHostId: host,
-      groupId
-    })
-    const result = await settleAgentTabLaunch(launch)
-    if (result.kind === 'structured') {
-      await bind(worktreeId, workspaceCoordinatorKey('chat', result.sessionId), host)
-    } else if (result.kind !== 'failed' || !result.notified) {
-      toast.error(
-        translate(
-          'workspaceCoordinator.unavailable',
-          'Could not open an Antigravity chat in this workspace.'
-        )
-      )
-    }
-  }
   return (
     <DropdownMenuItem
       variant="create"
-      onSelect={() => void create().catch((error: unknown) => toast.error(String(error)))}
+      onSelect={() =>
+        void createWorkspaceCoordinator(worktreeId, groupId).catch((error: unknown) =>
+          toast.error(String(error))
+        )
+      }
     >
       <MessageSquare className="size-4" />
       {t('workspaceCoordinator.create', 'New main conversation')}

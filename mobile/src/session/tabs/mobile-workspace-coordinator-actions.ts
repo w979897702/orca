@@ -1,5 +1,5 @@
 import { MessageSquare } from 'lucide-react-native'
-import { translate } from '../../i18n/mobile-i18n'
+import type { Translate } from '../../i18n/mobile-i18n'
 import { sessionWorktreeRecordSchema } from '../../worktree/catalog/session-worktree-record-reply-schema'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
@@ -22,6 +22,7 @@ const setCoordinator = bindDeferredRpcOperation(
 
 export function workspaceCoordinatorActions(
   scope: MobileSessionController,
+  t: Translate,
   tab?: MobileSessionTab | null
 ): ActionSheetAction[] {
   const { client, worktreeId, coordinatorKey, showToast } = scope
@@ -44,10 +45,7 @@ export function workspaceCoordinatorActions(
     const read = setCoordinator.interpret(reply)
     if (!read.accepted || read.value?.coordinatorKey !== key) {
       throw new Error(
-        translate(
-          'workspaceCoordinator.updateHost',
-          'Update the host to manage the main conversation.'
-        )
+        t('workspaceCoordinator.updateHost', 'Update the host to manage the main conversation.')
       )
     }
   }
@@ -64,8 +62,8 @@ export function workspaceCoordinatorActions(
         id: 'bindCoordinator',
         icon: MessageSquare,
         label: active
-          ? translate('workspaceCoordinator.clear', 'Unset main conversation')
-          : translate('workspaceCoordinator.set', 'Set as main conversation'),
+          ? t('workspaceCoordinator.clear', 'Unset main conversation')
+          : t('workspaceCoordinator.set', 'Set as main conversation'),
         onPress: () => void write(active ? null : next).catch(report)
       }
     ]
@@ -75,7 +73,7 @@ export function workspaceCoordinatorActions(
     if (result.kind !== 'created') {
       throw new Error(
         result.kind === 'unsupported'
-          ? translate(
+          ? t(
               'workspaceCoordinator.unavailable',
               'Could not open an Antigravity chat in this workspace.'
             )
@@ -92,7 +90,7 @@ export function workspaceCoordinatorActions(
     {
       id: 'newCoordinator',
       icon: MessageSquare,
-      label: translate('workspaceCoordinator.create', 'New main conversation'),
+      label: t('workspaceCoordinator.create', 'New main conversation'),
       onPress: () => void create().catch(report)
     }
   ]

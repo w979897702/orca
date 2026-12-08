@@ -287,7 +287,7 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
       groups={() => [
         [
           ...tabRows(),
-          ...(menuTab ? workspaceCoordinatorActions(controller, menuTab) : []),
+          ...(menuTab ? workspaceCoordinatorActions(controller, t, menuTab) : []),
           ...getMobileCopyTabIdActions({
             tabId: menuTab?.id,
             clipboard,

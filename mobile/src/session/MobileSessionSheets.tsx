@@ -113,7 +113,7 @@ export const MobileSessionSheets = memo(function MobileSessionSheets({
         surfaceChoice={createTabAgentSurfaceChoice}
         agentStatusRow={createTabAgentStatusRow}
         bot={controller.botNewTabActions}
-        coordinatorActions={workspaceCoordinatorActions(controller)}
+        coordinatorActions={workspaceCoordinatorActions(controller, t)}
         canCreateBrowser={canCreateBrowser}
         browserProfileLabel={browserProfile.newTabLabel}
         onChooseBrowserProfile={() => browserProfile.setPickerOpen(true)}

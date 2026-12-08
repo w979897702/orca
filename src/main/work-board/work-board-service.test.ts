@@ -42,34 +42,80 @@ it('保留旧库和 WAL 中已提交的数据，重开沿用 Orca 新库', async
   }
 })
 
-it('工作项支持修改、删除和撤销，并发打开主控只准备一个空 Workspace 和一条会话', async () => {
+type WorkspaceRow = {
+  worktreeId: string
+  path: string
+  hostId: string
+  coordinatorKey?: string | null
+  displayName?: string
+  agents?: {
+    paneKey: string
+    agentType: string
+    orcaSessionId?: string
+    conversationName?: string
+    state: string
+  }[]
+}
+
+async function coordinatorBoard() {
   const root = await mkdtemp(path.join(os.tmpdir(), 'orca-board-'))
   roots.push(root)
   const config = path.join(root, 'config.json')
   await writeFile(config, JSON.stringify({ workspaceRoot: path.join(root, 'workspaces') }))
   const repoId = randomUUID()
-  const metadata = new Map<string, { coordinatorKey?: string | null }>()
+  const rows = new Map<string, WorkspaceRow>()
+  const records = new Map<
+    string,
+    {
+      provider: string
+      location: { executionHostId: string; workspaceId: string }
+      conversationName?: string
+    }
+  >()
   const host = {
-    getWorktreePs: async () => ({
-      worktrees: [...metadata].map(([selector, data]) => ({
-        worktreeId: selector.slice(3),
-        hostId: 'local',
-        ...data
-      }))
-    }),
+    getWorktreePs: async () => ({ worktrees: Array.from(rows.values(), (row) => ({ ...row })) }),
     listVisibleRepos: () => [],
     updateProjectHostSetup: async () => {},
-    showManagedWorktree: async (id: string) => metadata.get(id) ?? {},
-    updateManagedWorktreeMeta: async (id: string, patch: { coordinatorKey?: string }) =>
-      metadata.set(id, { ...metadata.get(id), ...patch }),
-    addRepo: async (directory: string) => ({ id: repoId, path: directory, kind: 'folder' })
+    showManagedWorktree: async (selector: string) => rows.get(selector.slice(3))!,
+    updateManagedWorktreeMeta: async (
+      selector: string,
+      patch: Partial<WorkspaceRow>,
+      _writer: unknown,
+      condition?: { initializeCoordinatorOnly?: true; ifCoordinatorKey?: null }
+    ) => {
+      const row = rows.get(selector.slice(3))!
+      if (
+        !condition ||
+        row.coordinatorKey ===
+          (condition.initializeCoordinatorOnly ? undefined : condition.ifCoordinatorKey)
+      ) {
+        Object.assign(row, patch)
+      }
+      return { ...row }
+    },
+    addRepo: async (directory: string) => {
+      const worktreeId = `${repoId}::${directory}`
+      rows.set(worktreeId, { worktreeId, path: directory, hostId: 'local' })
+      return { id: repoId, path: directory, kind: 'folder' }
+    },
+    openAgentSessionRecordStore: () => ({ getRecord: (id: string) => records.get(id) })
   }
   const board = await openWorkBoard(root, host, {
     legacyPath: path.join(root, 'absent.db'),
     configPaths: [config]
   })
+  const item = board.workItems.createItem({ title: '迁移验收' })
+  let launches = 0
+  const launch = async (selector: string) => ({
+    worktreeId: selector.slice(3),
+    outcome: { kind: 'structured', sessionId: `launched-${++launches}` }
+  })
+  return { board, item, rows, records, launch, launches: () => launches }
+}
+
+it('工作项支持修改、删除和撤销，并发打开主控只准备一个空 Workspace 和一条会话', async () => {
+  const { board, item, rows, launch, launches } = await coordinatorBoard()
   try {
-    const item = board.workItems.createItem({ title: '迁移验收' })
     const changed = board.workItems.updateItem(item.id, {
       title: '主控验收',
       ifVersion: item.version
@@ -77,40 +123,221 @@ it('工作项支持修改、删除和撤销，并发打开主控只准备一个�
     board.deleteItem(item.id, { ifVersion: changed.version })
     expect((await board.list()).items).toHaveLength(0)
     board.undoDelete(item.id)
-    let launches = 0
-    const launch = async (selector: string) => {
-      launches++
-      return {
-        worktreeId: selector.slice(3),
-        outcome: { kind: 'structured', sessionId: randomUUID() }
-      }
-    }
     const [first, second] = await Promise.all([
       board.openCoordinator(item.id, undefined, launch),
       board.openCoordinator(item.identifier, undefined, launch)
     ])
-    expect(launches).toBe(1)
+    expect(launches()).toBe(1)
     expect(second.key).toBe(first.key)
     const { item: bound, workspace } = board.environments.getContext(item.id)
     expect(bound.status).toBe('in_progress')
     expect(bound.workspaceBinding).toBe('exclusive')
     expect(bound.orcaCoordinator).toBe(first.key)
-    expect(metadata.get(`id:${first.session.worktreeId}`)?.coordinatorKey).toBe(first.key)
-    const selector = `id:${first.session.worktreeId}`
-    metadata.set(selector, {})
-    await board.list()
-    expect(metadata.get(selector)?.coordinatorKey).toBe(first.key)
-    for (const coordinatorKey of ['orca:chat:replacement', null]) {
-      metadata.set(selector, { coordinatorKey })
-      await board.openCoordinator(item.id, undefined, launch)
-      expect(metadata.get(selector)?.coordinatorKey).toBe(coordinatorKey)
-    }
-    expect(launches).toBe(1)
+    expect(rows.get(first.session.worktreeId)?.coordinatorKey).toBe(first.key)
     expect(bound.orcaSessions).toHaveLength(1)
     expect(workspace.repositories).toEqual([])
     expect(await readFile(path.join(workspace.workspacePath, 'AGENTS.md'), 'utf8')).toContain(
       '主控验收'
     )
+  } finally {
+    board.store.close()
+  }
+})
+
+it('迁移旧主控，工作区改绑后看板、详情和租约回收立即认新主控', async () => {
+  const { board, item, rows, launch, launches } = await coordinatorBoard()
+  try {
+    const first = await board.openCoordinator(item.id, undefined, launch)
+    const row = rows.get(first.session.worktreeId)!
+    delete row.coordinatorKey
+    expect((await board.list()).items[0].orcaCoordinator).toBe(first.key)
+    expect(row.coordinatorKey).toBe(first.key)
+    const session = {
+      kind: 'terminal',
+      sessionId: 'tab-new',
+      worktreeId: row.worktreeId,
+      title: '接手排查'
+    }
+    row.coordinatorKey = 'orca:terminal:tab-new'
+    row.agents = [
+      {
+        paneKey: 'tab-new:pane',
+        agentType: 'codex',
+        state: 'waiting',
+        orcaSessionId: 'new-owner',
+        conversationName: session.title
+      }
+    ]
+    for (const projected of [(await board.list()).items[0], (await board.get(item.id)).item]) {
+      expect(projected).toMatchObject({ orcaCoordinator: 'orca:terminal:tab-new', waiting: true })
+      expect(projected.orcaSessions).toContainEqual(session)
+    }
+    const bound = board.environments.getContext(item.id).item
+    expect(bound.orcaCoordinator).toBe(first.key)
+    const lease = board.store.acquireSimulator(bound, 'worker', 'ios', [
+      { device: '测试设备', selector: 'device' }
+    ])
+    const reclaim = {
+      id: item.id,
+      owner: 'worker',
+      platform: 'ios',
+      selector: 'device',
+      leaseId: lease.leaseId,
+      ownerStopped: true
+    }
+    await expect(board.simulator('reclaim', reclaim, first.session.sessionId)).rejects.toThrow(
+      '主控绑定'
+    )
+    await expect(
+      board.simulator('reclaim', { ...reclaim, leaseId: '旧租约' }, 'new-owner')
+    ).rejects.toThrow('目标租约')
+    await expect(board.simulator('reclaim', reclaim, 'new-owner')).resolves.toEqual({
+      status: 'released'
+    })
+    await expect(board.openCoordinator(item.id, first.key, launch)).rejects.toThrow(
+      '主控已被其他窗口选定，请刷新看板'
+    )
+    expect(await board.openCoordinator(item.id, undefined, launch)).toEqual({
+      key: 'orca:terminal:tab-new',
+      session
+    })
+    expect(board.workItems.getItem(item.id).item).toMatchObject({
+      orcaCoordinator: 'orca:terminal:tab-new',
+      orcaSessions: expect.arrayContaining([expect.objectContaining(session)])
+    })
+    expect(launches()).toBe(1)
+  } finally {
+    board.store.close()
+  }
+})
+
+it('清空主对话后保留候选会话，可选另一个主控或新建 Gemini 主控', async () => {
+  const { board, item, rows, records, launch, launches } = await coordinatorBoard()
+  try {
+    const first = await board.openCoordinator(item.id, undefined, launch)
+    const row = rows.get(first.session.worktreeId)!
+    row.coordinatorKey = null
+    records.set('other-chat', {
+      provider: 'codex',
+      location: { executionHostId: 'local', workspaceId: row.worktreeId }
+    })
+    await board.linkSession(item.id, {
+      kind: 'chat',
+      sessionId: 'other-chat',
+      worktreeId: row.worktreeId,
+      title: '历史会话'
+    })
+    for (const projected of [(await board.list()).items[0], (await board.get(item.id)).item]) {
+      expect(projected).not.toHaveProperty('orcaCoordinator')
+      expect(projected.waiting).toBe(false)
+    }
+    const bound = board.environments.getContext(item.id).item
+    const lease = board.store.acquireSimulator(bound, 'worker', 'ios', [
+      { device: '测试设备', selector: 'device' }
+    ])
+    await expect(
+      board.simulator(
+        'reclaim',
+        {
+          id: item.id,
+          owner: 'worker',
+          platform: 'ios',
+          selector: 'device',
+          leaseId: lease.leaseId,
+          ownerStopped: true
+        },
+        first.session.sessionId
+      )
+    ).rejects.toThrow('主控绑定')
+    expect(await board.coordinatorChoices(item.id)).toEqual([
+      { key: 'orca:chat:other-chat', title: '历史会话', agent: 'codex' }
+    ])
+    expect((await board.openCoordinator(item.id, 'orca:chat:other-chat', launch)).key).toBe(
+      'orca:chat:other-chat'
+    )
+    expect(row.coordinatorKey).toBe('orca:chat:other-chat')
+    expect(board.workItems.getItem(item.id).item.orcaCoordinator).toBe(row.coordinatorKey)
+    expect(launches()).toBe(1)
+    row.coordinatorKey = null
+    expect((await board.openCoordinator(item.id, undefined, launch)).key).toBe(
+      'orca:chat:launched-2'
+    )
+    expect(row.coordinatorKey).toBe('orca:chat:launched-2')
+    expect(board.workItems.getItem(item.id).item.orcaCoordinator).toBe(row.coordinatorKey)
+    expect(launches()).toBe(2)
+  } finally {
+    board.store.close()
+  }
+})
+
+it('工作区先设的主对话从历史记录取得标题，首次打开才登记到 Work', async () => {
+  const { board, item, rows, records, launch, launches } = await coordinatorBoard()
+  try {
+    const { workspace } = await board.environments.prepare(item.id, {
+      repositories: [],
+      ifVersion: item.version
+    })
+    const worktreeId = 'folder:work-board-test'
+    const key = 'orca:chat:workspace-first'
+    rows.set('remote', {
+      hostId: 'ssh:other',
+      path: workspace.workspacePath,
+      worktreeId: 'remote',
+      coordinatorKey: 'orca:chat:wrong'
+    })
+    rows.set(worktreeId, {
+      hostId: 'local',
+      path: workspace.workspacePath,
+      worktreeId,
+      coordinatorKey: key
+    })
+    const session = {
+      kind: 'chat',
+      sessionId: 'workspace-first',
+      worktreeId,
+      title: '工作区主对话'
+    }
+    records.set(session.sessionId, {
+      provider: 'codex',
+      location: { executionHostId: 'local', workspaceId: worktreeId },
+      conversationName: session.title
+    })
+    const detail = await board.get(item.id)
+    for (const projected of [(await board.list()).items[0], detail.item]) {
+      expect(projected).toMatchObject({ orcaCoordinator: key, orcaSessions: [session] })
+    }
+    expect(detail.sessionAgents).toEqual([{ key, agent: 'codex', title: session.title }])
+    expect(board.workItems.getItem(item.id).item.orcaSessions).toBeUndefined()
+    expect(await board.openCoordinator(item.id, key, launch)).toEqual({ key, session })
+    expect(board.workItems.getItem(item.id).item).toMatchObject({
+      orcaCoordinator: key,
+      orcaSessions: [session]
+    })
+    expect(launches()).toBe(0)
+  } finally {
+    board.store.close()
+  }
+})
+
+it('新主控启动期间工作区改绑时保留用户的选择和已启动的会话', async () => {
+  const { board, item, rows, launch, launches } = await coordinatorBoard()
+  try {
+    const first = await board.openCoordinator(item.id, undefined, launch)
+    const row = rows.get(first.session.worktreeId)!
+    row.coordinatorKey = null
+    await expect(
+      board.openCoordinator(item.id, undefined, async (selector: string) => {
+        row.coordinatorKey = 'orca:chat:concurrent'
+        return launch(selector)
+      })
+    ).rejects.toThrow('主控已被其他窗口选定，请刷新看板')
+    expect(row.coordinatorKey).toBe('orca:chat:concurrent')
+    expect((await board.openCoordinator(item.id, undefined, launch)).session).toMatchObject({
+      sessionId: 'concurrent',
+      title: '聊天 · concurre'
+    })
+    expect(board.workItems.getItem(item.id).item.orcaSessions).toHaveLength(3)
+    expect(launches()).toBe(2)
   } finally {
     board.store.close()
   }

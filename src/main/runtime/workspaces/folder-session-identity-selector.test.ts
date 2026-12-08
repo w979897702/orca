@@ -80,8 +80,17 @@ it('resolves the identity selector reference.list reports for a folder-project s
     )
     expect(rows[SESSION_ID].coordinatorKey).toBe(key)
   }
+  const rebind = (coordinatorKey: string) =>
+    runtime.updateManagedWorktreeMeta(
+      `id:${SESSION_ID}`,
+      { coordinatorKey },
+      OWNER_RPC_CALLER_SCOPE,
+      { ifCoordinatorKey: null }
+    )
+  expect((await rebind('orca:chat:new')).coordinatorKey).toBe('orca:chat:new')
+  expect((await rebind('orca:chat:obsolete')).coordinatorKey).toBe('orca:chat:new')
   unsubscribe()
-  expect(changes).toEqual(['repo', 'repo', 'repo'])
+  expect(changes).toEqual(['repo', 'repo', 'repo', 'repo'])
 })
 
 it('多仓库文件夹的独立元数据经工作区接口改绑、清空并投影到目录', async () => {
@@ -120,6 +129,13 @@ it('多仓库文件夹的独立元数据经工作区接口改绑、清空并投�
     )
     expect(shown.coordinatorKey).toBe(key)
     expect((await runtime.showManagedWorktree('id:folder:multi')).coordinatorKey).toBe(key)
+    const migrated = await runtime.updateManagedWorktreeMeta(
+      'id:folder:multi',
+      { coordinatorKey: 'orca:chat:legacy' },
+      OWNER_RPC_CALLER_SCOPE,
+      { initializeCoordinatorOnly: true }
+    )
+    expect(migrated.coordinatorKey).toBe(key)
   }
   unsubscribe()
   expect(changes).toEqual(['reposChanged', 'reposChanged'])

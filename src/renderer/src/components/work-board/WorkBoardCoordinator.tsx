@@ -130,8 +130,8 @@ export async function newWorkSession(
 }
 type Activity = Awaited<ReturnType<typeof readWorkBoardActivity>>
 export function useWorkActivity(item: Item, refresh: () => Promise<void>) {
-  const [activity, setActivity] = useState<Awaited<ReturnType<typeof readWorkBoardActivity>>>(),
-    [error, setError] = useState('')
+  const [activity, setActivity] = useState<{ key: string; value: Activity }>(),
+    [error, setError] = useState<{ key: string; message: string }>()
   const key = item.orcaCoordinator
   useEffect(() => {
     if (!key) {
@@ -147,8 +147,8 @@ export function useWorkActivity(item: Item, refresh: () => Promise<void>) {
             if (disposed) {
               return
             }
-            setActivity(next)
-            setError('')
+            setActivity({ key: key!, value: next })
+            setError(undefined)
             const missing = next.workers.filter(
               (w) =>
                 w.sessionId &&
@@ -169,7 +169,7 @@ export function useWorkActivity(item: Item, refresh: () => Promise<void>) {
             }
           } catch (e) {
             if (!disposed) {
-              setError(String(e))
+              setError({ key: key!, message: String(e) })
             }
           }
         },
@@ -186,7 +186,10 @@ export function useWorkActivity(item: Item, refresh: () => Promise<void>) {
       clearTimeout(timer)
     }
   }, [item, key, refresh])
-  return { activity, error }
+  return {
+    activity: activity && activity.key === key ? activity.value : undefined,
+    error: error && error.key === key ? error.message : ''
+  }
 }
 export function WorkSessions({
   item,
@@ -225,7 +228,7 @@ export function WorkSessions({
     return () => {
       active = false
     }
-  }, [item.id, item.version, item.orcaSessions?.length])
+  }, [item.id, item.version, item.orcaSessions?.length, item.orcaCoordinator])
   const coordinator = sessions.find((s) => `orca:${s.kind}:${s.sessionId}` === item.orcaCoordinator)
   const workers = sessions.filter((s) => s !== coordinator)
   const agentFor = (key: string) => agents.find((a) => a.key === key)?.agent

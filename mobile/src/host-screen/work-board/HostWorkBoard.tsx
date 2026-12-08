@@ -116,17 +116,14 @@ export default function HostWorkBoard({
           if (!client) {
             throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
           }
-          let target = item.coordinator
-          if (!target) {
-            const result = await request('mobileRelay.workBoard.openCoordinator', {
-              id: item.id,
-              selected
-            })
-            void board.refetch()
-            target = z
-              .object({ session: mobileWorkBoardItem.shape.coordinator.unwrap() })
-              .parse(result).session
-          }
+          const opened = await request('mobileRelay.workBoard.openCoordinator', {
+            id: item.id,
+            selected
+          })
+          void board.refetch()
+          const target = z
+            .object({ session: mobileWorkBoardItem.shape.coordinator.unwrap() })
+            .parse(opened).session
           if (!current()) {
             return
           }

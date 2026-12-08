@@ -15,10 +15,9 @@ export async function readWorkBoardActivity(key: string) {
     : Array.from(statuses.values()).find(
         (entry) =>
           !entry.connectionId &&
-          entry.agentType === 'codex' &&
           (terminal
             ? entry.paneKey.split(':')[0] === key.slice('orca:terminal:'.length)
-            : entry.providerSession?.id === key)
+            : entry.agentType === 'codex' && entry.providerSession?.id === key)
       )
   const session = chat ? key.slice('orca:chat:'.length) : row?.orcaSessionId
   const waiting = Boolean(

@@ -99,12 +99,15 @@ export abstract class RuntimeWorkspaceMetadata extends RuntimeWorktreeReviewBase
       }
     },
     writer: RpcCallerScope | undefined,
-    options?: { initializeCoordinatorOnly: true }
+    options?: { initializeCoordinatorOnly: true } | { ifCoordinatorKey: null }
   ) {
     if (!this.store) {
       throw new Error('runtime_unavailable')
     }
     const updates = ownsHostReadMarks(writer) ? requested : { ...requested, isUnread: undefined }
+    const coordinatorCondition = options && {
+      expected: 'ifCoordinatorKey' in options ? options.ifCoordinatorKey : undefined
+    }
     if (
       updates.coordinatorKey !== undefined &&
       Object.entries(updates).every(
@@ -113,6 +116,9 @@ export abstract class RuntimeWorkspaceMetadata extends RuntimeWorktreeReviewBase
     ) {
       const folder = this.resolveFolderWorkspaceSelector(worktreeSelector)
       if (folder) {
+        if (coordinatorCondition && folder.coordinatorKey !== coordinatorCondition.expected) {
+          return this.showManagedWorktree(worktreeSelector)
+        }
         if (
           !(await this.projectGroups.updateFolderWorkspace(
             folder.id,
@@ -142,7 +148,7 @@ export abstract class RuntimeWorkspaceMetadata extends RuntimeWorktreeReviewBase
     return updateRuntimeManagedWorktreeMetadata({
       selector: worktreeSelector,
       updates,
-      initializeCoordinatorOnly: options?.initializeCoordinatorOnly,
+      coordinatorCondition,
       store: this.store,
       ports: {
         resolveWorktree: (selector) => this.resolveGitWorktreeSelector(selector),

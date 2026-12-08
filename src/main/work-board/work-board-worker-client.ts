@@ -28,7 +28,13 @@ async function runHostRequest(runtime: Runtime, request: HostRequest) {
     case 'getSessionRecord': {
       const store = await runtime.openAgentSessionRecordStore()
       const record = store.getRecord(request.args[0])
-      return record ? { provider: record.provider, location: record.location } : null
+      return record
+        ? {
+            provider: record.provider,
+            location: record.location,
+            conversationName: record.conversationName
+          }
+        : null
     }
     case 'listVisibleRepos':
       return runtime.listVisibleRepos(...request.args)

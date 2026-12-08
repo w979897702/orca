@@ -404,21 +404,13 @@ export class WorkItemStore {
   }
 
   bindOrcaCoordinator(id, key) {
-    const existing = this.db
-      .prepare('SELECT session_key FROM work_item_orca_coordinators WHERE work_item_id=?')
-      .get(id)
-    if (existing?.session_key === key) {
-      return
-    }
-    if (existing) {
-      throw new Error('此 Work 已有主控，请刷新看板')
-    }
     this.db
-      .prepare('INSERT INTO work_item_orca_coordinators(work_item_id,session_key) VALUES(?,?)')
+      .prepare(`INSERT INTO work_item_orca_coordinators(work_item_id,session_key) VALUES(?,?)
+        ON CONFLICT(work_item_id) DO UPDATE SET session_key=excluded.session_key`)
       .run(id, key)
   }
 
-  linkOrcaSession(id, input, coordinator = false) {
+  linkOrcaSession(id, input, workspaceRow) {
     const { source, worktreeId, kind, sessionId, title } = input
     this.assertOrcaSource(source)
     if (
@@ -433,7 +425,12 @@ export class WorkItemStore {
       throw new Error('Orca 会话信息无效')
     }
     const parts = /^[a-f0-9-]{36}::(.+)$/.exec(worktreeId)
-    if (!parts) {
+    // 项目组文件夹的 ID 不含路径，目录必须来自主机实际列出的工作区。
+    const folderPath =
+      worktreeId.startsWith('folder:') && workspaceRow?.worktreeId === worktreeId
+        ? workspaceRow.path
+        : undefined
+    if (!parts && !folderPath) {
       throw new Error('Orca 会话工作区无效')
     }
     this.transaction(() => {
@@ -441,11 +438,12 @@ export class WorkItemStore {
         .prepare(`SELECT w.workspace_path AS path FROM work_items i JOIN workspaces w ON w.id=i.workspace_id
         JOIN work_item_workspace_owners o ON o.workspace_id=w.id AND o.work_item_id=i.id WHERE i.id=? AND i.deleted_at IS NULL`)
         .get(id)
-      const target = parts[1]
+      const target = parts?.[1] ?? folderPath
       if (
         !owner ||
         (target !== owner.path &&
           !(
+            parts &&
             target.startsWith(owner.path) &&
             /^::workspace:[a-f0-9-]{36}$/.test(target.slice(owner.path.length))
           ))
@@ -456,9 +454,6 @@ export class WorkItemStore {
         .prepare(`INSERT INTO work_item_orca_sessions(work_item_id,kind,session_id,worktree_id,title,created_at)
         VALUES(?,?,?,?,?,?) ON CONFLICT(work_item_id,kind,session_id) DO NOTHING`)
         .run(id, kind, sessionId, worktreeId, title.trim(), now())
-      if (coordinator) {
-        this.bindOrcaCoordinator(id, `orca:${kind}:${sessionId}`)
-      }
     })
   }
 
