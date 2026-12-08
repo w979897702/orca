@@ -10,6 +10,11 @@
 - 安装脚本退出 Orca 前，先校验候选包与已安装包的代码签名，再比较 `CDHash`。两者相同就跳过安装和重启。会话恢复后先查该构建的安装任务和运行版本。任务仍在执行时，等待其结果。
 - 需要在 Orca 退出后继续安装时，用 `launchctl bootstrap` 加载一次性 plist，设置 `RunAtLoad=true`、`KeepAlive=false`，按候选包的 `CDHash` 生成固定 `Label`。同一任务已注册时读取其状态。禁止用 `launchctl submit` 安装或重启 Orca，它会在脚本成功退出后再次启动脚本。
 
+# iOS SideStore 私有源发布
+
+- 本机通过 LaunchAgent `local.orca-sidestore-source.https`（本地 HTTPS 服务）与 `local.orca-sidestore-source.ssh`（腾讯云反向隧道）托管个人 SideStore 私有源，根目录位于 `~/.local/share/orca-sidestore-source/public/`（包含 `source.json` 和 `Orca-Local.ipa`，Bundle ID 为 `local.guihuajiu.orca.mobile`）。
+- 仅改动 Mobile Web 页面逻辑时，桌面端重新构建并覆盖安装即可由手机端热加载；改动 `mobile/` 原生壳子或桥接代码时，需打包未签名 Release 版 `Orca-Local.ipa`（从 `mobile/ios/Orca.xcworkspace` 的 `Orca` scheme 归档，`CODE_SIGNING_ALLOWED=NO`，并确保包内 `Info.plist` 的 `CFBundleShortVersionString`、`CFBundleVersion`、`CFBundleDisplayName` 与 `source.json` 一致且递增），原子替换 `public/Orca-Local.ipa` 并更新 `public/source.json` 的版本条目与 `size`，供用户在手机 SideStore 一键更新与续签。
+
 # Never steal focus
 
 - Run tests and agent-launched apps with `ORCA_BACKGROUND_LAUNCH=1`. Never show, focus or activate windows on the user's desktop; use CDP screenshots of hidden renderers.
