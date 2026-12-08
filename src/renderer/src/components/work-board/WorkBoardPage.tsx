@@ -1,3 +1,6 @@
+import { normalizeVersionKey } from '../../../../shared/work-items/release-calendar'
+import { WorkBoardReleaseCalendarDialog } from './WorkBoardReleaseCalendarDialog'
+import { boardVersions, useReleaseCalendar } from './work-board-release-calendar'
 import { WorkBoardToolbar } from './WorkBoardToolbar'
 import { useAppStore } from '@/store'
 import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
@@ -14,7 +17,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { boardRpc, type Item } from './work-board-rpc'
+import { loadBoard, type Item } from './work-board-rpc'
 import { WorkBoardKanban } from './WorkBoardKanban'
 import { WorkBoardQuickIntakeDialog } from './WorkBoardQuickIntakeDialog'
 import { WorkBoardCreateDialog } from './WorkBoardCreateDialog'
@@ -24,15 +27,6 @@ import { WorkBoardWorkbench, type WorkDescriptionDraft } from './WorkBoardWorkbe
 import { WorkBoardRepositoriesView } from './WorkBoardRepositoriesView'
 import { WorkBoardWorkspacesView } from './WorkBoardEnvironment'
 
-async function loadBoard() {
-  const [snapshot, spaces, repos, settings] = await Promise.all([
-    boardRpc('list'),
-    boardRpc('workspace.list'),
-    boardRpc('repositories.list'),
-    boardRpc('settings')
-  ])
-  return { snapshot, spaces: [...spaces.active, ...spaces.archived], repos, settings }
-}
 export type BoardData = Awaited<ReturnType<typeof loadBoard>>
 export default function WorkBoardPage({
   active,
@@ -47,6 +41,9 @@ export default function WorkBoardPage({
     [selectedId, select] = useState<string>(),
     [sessionKeys, setSessionKeys] = useState<Record<string, string | undefined>>({}),
     [create, setCreate] = useState<{ group: string | null; status: Item['status'] }>()
+  const calendar = useReleaseCalendar(active)
+  const [calendarOpen, setCalendarOpen] = useState(false)
+  const [versionFilter, setVersionFilter] = useState<string | null>(null)
   const [decisionsOnly, setDecisionsOnly] = useState(false)
   const [history, setHistory] = useState(false)
   const [listCollapsed, setListCollapsed] = useState(false)
@@ -122,7 +119,11 @@ export default function WorkBoardPage({
       .toLowerCase()
       .includes(needle)
   )
-  const groups = groupCommandItems(matching)
+  const versions = boardVersions(items, calendar.state?.versions ?? [])
+  const version = versions.some((v) => v.version === versionFilter) ? versionFilter : null
+  const groups = groupCommandItems(
+    version ? matching.filter((i) => normalizeVersionKey(i.groupName ?? '') === version) : matching
+  )
   const visible = visibleCommandItems(groups, decisionsOnly, history)
   const item = visible.find((row) => row.id === selectedId) ?? visible[0]
   if (cockpit && data && item?.id !== selectedId) {
@@ -137,6 +138,7 @@ export default function WorkBoardPage({
       setHistory(true)
     }
     setDecisionsOnly(false)
+    setVersionFilter(null)
     select(workId)
     setView('cockpit')
   }
@@ -208,11 +210,10 @@ export default function WorkBoardPage({
         decisionCount={decisionCount}
         listCollapsed={listCollapsed}
         restoreList={() => setListCollapsed(false)}
-        onExpandSidebar={() => {
-          sidebarExpandedByUser.current = true
-        }}
+        onExpandSidebar={() => (sidebarExpandedByUser.current = true)}
         loaded={!!data}
         refresh={refresh}
+        openCalendar={() => setCalendarOpen(true)}
         openSettings={() => setSimulatorSettingsOpen(true)}
         openIntake={() => setIntake(true)}
         openCreate={() => setCreate({ group: null, status: 'todo' })}
@@ -237,6 +238,7 @@ export default function WorkBoardPage({
               create={(group, status) => setCreate({ group, status })}
               data={data}
               query={query}
+              calendar={calendar.state?.versions ?? []}
               visible={matching}
               open={openFromBoard}
               refresh={refresh}
@@ -245,6 +247,9 @@ export default function WorkBoardPage({
             <>
               {!listCollapsed && (
                 <WorkBoardCommandList
+                  versions={versions}
+                  version={version}
+                  setVersion={setVersionFilter}
                   groups={groups}
                   decisionsOnly={decisionsOnly}
                   toggleDecisions={() => setDecisionsOnly(!decisionsOnly)}
@@ -336,6 +341,24 @@ export default function WorkBoardPage({
           !error && t('workBoard.native.loadingTaskCenter', 'Loading Task Center…')
         )}
       </div>
+      {calendarOpen && (
+        <WorkBoardReleaseCalendarDialog
+          state={calendar.state}
+          error={calendar.error}
+          versions={versions}
+          updated={calendar.updated}
+          close={() => setCalendarOpen(false)}
+          viewVersion={(key) => {
+            setCalendarOpen(false)
+            setQuery('')
+            setDecisionsOnly(false)
+            setVersionFilter(key)
+            setHistory(true)
+            setListCollapsed(false)
+            setView('cockpit')
+          }}
+        />
+      )}
       {data && intake && (
         <WorkBoardQuickIntakeDialog
           repos={data.repos}
@@ -344,6 +367,7 @@ export default function WorkBoardPage({
             firstStageRequest.current = startFirst ? workId : null
             await refresh()
             setQuery('')
+            setVersionFilter(null)
             setDecisionsOnly(false)
             select(workId)
             setView('cockpit')

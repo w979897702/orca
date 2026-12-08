@@ -1,3 +1,4 @@
+import type { ReleaseCalendarState } from '../../../../shared/work-items/release-calendar'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type {
   RpcMethodName,
@@ -112,6 +113,11 @@ export type Job = {
   } | null
 }
 type BoardResults = {
+  'calendar.get': ReleaseCalendarState
+  'calendar.sync': ReleaseCalendarState
+  'calendar.saveVersion': ReleaseCalendarState
+  'calendar.deleteVersion': ReleaseCalendarState
+
   create: Item
   update: Item
   'autoPilot.set': Item
@@ -148,4 +154,14 @@ export function boardRpc<M extends Method>(
     `workBoard.${method}`,
     args[0]
   )
+}
+
+export async function loadBoard() {
+  const [snapshot, spaces, repos, settings] = await Promise.all([
+    boardRpc('list'),
+    boardRpc('workspace.list'),
+    boardRpc('repositories.list'),
+    boardRpc('settings')
+  ])
+  return { snapshot, spaces: [...spaces.active, ...spaces.archived], repos, settings }
 }

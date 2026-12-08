@@ -1,3 +1,4 @@
+import { normalizeVersionKey } from './release-calendar'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { mobileWorkBoardItem } from './mobile-work-board'
@@ -198,5 +199,27 @@ export const WorkTodoDraft = lazyZodSchema(() =>
     requestId: id,
     title: id.optional(),
     description: z.string().optional()
+  })
+)
+
+export type {
+  ReleaseCalendarHealth,
+  ReleaseCalendarState,
+  ReleaseVersionEntry
+} from './release-calendar'
+const releaseVersion = lazyZodSchema(() =>
+  z
+    .string()
+    .trim()
+    .max(64)
+    .refine((value) => normalizeVersionKey(value) !== null, '请输入版本号，例如 215 或 2.1.5')
+)
+export const ReleaseCalendarSync = lazyZodSchema(() => z.object({ calendarId: id.optional() }))
+export const ReleaseCalendarVersion = lazyZodSchema(() => z.object({ version: releaseVersion }))
+export const ReleaseCalendarSaveVersion = lazyZodSchema(() =>
+  ReleaseCalendarVersion.extend({
+    qaDate: z.iso.date().optional(),
+    freezeDate: z.iso.date().optional(),
+    releaseDate: z.iso.date().optional()
   })
 )

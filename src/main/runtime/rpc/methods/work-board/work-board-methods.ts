@@ -2,6 +2,9 @@ import { WORK_BOARD_WORKSPACE_METHODS } from './work-board-workspace-methods'
 import { defineMethod } from '../../core'
 import { workBoardCall, createWork, openCoordinator, workActor } from './host-work-board'
 import {
+  ReleaseCalendarSync,
+  ReleaseCalendarSaveVersion,
+  ReleaseCalendarVersion,
   WorkWorkspaceRoot,
   WorkCleanupExecute,
   WorkCleanupPreview,
@@ -24,6 +27,34 @@ import {
 } from '../../../../../shared/work-items/work-board-params'
 export const WORK_BOARD_METHODS = [
   ...WORK_BOARD_WORKSPACE_METHODS,
+  defineMethod({
+    name: 'workBoard.calendar.get',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: null,
+    handler: async (_p, c) => workBoardCall(c, 'calendar.get')
+  }),
+  defineMethod({
+    name: 'workBoard.calendar.sync',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: ReleaseCalendarSync,
+    handler: async (p, c) => workBoardCall(c, 'calendar.sync', p)
+  }),
+  defineMethod({
+    name: 'workBoard.calendar.saveVersion',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: ReleaseCalendarSaveVersion,
+    handler: async (p, c) => workBoardCall(c, 'calendar.saveVersion', p)
+  }),
+  defineMethod({
+    name: 'workBoard.calendar.deleteVersion',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: ReleaseCalendarVersion,
+    handler: async (p, c) => workBoardCall(c, 'calendar.deleteVersion', p)
+  }),
   defineMethod({
     name: 'workBoard.settings.updateSimulators',
     permission: 'workspace',

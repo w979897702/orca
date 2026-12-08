@@ -1,3 +1,8 @@
+import {
+  normalizeVersionKey,
+  type ReleaseVersionEntry
+} from '../../../../shared/work-items/release-calendar'
+import { CountdownBadge } from './work-board-release-calendar'
 import { workPriorityRank } from '../../../../shared/work-items/work-board-decisions'
 import { Sortable, Column, detect, finishWorkBoardDrag } from './WorkBoardDragTargets'
 import { useState } from 'react'
@@ -28,10 +33,12 @@ export function WorkBoardKanban({
   data,
   open,
   query,
+  calendar,
   visible,
   refresh,
   create
 }: {
+  calendar: ReleaseVersionEntry[]
   data: BoardData
   open: (id: string) => void
   visible: Item[]
@@ -47,6 +54,7 @@ export function WorkBoardKanban({
     activeDrag?.kind === 'item'
       ? data.snapshot.items.find((item) => item.id === activeDrag.itemId)
       : undefined
+  const versions = new Map(calendar.map((entry) => [entry.version, entry]))
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor)
@@ -141,6 +149,9 @@ export function WorkBoardKanban({
                                     className={`size-3 ${collapsed ? '' : 'rotate-90'}`}
                                   />
                                   <span className="min-w-0 truncate">{label}</span>{' '}
+                                  <CountdownBadge
+                                    entry={versions.get(normalizeVersionKey(groupName ?? '') ?? '')}
+                                  />
                                   <span className="ml-auto">{entries.length}</span>
                                 </button>
                                 <button

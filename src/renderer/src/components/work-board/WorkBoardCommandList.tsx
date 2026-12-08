@@ -1,3 +1,8 @@
+import {
+  releaseCalendarDay,
+  releaseCountdown
+} from '../../../../shared/work-items/release-calendar'
+import { type boardVersions, countdownLabel } from './work-board-release-calendar'
 import { ChevronRight, ListFilter, PanelLeftClose } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -114,6 +119,9 @@ export function WorkBoardCommandList({
   groups,
   decisionsOnly,
   toggleDecisions,
+  versions,
+  version,
+  setVersion,
   history,
   toggleHistory,
   selected,
@@ -123,6 +131,9 @@ export function WorkBoardCommandList({
 }: {
   groups: ReturnType<typeof groupCommandItems>
   decisionsOnly: boolean
+  versions: ReturnType<typeof boardVersions>
+  version: string | null
+  setVersion: (key: string | null) => void
   toggleDecisions: () => void
   history: boolean
   toggleHistory: () => void
@@ -133,6 +144,14 @@ export function WorkBoardCommandList({
 }) {
   const t = useTranslate()
   const { statuses } = useBoardLabels()
+  const today = releaseCalendarDay()
+  const activeVersions = versions.filter(
+    (row) =>
+      row.version === version ||
+      row.activeWork ||
+      !row.entry?.releaseDate ||
+      row.entry.releaseDate >= today
+  )
   const decisionLabel = t('workBoard.inbox.title', 'Decision inbox')
   const collapseLabel = t('workBoard.cockpit.collapse', 'Collapse command list')
   function rows(items: Item[]) {
@@ -185,6 +204,37 @@ export function WorkBoardCommandList({
           <TooltipContent>{collapseLabel}</TooltipContent>
         </Tooltip>
       </header>
+      {versions.length > 0 && (
+        <div className="scrollbar-sleek flex shrink-0 gap-1 overflow-x-auto border-b px-2 py-1.5">
+          <Button
+            size="pill"
+            variant={!version ? 'secondary' : 'ghost'}
+            aria-pressed={!version}
+            onClick={() => setVersion(null)}
+          >
+            {t('workBoard.calendar.all', 'All')}
+          </Button>
+          {activeVersions.map((row) => {
+            const countdown = row.entry && releaseCountdown(row.entry, today)
+            return (
+              <Button
+                key={row.version}
+                size="pill"
+                variant={version === row.version ? 'secondary' : 'outline'}
+                aria-pressed={version === row.version}
+                onClick={() => setVersion(version === row.version ? null : row.version)}
+                className="shrink-0"
+              >
+                {countdown?.urgency === 'urgent' && (
+                  <span aria-hidden className="size-1.5 rounded-full bg-status-warning-text" />
+                )}
+                {row.label}
+                {countdown && ` · ${countdownLabel(t, countdown)}`}
+              </Button>
+            )
+          })}
+        </div>
+      )}
       <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto p-2">
         {groupOrder.map(
           (key) =>

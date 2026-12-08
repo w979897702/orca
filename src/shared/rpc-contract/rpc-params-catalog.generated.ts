@@ -1215,6 +1215,9 @@ import {
 } from '../skills/sharing/skill-upload-session-contract'
 import {
   MobileWorkStageRun,
+  ReleaseCalendarSaveVersion,
+  ReleaseCalendarSync,
+  ReleaseCalendarVersion,
   WorkAutoPilotSet,
   WorkCleanupExecute,
   WorkCleanupPreview,
@@ -2501,6 +2504,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'webhooks.sample': WebhookSample,
   'webhooks.secret': WebhookSecret,
   'workBoard.autoPilot.set': WorkAutoPilotSet,
+  'workBoard.calendar.deleteVersion': ReleaseCalendarVersion,
+  'workBoard.calendar.get': null,
+  'workBoard.calendar.saveVersion': ReleaseCalendarSaveVersion,
+  'workBoard.calendar.sync': ReleaseCalendarSync,
   'workBoard.cleanup.execute': WorkCleanupExecute,
   'workBoard.cleanup.job': WorkId,
   'workBoard.cleanup.preview': WorkCleanupPreview,

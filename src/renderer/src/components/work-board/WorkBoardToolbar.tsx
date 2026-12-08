@@ -1,4 +1,5 @@
 import {
+  Calendar,
   PanelLeftClose,
   PanelLeftOpen,
   PanelLeft,
@@ -27,6 +28,7 @@ export function WorkBoardToolbar({
   onExpandSidebar,
   loaded,
   refresh,
+  openCalendar,
   openSettings,
   openIntake,
   openCreate
@@ -41,6 +43,7 @@ export function WorkBoardToolbar({
   onExpandSidebar: () => void
   loaded: boolean
   refresh: () => Promise<void>
+  openCalendar: () => void
   openSettings: () => void
   openIntake: () => void
   openCreate: () => void
@@ -129,6 +132,10 @@ export function WorkBoardToolbar({
       <Button size="sm" variant="ghost" disabled={!loaded} onClick={openSettings}>
         <Smartphone />
         {t('workBoard.native.simulators', 'Simulators')}
+      </Button>
+      <Button size="sm" variant="ghost" disabled={!loaded} onClick={openCalendar}>
+        <Calendar />
+        {t('workBoard.calendar.title', 'Release calendar')}
       </Button>
       <Action
         run={refresh}

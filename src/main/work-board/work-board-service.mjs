@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { access, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { openWorkBoardDatabase } from './work-board-database.mjs'
+import { ReleaseCalendarService } from './release-calendar-service.mjs'
 import { WorkItemService } from './work-item-service.mjs'
 import { WorkItemWorkspaceService, workItemProjectName } from './work-item-workspace-service.mjs'
 import { WorkspaceService } from './workspace-service.mjs'
@@ -302,6 +303,7 @@ export async function openWorkBoard(userData, host, options) {
     return { ...root, worktreeId }
   }
   return {
+    calendar: new ReleaseCalendarService(path.dirname(store.databasePath)),
     store,
     workItems,
     workspaces,

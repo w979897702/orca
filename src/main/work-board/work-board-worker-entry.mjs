@@ -3,6 +3,10 @@ import { openWorkBoard } from './work-board-service.mjs'
 import { answerWorkBoardPort, callWorkBoardPort } from './work-board-worker-port.mjs'
 
 const operations = new Set([
+  'calendar.deleteVersion',
+  'calendar.get',
+  'calendar.saveVersion',
+  'calendar.sync',
   'cleanup.execute',
   'cleanup.getJob',
   'cleanup.preview',
