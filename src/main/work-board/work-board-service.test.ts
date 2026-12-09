@@ -3,7 +3,9 @@ import os from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
-import { afterEach, expect, it } from 'vitest'
+import { expect, it, onTestFinished } from 'vitest'
+import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
+import type { RuntimeWorktreePsSummary } from '../../shared/worktree/catalog/runtime-worktree-contracts'
 import { parseQuickIntakeInput } from '../../shared/work-items/quick-intake'
 import { workflowStageIds, workflowStageInstruction } from '../../shared/work-items/workflow-stages'
 import { openWorkBoard } from './work-board-service.mjs'
@@ -11,16 +13,18 @@ import { syncWorkspaceWorkItemAgents } from './workspace-agents.mjs'
 import { releaseWorks, releaseCalendar } from './release-readiness.fixture'
 import { boardVersions, releaseProgressSummary } from '../../shared/work-items/release-readiness'
 
-const roots: string[] = []
-afterEach(async () => {
-  for (const root of roots.splice(0)) {
-    await rm(root, { recursive: true, force: true })
-  }
-})
+async function tempRoot(prefix = 'orca-board-') {
+  const root = await mkdtemp(path.join(os.tmpdir(), prefix))
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
+  return root
+}
+
+function boardOptions(root: string, configPaths: string[] = []) {
+  return { legacyPath: path.join(root, 'absent.db'), configPaths }
+}
 
 it('保留旧库和 WAL 中已提交的数据，重开沿用 Orca 新库', async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'orca-board-'))
-  roots.push(root)
+  const root = await tempRoot()
   const legacyPath = path.join(root, 'legacy.db')
   const source = new DatabaseSync(legacyPath)
   source.exec(
@@ -47,25 +51,21 @@ it('保留旧库和 WAL 中已提交的数据，重开沿用 Orca 新库', async
   }
 })
 
-type WorkspaceRow = {
-  worktreeId: string
-  path: string
-  hostId: string
-  coordinatorKey?: string | null
+type WorkspaceRow = Pick<
+  RuntimeWorktreePsSummary,
+  'worktreeId' | 'path' | 'hostId' | 'coordinatorKey' | 'sidebarStatus'
+> & {
   displayName?: string
-  agents?: {
-    paneKey: string
-    agentType: string
-    orcaSessionId?: string
-    conversationName?: string
-    state: string
-  }[]
+  agents?: Partial<RuntimeWorktreePsSummary['agents'][number]>[]
+}
+
+type SessionRecord = Pick<AgentSessionRecord, 'provider' | 'conversationName'> & {
+  location: Pick<AgentSessionRecord['location'], 'executionHostId' | 'workspaceId'>
 }
 
 it('旧库升级保留工作项及版本，并补齐标准需求与按需复核', async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'orca-board-'))
-  roots.push(root)
-  const options = { legacyPath: path.join(root, 'absent.db'), configPaths: [] }
+  const root = await tempRoot()
+  const options = boardOptions(root)
   const board = await openWorkBoard(root, {}, options)
   try {
     board.workItems.createItem({ title: '升级前的需求' })
@@ -90,8 +90,7 @@ it('旧库升级保留工作项及版本，并补齐标准需求与按需复核'
 })
 
 async function coordinatorBoard(roleRouting?: Record<string, object>) {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'orca-board-'))
-  roots.push(root)
+  const root = await tempRoot()
   const config = path.join(root, 'config.json')
   await writeFile(config, JSON.stringify({ workspaceRoot: path.join(root, 'workspaces') }))
   if (roleRouting) {
@@ -100,14 +99,7 @@ async function coordinatorBoard(roleRouting?: Record<string, object>) {
   }
   const repoId = randomUUID()
   const rows = new Map<string, WorkspaceRow>()
-  const records = new Map<
-    string,
-    {
-      provider: string
-      location: { executionHostId: string; workspaceId: string }
-      conversationName?: string
-    }
-  >()
+  const records = new Map<string, SessionRecord>()
   const host = {
     getWorktreePs: async () => ({ worktrees: Array.from(rows.values(), (row) => ({ ...row })) }),
     listVisibleRepos: () => [],
@@ -136,10 +128,7 @@ async function coordinatorBoard(roleRouting?: Record<string, object>) {
     },
     openAgentSessionRecordStore: () => ({ getRecord: (id: string) => records.get(id) })
   }
-  const board = await openWorkBoard(root, host, {
-    legacyPath: path.join(root, 'absent.db'),
-    configPaths: [config]
-  })
+  const board = await openWorkBoard(root, host, boardOptions(root, [config]))
   const item = board.workItems.createItem({ title: '迁移验收' })
   let launches = 0
   const launch = async (selector: string) => ({
@@ -150,8 +139,7 @@ async function coordinatorBoard(roleRouting?: Record<string, object>) {
 }
 
 it('Web 和后端只生成设备指针，移动仓库或设备绑定保留领还与双端规则', async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'orca-agents-'))
-  roots.push(root)
+  const root = await tempRoot('orca-agents-')
   const item = {
     identifier: 'WORK-1',
     title: '发布验收',
@@ -433,6 +421,35 @@ it('工作项支持修改、删除和撤销，并发打开主控只准备一个�
   }
 })
 
+it('搁置的 Work 在专属工作区恢复执行后进入待确认，仅查看时保留搁置', async () => {
+  const { board, item, rows, launch } = await coordinatorBoard()
+  try {
+    const { session } = await board.openCoordinator(item.id, undefined, launch)
+    const row = rows.get(session.worktreeId)!
+    const read = () => board.workItems.getItem(item.id).item
+    const pending = board.workItems.updateItem(item.id, {
+      status: 'pending',
+      ifVersion: read().version
+    })
+    for (const [sidebar, status, displayStatus] of [
+      ['inactive', 'pending', 'pending'],
+      ['working', 'in_progress', 'in_progress'],
+      ['done', 'in_progress', 'in_review'],
+      ['inactive', 'in_progress', 'in_review']
+    ] as const) {
+      row.sidebarStatus = sidebar
+      const listed = (await board.list()).items[0]
+      const version = status === 'pending' ? pending.version : pending.version + 1
+      expect(read()).toMatchObject({ status, version, updatedAt: listed.updatedAt })
+      const expected = { status, version, display: { status: displayStatus } }
+      expect(listed).toMatchObject(expected)
+      expect((await board.get(item.id)).item).toMatchObject(expected)
+    }
+  } finally {
+    board.store.close()
+  }
+})
+
 it('迁移旧主控，工作区改绑后看板、详情和租约回收立即认新主控', async () => {
   const { board, item, rows, launch, launches } = await coordinatorBoard()
   try {
@@ -633,16 +650,8 @@ it('新主控启动期间工作区改绑时保留用户的选择和已启动的�
 })
 
 it('记录待办的创建和完成会话，重开时清除完成记录', async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'orca-board-'))
-  roots.push(root)
-  const board = await openWorkBoard(
-    root,
-    {},
-    {
-      legacyPath: path.join(root, 'absent.db'),
-      configPaths: []
-    }
-  )
+  const root = await tempRoot()
+  const board = await openWorkBoard(root, {}, boardOptions(root))
   try {
     const work = board.workItems
     const { identifier } = work.createItem({ title: '待办验收' })
@@ -691,8 +700,7 @@ it('记录待办的创建和完成会话，重开时清除完成记录', async (
 })
 
 it('旧库损坏时保留原文件，不发布半成品；修复后可以重试', async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'orca-board-'))
-  roots.push(root)
+  const root = await tempRoot()
   const legacyPath = path.join(root, 'legacy.db')
   await writeFile(legacyPath, '损坏的测试文件')
   const options = { legacyPath, configPaths: [] }

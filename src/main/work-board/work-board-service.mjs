@@ -224,18 +224,38 @@ export async function openWorkBoard(userData, host, options) {
       }
       if (matching.length) {
         const statuses = matching.map((row) => row.sidebarStatus)
-        states.set(
-          item.workspaceId,
-          statuses.some((status) => ['working', 'monitoring'].includes(status))
-            ? true
-            : statuses.every((status) =>
-                  ['active', 'inactive', 'done', 'permission', 'failed', 'interrupted'].includes(
-                    status
-                  )
-                )
-              ? false
-              : null
+        const workspaceRunning = statuses.some((status) =>
+          ['working', 'monitoring'].includes(status)
         )
+          ? true
+          : statuses.every((status) =>
+                ['active', 'inactive', 'done', 'permission', 'failed', 'interrupted'].includes(
+                  status
+                )
+              )
+            ? false
+            : null
+        states.set(item.workspaceId, workspaceRunning)
+        if (
+          item.workspaceBinding === 'exclusive' &&
+          item.status === 'pending' &&
+          workspaceRunning
+        ) {
+          try {
+            const updated = items.updateItem(
+              item.id,
+              { status: 'in_progress' },
+              { ifVersion: item.version, actorType: 'system' }
+            )
+            item.status = updated.status
+            item.version = updated.version
+            item.updatedAt = updated.updatedAt
+          } catch (error) {
+            if (error.code !== 'VERSION_CONFLICT') {
+              console.warn(`任务看板无法将 ${item.identifier} 从搁置转为执行中`, error)
+            }
+          }
+        }
       } else if (
         item.workspaceBinding === 'exclusive' &&
         (item.orcaSessions?.length || item.orcaCoordinator)
