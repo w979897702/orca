@@ -6,7 +6,7 @@ import { useThemedStyles } from '../theme/themed-styles'
 import { workBoardStylesSheet } from './work-board-styles'
 import { type MobileWorkBoardItem, workBoardStatusLabel } from './work-board-model'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
-import { itemPrs, resultSignature } from './mobile-cockpit'
+import { itemPrs } from './mobile-cockpit'
 import type { WorkPrStatuses } from '../../../src/shared/work-items/pr-status'
 export type CockpitGroup = 'pinned' | 'todo' | 'in_progress' | 'in_review' | 'pending'
 export type CockpitEntry = { group: CockpitGroup; count: number } | MobileWorkBoardItem
@@ -15,7 +15,7 @@ export function MobileWorkBoardList({
   pinnedCollapsed,
   togglePinned,
   pins,
-  read,
+  unreadIds,
   prs,
   open,
   details,
@@ -26,10 +26,10 @@ export function MobileWorkBoardList({
   disabled
 }: {
   pinnedCollapsed: boolean
-  togglePinned: () => void
+  togglePinned?: () => void
   entries: CockpitEntry[]
   pins: string[]
-  read: Record<string, string>
+  unreadIds?: ReadonlySet<string>
   prs: WorkPrStatuses
   open: (item: MobileWorkBoardItem) => void
   details: (item: MobileWorkBoardItem) => void
@@ -78,6 +78,7 @@ export function MobileWorkBoardList({
                   accessibilityRole="button"
                   accessibilityState={{ expanded: !pinnedCollapsed }}
                   aria-expanded={!pinnedCollapsed}
+                  disabled={!togglePinned}
                   onPress={togglePinned}
                   hitSlop={4}
                   style={[s.tag, { backgroundColor }]}
@@ -94,9 +95,7 @@ export function MobileWorkBoardList({
           )
         }
         const alerts = itemPrs(item, prs).filter(({ pr }) => pr.needsAttention)
-        const unread =
-          Boolean(item.liveSummary || item.deliverySummary?.updatedAt) &&
-          read[item.id] !== resultSignature(item)
+        const unread = unreadIds?.has(item.id)
         const pinned = pins.includes(item.id)
         const subtitle = [
           item.directDirectory ? t('workBoard.direct.label', 'Original directory') : item.group,

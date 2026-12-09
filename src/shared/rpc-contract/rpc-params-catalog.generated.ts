@@ -1214,6 +1214,7 @@ import {
   SkillUploadCommitRequestSchema
 } from '../skills/sharing/skill-upload-session-contract'
 import {
+  MobileWorkPins,
   MobileWorkStageRun,
   ReleaseCalendarSaveVersion,
   ReleaseCalendarSync,
@@ -1247,6 +1248,7 @@ import {
   WorkStageSet,
   WorkTodo,
   WorkTodoDraft,
+  WorkUnreadWatch,
   WorkUpdate,
   WorkVersion,
   WorkWorkspaceOrder,
@@ -2144,9 +2146,11 @@ export const RPC_PARAMS_BY_METHOD = {
   'mobileRelay.workBoard.coordinatorChoices': WorkId,
   'mobileRelay.workBoard.create': WorkCreate,
   'mobileRelay.workBoard.openCoordinator': WorkCoordinator,
-  'mobileRelay.workBoard.pins.set': WorkPins,
+  'mobileRelay.workBoard.pins.set': MobileWorkPins,
+  'mobileRelay.workBoard.read': WorkId,
   'mobileRelay.workBoard.stage.run': MobileWorkStageRun,
   'mobileRelay.workBoard.stage.set': WorkStageSet,
+  'mobileRelay.workBoard.unread.watch': WorkUnreadWatch,
   'mobileRelay.workBoard.update': WorkUpdate,
   'mobileWeb.bundle.brotliRange': MobileWebBundleChunkParamsSchema,
   'mobileWeb.bundle.chunk': MobileWebBundleChunkParamsSchema,

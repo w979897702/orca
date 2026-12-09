@@ -1,12 +1,10 @@
 import {
   usePinnedCollapse,
-  readReceipts,
-  saveStored,
   EMPTY_PR_STATUSES,
   boardVersions,
   itemPrs,
-  needsDecision,
-  resultSignature
+  searchBoardItems,
+  needsDecision
 } from './mobile-cockpit'
 import { MobileWorkBoardAgenda } from './MobileWorkBoardAgenda'
 import {
@@ -66,6 +64,7 @@ const NO_CHANGES: NonNullable<MobileWorkBoardProps['scheduleChanges']> = []
 
 export function MobileWorkBoard({
   items: allItems,
+  unreadIds,
   calendar,
   prStatuses = EMPTY_PR_STATUSES,
   scheduleUnreadCount = 0,
@@ -83,7 +82,8 @@ export function MobileWorkBoard({
   pinnedWorkIds,
   onSetPins,
   disconnected,
-  hostId,
+  mobilePinnedCollapsed,
+  onSetPinnedCollapsed,
   hostName
 }: MobileWorkBoardProps) {
   const t = useMobileTranslation()
@@ -91,7 +91,6 @@ export function MobileWorkBoard({
   const styles = useThemedStyles(workBoardStylesSheet)
   const insets = useSafeAreaInsets()
 
-  const { pinnedCollapsed, togglePinned } = usePinnedCollapse(hostId)
   const [creating, setCreating] = useState(false)
   const [decisionsOnly, setDecisionsOnly] = useState(false)
   const [query, setQuery] = useState('')
@@ -99,8 +98,13 @@ export function MobileWorkBoard({
   const [agenda, setAgenda] = useState<'brief' | 'calendar' | null>(null)
   const [pendingPins, setPendingPins] = useState<string[] | null>(null)
   const pins = pendingPins ?? pinnedWorkIds ?? []
-  const [read, setRead] = useState<Record<string, string>>(() => readReceipts())
   const [openError, setOpenError] = useState('')
+  const { pinnedCollapsed, togglePinned } = usePinnedCollapse(
+    mobilePinnedCollapsed,
+    onSetPinnedCollapsed,
+    setOpenError,
+    disconnected
+  )
   const [opening, setOpening] = useState(false)
   const request = useRef<symbol | null>(null)
   useEffect(
@@ -123,17 +127,12 @@ export function MobileWorkBoard({
     alerts.length +
     scheduleUnreadCount +
     versions.filter((v) => releaseCountdown(v, today)?.urgency === 'urgent').length
-  const needle = query.trim().toLowerCase()
-  const matching = items.filter((i) =>
-    [i.title, i.identifier, i.group, i.liveSummary, ...i.repos]
-      .join(' ')
-      .toLowerCase()
-      .includes(needle)
-  )
+  const matching = searchBoardItems(items, query)
   const pinned = pins.flatMap((id) => matching.find((i) => i.id === id) ?? [])
   const regular = matching.filter(
     (i) => !pins.includes(i.id) && (!version || normalizeVersionKey(i.group ?? '') === version)
   )
+  const regularDecisionsCount = regular.filter((i) => needsDecision(i, prStatuses)).length
   const entries: CockpitEntry[] = []
   for (const group of ['pinned', 'in_review', 'in_progress', 'todo', 'pending'] as const) {
     const rows =
@@ -151,13 +150,7 @@ export function MobileWorkBoard({
       }
     }
   }
-  function markRead(item: MobileWorkBoardItem) {
-    const next = { ...read, [item.id]: resultSignature(item) }
-    setRead(next)
-    saveStored('mobileWorkBoard.readResults', next)
-  }
   function details(item: MobileWorkBoardItem) {
-    markRead(item)
     setSelectedItemId(item.id)
   }
   async function open(item: MobileWorkBoardItem) {
@@ -169,7 +162,6 @@ export function MobileWorkBoard({
     setOpening(true)
     setOpenError('')
     try {
-      markRead(item)
       await onOpenCoordinator(item, () => request.current === token)
     } catch (e) {
       if (request.current === token) {
@@ -282,7 +274,7 @@ export function MobileWorkBoard({
           query={query}
           setQuery={setQuery}
           decisionLabel={t('workBoard.decisions', 'Decisions')}
-          count={decisions.length}
+          count={regularDecisionsCount}
           decisionsOnly={decisionsOnly}
           toggle={() => setDecisionsOnly(!decisionsOnly)}
           versions={versions}
@@ -334,7 +326,7 @@ export function MobileWorkBoard({
             pinnedCollapsed={pinnedCollapsed}
             togglePinned={togglePinned}
             pins={pins}
-            read={read}
+            unreadIds={unreadIds}
             prs={prStatuses}
             open={(item) => void open(item)}
             details={details}

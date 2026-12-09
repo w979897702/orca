@@ -1046,6 +1046,8 @@
     "mobileRelay.workBoard.stage.run",
     "mobileRelay.workBoard.stage.set",
     "mobileRelay.workBoard.pins.set",
+    "mobileRelay.workBoard.read",
+    "mobileRelay.workBoard.unread.watch",
     "mobileRelay.workBoard.update",
     "mobileWeb.bundle.brotliRange",
     "mobileWeb.bundle.chunk",

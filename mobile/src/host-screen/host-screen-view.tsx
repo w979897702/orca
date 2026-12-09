@@ -61,6 +61,7 @@ export function HostScreenView({ controller }: { controller: HostScreenControlle
           hostId={hostId}
           client={controller.client}
           hostName={controller.hostDisplay.title}
+          subscribed={controller.catalog.subscribed}
           connected={controller.connState === 'connected'}
           authFailed={controller.isReadOnly}
           reconnect={controller.reconnect}

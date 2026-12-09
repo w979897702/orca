@@ -72,8 +72,19 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
   })
 )
 
+export const workUnreadTarget = lazyZodSchema(() =>
+  z.object({
+    id: z.string(),
+    workspaceBinding: mobileWorkBoardItem.shape.workspaceBinding,
+    orcaWorktreeIds: z.array(z.string()).optional(),
+    orcaSessions: z.array(mobileWorkBoardItem.shape.coordinator.unwrap()).optional()
+  })
+)
+
 export const mobileWorkBoardSnapshot = lazyZodSchema(() =>
   z.object({
+    unreadScopeVersion: z.number().optional(),
+    mobilePinnedCollapsed: z.boolean().optional(),
     pinnedWorkIds: z.array(z.string()).optional(),
     items: z.array(mobileWorkBoardItem),
     calendar: z

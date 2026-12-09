@@ -7,6 +7,19 @@ export type WorkBoardSession = {
   updatedAt?: string
   dispatchId?: string
 }
+export type WorkUnreadTarget = {
+  id: string
+  workspaceBinding?: string
+  orcaWorktreeIds?: string[]
+  orcaSessions?: Pick<WorkBoardSession, 'kind' | 'sessionId' | 'worktreeId'>[]
+}
+
+export type WorkUnreadRequest =
+  | { kind: 'watch'; items: WorkUnreadTarget[]; after?: string[] }
+  | { kind: 'read'; item: WorkUnreadTarget }
+
+export type WorkUnreadReply = { requestId: string } & ({ unreadIds: string[] } | { error: string })
+
 export type WorkBoardReceipt = WorkBoardTarget & WorkBoardSession
 
 export function workSessionKey(session: Pick<WorkBoardSession, 'kind' | 'sessionId'>) {

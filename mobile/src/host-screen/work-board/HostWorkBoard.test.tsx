@@ -10,7 +10,10 @@ import HostWorkBoard from './HostWorkBoard'
 vi.mock('../../work-board/MobileWorkBoard', () => ({ MobileWorkBoard: () => null }))
 vi.mock('../../i18n/use-mobile-translation', () => ({ useMobileTranslation: () => null }))
 vi.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({ refetch: async () => {} }),
+  useQuery: ({ queryKey }: { queryKey: unknown[] }) => ({
+    data: queryKey[0] === 'work-board' ? { unreadScopeVersion: 1 } : ['task'],
+    refetch: async () => {}
+  }),
   useQueryClient: () => ({ cancelQueries: async () => {}, setQueryData: () => {} })
 }))
 
@@ -25,10 +28,12 @@ it.each([true, false])(
       ok: true as const,
       result:
         method === 'mobileRelay.workBoard.pins.set'
-          ? {
-              pinnedWorkIds:
-                params && typeof params === 'object' && 'ids' in params ? params.ids : []
-            }
+          ? params && typeof params === 'object' && 'mobilePinnedCollapsed' in params
+            ? { mobilePinnedCollapsed: params.mobilePinnedCollapsed }
+            : {
+                pinnedWorkIds:
+                  params && typeof params === 'object' && 'ids' in params ? params.ids : []
+              }
           : method === 'mobileRelay.workBoard.openCoordinator'
             ? { session: { kind: 'chat', worktreeId, sessionId } }
             : { ok: true, workspaceId: worktreeId, sessionId, agent: 'codex', readable: true }
@@ -43,6 +48,7 @@ it.each([true, false])(
           connected: true,
           hostName: '主机',
           authFailed: false,
+          subscribed: true,
           reconnect: null,
           onOpen: open
         })
@@ -51,12 +57,18 @@ it.each([true, false])(
     try {
       await act(async () => {
         const board = view.root.findByType(MobileWorkBoard)
+        expect(board.props.unreadIds.has('task')).toBe(true)
         await board.props.onOpenCoordinator(
           { id: 'task', coordinator: bound ? { kind: 'chat', worktreeId, sessionId } : undefined },
           () => true
         )
+        await board.props.onOpenCoordinator(
+          { id: '已取消', coordinator: { kind: 'chat', worktreeId, sessionId } },
+          () => false
+        )
         await board.props.onSetPins(['task'])
         await board.props.onSetPins([])
+        await board.props.onSetPinnedCollapsed(true)
       })
       expect(client.sendRequest).toHaveBeenCalledWith(
         'mobileRelay.workBoard.pins.set',
@@ -67,6 +79,21 @@ it.each([true, false])(
         'mobileRelay.workBoard.pins.set',
         { ids: [] },
         { failWhenDisconnected: true }
+      )
+      expect(client.sendRequest).toHaveBeenCalledWith(
+        'mobileRelay.workBoard.pins.set',
+        { mobilePinnedCollapsed: true },
+        { failWhenDisconnected: true }
+      )
+      expect(client.sendRequest).toHaveBeenCalledWith(
+        'mobileRelay.workBoard.read',
+        { id: 'task' },
+        { failWhenDisconnected: true }
+      )
+      expect(client.sendRequest).not.toHaveBeenCalledWith(
+        'mobileRelay.workBoard.read',
+        { id: '已取消' },
+        expect.anything()
       )
       const openRequests = vi
         .mocked(client.sendRequest)

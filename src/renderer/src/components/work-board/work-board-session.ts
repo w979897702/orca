@@ -60,7 +60,7 @@ export const localChatTarget = { kind: 'local' } as const
 
 export function workChatTab(
   state: ReturnType<typeof useAppStore.getState>,
-  session: WorkBoardSession
+  session: Pick<WorkBoardSession, 'kind' | 'sessionId' | 'worktreeId'>
 ) {
   return findStructuredAgentSessionTab(state.unifiedTabsByWorktree, {
     workspaceId: session.worktreeId,
@@ -71,7 +71,7 @@ export function workChatTab(
 
 export function workSessionTab(
   state: ReturnType<typeof useAppStore.getState>,
-  session: WorkBoardSession
+  session: Pick<WorkBoardSession, 'kind' | 'sessionId' | 'worktreeId'>
 ) {
   if (session.kind === 'chat') {
     return workChatTab(state, session)

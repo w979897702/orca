@@ -14,11 +14,14 @@ import {
 } from '@/store/slices/workspace-attention/workspace-live-markers'
 import { composeWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
 import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
-import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
+import type {
+  WorkBoardSession,
+  WorkUnreadTarget
+} from '../../../../shared/work-items/work-board-session'
 import type { Item } from './work-board-rpc'
 import { workSessionTab } from './work-board-session'
 
-function exclusiveWorktrees(item: Item) {
+function exclusiveWorktrees(item: WorkUnreadTarget) {
   return new Set(
     item.workspaceBinding === 'exclusive'
       ? [...(item.orcaWorktreeIds ?? []), ...(item.orcaSessions ?? []).map((s) => s.worktreeId)]
@@ -40,7 +43,10 @@ function workspaceUnread(state: AppState, id: string) {
   )
 }
 
-function sessionMarkers(state: AppState, session: WorkBoardSession) {
+function sessionMarkers(
+  state: AppState,
+  session: Pick<WorkBoardSession, 'kind' | 'sessionId' | 'worktreeId'>
+) {
   const { sessionId, worktreeId, kind } = session
   const chat = kind === 'chat'
   const tab = workSessionTab(state, session)
@@ -70,13 +76,47 @@ function sessionMarkers(state: AppState, session: WorkBoardSession) {
   }
 }
 
-export function hasWorkUnread(state: AppState, item: Item) {
+export function hasWorkUnread(state: AppState, item: WorkUnreadTarget) {
   return (
     (item.orcaSessions ?? []).some((session) => {
       const { panes, tabs } = sessionMarkers(state, session)
       return panes.length > 0 || tabs.length > 0
     }) || [...exclusiveWorktrees(item)].some((id) => workspaceUnread(state, id))
   )
+}
+
+export function readWorkUnread(item: WorkUnreadTarget) {
+  const state = useAppStore.getState()
+  const markers = (item.orcaSessions ?? []).map((s) => sessionMarkers(state, s))
+  const panes = markers.flatMap((m) => m.panes)
+  const targets = markers.flatMap((m) => m.tabs)
+  if (panes.length) {
+    state.acknowledgeAgents(panes)
+  }
+  if (panes.length || targets.length) {
+    state.readOnScreenAttention(
+      {
+        workspaceIds: [...new Set((item.orcaSessions ?? []).map((s) => s.worktreeId))],
+        targets
+      },
+      { screenArrived: false, markersRead: true }
+    )
+  }
+  for (const id of exclusiveWorktrees(item)) {
+    const current = useAppStore.getState()
+    const manual = workspaceMarkerPaneKeysForHost(
+      current,
+      id,
+      'local',
+      Object.keys(current.manuallyUnreadTurnsByPaneKey)
+    )
+    if (manual.size) {
+      state.acknowledgeAgents([...manual])
+    }
+    if (workspaceUnread(useAppStore.getState(), id)) {
+      state.setWorkspaceUnreadByUser(id, false, 'local')
+    }
+  }
 }
 
 export function useReadWorkUnread(item: Item, session?: WorkBoardSession) {
@@ -86,36 +126,6 @@ export function useReadWorkUnread(item: Item, session?: WorkBoardSession) {
     if (!unread || !isOrcaWindowForegroundFocused()) {
       return
     }
-    const state = useAppStore.getState()
-    const markers = (item.orcaSessions ?? []).map((s) => sessionMarkers(state, s))
-    const panes = markers.flatMap((m) => m.panes)
-    const targets = markers.flatMap((m) => m.tabs)
-    if (panes.length) {
-      state.acknowledgeAgents(panes)
-    }
-    if (panes.length || targets.length) {
-      state.readOnScreenAttention(
-        {
-          workspaceIds: [...new Set((item.orcaSessions ?? []).map((s) => s.worktreeId))],
-          targets
-        },
-        { screenArrived: false, markersRead: true }
-      )
-    }
-    for (const id of exclusiveWorktrees(item)) {
-      const current = useAppStore.getState()
-      const manual = workspaceMarkerPaneKeysForHost(
-        current,
-        id,
-        'local',
-        Object.keys(current.manuallyUnreadTurnsByPaneKey)
-      )
-      if (manual.size) {
-        state.acknowledgeAgents([...manual])
-      }
-      if (workspaceUnread(useAppStore.getState(), id)) {
-        state.setWorkspaceUnreadByUser(id, false, 'local')
-      }
-    }
+    readWorkUnread(item)
   }, [item, session, focused, unread])
 }

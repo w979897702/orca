@@ -1,6 +1,7 @@
 import { createElement } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { expect, it, vi } from 'vitest'
+import type { HostScreenProps } from './use-host-screen-controller'
 import { HostScreen } from './HostScreen'
 import { HostScreenHeader } from './host-screen-header'
 import HostWorkBoard from './work-board/HostWorkBoard'
@@ -12,6 +13,7 @@ vi.mock('./use-host-screen-controller', () => ({
     hostId,
     actions: { navigateFromHostList: navigate },
     activeWorktreeScroll: {},
+    catalog: { subscribed: true },
     hostDisplay: { title: '主机' },
     state: {},
     connState: 'connected'
@@ -41,7 +43,7 @@ it('主机默认展示任务中心，打开主控并返回后按主机恢复上�
   let view!: ReactTestRenderer
   const mount = (hostId: string) =>
     act(() => {
-      view = create(createElement(HostScreen, { hostId }))
+      view = create(createElement<HostScreenProps>(HostScreen, { hostId }))
     })
   mount('first')
   view.root.findByType(HostWorkBoard).props.onOpen('workspace', 'chat')
@@ -54,7 +56,7 @@ it('主机默认展示任务中心，打开主控并返回后按主机恢复上�
   act(() => view.unmount())
   mount('first')
   expect(view.root.findAllByType(HostWorkspaceList)).toHaveLength(1)
-  act(() => view.update(createElement(HostScreen, { hostId: 'second' })))
+  act(() => view.update(createElement<HostScreenProps>(HostScreen, { hostId: 'second' })))
   expect(view.root.findAllByType(HostWorkBoard)).toHaveLength(1)
   act(() => view.unmount())
 })

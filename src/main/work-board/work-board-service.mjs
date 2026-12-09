@@ -412,7 +412,7 @@ export async function openWorkBoard(userData, host, options) {
       const rows = await localRows(host)
       return {
         ...snapshot,
-        pinnedWorkIds: prefs.getPinnedWorkIds(snapshot.items),
+        ...prefs.getBoardPreferences(snapshot.items),
         items: await display(snapshot.items, rows, includeStageContext)
       }
     },

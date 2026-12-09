@@ -1,3 +1,4 @@
+import type { WorkUnreadRequest } from '../../../../shared/work-items/work-board-session'
 import type { StartupDraftNotPastedEvent } from '../../../../shared/agent-launch/contracts/startup-draft-not-pasted'
 import type { SleepingMailChange } from '../../../../shared/workspace/lifecycle/sleeping-mail-change'
 import type { BotChangeScope } from '../../../../shared/bots/bot-change-scope'
@@ -202,6 +203,7 @@ export type RuntimeNotifier = {
     launchToken?: string
   ): void | Promise<boolean>
   /** The window applies a client's Agents-list change with its own actions and answers with the verdicts it leaves. */
+  workBoardUnread?(request: WorkUnreadRequest): Promise<string[]>
   applyAgentPaneActivity?(change: AgentPaneActivityChange): Promise<AgentListPublication>
   terminalFitOverrideChanged(
     ptyId: string,

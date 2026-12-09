@@ -244,7 +244,7 @@ export default function WorkBoardPage({
                   version={version}
                   setVersion={setVersionFilter}
                   groups={groups}
-                  decisionCount={decisions.length}
+                  decisionCount={groups.in_review.length}
                   {...{ placePin, removePin, pinnedCollapsed, togglePinned }}
                   prs={data.prs}
                   decisionsOnly={decisionsOnly}

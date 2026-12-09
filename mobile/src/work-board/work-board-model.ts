@@ -46,6 +46,8 @@ export type MobileWorkBoardProps = Partial<
   onOpenCoordinator?: OpenWorkBoardCoordinator
   selectedItemId: string | null
   onSelectItem: (id: string | null) => void
+  onSetPinnedCollapsed: (collapsed: boolean) => Promise<void>
+  unreadIds?: ReadonlySet<string>
   onSetPins: (ids: string[]) => Promise<void>
   disconnected?: boolean
   hostId: string

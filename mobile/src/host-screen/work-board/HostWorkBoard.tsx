@@ -7,7 +7,7 @@ import {
   structuredOpenTabs,
   structuredOpenReveal
 } from '../../session/native-chat/agent-session/mobile-structured-session-open-rpc'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   mobileWorkBoardItem,
@@ -35,6 +35,7 @@ export default function HostWorkBoard({
   client,
   connected,
   hostName,
+  subscribed,
   authFailed,
   reconnect,
   onOpen
@@ -43,6 +44,7 @@ export default function HostWorkBoard({
   client: RpcClient | null
   connected: boolean
   hostName: string
+  subscribed: boolean
   authFailed: boolean
   reconnect: (() => void) | null
   onOpen: (worktreeId: string, paneKey: string) => void
@@ -76,8 +78,36 @@ export default function HostWorkBoard({
     retry: false,
     refetchInterval: 30_000
   })
+  const unreadScopeVersion = board.data?.unreadScopeVersion
+  const unreadKey = ['work-board-unread', hostId, unreadScopeVersion] as const
+  const unread = useQuery({
+    queryKey: unreadKey,
+    enabled: subscribed && connected && !authFailed && Boolean(client && unreadScopeVersion),
+    queryFn: async ({ signal }) => {
+      if (!client || !unreadScopeVersion) {
+        throw new Error('work_board_unread_unavailable')
+      }
+      const reply = await client.sendRequest(
+        'mobileRelay.workBoard.unread.watch',
+        {
+          after: cache.getQueryData<string[]>(unreadKey)
+        },
+        { signal, failWhenDisconnected: true, timeoutMs: 17000 }
+      )
+      if (!reply.ok) {
+        throw new Error(reply.error.message)
+      }
+      return z.array(z.string()).parse(reply.result)
+    },
+    retry: false,
+    refetchInterval: (query) =>
+      query.state.fetchStatus === 'fetching' ? false : query.state.status === 'error' ? 3000 : 100
+  })
+  const unreadIds = useMemo(() => new Set(unread.data), [unread.data])
+
   async function request(
     method:
+      | 'mobileRelay.workBoard.read'
       | 'mobileRelay.workBoard.pins.set'
       | 'mobileRelay.workBoard.create'
       | 'mobileRelay.workBoard.update'
@@ -121,7 +151,11 @@ export default function HostWorkBoard({
       await board.refetch()
     }
   }
-  async function revealCoordinator(target: z.infer<typeof coordinator>, current: () => boolean) {
+  async function revealCoordinator(
+    target: z.infer<typeof coordinator>,
+    current: () => boolean,
+    reveal: (worktreeId: string, paneKey: string) => void | Promise<void> = open
+  ) {
     if (!client) {
       throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
     }
@@ -152,8 +186,7 @@ export default function HostWorkBoard({
           )
         )
       }
-      open(result.workspaceId, chatPaneKey(result.sessionId))
-      return
+      return reveal(result.workspaceId, chatPaneKey(result.sessionId))
     }
     const reply = await structuredOpenTabs.request(
       client,
@@ -179,7 +212,7 @@ export default function HostWorkBoard({
       )
     }
     const paneKey = makePaneKey(target.sessionId, tab.leafId)
-    open(target.worktreeId, paneKey)
+    return reveal(target.worktreeId, paneKey)
   }
   async function finishInstruction(result: z.infer<typeof stageResult>, current: () => boolean) {
     switch (result.outcome) {
@@ -222,12 +255,13 @@ export default function HostWorkBoard({
       scheduleUnreadCount={authFailed ? undefined : board.data?.scheduleUnreadCount}
       hostName={hostName}
       disconnected={!connected}
+      unreadIds={unreadIds}
       items={authFailed ? [] : (board.data?.items ?? [])}
       loading={board.isFetching}
       error={
         !connected
           ? t('session.routeHelpers.disconnected', 'Disconnected')
-          : (board.error?.message ?? null)
+          : (board.error?.message ?? unread.error?.message ?? null)
       }
       onRefresh={() => {
         if (connected) {
@@ -252,20 +286,23 @@ export default function HostWorkBoard({
         if (!client) {
           throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
         }
-        if (!selected && item.coordinator) {
-          await revealCoordinator(item.coordinator, current)
-          return
+        let target = item.coordinator
+        if (selected || !target) {
+          const opened = await request('mobileRelay.workBoard.openCoordinator', {
+            id: item.id,
+            selected,
+            presentation: 'background'
+          })
+          void board.refetch()
+          target = z.object({ session: coordinator }).parse(opened).session
         }
-        const opened = await request('mobileRelay.workBoard.openCoordinator', {
-          id: item.id,
-          selected,
-          presentation: 'background'
+        await revealCoordinator(target, current, async (worktreeId, paneKey) => {
+          // 会话已确认可打开；先向主机发已读请求，切页后原页面的桥可能随即关闭。
+          const receipt =
+            unreadScopeVersion && request('mobileRelay.workBoard.read', { id: item.id })
+          open(worktreeId, paneKey)
+          await receipt
         })
-        void board.refetch()
-        const target = z
-          .object({ session: mobileWorkBoardItem.shape.coordinator.unwrap() })
-          .parse(opened).session
-        await revealCoordinator(target, current)
       }}
       onRepair={async (item, prUrl, action, current) => {
         const result = stageResult.parse(
@@ -304,6 +341,20 @@ export default function HostWorkBoard({
       selectedItemId={selectedItemId}
       onSelectItem={setSelectedItemId}
       pinnedWorkIds={authFailed ? undefined : board.data?.pinnedWorkIds}
+      mobilePinnedCollapsed={authFailed ? undefined : board.data?.mobilePinnedCollapsed}
+      onSetPinnedCollapsed={async (collapsed) => {
+        const { mobilePinnedCollapsed } = z
+          .object({ mobilePinnedCollapsed: z.boolean() })
+          .parse(
+            await request('mobileRelay.workBoard.pins.set', { mobilePinnedCollapsed: collapsed })
+          )
+        const queryKey = ['work-board', hostId]
+        await cache.cancelQueries({ queryKey })
+        cache.setQueryData<typeof board.data>(
+          queryKey,
+          (previous) => previous && { ...previous, mobilePinnedCollapsed }
+        )
+      }}
       onSetPins={async (ids) => {
         const { pinnedWorkIds } = z
           .object({ pinnedWorkIds: z.array(z.string()) })

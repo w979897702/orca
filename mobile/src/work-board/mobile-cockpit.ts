@@ -27,6 +27,15 @@ export function needsDecision(item: MobileWorkBoardItem, statuses: WorkPrStatuse
     itemPrs(item, statuses).some(({ pr }) => pr.needsAttention)
   )
 }
+export function searchBoardItems(items: readonly MobileWorkBoardItem[], query: string) {
+  const needle = query.trim().toLowerCase()
+  return items.filter((i) =>
+    [i.title, i.identifier, i.group, i.liveSummary, ...i.repos]
+      .join(' ')
+      .toLowerCase()
+      .includes(needle)
+  )
+}
 export function boardVersions(
   items: readonly MobileWorkBoardItem[],
   scheduled: ReleaseVersionEntry[]
@@ -61,31 +70,7 @@ export function versionLabel(v: ReleaseVersionEntry, today: string, t: Translate
     })
   )
 }
-export function resultSignature(item: MobileWorkBoardItem) {
-  return JSON.stringify([item.liveSummary ?? '', item.deliverySummary?.updatedAt ?? ''])
-}
-
 export const EMPTY_PR_STATUSES: WorkPrStatuses = {}
-function stored(key: string): unknown {
-  try {
-    return JSON.parse(globalThis.localStorage?.getItem(key) ?? 'null')
-  } catch {
-    return null
-  }
-}
-export function readReceipts(): Record<string, string> {
-  const state = stored('mobileWorkBoard.readResults')
-  return state && typeof state === 'object'
-    ? Object.fromEntries(Object.entries(state).filter(([, v]) => typeof v === 'string'))
-    : {}
-}
-export function saveStored(key: string, value: unknown) {
-  try {
-    globalThis.localStorage?.setItem(key, JSON.stringify(value))
-  } catch {
-    /* 存储不可用时本次会话仍可操作。 */
-  }
-}
 
 export function prStatusLabel(pr: WorkPrStatus, t: Translate) {
   if (pr.error) {
@@ -111,17 +96,35 @@ export function prStatusLabel(pr: WorkPrStatus, t: Translate) {
   return [state[pr.state], ci[pr.ciState], review[pr.reviewState]].join(' · ')
 }
 
-const collapsedPinHosts = new Set<string>()
-
-export function usePinnedCollapse(hostId: string) {
-  const [pinnedCollapsed, setPinnedCollapsed] = useState(() => collapsedPinHosts.has(hostId))
-  function togglePinned() {
-    if (pinnedCollapsed) {
-      collapsedPinHosts.delete(hostId)
-    } else {
-      collapsedPinHosts.add(hostId)
-    }
-    setPinnedCollapsed(!pinnedCollapsed)
+export function usePinnedCollapse(
+  stored: boolean | undefined,
+  save: (collapsed: boolean) => Promise<void>,
+  setError: (message: string) => void,
+  disconnected?: boolean
+) {
+  const [local, setLocal] = useState<boolean | null>(null)
+  const [saving, setSaving] = useState(false)
+  // 写入确认和查询缓存通知可能分两次渲染，只有快照追上后才撤下乐观值。
+  if (!saving && local !== null && local === stored) {
+    setLocal(null)
   }
-  return { pinnedCollapsed, togglePinned }
+  const pinnedCollapsed = local ?? stored ?? false
+  async function toggle() {
+    const next = !pinnedCollapsed
+    setLocal(next)
+    if (stored === undefined) {
+      return
+    }
+    setSaving(true)
+    setError('')
+    try {
+      await save(next)
+    } catch (error) {
+      setLocal(null)
+      setError(String(error))
+    } finally {
+      setSaving(false)
+    }
+  }
+  return { pinnedCollapsed, togglePinned: saving || disconnected ? undefined : toggle }
 }

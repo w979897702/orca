@@ -1,3 +1,4 @@
+import type { WorkUnreadRequest } from '../../../shared/work-items/work-board-session'
 import type { RuntimeBrowserClientPage } from '../browser/client-pages/runtime-browser-client-page'
 import { TEAMMATE_HOMES_SESSION_PARTITION } from '../../../shared/workspace-session/teammate-homes-session-partition'
 import { toWireWorkspaceId } from '../session-tabs/person/person-workspace-target'
@@ -274,6 +275,13 @@ export abstract class OrcaRuntimeWithPtyForegroundProcessReads extends OrcaRunti
       throw new Error('agent_activity_needs_desktop_window')
     }
     this.setAgentListPublication(await this.notifier.applyAgentPaneActivity(change))
+  }
+
+  workBoardUnread(request: WorkUnreadRequest): Promise<string[]> {
+    if (!this.notifier?.workBoardUnread) {
+      return Promise.reject(new Error('runtime_unavailable'))
+    }
+    return this.notifier.workBoardUnread(request)
   }
 
   recordFeatureInteraction(id: FeatureInteractionId): PersistedUIState {

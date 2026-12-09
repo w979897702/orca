@@ -27,6 +27,7 @@ const operations = new Set([
   'listImportableWorkspaces',
   'list',
   'setPinnedWorkIds',
+  'setMobilePinnedCollapsed',
   'simulator',
   'store.removeRepositoryRegistration',
   'undoDelete',

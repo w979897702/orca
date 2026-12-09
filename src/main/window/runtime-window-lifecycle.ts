@@ -1,3 +1,4 @@
+import { requestWorkBoardUnread } from './renderer-relays/work-board-unread-relay'
 import {
   registerSleepingMailAvailability,
   resumeSleepingAgentsInWindow
@@ -235,6 +236,7 @@ export function registerRuntimeWindowLifecycle(
     workspaceSleepChanged: (notice) => send('ui:workspaceSleep', notice),
     sleepingMailChanged: (change) => send('ui:sleepingMailChanged', change),
     resumeSleepingAgents: (...wake) => resumeSleepingAgentsInWindow(mainWindow, send, ...wake),
+    workBoardUnread: (request) => requestWorkBoardUnread(mainWindow, request),
     applyAgentPaneActivity: (change) => requestAgentPaneActivityFromRenderer(mainWindow, change),
     terminalFitOverrideChanged: (ptyId, mode, cols, rows) =>
       send('runtime:terminalFitOverrideChanged', { ptyId, mode, cols, rows }),

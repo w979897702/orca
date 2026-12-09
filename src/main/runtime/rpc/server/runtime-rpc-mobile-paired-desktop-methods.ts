@@ -40,6 +40,8 @@ export const PAIRED_DESKTOP_METHODS = [
   'mobileRelay.workBoard',
   'mobileRelay.workBoard.create',
   'mobileRelay.workBoard.pins.set',
+  'mobileRelay.workBoard.read',
+  'mobileRelay.workBoard.unread.watch',
   'mobileRelay.workBoard.update',
   'mobileRelay.workBoard.stage.set',
   'mobileRelay.workBoard.stage.run',

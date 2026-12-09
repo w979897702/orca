@@ -14,6 +14,10 @@ const repos = lazyZodSchema(() =>
   z.array(z.object({ repositoryId: id, baseBranch: id, branchName: id.optional() }))
 )
 export const WorkPins = lazyZodSchema(() => z.object({ ids: z.array(z.string()) }))
+export const MobileWorkPins = lazyZodSchema(() =>
+  z.union([WorkPins, z.object({ mobilePinnedCollapsed: z.boolean() }).strict()])
+)
+export const WorkUnreadWatch = lazyZodSchema(() => z.object({ after: z.array(id).optional() }))
 export const WorkId = lazyZodSchema(() => z.object({ id }))
 const resources = lazyZodSchema(() => z.array(z.object({ name: id, url: id })).optional())
 export const WorkAutoPilotSet = lazyZodSchema(() => WorkId.extend({ untilStage: id.nullable() }))

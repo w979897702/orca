@@ -1,8 +1,11 @@
+import { isDeepStrictEqual } from 'node:util'
+import type { WorkUnreadTarget } from '../../../../../shared/work-items/work-board-session'
 import * as z from 'zod'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 import {
   mobileWorkBoardItem,
-  mobileWorkBoardSnapshot
+  mobileWorkBoardSnapshot,
+  workUnreadTarget
 } from '../../../../../shared/work-items/mobile-work-board'
 import { defineMethod } from '../../core'
 
@@ -14,8 +17,9 @@ import {
   workActor
 } from '../work-board/host-work-board'
 import {
+  WorkUnreadWatch,
   WorkCreate,
-  WorkPins,
+  MobileWorkPins,
   WorkUpdate,
   WorkStageSet,
   MobileWorkStageRun,
@@ -25,6 +29,7 @@ import {
 } from '../../../../../shared/work-items/work-board-params'
 const displayedBoard = lazyZodSchema(() =>
   z.object({
+    mobilePinnedCollapsed: mobileWorkBoardSnapshot.shape.mobilePinnedCollapsed,
     pinnedWorkIds: mobileWorkBoardSnapshot.shape.pinnedWorkIds,
     items: z.array(
       mobileWorkBoardItem
@@ -36,6 +41,7 @@ const displayedBoard = lazyZodSchema(() =>
           coordinator: true
         })
         .extend({
+          orcaWorktreeIds: workUnreadTarget.shape.orcaWorktreeIds,
           orcaCoordinator: z.string().nullish(),
           orcaSessions: z.array(mobileWorkBoardItem.shape.coordinator.unwrap()).nullish(),
           groupName: mobileWorkBoardItem.shape.group,
@@ -62,6 +68,12 @@ const displayedBoard = lazyZodSchema(() =>
     )
   })
 )
+
+// 会话绑定由主机决定，手机的长轮询只携带上次看到的未读 ID。
+const unreadScopes = new WeakMap<
+  RpcContext['runtime'],
+  { targets: WorkUnreadTarget[]; version: number }
+>()
 
 async function readBoard(_params: unknown, context: RpcContext) {
   const scheduleChange = z.object({
@@ -107,7 +119,24 @@ async function readBoard(_params: unknown, context: RpcContext) {
       .catch(() => [])
   ])
   const board = displayedBoard.parse(snapshot)
+  const targets = board.items
+    .filter(
+      (item) =>
+        (item.display?.status ?? item.status) !== 'done' &&
+        (item.display?.status ?? item.status) !== 'canceled'
+    )
+    .map((item) =>
+      workUnreadTarget.parse({ ...item, orcaSessions: item.orcaSessions ?? undefined })
+    )
+  const prev = unreadScopes.get(context.runtime)
+  const scope =
+    prev && isDeepStrictEqual(prev.targets, targets)
+      ? prev
+      : { targets, version: (prev?.version ?? 0) + 1 }
+  unreadScopes.set(context.runtime, scope)
   return {
+    unreadScopeVersion: targets.length ? scope.version : undefined,
+    mobilePinnedCollapsed: board.mobilePinnedCollapsed,
     pinnedWorkIds: board.pinnedWorkIds,
     calendar,
     prStatuses,
@@ -170,8 +199,46 @@ export const MOBILE_WORK_BOARD_METHODS = [
     name: 'mobileRelay.workBoard.pins.set',
     permission: 'workspace',
     share: 'not-shared',
-    params: WorkPins,
-    handler: async (p, c) => ({ pinnedWorkIds: await workBoardCall(c, 'setPinnedWorkIds', p.ids) })
+    params: MobileWorkPins,
+    handler: async (p, c) =>
+      'ids' in p
+        ? { pinnedWorkIds: await workBoardCall(c, 'setPinnedWorkIds', p.ids) }
+        : {
+            mobilePinnedCollapsed: await workBoardCall(
+              c,
+              'setMobilePinnedCollapsed',
+              p.mobilePinnedCollapsed
+            )
+          }
+  }),
+  defineMethod({
+    name: 'mobileRelay.workBoard.unread.watch',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkUnreadWatch,
+    handler: async (p, c) => {
+      if (!unreadScopes.has(c.runtime)) {
+        await readBoard(undefined, c)
+      }
+      return c.runtime.workBoardUnread({
+        kind: 'watch',
+        items: unreadScopes.get(c.runtime)!.targets,
+        after: p.after
+      })
+    }
+  }),
+  defineMethod({
+    name: 'mobileRelay.workBoard.read',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkId,
+    handler: async (p, c) => {
+      const { item } = z
+        .object({ item: workUnreadTarget })
+        .parse(await workBoardCall(c, 'get', p.id))
+      await c.runtime.workBoardUnread({ kind: 'read', item })
+      return { ok: true }
+    }
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.create',
