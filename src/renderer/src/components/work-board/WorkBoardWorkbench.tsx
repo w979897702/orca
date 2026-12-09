@@ -321,7 +321,12 @@ export function WorkBoardWorkbench({
               />
             </TabsContent>
             <TabsContent value="delivery">
-              <WorkBoardDeliveryTab item={item} workspace={workspace} refresh={refresh} />
+              <WorkBoardDeliveryTab
+                prs={data.prs}
+                item={item}
+                workspace={workspace}
+                refresh={refresh}
+              />
             </TabsContent>
             <TabsContent value="environment">
               <fieldset disabled={finished} className="min-w-0">

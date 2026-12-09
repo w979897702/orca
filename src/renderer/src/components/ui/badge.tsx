@@ -14,6 +14,8 @@ const badgeVariants = cva(
         boardCount: 'bg-background/80 text-secondary-foreground',
         simulator:
           'bg-[oklch(0.93_0.045_var(--hue))] text-[oklch(0.4_0.12_var(--hue))] dark:bg-[oklch(0.3_0.055_var(--hue))] dark:text-[oklch(0.85_0.085_var(--hue))]',
+        success: 'border-status-success-border bg-status-success-background text-status-success',
+        merged: 'border-callout-important/30 bg-callout-important/10 text-callout-important',
         urgent: 'border-destructive/30 text-destructive',
         high: 'border-status-warning-foreground/30 text-status-warning-foreground',
         medium: 'border-callout-note/30 text-callout-note',

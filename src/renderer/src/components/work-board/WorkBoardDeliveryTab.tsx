@@ -9,42 +9,27 @@ import {
   ExternalLink,
   GitBranch,
   Pencil,
+  RefreshCw,
   Undo2
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { workflowStageIds } from '../../../../shared/work-items/workflow-stages'
-import type {
-  WorkDeliverySummary,
-  DeliveryReviewStatus
-} from '../../../../shared/work-items/workflow-delivery'
-import { Action, FieldSelect, updateBoardItem } from './work-board-actions'
+import { WorkBoardDeliveryImages } from './WorkBoardDeliveryImages'
+import { deliveryLabels, DeliveryEditor, reviewStatuses } from './WorkBoardDeliveryEditor'
+export { reviewStatuses } from './WorkBoardDeliveryEditor'
+import { Action, updateBoardItem } from './work-board-actions'
 import { boardRpc, type Item, type Workspace } from './work-board-rpc'
 import { workStageLabels } from './work-stage-labels'
 
-const summaryFields = ['prUrls', 'reviewSummary', 'uiSummary', 'trackingSummary', 'risks'] as const
-
-function deliveryLabels(t: Translate) {
-  return {
-    prUrls: t('workBoard.delivery.pr', 'Pull requests'),
-    reviewSummary: t('workBoard.delivery.review', 'Cross-review'),
-    uiSummary: t('workBoard.stages.uiAcceptance', 'UI acceptance'),
-    trackingSummary: t('workBoard.stages.trackingVerify', 'Tracking verification'),
-    risks: t('workBoard.delivery.risks', 'Risks')
-  }
-}
-
-export function reviewStatuses(t: Translate) {
-  return {
-    pending: t('workBoard.delivery.pending', 'Pending review'),
-    passed: t('workBoard.delivery.passed', 'Passed'),
-    changes_requested: t('workBoard.delivery.changes', 'Changes requested'),
-    skipped: t('workBoard.stages.skipped', 'Skipped')
-  } satisfies Record<DeliveryReviewStatus, string>
-}
+import {
+  parseGitHubPrUrl,
+  workPrStatus,
+  type WorkPrStatuses
+} from '../../../../shared/work-items/pr-status'
+import { WorkBoardPrBadges } from './WorkBoardPrBadges'
 
 export function WorkRepositoryStatusList({
   item,
@@ -105,104 +90,15 @@ export function WorkRepositoryStatusList({
   )
 }
 
-function DeliveryEditor({
-  item,
-  close,
-  refresh
-}: {
-  item: Item
-  close: () => void
-  refresh: () => Promise<void>
-}) {
-  const t = useTranslate()
-  const [initial] = useState(() => {
-    const d = item.deliverySummary
-    return {
-      prUrls: d?.prUrls?.join('\n') ?? '',
-      reviewStatus: d?.reviewStatus ?? 'pending',
-      reviewSummary: d?.reviewSummary ?? '',
-      uiSummary: d?.uiSummary ?? '',
-      trackingSummary: d?.trackingSummary ?? '',
-      risks: d?.risks?.join('\n') ?? ''
-    }
-  })
-  const [draft, setDraft] = useState(initial)
-  const fields = deliveryLabels(t)
-  const lines = (value: string) => [
-    ...new Set(
-      value
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean)
-    )
-  ]
-  const urlsValid = lines(draft.prUrls).every(
-    (url) => /^https?:\/\//i.test(url) && URL.canParse(url)
-  )
-  async function save() {
-    const patch: WorkDeliverySummary = Object.fromEntries(
-      summaryFields
-        .filter((key) => draft[key] !== initial[key])
-        .map((key) => [key, key === 'prUrls' || key === 'risks' ? lines(draft[key]) : draft[key]])
-    )
-    if (draft.reviewStatus !== initial.reviewStatus || !item.deliverySummary?.reviewStatus) {
-      patch.reviewStatus = draft.reviewStatus
-    }
-    if (Object.keys(patch).length) {
-      await boardRpc('delivery.set', { id: item.id, ...patch })
-    }
-    await refresh()
-    close()
-  }
-  return (
-    <div className="grid gap-2">
-      <FieldSelect
-        label={t('workBoard.delivery.verdict', 'Review status')}
-        value={draft.reviewStatus}
-        options={reviewStatuses(t)}
-        change={(reviewStatus) => setDraft({ ...draft, reviewStatus })}
-      />
-      {summaryFields.map((key) => (
-        <label key={key} className="grid gap-1 text-xs">
-          {fields[key]}
-          <Textarea
-            className="min-h-12"
-            rows={2}
-            value={draft[key]}
-            aria-invalid={key === 'prUrls' && !urlsValid}
-            placeholder={
-              key === 'prUrls' || key === 'risks'
-                ? t('workBoard.delivery.onePerLine', 'One per line')
-                : undefined
-            }
-            onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
-          />
-        </label>
-      ))}
-      {!urlsValid && (
-        <p role="alert" className="text-xs text-destructive">
-          {t('workBoard.delivery.invalidUrl', 'Use an HTTP or HTTPS URL for each pull request.')}
-        </p>
-      )}
-      <div className="flex justify-end gap-1">
-        <Button size="xs" variant="ghost" onClick={close}>
-          {t('workBoard.native.cancelDialog', 'Cancel')}
-        </Button>
-        <Action size="xs" variant="default" disabled={!urlsValid} run={save}>
-          {t('workBoard.native.save', 'Save')}
-        </Action>
-      </div>
-    </div>
-  )
-}
-
 export function WorkBoardDeliveryTab({
   item,
   workspace,
+  prs,
   refresh
 }: {
   item: Item
   workspace?: Workspace
+  prs: WorkPrStatuses
   refresh: () => Promise<void>
 }) {
   const t = useTranslate()
@@ -228,7 +124,21 @@ export function WorkBoardDeliveryTab({
   return (
     <div className="grid divide-y text-xs">
       <section className="pb-3">
-        <h3 className={heading}>{t('workBoard.delivery.stages', 'Stage checklist')}</h3>
+        <div className="mb-2 flex items-center justify-between">
+          <h3 className="font-semibold">{t('workBoard.delivery.stages', 'Stage checklist')}</h3>
+          <Action
+            size="xs"
+            variant="ghost"
+            disabled={!summary?.prUrls?.some(parseGitHubPrUrl)}
+            run={async () => {
+              await boardRpc('pr.refresh', { workId: item.id })
+              await refresh()
+            }}
+          >
+            <RefreshCw />
+            {t('workBoard.sentinel.refreshPr', 'Refresh PR status')}
+          </Action>
+        </div>
         <ul className="grid grid-cols-2 gap-x-2 gap-y-1.5">
           {stages.map((stage) => {
             const status = item.workflowStages[stage]?.status ?? 'idle'
@@ -278,19 +188,24 @@ export function WorkBoardDeliveryTab({
             <dt>{fields.prUrls}</dt>
             <dd>
               {summary?.prUrls?.length
-                ? summary.prUrls.map((url) => (
-                    <a
-                      className="block break-all underline underline-offset-2"
-                      key={url}
-                      href={url}
-                      onClick={(e) => {
-                        e.preventDefault()
-                        void openSystemHttpLink(url)
-                      }}
-                    >
-                      {url} <ExternalLink aria-hidden className="inline size-3" />
-                    </a>
-                  ))
+                ? summary.prUrls.map((url) => {
+                    const pr = workPrStatus(url, prs)
+                    return (
+                      <div key={url} className="mb-2 grid gap-1 last:mb-0">
+                        <a
+                          className="block break-all underline underline-offset-2"
+                          href={url}
+                          onClick={(e) => {
+                            e.preventDefault()
+                            void openSystemHttpLink(url)
+                          }}
+                        >
+                          {url} <ExternalLink aria-hidden className="inline size-3" />
+                        </a>
+                        {pr && <WorkBoardPrBadges item={item} pr={pr} />}
+                      </div>
+                    )
+                  })
                 : '—'}
             </dd>
             <dt>{fields.reviewSummary}</dt>
@@ -304,6 +219,15 @@ export function WorkBoardDeliveryTab({
             </dd>
             <dt>{fields.uiSummary}</dt>
             <dd className="whitespace-pre-wrap">{summary?.uiSummary || '—'}</dd>
+            {!!summary?.uiEvidence?.length && (
+              <dd className="col-span-2">
+                <WorkBoardDeliveryImages
+                  key={summary.updatedAt}
+                  id={item.id}
+                  images={summary.uiEvidence}
+                />
+              </dd>
+            )}
             <dt>{fields.trackingSummary}</dt>
             <dd className="whitespace-pre-wrap">{summary?.trackingSummary || '—'}</dd>
             <dt>{fields.risks}</dt>

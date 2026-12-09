@@ -9,6 +9,7 @@ import {
   Trash2
 } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import type { useScheduleSentinel } from './work-board-sentinels'
 import { WorkBoardReleaseScheduleTab } from './WorkBoardReleaseScheduleTab'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -37,8 +38,15 @@ type CalendarProps = {
 export function WorkBoardReleaseCalendarDialog({
   close,
   refresh,
+  schedule,
+  initialTab,
   ...calendar
-}: CalendarProps & { close: () => void; refresh: () => Promise<void> }) {
+}: CalendarProps & {
+  initialTab: 'timeline' | 'schedule'
+  schedule: ReturnType<typeof useScheduleSentinel>
+  close: () => void
+  refresh: () => Promise<void>
+}) {
   const t = useTranslate()
   return (
     <BoardDialog
@@ -46,7 +54,7 @@ export function WorkBoardReleaseCalendarDialog({
       title={t('workBoard.calendar.title', 'Release calendar')}
       close={close}
     >
-      <Tabs defaultValue="timeline">
+      <Tabs defaultValue={initialTab}>
         <TabsList size="segmented">
           <TabsTrigger value="timeline">
             {t('workBoard.calendar.timeline', 'Release timeline')}
@@ -60,6 +68,7 @@ export function WorkBoardReleaseCalendarDialog({
         </TabsContent>
         <TabsContent value="schedule">
           <WorkBoardReleaseScheduleTab
+            schedule={schedule}
             refresh={refresh}
             openWork={(id) => calendar.viewVersion(null, id)}
           />

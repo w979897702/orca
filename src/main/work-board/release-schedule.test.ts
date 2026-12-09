@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { expect, it } from 'vitest'
 import {
+  computeScheduleDiff,
   mapSchedulePriority,
   parseFeishuBaseUrl,
   parseScheduleRecord
@@ -12,6 +13,89 @@ import { ReleaseScheduleService } from './release-schedule-service.mjs'
 
 const sourceUrl = 'https://example.invalid/base/demoBase?table=tblDemo&view=vewDemo'
 const resource = { name: '入口设计', url: 'https://example.invalid/design' }
+
+it('区分首次同步和空表基线，按字段报告已导入 Work 的变化', () => {
+  const original = parseScheduleRecord({
+    record_id: 'rec1',
+    事项: '登录',
+    版本: '2.0',
+    状态: '评审',
+    PRD: 'https://example.invalid/old'
+  })!
+  const next = { ...original, version: '2.1', status: '开发', resources: [resource] }
+  const added = {
+    ...original,
+    recordId: 'rec2',
+    title: '入口',
+    owners: [{ id: 'dev', name: '开发' }]
+  }
+  const user = { openId: 'dev', userName: '' }
+  expect(computeScheduleDiff(null, [next], {})).toEqual({
+    isInitial: true,
+    added: [],
+    updated: [],
+    versionChanged: []
+  })
+  expect(computeScheduleDiff([], [added], {}, user).added).toEqual([
+    { recordId: 'rec2', title: '入口', version: '2.0', includesCurrentUser: true }
+  ])
+  expect(computeScheduleDiff([original], [next, added], { rec1: 'work-1' }, user)).toMatchObject({
+    isInitial: false,
+    versionChanged: [
+      { recordId: 'rec1', fromVersion: '2.0', toVersion: '2.1', workItemId: 'work-1' }
+    ],
+    updated: [
+      {
+        recordId: 'rec1',
+        workItemId: 'work-1',
+        status: { from: '评审', to: '开发' },
+        resources: { from: original.resources, to: [resource] }
+      }
+    ],
+    added: [{ recordId: 'rec2', includesCurrentUser: true }]
+  })
+  expect(computeScheduleDiff([original], [next], {}).updated).toEqual([])
+  expect(
+    computeScheduleDiff(
+      [{ ...original, resources: [resource, ...original.resources] }],
+      [{ ...original, resources: [...original.resources, resource] }],
+      { rec1: 'work-1' }
+    ).updated
+  ).toEqual([])
+})
+
+it('未读变更跨同步保留，标为已读后回读为空', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'orca-schedule-diff-'))
+  let titles = ['甲']
+  const read = async (args: string[]) =>
+    args[0] === 'auth'
+      ? { identities: { user: { openId: 'dev' } } }
+      : {
+          fields: ['事项'],
+          record_id_list: titles.map((_, i) => String(i)),
+          data: titles.map((title) => [title]),
+          has_more: false
+        }
+  const service = new ReleaseScheduleService(dir, { getSnapshot: () => ({ items: [] }) }, {}, read)
+  try {
+    expect((await service.sync({ url: sourceUrl })).unreadDiff).toBeUndefined()
+    titles = ['甲', '乙']
+    expect((await service.sync()).unreadDiff.added.map((r: { title: string }) => r.title)).toEqual([
+      '乙'
+    ])
+    titles.push('丙')
+    await service.sync()
+    expect((await service.sync()).unreadDiff.added.map((r: { title: string }) => r.title)).toEqual([
+      '乙',
+      '丙'
+    ])
+    expect((await service.ackDiff()).unreadDiff).toBeUndefined()
+    expect(service.get().unreadDiff).toBeUndefined()
+    expect((await service.sync()).unreadDiff).toBeUndefined()
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
 
 it('解析表与可选视图，拒绝不完整的坐标', () => {
   expect(parseFeishuBaseUrl(sourceUrl)).toEqual({

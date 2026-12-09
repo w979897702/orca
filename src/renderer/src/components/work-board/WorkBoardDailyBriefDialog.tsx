@@ -1,0 +1,183 @@
+import {
+  CalendarClock,
+  ChevronRight,
+  CircleCheck,
+  Copy,
+  Flag,
+  ListChecks,
+  TriangleAlert
+} from 'lucide-react'
+import type { ReactNode } from 'react'
+import { toast } from 'sonner'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { useTranslate } from '@/i18n/use-translate'
+import {
+  formatDailyBriefMarkdown,
+  type DailyBrief
+} from '../../../../shared/work-items/daily-brief'
+import { Action, BoardDialog } from './work-board-actions'
+import { milestoneLabels } from './work-board-release-calendar'
+
+function BriefSection({
+  icon,
+  title,
+  count,
+  children
+}: {
+  icon: ReactNode
+  title: string
+  count: number
+  children: ReactNode
+}) {
+  return (
+    <section className="min-w-0 rounded-md border bg-card p-3">
+      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
+        {icon}
+        {title}
+        <Badge variant="compactMuted">{count}</Badge>
+      </h3>
+      {count ? children : <p className="text-xs text-muted-foreground">—</p>}
+    </section>
+  )
+}
+
+export function WorkBoardDailyBriefDialog({
+  brief,
+  close,
+  viewVersion,
+  openWork,
+  openSchedule
+}: {
+  brief: DailyBrief
+  close: () => void
+  viewVersion: (version: string) => void
+  openWork: (id: string) => void
+  openSchedule: () => void
+}) {
+  const t = useTranslate()
+  const milestones = milestoneLabels(t)
+  const reasons = {
+    ci: t('workBoard.sentinel.ciFailed', 'CI failed'),
+    review: t('workBoard.sentinel.reviewChanges', 'Review changes requested'),
+    waiting: t('workBoard.native.waitingReply', 'Awaiting reply')
+  }
+  const changes = brief.scheduleChanges
+  const workRow = (item: DailyBrief['readyToFinish'][number], label?: string) => (
+    <li key={item.id}>
+      <button
+        type="button"
+        onClick={() => openWork(item.id)}
+        className="flex w-full items-center gap-2 rounded-sm py-2 text-left text-xs hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="mr-1.5 font-mono text-muted-foreground">{item.identifier}</span>
+          {item.title}
+        </span>
+        {label && <Badge variant="warning">{label}</Badge>}
+        <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+      </button>
+    </li>
+  )
+  return (
+    <BoardDialog
+      width="calendar"
+      title={t('workBoard.brief.title', 'Today’s focus')}
+      description={brief.today}
+      close={close}
+      footer={
+        <Action
+          variant="default"
+          run={async () => {
+            await window.api.ui.writeClipboardText(formatDailyBriefMarkdown(brief))
+            toast.success(t('workBoard.brief.copied', 'Daily brief copied'))
+          }}
+        >
+          <Copy />
+          {t('workBoard.brief.copy', 'Copy daily brief')}
+        </Action>
+      }
+    >
+      {!brief.totalFocusCount ? (
+        <div className="flex flex-col items-center gap-3 py-8 text-sm">
+          <CircleCheck className="size-6 text-status-success" />
+          {t('workBoard.brief.empty', 'All clear. No urgent blockers today.')}
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <BriefSection
+            icon={<CalendarClock className="size-4" />}
+            title={t('workBoard.brief.versions', 'Upcoming releases')}
+            count={brief.urgentVersions.length}
+          >
+            <ul className="divide-y">
+              {brief.urgentVersions.map((v) => (
+                <li key={v.version} className="space-y-1 py-1.5">
+                  <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                    {v.label}
+                    <Badge variant="warning">
+                      {milestones[v.milestone]} · {v.date}
+                    </Badge>
+                    {v.days < 0 && (
+                      <Badge variant="warning">
+                        {t('workBoard.brief.overdue', '{{days}} days overdue', { days: -v.days })}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {t('workBoard.calendar.completed', '{{done}} / {{total}} completed', {
+                      done: v.done,
+                      total: v.total
+                    })}
+                    {v.completionRate !== null && ` (${v.completionRate}%)`} ·{' '}
+                    {t('workBoard.calendar.decisions', 'Awaiting decision: {{count}}', {
+                      count: v.decisions
+                    })}
+                  </p>
+                  <Button size="xs" variant="outline" onClick={() => viewVersion(v.version)}>
+                    {t('workBoard.calendar.view', 'View in cockpit')}
+                    <ChevronRight />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </BriefSection>
+          <BriefSection
+            icon={<TriangleAlert className="size-4 text-status-warning" />}
+            title={t('workBoard.brief.blockers', 'Priority blockers')}
+            count={brief.blockers.length}
+          >
+            <ul className="divide-y">
+              {brief.blockers.map(({ item, reason }) => workRow(item, reasons[reason]))}
+            </ul>
+          </BriefSection>
+          <BriefSection
+            icon={<Flag className="size-4" />}
+            title={t('workBoard.brief.schedule', 'Schedule changes')}
+            count={changes.count}
+          >
+            <button
+              type="button"
+              className="flex w-full items-center justify-between gap-2 rounded-sm py-2 text-left text-xs hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={openSchedule}
+            >
+              {t(
+                'workBoard.brief.diff',
+                '{{added}} added · {{moved}} rescheduled · {{updated}} updated',
+                changes
+              )}
+              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+            </button>
+          </BriefSection>
+          <BriefSection
+            icon={<ListChecks className="size-4" />}
+            title={t('workBoard.brief.ready', 'Ready to finish')}
+            count={brief.readyToFinish.length}
+          >
+            <ul className="divide-y">{brief.readyToFinish.map((item) => workRow(item))}</ul>
+          </BriefSection>
+        </div>
+      )}
+    </BoardDialog>
+  )
+}

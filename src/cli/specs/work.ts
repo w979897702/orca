@@ -63,7 +63,7 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
     path: ['work', 'delivery', 'set'],
     summary: '回填交付单与验收摘要',
     usage:
-      'orca work delivery set <id> [--pr <url>] [--review-status <pending|passed|changes_requested|skipped>] [--review <text>] [--ui <text>] [--tracking <text>] [--risk <text>] [--json]',
+      'orca work delivery set <id> [--pr <url>] [--review-status <pending|passed|changes_requested|skipped>] [--review <text>] [--ui <text>] [--ui-image <path[|caption]> ... | --clear-ui-images] [--tracking <text>] [--risk <text>] [--json]',
     positionalArgs: ['id'],
     allowedFlags: [
       ...CLI_GLOBAL_FLAGS,
@@ -72,10 +72,13 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
       'review-status',
       'review',
       'ui',
+      'ui-image',
+      'clear-ui-images',
       'tracking',
       'risk'
     ],
-    repeatableFlags: ['pr', 'risk']
+    repeatableFlags: ['pr', 'risk', 'ui-image'],
+    booleanFlags: ['clear-ui-images']
   },
   {
     path: ['work', 'stage', 'set'],

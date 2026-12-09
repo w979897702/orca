@@ -8,7 +8,10 @@ import {
 import { needsWorkDecision } from './work-board-decisions'
 import type { WorkDeliverySummary } from './workflow-delivery'
 
-type ReleaseWork = Pick<MobileWorkBoardItem, 'identifier' | 'title' | 'status' | 'waiting'> & {
+export type ReleaseWork = Pick<
+  MobileWorkBoardItem,
+  'identifier' | 'title' | 'status' | 'waiting'
+> & {
   groupName: string | null
   display?: { status: MobileWorkBoardItem['status'] }
   deliverySummary: WorkDeliverySummary | null

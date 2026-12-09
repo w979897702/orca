@@ -99,6 +99,41 @@ export async function prepareWorkChat(session: WorkBoardSession, signal: AbortSi
   throw new Error(translate('workBoard.native.chatUnavailable', 'This chat could not be opened.'))
 }
 
+export async function sendWorkCoordinatorInstruction(workId: string, text: string) {
+  const { key, session } = await boardRpc('openCoordinator', {
+    id: workId,
+    presentation: 'background'
+  })
+  if (session?.kind !== 'chat') {
+    throw new Error(
+      translate(
+        'workBoard.sentinel.chatRequired',
+        'Select a native chat coordinator to send this instruction.'
+      )
+    )
+  }
+  const sender = await loadWorkChatSender()
+  const { item } = await boardRpc('get', { id: workId })
+  if (item.orcaCoordinator !== key) {
+    throw new Error(
+      translate('workBoard.sentinel.changed', 'The coordinator changed. Check the Work and retry.')
+    )
+  }
+  const outcome = await sender(session.sessionId, text)
+  if (outcome === 'unconfirmed') {
+    throw new Error(
+      translate(
+        'workBoard.stages.unconfirmed',
+        'Delivery is unconfirmed. Check the coordinator chat before retrying.'
+      )
+    )
+  }
+  if (outcome !== 'recorded') {
+    throw new Error(translate('workBoard.sentinel.failed', 'The instruction could not be sent.'))
+  }
+  toast.success(translate('workBoard.sentinel.sent', 'Instruction sent to the coordinator'))
+}
+
 export async function loadWorkChatSender() {
   const { sendStructuredAgentSessionMessage } =
     await import('@/components/native-chat/session/structured/delivery/structured-agent-session-message-sender')

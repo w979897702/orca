@@ -31060,6 +31060,50 @@
     }
   },
   "workBoard": {
+    "brief": {
+      "title": "今日焦點",
+      "versions": "近期版本",
+      "blockers": "高優先阻礙",
+      "schedule": "排程異動",
+      "ready": "今日可結案項目",
+      "empty": "今日焦點已清空，目前沒有緊急阻礙",
+      "copy": "複製今日簡報",
+      "copied": "已複製今日簡報",
+      "diff": "新增 {{added}} · 改期 {{moved}} · 更新 {{updated}}",
+      "overdue": "逾期 {{days}} 天"
+    },
+    "evidence": {
+      "title": "UI 驗收圖",
+      "failed": "圖片載入失敗",
+      "loading": "載入中…",
+      "hint": "每行輸入一個絕對路徑，可在 | 後加上說明，最多 12 張。",
+      "invalid": "最多輸入 12 個本機絕對路徑，路徑不能包含上層目錄。"
+    },
+    "sentinel": {
+      "assigned": "我負責的需求",
+      "chatRequired": "請選擇原生聊天作為主控後傳送指令。",
+      "changed": "主控已變更，請確認 Work 後再試。",
+      "failed": "指令傳送失敗。",
+      "sent": "指令已傳送給主控",
+      "refreshPr": "重新整理 PR 狀態",
+      "ciPassing": "CI 通過",
+      "ciPending": "CI 執行中",
+      "failedCount": "CI 失敗 ({{count}})",
+      "merged": "已合併",
+      "approved": "已核准",
+      "changes": "需修改",
+      "fixCi": "派主控修復 CI",
+      "fixReview": "派主控處理 Review",
+      "ciFailed": "CI 失敗",
+      "reviewChanges": "Review 需修改",
+      "scheduleTitle": "排程變更提醒",
+      "ack": "標為已讀",
+      "added": "新增需求",
+      "importOne": "匯入",
+      "rescheduled": "版本改期",
+      "updated": "已匯入 Work 變更",
+      "notify": "通知主控同步最新 PRD"
+    },
     "schedule": {
       "forbidden": "請核對登入帳號，並向表格擁有者申請讀取權限。",
       "tab": "飛書排程匯入",

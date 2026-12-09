@@ -2,6 +2,7 @@ import type {
   ReleaseScheduleState,
   ScheduleImportResult
 } from '../../../../shared/work-items/release-schedule'
+import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import type { ReleaseCalendarState } from '../../../../shared/work-items/release-calendar'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type {
@@ -117,6 +118,9 @@ export type Job = {
   } | null
 }
 type BoardResults = {
+  'pr.get': WorkPrStatuses
+  'pr.refresh': WorkPrStatuses
+  'schedule.ackDiff': ReleaseScheduleState
   'schedule.get': ReleaseScheduleState
   'schedule.sync': ReleaseScheduleState
   'schedule.import': ScheduleImportResult
@@ -128,6 +132,7 @@ type BoardResults = {
   create: Item
   update: Item
   'autoPilot.set': Item
+  'delivery.readImage': { dataUrl: string; mimeType: string; bytes: number }
   'delivery.set': Item
   'stage.set': Item
   get: { item: Item; workspace: Workspace | null; sessionAgents: Choice[] }
@@ -164,11 +169,12 @@ export function boardRpc<M extends Method>(
 }
 
 export async function loadBoard() {
-  const [snapshot, spaces, repos, settings] = await Promise.all([
+  const [snapshot, spaces, repos, settings, prs] = await Promise.all([
     boardRpc('list'),
     boardRpc('workspace.list'),
     boardRpc('repositories.list'),
-    boardRpc('settings')
+    boardRpc('settings'),
+    boardRpc('pr.get')
   ])
-  return { snapshot, spaces: [...spaces.active, ...spaces.archived], repos, settings }
+  return { snapshot, spaces: [...spaces.active, ...spaces.archived], repos, settings, prs }
 }

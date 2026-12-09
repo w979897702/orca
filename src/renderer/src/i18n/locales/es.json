@@ -31979,6 +31979,50 @@
     }
   },
   "workBoard": {
+    "brief": {
+      "title": "Prioridades de hoy",
+      "versions": "Próximas versiones",
+      "blockers": "Bloqueos prioritarios",
+      "schedule": "Cambios de calendario",
+      "ready": "Listos para cerrar",
+      "empty": "Todo despejado. Hoy no hay bloqueos urgentes.",
+      "copy": "Copiar resumen diario",
+      "copied": "Resumen diario copiado",
+      "diff": "{{added}} nuevos · {{moved}} reprogramados · {{updated}} actualizados",
+      "overdue": "{{days}} días de retraso"
+    },
+    "evidence": {
+      "title": "Capturas de validación",
+      "failed": "Imagen no disponible",
+      "loading": "Cargando…",
+      "hint": "Una ruta absoluta por línea, seguida opcionalmente de | descripción (máximo 12).",
+      "invalid": "Usa hasta 12 rutas locales absolutas sin referencias al directorio superior."
+    },
+    "sentinel": {
+      "assigned": "Asignada a mí",
+      "chatRequired": "Selecciona un chat nativo como coordinador para enviar la instrucción.",
+      "changed": "El coordinador ha cambiado. Revisa la tarea y vuelve a intentarlo.",
+      "failed": "No se pudo enviar la instrucción.",
+      "sent": "Instrucción enviada al coordinador",
+      "refreshPr": "Actualizar estado del PR",
+      "ciPassing": "CI superada",
+      "ciPending": "CI en curso",
+      "failedCount": "CI fallida ({{count}})",
+      "merged": "Fusionado",
+      "approved": "Aprobado",
+      "changes": "Cambios solicitados",
+      "fixCi": "Encargar reparación de CI",
+      "fixReview": "Encargar correcciones de revisión",
+      "ciFailed": "CI fallida",
+      "reviewChanges": "La revisión requiere cambios",
+      "scheduleTitle": "Cambios de planificación",
+      "ack": "Marcar como leído",
+      "added": "Nueva solicitud",
+      "importOne": "Importar",
+      "rescheduled": "Reprogramado",
+      "updated": "Tarea actualizada",
+      "notify": "Avisar al coordinador para sincronizar el PRD"
+    },
     "schedule": {
       "forbidden": "Comprueba la cuenta conectada y pide acceso de lectura al propietario de la tabla.",
       "tab": "Importar planificación de Feishu",

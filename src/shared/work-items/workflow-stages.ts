@@ -57,6 +57,19 @@ export const workflowStageIds = {
   quick_fix: ['implement', 'verify', 'review_deliver']
 } as const satisfies Record<WorkflowPreset, readonly WorkflowStageId[]>
 
+export function currentWorkStage(item: {
+  workflowPreset: WorkflowPreset
+  workflowStages: WorkflowStages
+}) {
+  const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
+  // 多个阶段同时运行时，展示最近一次启动的阶段。
+  return stages
+    .filter((id) => item.workflowStages[id]?.status === 'in_progress')
+    .sort((a, b) =>
+      (item.workflowStages[b].updatedAt ?? '').localeCompare(item.workflowStages[a].updatedAt ?? '')
+    )[0]
+}
+
 const reviewModeNames = {
   auto: '按工作区规则按需复核',
   required: '必须独立交叉复核',

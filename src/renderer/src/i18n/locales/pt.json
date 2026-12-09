@@ -32399,6 +32399,50 @@
     }
   },
   "workBoard": {
+    "brief": {
+      "title": "Foco de hoje",
+      "versions": "Próximas versões",
+      "blockers": "Bloqueios prioritários",
+      "schedule": "Alterações no cronograma",
+      "ready": "Prontos para concluir",
+      "empty": "Tudo em dia. Nenhum bloqueio urgente hoje.",
+      "copy": "Copiar resumo diário",
+      "copied": "Resumo diário copiado",
+      "diff": "{{added}} novos · {{moved}} reagendados · {{updated}} atualizados",
+      "overdue": "{{days}} dias de atraso"
+    },
+    "evidence": {
+      "title": "Imagens de validação da UI",
+      "failed": "Imagem indisponível",
+      "loading": "Carregando…",
+      "hint": "Um caminho absoluto por linha, seguido opcionalmente de | legenda (até 12).",
+      "invalid": "Use até 12 caminhos locais absolutos sem referências à pasta superior."
+    },
+    "sentinel": {
+      "assigned": "Atribuída a mim",
+      "chatRequired": "Selecione um chat nativo como coordenador para enviar a instrução.",
+      "changed": "O coordenador mudou. Verifique a tarefa e tente novamente.",
+      "failed": "Não foi possível enviar a instrução.",
+      "sent": "Instrução enviada ao coordenador",
+      "refreshPr": "Atualizar status do PR",
+      "ciPassing": "CI aprovada",
+      "ciPending": "CI em andamento",
+      "failedCount": "Falha na CI ({{count}})",
+      "merged": "Mesclado",
+      "approved": "Aprovado",
+      "changes": "Alterações solicitadas",
+      "fixCi": "Solicitar correção da CI",
+      "fixReview": "Solicitar ajustes da revisão",
+      "ciFailed": "Falha na CI",
+      "reviewChanges": "Revisão exige alterações",
+      "scheduleTitle": "Alterações no cronograma",
+      "ack": "Marcar como lido",
+      "added": "Nova solicitação",
+      "importOne": "Importar",
+      "rescheduled": "Reagendado",
+      "updated": "Tarefa atualizada",
+      "notify": "Solicitar sincronização do PRD mais recente"
+    },
     "schedule": {
       "forbidden": "Confira a conta conectada e peça acesso de leitura ao proprietário da tabela.",
       "tab": "Importar cronograma do Feishu",

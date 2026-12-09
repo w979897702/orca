@@ -2,10 +2,29 @@ import type { WorkflowStageId, WorkflowStages } from './workflow-stages'
 
 export const deliveryReviewStatuses = ['pending', 'passed', 'changes_requested', 'skipped'] as const
 export type DeliveryReviewStatus = (typeof deliveryReviewStatuses)[number]
+export type WorkUiEvidence = { path: string; caption?: string }
+export const maxUiEvidenceImages = 12
+
+export function parseUiEvidenceLine(line: string): WorkUiEvidence {
+  const split = line.indexOf('|')
+  const path = (split === -1 ? line : line.slice(0, split)).trim()
+  const caption = split === -1 ? '' : line.slice(split + 1).trim()
+  return caption ? { path, caption } : { path }
+}
+
+export function isUiEvidencePath(value: string) {
+  return (
+    /^(?:\/(?![/\\])|[a-z]:[/\\])/i.test(value) &&
+    !value.includes('\0') &&
+    !value.split(/[/\\]/).includes('..')
+  )
+}
+
 export type WorkDeliverySummary = {
   prUrls?: string[]
   reviewStatus?: DeliveryReviewStatus
   reviewSummary?: string
+  uiEvidence?: WorkUiEvidence[]
   uiSummary?: string
   trackingSummary?: string
   risks?: string[]

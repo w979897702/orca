@@ -1,21 +1,24 @@
-import { normalizeVersionKey } from '../../../../shared/work-items/release-calendar'
+import { WorkBoardDailyBriefDialog } from './WorkBoardDailyBriefDialog'
+import { releaseCalendarDay } from '../../../../shared/work-items/release-calendar'
+import { buildDailyBrief } from '../../../../shared/work-items/daily-brief'
 import { WorkBoardReleaseCalendarDialog } from './WorkBoardReleaseCalendarDialog'
 import { boardVersions, useReleaseCalendar } from './work-board-release-calendar'
 import { WorkBoardToolbar } from './WorkBoardToolbar'
 import { useAppStore } from '@/store'
-import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
-import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
-import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
+import { scheduleDiffCount } from '../../../../shared/work-items/release-schedule'
+import { usePrPoll, useScheduleSentinel } from './work-board-sentinels'
 import {
   WorkBoardCommandList,
-  groupCommandItems,
+  useCockpitShortcuts,
+  commandNeedsDecision,
+  filterCommandItems,
   visibleCommandItems
 } from './WorkBoardCommandList'
 import { Plus, Zap } from 'lucide-react'
 import { WorkBoardSimulatorSettingsDialog } from './WorkBoardSimulatorSettingsDialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { loadBoard, type Item } from './work-board-rpc'
 import { WorkBoardKanban } from './WorkBoardKanban'
@@ -42,7 +45,9 @@ export default function WorkBoardPage({
     [sessionKeys, setSessionKeys] = useState<Record<string, string | undefined>>({}),
     [create, setCreate] = useState<{ group: string | null; status: Item['status'] }>()
   const calendar = useReleaseCalendar(active)
-  const [calendarOpen, setCalendarOpen] = useState(false)
+  const schedule = useScheduleSentinel(active)
+  const [calendarTab, setCalendarTab] = useState<'timeline' | 'schedule'>()
+  const [briefOpen, setBriefOpen] = useState(false)
   const [versionFilter, setVersionFilter] = useState<string | null>(null)
   const [decisionsOnly, setDecisionsOnly] = useState(false)
   const [history, setHistory] = useState(false)
@@ -99,6 +104,7 @@ export default function WorkBoardPage({
       slowWhileUnfocused: true
     })
   }, [active, refresh])
+  const prError = usePrPoll(active, data?.snapshot.items, data?.prs, refresh)
   const cockpit = active && view === 'cockpit'
   useEffect(() => {
     if (!cockpit || sidebarExpandedByUser.current) {
@@ -112,18 +118,17 @@ export default function WorkBoardPage({
     })
   }, [cockpit])
   const items = data?.snapshot.items ?? []
-  const needle = query.trim().toLowerCase()
-  const matching = items.filter((i) =>
-    [i.title, i.identifier, i.groupName, i.description, i.liveSummary]
-      .join(' ')
-      .toLowerCase()
-      .includes(needle)
-  )
+  const today = releaseCalendarDay()
+  const brief = buildDailyBrief({
+    items,
+    calendar: calendar.state,
+    prStatuses: data?.prs ?? {},
+    schedule: schedule.state,
+    today
+  })
   const versions = boardVersions(items, calendar.state?.versions ?? [])
   const version = versions.some((v) => v.version === versionFilter) ? versionFilter : null
-  const groups = groupCommandItems(
-    version ? matching.filter((i) => normalizeVersionKey(i.groupName ?? '') === version) : matching
-  )
+  const { needle, matching, groups } = filterCommandItems(items, query, version, data?.prs ?? {})
   const visible = visibleCommandItems(groups, decisionsOnly, history)
   const item = visible.find((row) => row.id === selectedId) ?? visible[0]
   if (cockpit && data && item?.id !== selectedId) {
@@ -142,6 +147,17 @@ export default function WorkBoardPage({
     select(workId)
     setView('cockpit')
   }
+  function viewVersion(key: string | null, workId?: string) {
+    setCalendarTab(undefined)
+    setBriefOpen(false)
+    select((current) => workId ?? current)
+    setQuery('')
+    setDecisionsOnly(false)
+    setVersionFilter(key)
+    setHistory(true)
+    setListCollapsed(false)
+    setView('cockpit')
+  }
   function move(step: number, fromId?: string) {
     const currentId = fromId ?? item?.id
     const index = visible.findIndex((row) => row.id === currentId)
@@ -153,47 +169,13 @@ export default function WorkBoardPage({
     select(target.id)
     return target.id
   }
-  const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
-    const modifier =
-      getShortcutPlatform() === 'darwin'
-        ? event.metaKey && !event.ctrlKey
-        : event.ctrlKey && !event.metaKey
-    if (
-      !modifier ||
-      event.altKey ||
-      event.shiftKey ||
-      event.isComposing ||
-      event.defaultPrevented ||
-      isEditableTarget(event.target) ||
-      document.body.hasAttribute('data-modal-overlay-open') ||
-      (event.target instanceof Element &&
-        event.target.closest(
-          '[role="dialog"], [role="menu"], [role="listbox"], [data-workspace-composer-root]'
-        ))
-    ) {
-      return
-    }
-    if (event.code !== 'BracketLeft' && event.code !== 'BracketRight') {
-      return
-    }
-    if (move(event.code === 'BracketRight' ? 1 : -1)) {
-      event.preventDefault()
-      event.stopPropagation()
-    }
-  })
-  useEffect(() => {
-    if (!cockpit) {
-      return
-    }
-    window.addEventListener('keydown', handleShortcut, true)
-    return () => window.removeEventListener('keydown', handleShortcut, true)
-  }, [cockpit])
+  useCockpitShortcuts(cockpit, move)
   if (!active) {
     return null
   }
   const decisionIndex = groups.in_review.findIndex((row) => row.id === item?.id)
   const otherDecisions = groups.in_review.length - Number(decisionIndex !== -1)
-  const decisionCount = items.filter(needsWorkDecision).length
+  const decisionCount = items.filter((row) => commandNeedsDecision(row, data?.prs ?? {})).length
   return (
     <section
       aria-label={t('workBoard.native.taskCenter', 'Task Center')}
@@ -208,19 +190,22 @@ export default function WorkBoardPage({
         query={query}
         setQuery={setQuery}
         decisionCount={decisionCount}
+        scheduleCount={scheduleDiffCount(schedule.state?.unreadDiff)}
         listCollapsed={listCollapsed}
         restoreList={() => setListCollapsed(false)}
         onExpandSidebar={() => (sidebarExpandedByUser.current = true)}
         loaded={!!data}
         refresh={refresh}
-        openCalendar={() => setCalendarOpen(true)}
+        focusCount={brief.totalFocusCount}
+        openBrief={() => setBriefOpen(true)}
+        openCalendar={() => setCalendarTab('timeline')}
         openSettings={() => setSimulatorSettingsOpen(true)}
         openIntake={() => setIntake(true)}
         openCreate={() => setCreate({ group: null, status: 'todo' })}
       />
-      {error && (
+      {(error || prError) && (
         <p role="alert" className="p-3 text-destructive">
-          {error}
+          {error || prError}
         </p>
       )}
       <div
@@ -251,6 +236,7 @@ export default function WorkBoardPage({
                   version={version}
                   setVersion={setVersionFilter}
                   groups={groups}
+                  prs={data.prs}
                   decisionsOnly={decisionsOnly}
                   toggleDecisions={() => setDecisionsOnly(!decisionsOnly)}
                   history={history}
@@ -341,24 +327,29 @@ export default function WorkBoardPage({
           !error && t('workBoard.native.loadingTaskCenter', 'Loading Task Center…')
         )}
       </div>
-      {calendarOpen && (
+      {briefOpen && (
+        <WorkBoardDailyBriefDialog
+          brief={brief}
+          close={() => setBriefOpen(false)}
+          viewVersion={viewVersion}
+          openWork={(id) => viewVersion(null, id)}
+          openSchedule={() => {
+            setBriefOpen(false)
+            setCalendarTab('schedule')
+          }}
+        />
+      )}
+      {calendarTab && (
         <WorkBoardReleaseCalendarDialog
           state={calendar.state}
+          schedule={schedule}
           error={calendar.error}
           versions={versions}
           updated={calendar.updated}
           refresh={refresh}
-          close={() => setCalendarOpen(false)}
-          viewVersion={(key, workId) => {
-            setCalendarOpen(false)
-            select((current) => workId ?? current)
-            setQuery('')
-            setDecisionsOnly(false)
-            setVersionFilter(key)
-            setHistory(true)
-            setListCollapsed(false)
-            setView('cockpit')
-          }}
+          initialTab={calendarTab}
+          close={() => setCalendarTab(undefined)}
+          viewVersion={viewVersion}
         />
       )}
       {data && intake && (

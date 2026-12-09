@@ -1,0 +1,89 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { normalizeWorkPrStatus, parseGitHubPrUrl } from '../../shared/work-items/pr-status.ts'
+import { writeAtomically } from './atomic-text-file.mjs'
+import { runWorkBoardCommand } from './work-board-command.mjs'
+
+const fields =
+  'url,title,state,mergeable,reviewDecision,statusCheckRollup,comments,reviews,updatedAt'
+
+export class PrStatusService {
+  constructor(directory, workItems, run = runWorkBoardCommand) {
+    this.filename = path.join(directory, 'pr-status.json')
+    this.workItems = workItems
+    this.run = run
+    this.queue = Promise.resolve()
+  }
+
+  get() {
+    try {
+      return JSON.parse(readFileSync(this.filename, 'utf8'))
+    } catch (error) {
+      if (error.code === 'ENOENT') {
+        return {}
+      }
+      throw error
+    }
+  }
+
+  refresh(params = {}) {
+    const result = this.queue.then(() => this.refreshBatch(params))
+    this.queue = result.catch(() => {})
+    return result
+  }
+
+  async refreshBatch({ urls, workId }) {
+    const items = urls
+      ? []
+      : workId
+        ? [this.workItems.getItem(workId).item]
+        : this.workItems
+            .getSnapshot()
+            .items.filter((item) => !['done', 'canceled'].includes(item.status))
+    const targets = new Set(
+      (urls ?? items.flatMap((item) => item.deliverySummary?.prUrls ?? [])).flatMap((raw) => {
+        const parsed = parseGitHubPrUrl(raw)
+        return parsed ? [parsed.url] : []
+      })
+    )
+    const cache = this.get()
+    const pending = targets.values()
+    const fetchNext = async () => {
+      for (const url of pending) {
+        const fetchedAt = new Date().toISOString()
+        try {
+          const { stdout } = await this.run('gh', ['pr', 'view', url, '--json', fields], {
+            timeout: 12000,
+            maxBuffer: 4 * 1024 * 1024
+          })
+          cache[url] = normalizeWorkPrStatus(JSON.parse(stdout), fetchedAt)
+        } catch (cause) {
+          const message = cause.timedOut ? 'GitHub PR 查询超时。' : cause.message
+          const error = /gh auth login|not logged in|authentication required|HTTP 401/i.test(
+            message
+          )
+            ? 'GitHub CLI 尚未登录。请运行 gh auth login 后刷新。'
+            : message
+          cache[url] = {
+            ...(cache[url] ?? {
+              url,
+              state: 'OPEN',
+              ciState: 'none',
+              failedChecks: [],
+              reviewState: 'pending',
+              commentCount: 0,
+              needsAttention: false
+            }),
+            fetchedAt,
+            error
+          }
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(3, targets.size) }, fetchNext))
+    if (targets.size) {
+      writeAtomically(this.filename, `${JSON.stringify(cache)}\n`, 0o600)
+    }
+    return cache
+  }
+}

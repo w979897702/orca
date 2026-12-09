@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { parseFeishuBaseUrl } from '../../shared/work-items/release-schedule.ts'
+import {
+  computeScheduleDiff,
+  mergeUnreadScheduleDiff,
+  scheduleDiffCount,
+  parseFeishuBaseUrl
+} from '../../shared/work-items/release-schedule.ts'
 import { normalizeVersionKey } from '../../shared/work-items/release-calendar.ts'
 import { writeAtomically } from './atomic-text-file.mjs'
 import { readLark, readRecords, syncHealth } from './release-schedule-lark.mjs'
@@ -66,6 +71,15 @@ export class ReleaseScheduleService {
     return result
   }
 
+  ackDiff() {
+    return this.enqueue(() => {
+      const stored = this.stored()
+      delete stored.unreadDiff
+      this.save(stored)
+      return this.get()
+    })
+  }
+
   sync({ url } = {}) {
     return this.enqueue(async () => {
       const stored = this.stored()
@@ -92,7 +106,12 @@ export class ReleaseScheduleService {
         coords.tableId !== stored.tableId ||
         coords.viewId !== stored.viewId
       ) {
-        Object.assign(stored, { records: [], lastSyncedAt: undefined, truncated: false })
+        Object.assign(stored, {
+          records: [],
+          lastSyncedAt: undefined,
+          unreadDiff: undefined,
+          truncated: false
+        })
       }
       Object.assign(stored, coords, { sourceUrl, currentUser: undefined })
       try {
@@ -104,7 +123,22 @@ export class ReleaseScheduleService {
           })
         }
         stored.currentUser = { openId: user.openId ?? '', userName: user.userName ?? '' }
-        Object.assign(stored, await readRecords(this.read, coords), {
+        const next = await readRecords(this.read, coords)
+        const previous = stored.lastSyncedAt ? stored.records : null
+        const active = new Set(this.workItems.getSnapshot().items.map((item) => item.id))
+        const links = Object.fromEntries(
+          Object.entries(stored.importedByRecordId).filter(([, id]) => active.has(id))
+        )
+        const diff = computeScheduleDiff(previous, next.records, links, stored.currentUser)
+        const unread = mergeUnreadScheduleDiff(
+          stored.unreadDiff,
+          diff,
+          next.records,
+          links,
+          stored.currentUser
+        )
+        stored.unreadDiff = scheduleDiffCount(unread) ? unread : undefined
+        Object.assign(stored, next, {
           lastSyncedAt: new Date().toISOString(),
           health: { status: 'ready' }
         })

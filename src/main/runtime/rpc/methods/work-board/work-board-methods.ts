@@ -1,3 +1,5 @@
+import { WORK_BOARD_DELIVERY_METHODS } from './work-board-delivery-methods'
+import { WORK_BOARD_PR_METHODS } from './work-board-pr-methods'
 import { WORK_BOARD_SCHEDULE_METHODS } from './work-board-schedule-methods'
 import { WORK_BOARD_WORKSPACE_METHODS } from './work-board-workspace-methods'
 import { defineMethod } from '../../core'
@@ -18,7 +20,6 @@ import {
   WorkSession,
   WorkStageSet,
   WorkAutoPilotSet,
-  WorkDeliverySet,
   WorkSimulator,
   WorkSimulatorSettings,
   WorkTodoDraft,
@@ -29,6 +30,8 @@ import {
 export const WORK_BOARD_METHODS = [
   ...WORK_BOARD_WORKSPACE_METHODS,
   ...WORK_BOARD_SCHEDULE_METHODS,
+  ...WORK_BOARD_PR_METHODS,
+  ...WORK_BOARD_DELIVERY_METHODS,
   defineMethod({
     name: 'workBoard.calendar.get',
     permission: 'workspace',
@@ -120,13 +123,6 @@ export const WORK_BOARD_METHODS = [
     share: 'not-shared',
     params: WorkAutoPilotSet,
     handler: async (p, c) => workBoardCall(c, 'workItems.setAutoPilot', p.id, p)
-  }),
-  defineMethod({
-    name: 'workBoard.delivery.set',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: WorkDeliverySet,
-    handler: async ({ id, ...patch }, c) => workBoardCall(c, 'workItems.setDelivery', id, patch)
   }),
   defineMethod({
     name: 'workBoard.stage.set',

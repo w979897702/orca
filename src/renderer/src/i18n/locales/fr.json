@@ -31965,6 +31965,50 @@
     }
   },
   "workBoard": {
+    "brief": {
+      "title": "Priorités du jour",
+      "versions": "Versions à venir",
+      "blockers": "Blocages prioritaires",
+      "schedule": "Changements de planning",
+      "ready": "Prêts à clôturer",
+      "empty": "Aucun blocage urgent aujourd’hui.",
+      "copy": "Copier le bilan du jour",
+      "copied": "Bilan du jour copié",
+      "diff": "{{added}} ajouts · {{moved}} reports · {{updated}} mises à jour",
+      "overdue": "{{days}} jours de retard"
+    },
+    "evidence": {
+      "title": "Captures de validation",
+      "failed": "Image indisponible",
+      "loading": "Chargement…",
+      "hint": "Un chemin absolu par ligne, suivi au besoin de | légende (12 maximum).",
+      "invalid": "Saisissez au plus 12 chemins locaux absolus sans référence au dossier parent."
+    },
+    "sentinel": {
+      "assigned": "À ma charge",
+      "chatRequired": "Sélectionnez une conversation native comme coordinateur pour envoyer la consigne.",
+      "changed": "Le coordinateur a changé. Vérifiez la tâche et réessayez.",
+      "failed": "Échec de l’envoi de la consigne.",
+      "sent": "Consigne envoyée au coordinateur",
+      "refreshPr": "Actualiser l’état de la PR",
+      "ciPassing": "CI réussie",
+      "ciPending": "CI en cours",
+      "failedCount": "Échec CI ({{count}})",
+      "merged": "Fusionnée",
+      "approved": "Approuvée",
+      "changes": "Modifications demandées",
+      "fixCi": "Confier la correction CI",
+      "fixReview": "Confier les corrections de revue",
+      "ciFailed": "Échec CI",
+      "reviewChanges": "Revue à corriger",
+      "scheduleTitle": "Changements de planning",
+      "ack": "Marquer comme lu",
+      "added": "Nouvelle demande",
+      "importOne": "Importer",
+      "rescheduled": "Report de version",
+      "updated": "Tâche mise à jour",
+      "notify": "Demander au coordinateur de synchroniser le dernier PRD"
+    },
     "schedule": {
       "forbidden": "Vérifiez le compte connecté et demandez un accès en lecture au propriétaire de la table.",
       "tab": "Importer le planning Feishu",

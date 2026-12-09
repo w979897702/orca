@@ -4,7 +4,7 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { mobileWorkBoardItem } from './mobile-work-board'
 import { crossReviewModes, workflowPresets } from './workflow-preset'
 
-import { deliveryReviewStatuses } from './workflow-delivery'
+import { deliveryReviewStatuses, maxUiEvidenceImages, isUiEvidencePath } from './workflow-delivery'
 import { workflowStageStatuses } from './workflow-stages'
 
 const id = lazyZodSchema(() => z.string().min(1))
@@ -16,11 +16,24 @@ const repos = lazyZodSchema(() =>
 export const WorkId = lazyZodSchema(() => z.object({ id }))
 const resources = lazyZodSchema(() => z.array(z.object({ name: id, url: id })).optional())
 export const WorkAutoPilotSet = lazyZodSchema(() => WorkId.extend({ untilStage: id.nullable() }))
+export const WorkPrRefresh = lazyZodSchema(() =>
+  z.object({ urls: z.array(id).optional(), workId: id.optional() })
+)
+const evidencePath = lazyZodSchema(() =>
+  z.string().refine(isUiEvidencePath, '验收图需要本机绝对路径，不能包含上级目录')
+)
+export const WorkDeliveryReadImage = lazyZodSchema(() =>
+  WorkId.extend({ path: evidencePath, variant: z.enum(['thumb', 'original']).optional() })
+)
 export const WorkDeliverySet = lazyZodSchema(() =>
   WorkId.extend({
     prUrls: z.array(z.url({ protocol: /^https?$/ })).optional(),
     reviewStatus: z.enum(deliveryReviewStatuses).optional(),
     reviewSummary: z.string().optional(),
+    uiEvidence: z
+      .array(z.object({ path: evidencePath, caption: z.string().optional() }))
+      .max(maxUiEvidenceImages)
+      .optional(),
     uiSummary: z.string().optional(),
     trackingSummary: z.string().optional(),
     risks: z.array(id).optional()

@@ -33254,6 +33254,50 @@
     }
   },
   "workBoard": {
+    "brief": {
+      "title": "Today’s focus",
+      "versions": "Upcoming releases",
+      "blockers": "Priority blockers",
+      "schedule": "Schedule changes",
+      "ready": "Ready to finish",
+      "empty": "All clear. No urgent blockers today.",
+      "copy": "Copy daily brief",
+      "copied": "Daily brief copied",
+      "diff": "{{added}} added · {{moved}} rescheduled · {{updated}} updated",
+      "overdue": "{{days}} days overdue"
+    },
+    "evidence": {
+      "title": "UI evidence",
+      "failed": "Image unavailable",
+      "loading": "Loading…",
+      "hint": "One absolute path per line, optionally followed by | caption (up to 12).",
+      "invalid": "Use up to 12 absolute local paths without parent directory segments."
+    },
+    "sentinel": {
+      "assigned": "Assigned to me",
+      "chatRequired": "Select a native chat coordinator to send this instruction.",
+      "changed": "The coordinator changed. Check the Work and retry.",
+      "failed": "The instruction could not be sent.",
+      "sent": "Instruction sent to the coordinator",
+      "refreshPr": "Refresh PR status",
+      "ciPassing": "CI passed",
+      "ciPending": "CI running",
+      "failedCount": "CI failed ({{count}})",
+      "merged": "Merged",
+      "approved": "Approved",
+      "changes": "Changes requested",
+      "fixCi": "Dispatch CI fix",
+      "fixReview": "Dispatch review fixes",
+      "ciFailed": "CI failed",
+      "reviewChanges": "Review changes requested",
+      "scheduleTitle": "Schedule changes",
+      "ack": "Mark as read",
+      "added": "New request",
+      "importOne": "Import",
+      "rescheduled": "Rescheduled",
+      "updated": "Work updated",
+      "notify": "Notify coordinator to sync latest PRD"
+    },
     "schedule": {
       "forbidden": "Check the signed-in account and ask the table owner for read access.",
       "tab": "Feishu schedule import",

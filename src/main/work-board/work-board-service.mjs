@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto'
 import { access, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { openWorkBoardDatabase } from './work-board-database.mjs'
+import { readRegisteredDeliveryImage } from './delivery-image.mjs'
+import { PrStatusService } from './pr-status-service.mjs'
 import { ReleaseScheduleService } from './release-schedule-service.mjs'
 import { ReleaseCalendarService } from './release-calendar-service.mjs'
 import { WorkItemService } from './work-item-service.mjs'
@@ -304,6 +306,10 @@ export async function openWorkBoard(userData, host, options) {
     return { ...root, worktreeId }
   }
   return {
+    pr: new PrStatusService(path.dirname(store.databasePath), workItems),
+    readDeliveryImage(id, filePath) {
+      return readRegisteredDeliveryImage(workItems.getItem(id).item.deliverySummary, filePath)
+    },
     schedule: new ReleaseScheduleService(path.dirname(store.databasePath), workItems, environments),
     calendar: new ReleaseCalendarService(path.dirname(store.databasePath)),
     store,

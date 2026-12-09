@@ -10,6 +10,8 @@ import {
   workflowPresets
 } from '../../shared/work-items/workflow-preset.ts'
 
+import path from 'node:path'
+import { isUiEvidencePath, maxUiEvidenceImages } from '../../shared/work-items/workflow-delivery.ts'
 import { workflowStageIds } from '../../shared/work-items/workflow-stages.ts'
 
 const MAX_TITLE = 500
@@ -145,6 +147,15 @@ export class WorkItemService {
   }
 
   setDelivery(id, patch) {
+    if (
+      patch.uiEvidence &&
+      (patch.uiEvidence.length > maxUiEvidenceImages ||
+        patch.uiEvidence.some(
+          ({ path: file }) => !path.isAbsolute(file) || !isUiEvidencePath(file)
+        ))
+    ) {
+      throw new Error('交付单最多登记 12 张图片，每张都需要本机绝对路径')
+    }
     return this.store.updateWorkflowMeta(id, (meta, _item, updatedAt) => {
       meta.delivery = { ...meta.delivery, ...patch, updatedAt }
     })

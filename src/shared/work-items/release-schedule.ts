@@ -22,13 +22,23 @@ export type ScheduleRecord = {
   progressNote: string
 }
 
+export {
+  computeScheduleDiff,
+  mergeUnreadScheduleDiff,
+  scheduleDiffCount,
+  scheduleIncludesUser
+} from './release-schedule-diff'
+export type { ScheduleDiff, ScheduleUpdate } from './release-schedule-diff'
+import type { CurrentUser, ScheduleDiff } from './release-schedule-diff'
+
 export type ReleaseScheduleState = {
+  unreadDiff?: ScheduleDiff
   sourceUrl?: string
   baseToken?: string
   tableId?: string
   viewId?: string
   lastSyncedAt?: string
-  currentUser?: { openId: string; userName: string }
+  currentUser?: CurrentUser
   health: ReleaseCalendarHealth | { status: 'forbidden'; message: string; fixCommand: string }
   truncated?: boolean
   records: ScheduleRecord[]

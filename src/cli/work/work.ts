@@ -11,8 +11,8 @@ import {
   required,
   todoUpdateFields,
   setWorkStage,
+  setWorkDelivery,
   setAutoPilot,
-  setDelivery,
   versionFlag,
   workItemChanges
 } from './work-command-io'
@@ -291,7 +291,7 @@ export const WORK_HANDLERS: Record<string, CommandHandler> = {
   'work create': (ctx) => write(ctx, true),
   'work update': (ctx) => write(ctx, false),
   'work autopilot set': setAutoPilot,
-  'work delivery set': setDelivery,
+  'work delivery set': setWorkDelivery,
   'work stage set': setWorkStage,
   'work todos': async (ctx) => {
     const response = await ctx.client.call('workBoard.todos.list', { id: required(ctx, 'id') })

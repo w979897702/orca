@@ -22,15 +22,7 @@ export function workStageLabels(t: Translate, preset: WorkflowPreset) {
   } satisfies Record<WorkflowStageId, string>
 }
 
-export function currentWorkStage(item: Item) {
-  const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
-  // 多个阶段同时运行时，展示最近一次启动的阶段。
-  return stages
-    .filter((id) => item.workflowStages[id]?.status === 'in_progress')
-    .sort((a, b) =>
-      (item.workflowStages[b].updatedAt ?? '').localeCompare(item.workflowStages[a].updatedAt ?? '')
-    )[0]
-}
+export { currentWorkStage } from '../../../../shared/work-items/workflow-stages'
 
 export function nextWorkStage(item: Item) {
   const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]

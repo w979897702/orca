@@ -31571,6 +31571,50 @@
     }
   },
   "workBoard": {
+    "brief": {
+      "title": "今日焦点",
+      "versions": "临近版本",
+      "blockers": "高优阻塞",
+      "schedule": "排期新变动",
+      "ready": "今日收口候选",
+      "empty": "今日焦点已清空，暂无紧急阻塞",
+      "copy": "复制今日简报",
+      "copied": "今日简报已复制",
+      "diff": "新增 {{added}} · 移期 {{moved}} · 更新 {{updated}}",
+      "overdue": "逾期 {{days}} 天"
+    },
+    "evidence": {
+      "title": "UI 验收图",
+      "failed": "图片加载失败",
+      "loading": "正在加载…",
+      "hint": "每行填写一个绝对路径，可在 | 后加说明，最多 12 张。",
+      "invalid": "最多填写 12 个本机绝对路径，路径中不能含有上级目录。"
+    },
+    "sentinel": {
+      "assigned": "我负责的需求",
+      "chatRequired": "请选择原生聊天作为主控后发送指令。",
+      "changed": "主控已变更，请核对 Work 后重试。",
+      "failed": "指令发送失败。",
+      "sent": "指令已发送给主控",
+      "refreshPr": "刷新 PR 状态",
+      "ciPassing": "CI 通过",
+      "ciPending": "CI 运行中",
+      "failedCount": "CI 失败 ({{count}})",
+      "merged": "已合并",
+      "approved": "已批准",
+      "changes": "需修改",
+      "fixCi": "派主控修 CI",
+      "fixReview": "派主控处理 Review",
+      "ciFailed": "CI 失败",
+      "reviewChanges": "Review 需修改",
+      "scheduleTitle": "排期变更哨兵",
+      "ack": "标为已读",
+      "added": "新增需求",
+      "importOne": "导入",
+      "rescheduled": "版本移期",
+      "updated": "已导入 Work 变更",
+      "notify": "通知主控同步最新 PRD"
+    },
     "schedule": {
       "forbidden": "请核对登录账号，并向表格所有者申请读取权限。",
       "tab": "飞书排期导入",

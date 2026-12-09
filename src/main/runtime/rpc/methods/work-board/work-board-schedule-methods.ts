@@ -7,6 +7,13 @@ import {
 
 export const WORK_BOARD_SCHEDULE_METHODS = [
   defineMethod({
+    name: 'workBoard.schedule.ackDiff',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: null,
+    handler: async (_p, c) => workBoardCall(c, 'schedule.ackDiff')
+  }),
+  defineMethod({
     name: 'workBoard.schedule.get',
     permission: 'workspace',
     share: 'not-shared',

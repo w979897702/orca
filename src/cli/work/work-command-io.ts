@@ -1,3 +1,4 @@
+import { parseUiEvidenceLine } from '../../shared/work-items/workflow-delivery'
 import { printResult } from '../output/command-result-output'
 import { inspect } from 'node:util'
 import { crossReviewModes, workflowPresets } from '../../shared/work-items/workflow-preset'
@@ -87,12 +88,23 @@ export async function setAutoPilot(ctx: HandlerContext) {
   printResult(await ctx.client.call('workBoard.autoPilot.set', params), ctx.json, details)
 }
 
-export async function setDelivery(ctx: HandlerContext) {
+export async function setWorkDelivery(ctx: HandlerContext) {
+  const clearImages = ctx.flags.get('clear-ui-images') === true
+  if (clearImages && ctx.flags.has('ui-image')) {
+    invalid('--ui-image 与 --clear-ui-images 不能同时使用')
+  }
+  const imageLines = ctx.flags.has('ui-image')
+    ? getRepeatedStringFlag(ctx.flags, 'ui-image')
+    : undefined
+  if (imageLines?.length === 0) {
+    invalid('--ui-image 需要图片绝对路径')
+  }
   const params = {
     id: required(ctx, 'id'),
     prUrls: ctx.flags.has('pr') ? getRepeatedStringFlag(ctx.flags, 'pr') : undefined,
     reviewStatus: flag(ctx, 'review-status'),
     reviewSummary: flag(ctx, 'review'),
+    uiEvidence: clearImages ? [] : imageLines?.map(parseUiEvidenceLine),
     uiSummary: flag(ctx, 'ui'),
     trackingSummary: flag(ctx, 'tracking'),
     risks: ctx.flags.has('risk') ? getRepeatedStringFlag(ctx.flags, 'risk') : undefined

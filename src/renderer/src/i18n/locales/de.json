@@ -31464,6 +31464,50 @@
     }
   },
   "workBoard": {
+    "brief": {
+      "title": "Heute im Fokus",
+      "versions": "Anstehende Releases",
+      "blockers": "Dringende Blockaden",
+      "schedule": "Planänderungen",
+      "ready": "Bereit zum Abschluss",
+      "empty": "Heute gibt es keine dringenden Blockaden.",
+      "copy": "Tagesbericht kopieren",
+      "copied": "Tagesbericht kopiert",
+      "diff": "{{added}} neu · {{moved}} verschoben · {{updated}} aktualisiert",
+      "overdue": "{{days}} Tage überfällig"
+    },
+    "evidence": {
+      "title": "UI-Abnahmebilder",
+      "failed": "Bild nicht verfügbar",
+      "loading": "Wird geladen…",
+      "hint": "Ein absoluter Pfad pro Zeile, optional mit | Beschreibung (max. 12).",
+      "invalid": "Bis zu 12 absolute lokale Pfade ohne Verweise auf übergeordnete Ordner eingeben."
+    },
+    "sentinel": {
+      "assigned": "Mir zugewiesen",
+      "chatRequired": "Wähle einen nativen Chat als Koordinator, um die Anweisung zu senden.",
+      "changed": "Der Koordinator hat sich geändert. Prüfe den Auftrag und versuche es erneut.",
+      "failed": "Die Anweisung konnte nicht gesendet werden.",
+      "sent": "Anweisung an den Koordinator gesendet",
+      "refreshPr": "PR-Status aktualisieren",
+      "ciPassing": "CI bestanden",
+      "ciPending": "CI läuft",
+      "failedCount": "CI fehlgeschlagen ({{count}})",
+      "merged": "Zusammengeführt",
+      "approved": "Genehmigt",
+      "changes": "Änderungen angefordert",
+      "fixCi": "CI-Reparatur beauftragen",
+      "fixReview": "Review-Korrektur beauftragen",
+      "ciFailed": "CI fehlgeschlagen",
+      "reviewChanges": "Review erfordert Änderungen",
+      "scheduleTitle": "Änderungen im Zeitplan",
+      "ack": "Als gelesen markieren",
+      "added": "Neue Anforderung",
+      "importOne": "Importieren",
+      "rescheduled": "Verschoben",
+      "updated": "Auftrag aktualisiert",
+      "notify": "Koordinator über neues PRD informieren"
+    },
     "schedule": {
       "forbidden": "Prüfe das angemeldete Konto und bitte den Eigentümer der Tabelle um Lesezugriff.",
       "tab": "Feishu-Zeitplan importieren",

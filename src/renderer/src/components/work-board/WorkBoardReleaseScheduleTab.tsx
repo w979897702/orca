@@ -1,5 +1,5 @@
 import { ArrowUpRight, Link2, Loader2, RefreshCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -15,21 +15,26 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { compareReleaseVersions } from '../../../../shared/work-items/release-calendar'
-import type { ReleaseScheduleState } from '../../../../shared/work-items/release-schedule'
+import { scheduleIncludesUser } from '../../../../shared/work-items/release-schedule'
+import type { useScheduleSentinel } from './work-board-sentinels'
+import { WorkBoardScheduleDiff } from './WorkBoardScheduleDiff'
+import { withBoardActionCleanup } from './work-board-actions'
 import { boardRpc } from './work-board-rpc'
 import { useBoardLabels } from './work-board-labels'
 
 export function WorkBoardReleaseScheduleTab({
   refresh,
+  schedule,
   openWork
 }: {
+  schedule: ReturnType<typeof useScheduleSentinel>
   refresh: () => Promise<void>
   openWork: (workId: string) => void
 }) {
   const t = useTranslate()
   const locale = useIntlLocale()
   const { priorities } = useBoardLabels()
-  const [state, setState] = useState<ReleaseScheduleState>()
+  const { state, updated: setState } = schedule
   const [url, setUrl] = useState<string>()
   const [version, setVersion] = useState('')
   const [mine, setMine] = useState(false)
@@ -37,24 +42,6 @@ export function WorkBoardReleaseScheduleTab({
   const [selected, setSelected] = useState(new Set<string>())
   const [busy, setBusy] = useState<'sync' | 'import'>()
   const [error, setError] = useState('')
-  useEffect(() => {
-    let current = true
-    boardRpc('schedule.get').then(
-      (result) => {
-        if (current) {
-          setState(result)
-        }
-      },
-      (cause) => {
-        if (current) {
-          setError(String(cause))
-        }
-      }
-    )
-    return () => {
-      current = false
-    }
-  }, [])
   const source = url ?? state?.sourceUrl ?? ''
   const records = state?.records ?? []
   const versions = [...new Set(records.map((r) => r.version).filter(Boolean))].sort((a, b) =>
@@ -65,11 +52,7 @@ export function WorkBoardReleaseScheduleTab({
   const visible = records.filter(
     (r) =>
       (!version || r.version === version) &&
-      (!mine ||
-        [...r.developers, ...r.owners].some(
-          (p) =>
-            (user?.openId && p.id === user.openId) || (user?.userName && p.name === user.userName)
-        )) &&
+      (!mine || scheduleIncludesUser(r, user)) &&
       (!needle || [r.title, r.status].some((v) => v.toLowerCase().includes(needle)))
   )
   const available = visible
@@ -90,10 +73,15 @@ export function WorkBoardReleaseScheduleTab({
       return next
     })
   }
-  async function sync() {
-    setBusy('sync')
+  function perform(kind: 'sync' | 'import', request: () => Promise<void>) {
+    setBusy(kind)
     setError('')
-    try {
+    return withBoardActionCleanup(request, () => setBusy(undefined)).catch((cause) =>
+      setError(String(cause))
+    )
+  }
+  function sync() {
+    return perform('sync', async () => {
       const next = await boardRpc('schedule.sync', { url: source.trim() })
       setState(next)
       setUrl(next.sourceUrl)
@@ -104,22 +92,23 @@ export function WorkBoardReleaseScheduleTab({
       if (!next.currentUser) {
         setMine(false)
       }
-    } catch (cause) {
-      setError(String(cause))
-    } finally {
-      setBusy(undefined)
-    }
+    })
   }
-  async function importRecords() {
-    setBusy('import')
-    setError('')
-    try {
+  function importRecords(ids = picked) {
+    return perform('import', async () => {
       const result = await boardRpc('schedule.import', {
-        recordIds: picked,
+        recordIds: ids,
         sourceUrl: state?.sourceUrl
       })
       setState(result.state)
-      setSelected(new Set(result.failures.map((f) => f.recordId)))
+      setSelected(
+        (current) =>
+          new Set(
+            [...current].filter(
+              (id) => !ids.includes(id) || result.failures.some((f) => f.recordId === id)
+            )
+          )
+      )
       if (result.failures.length) {
         setError(
           result.failures
@@ -143,11 +132,7 @@ export function WorkBoardReleaseScheduleTab({
           }
         )
       }
-    } catch (cause) {
-      setError(String(cause))
-    } finally {
-      setBusy(undefined)
-    }
+    })
   }
   const health = state?.health
   const hint =
@@ -173,6 +158,14 @@ export function WorkBoardReleaseScheduleTab({
               : ''
   return (
     <div className="grid gap-3 pt-1">
+      {state?.unreadDiff && (
+        <WorkBoardScheduleDiff
+          state={state}
+          busy={!!busy}
+          importRecord={(id) => importRecords([id])}
+          ack={async () => setState(await boardRpc('schedule.ackDiff'))}
+        />
+      )}
       <form
         className="grid gap-1.5"
         onSubmit={(e) => {
@@ -233,12 +226,12 @@ export function WorkBoardReleaseScheduleTab({
           {health?.fixCommand && <code className="select-text break-all">{health.fixCommand}</code>}
         </div>
       )}
-      {error && (
+      {(error || schedule.error) && (
         <p
           role="alert"
           className="max-h-24 scrollbar-sleek overflow-auto whitespace-pre-line text-xs text-destructive"
         >
-          {error}
+          {error || schedule.error}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3 border-t pt-3">

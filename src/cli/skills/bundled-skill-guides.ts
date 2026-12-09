@@ -279,7 +279,7 @@ const MANAGE_WORK_ITEMS_MARKDOWN = [
   "",
   "用 `ORCA work autopilot set WORK-12 review_deliver` 将自动推进的终点设为复核与交付，用 `ORCA work autopilot set WORK-12 off` 关闭。主控每完成一阶段并通过检查就回写进度，再按最新设置执行下一未跳过的阶段。遇到关键方案取舍、独立复核未通过或打回超过两轮、UI 或埋点验收有差异或失败，以及合并、数据库变更或需要协助登录时，立即暂停并等用户决定。",
   "",
-  "收尾时用 `ORCA work delivery set WORK-12 --pr <URL> --review-status passed --review <复核结论> --ui <UI验收摘要> --tracking <埋点验收摘要> --risk <未决风险>` 回填交付单。复核状态可选 `pending`、`passed`、`changes_requested`、`skipped`。`--pr` 和 `--risk` 可重复，分别替换对应列表。省略的字段保留原值。用户在工作台「交付单」核对阶段、仓库和摘要后，可确认交付或打回执行中。",
+  "收尾时用 `ORCA work delivery set WORK-12 --pr <URL> --review-status passed --review <复核结论> --ui <UI验收摘要> --tracking <埋点验收摘要> --risk <未决风险>` 回填交付单。复核状态可选 `pending`、`passed`、`changes_requested`、`skipped`。`--pr` 和 `--risk` 可重复，分别替换对应列表。用可重复的 `--ui-image \"/本机绝对路径/验收图.png|说明\"` 替换 UI 验收图列表，说明可省略。每份交付单最多登记 12 张 PNG、JPEG、WebP 或 GIF，每张不超过 15 MiB。用 `--clear-ui-images` 清空图片。省略的字段保留原值。用户在工作台「交付单」核对阶段、仓库和摘要后，可确认交付或打回执行中。",
   "",
 ].join('\n')
 

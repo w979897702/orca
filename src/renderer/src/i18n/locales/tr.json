@@ -31897,6 +31897,50 @@
     }
   },
   "workBoard": {
+    "brief": {
+      "title": "Bugünün odağı",
+      "versions": "Yaklaşan sürümler",
+      "blockers": "Öncelikli engeller",
+      "schedule": "Takvim değişiklikleri",
+      "ready": "Tamamlanmaya hazır",
+      "empty": "Bugün acil bir engel yok.",
+      "copy": "Günlük özeti kopyala",
+      "copied": "Günlük özet kopyalandı",
+      "diff": "{{added}} yeni · {{moved}} ertelendi · {{updated}} güncellendi",
+      "overdue": "{{days}} gün gecikti"
+    },
+    "evidence": {
+      "title": "Arayüz doğrulama görselleri",
+      "failed": "Görsel yüklenemedi",
+      "loading": "Yükleniyor…",
+      "hint": "Her satıra bir mutlak yol yazın. | işaretinden sonra açıklama ekleyebilirsiniz (en çok 12).",
+      "invalid": "Üst dizin başvurusu içermeyen en çok 12 mutlak yerel yol girin."
+    },
+    "sentinel": {
+      "assigned": "Bana atandı",
+      "chatRequired": "Talimatı göndermek için koordinatör olarak yerleşik bir sohbet seçin.",
+      "changed": "Koordinatör değişti. Görevi kontrol edip yeniden deneyin.",
+      "failed": "Talimat gönderilemedi.",
+      "sent": "Talimat koordinatöre gönderildi",
+      "refreshPr": "PR durumunu yenile",
+      "ciPassing": "CI başarılı",
+      "ciPending": "CI çalışıyor",
+      "failedCount": "CI başarısız ({{count}})",
+      "merged": "Birleştirildi",
+      "approved": "Onaylandı",
+      "changes": "Değişiklik istendi",
+      "fixCi": "CI düzeltmesini ata",
+      "fixReview": "İnceleme düzeltmelerini ata",
+      "ciFailed": "CI başarısız",
+      "reviewChanges": "İncelemede değişiklik istendi",
+      "scheduleTitle": "Takvim değişiklikleri",
+      "ack": "Okundu olarak işaretle",
+      "added": "Yeni istek",
+      "importOne": "İçe aktar",
+      "rescheduled": "Sürüm tarihi değişti",
+      "updated": "Görev güncellendi",
+      "notify": "Son PRD’yi eşitlemesini koordinatörden iste"
+    },
     "schedule": {
       "forbidden": "Oturum açan hesabı kontrol edip tablo sahibinden okuma izni isteyin.",
       "tab": "Feishu takvimini içe aktar",

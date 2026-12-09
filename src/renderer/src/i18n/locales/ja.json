@@ -31048,6 +31048,50 @@
     }
   },
   "workBoard": {
+    "brief": {
+      "title": "今日の重点",
+      "versions": "リリース予定",
+      "blockers": "優先度の高いブロッカー",
+      "schedule": "日程の変更",
+      "ready": "今日の完了候補",
+      "empty": "今日の重点項目はありません。緊急のブロッカーはありません。",
+      "copy": "今日の概要をコピー",
+      "copied": "今日の概要をコピーしました",
+      "diff": "追加 {{added}} · 日程変更 {{moved}} · 更新 {{updated}}",
+      "overdue": "{{days}} 日超過"
+    },
+    "evidence": {
+      "title": "UI 検証画像",
+      "failed": "画像を読み込めません",
+      "loading": "読み込み中…",
+      "hint": "1 行に 1 つの絶対パスを入力します。| の後に説明を追加できます（最大 12 枚）。",
+      "invalid": "親ディレクトリを含まないローカルの絶対パスを最大 12 個入力してください。"
+    },
+    "sentinel": {
+      "assigned": "自分の担当",
+      "chatRequired": "指示を送信するには、ネイティブチャットをコーディネーターに選んでください。",
+      "changed": "コーディネーターが変更されました。Work を確認してから再試行してください。",
+      "failed": "指示を送信できませんでした。",
+      "sent": "コーディネーターに指示を送信しました",
+      "refreshPr": "PR の状態を更新",
+      "ciPassing": "CI 成功",
+      "ciPending": "CI 実行中",
+      "failedCount": "CI 失敗 ({{count}})",
+      "merged": "マージ済み",
+      "approved": "承認済み",
+      "changes": "変更要求あり",
+      "fixCi": "CI 修正を依頼",
+      "fixReview": "レビュー対応を依頼",
+      "ciFailed": "CI 失敗",
+      "reviewChanges": "レビューで変更要求",
+      "scheduleTitle": "スケジュールの変更",
+      "ack": "既読にする",
+      "added": "新規要件",
+      "importOne": "インポート",
+      "rescheduled": "バージョン変更",
+      "updated": "インポート済み Work の変更",
+      "notify": "最新版 PRD の同期を依頼"
+    },
     "schedule": {
       "forbidden": "ログイン中のアカウントを確認し、テーブルの所有者に閲覧権限を申請してください。",
       "tab": "Feishu スケジュールの取り込み",

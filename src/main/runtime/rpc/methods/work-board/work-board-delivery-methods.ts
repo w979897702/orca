@@ -1,0 +1,23 @@
+import { defineMethod } from '../../core'
+import { workBoardCall } from './host-work-board'
+import {
+  WorkDeliverySet,
+  WorkDeliveryReadImage
+} from '../../../../../shared/work-items/work-board-params'
+
+export const WORK_BOARD_DELIVERY_METHODS = [
+  defineMethod({
+    name: 'workBoard.delivery.set',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkDeliverySet,
+    handler: async ({ id, ...patch }, c) => workBoardCall(c, 'workItems.setDelivery', id, patch)
+  }),
+  defineMethod({
+    name: 'workBoard.delivery.readImage',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkDeliveryReadImage,
+    handler: async ({ id, path }, c) => workBoardCall(c, 'readDeliveryImage', id, path)
+  })
+]

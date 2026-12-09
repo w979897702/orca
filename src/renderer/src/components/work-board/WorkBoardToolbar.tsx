@@ -1,5 +1,6 @@
 import {
   Calendar,
+  Sparkles,
   PanelLeftClose,
   PanelLeftOpen,
   PanelLeft,
@@ -23,6 +24,9 @@ export function WorkBoardToolbar({
   query,
   setQuery,
   decisionCount,
+  scheduleCount,
+  focusCount,
+  openBrief,
   listCollapsed,
   restoreList,
   onExpandSidebar,
@@ -38,6 +42,9 @@ export function WorkBoardToolbar({
   query: string
   setQuery: (query: string) => void
   decisionCount: number
+  scheduleCount: number
+  focusCount: number
+  openBrief: () => void
   listCollapsed: boolean
   restoreList: () => void
   onExpandSidebar: () => void
@@ -133,9 +140,15 @@ export function WorkBoardToolbar({
         <Smartphone />
         {t('workBoard.native.simulators', 'Simulators')}
       </Button>
+      <Button size="sm" variant="ghost" disabled={!loaded} onClick={openBrief}>
+        <Sparkles />
+        {t('workBoard.brief.title', 'Today’s focus')}
+        {focusCount > 0 && <Badge variant="warning">{focusCount}</Badge>}
+      </Button>
       <Button size="sm" variant="ghost" disabled={!loaded} onClick={openCalendar}>
         <Calendar />
         {t('workBoard.calendar.title', 'Release calendar')}
+        {scheduleCount > 0 && <Badge variant="warning">{scheduleCount}</Badge>}
       </Button>
       <Action
         run={refresh}

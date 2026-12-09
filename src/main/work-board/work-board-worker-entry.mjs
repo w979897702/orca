@@ -3,6 +3,9 @@ import { openWorkBoard } from './work-board-service.mjs'
 import { answerWorkBoardPort, callWorkBoardPort } from './work-board-worker-port.mjs'
 
 const operations = new Set([
+  'pr.get',
+  'pr.refresh',
+  'schedule.ackDiff',
   'schedule.get',
   'schedule.sync',
   'schedule.import',
@@ -29,6 +32,7 @@ const operations = new Set([
   'workItems.setStage',
   'workItems.setAutoPilot',
   'workItems.setDelivery',
+  'readDeliveryImage',
   'workItems.listTodoDrafts',
   'workItems.listTodos',
   'workItems.moveGroup',

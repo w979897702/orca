@@ -1,5 +1,9 @@
+import { useEffect, useEffectEvent } from 'react'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
 import {
   releaseCalendarDay,
+  normalizeVersionKey,
   releaseCountdown
 } from '../../../../shared/work-items/release-calendar'
 import { type boardVersions, countdownLabel } from './work-board-release-calendar'
@@ -19,9 +23,64 @@ import { statusColors, useBoardLabels } from './work-board-labels'
 import type { Item } from './work-board-rpc'
 import { currentWorkStage, nextWorkStage, workStageLabels } from './work-stage-labels'
 
+import { Badge } from '@/components/ui/badge'
+import { workPrStatus, type WorkPrStatuses } from '../../../../shared/work-items/pr-status'
+
+function attentionPrs(item: Item, prs: WorkPrStatuses) {
+  if (['done', 'canceled'].includes(item.display?.status ?? item.status)) {
+    return []
+  }
+  return (item.deliverySummary?.prUrls ?? []).flatMap((raw) => {
+    const pr = workPrStatus(raw, prs)
+    return pr?.needsAttention ? [pr] : []
+  })
+}
+
+export function commandNeedsDecision(item: Item, prs: WorkPrStatuses) {
+  return needsWorkDecision(item) || attentionPrs(item, prs).length > 0
+}
+
+export function useCockpitShortcuts(cockpit: boolean, move: (step: number) => string | undefined) {
+  const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
+    const modifier =
+      getShortcutPlatform() === 'darwin'
+        ? event.metaKey && !event.ctrlKey
+        : event.ctrlKey && !event.metaKey
+    if (
+      !modifier ||
+      event.altKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.defaultPrevented ||
+      isEditableTarget(event.target) ||
+      document.body.hasAttribute('data-modal-overlay-open') ||
+      (event.target instanceof Element &&
+        event.target.closest(
+          '[role="dialog"], [role="menu"], [role="listbox"], [data-workspace-composer-root]'
+        ))
+    ) {
+      return
+    }
+    if (event.code !== 'BracketLeft' && event.code !== 'BracketRight') {
+      return
+    }
+    if (move(event.code === 'BracketRight' ? 1 : -1)) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+  })
+  useEffect(() => {
+    if (!cockpit) {
+      return
+    }
+    window.addEventListener('keydown', handleShortcut, true)
+    return () => window.removeEventListener('keydown', handleShortcut, true)
+  }, [cockpit])
+}
+
 const groupOrder = ['in_review', 'in_progress', 'todo', 'pending'] as const
 
-export function groupCommandItems(items: Item[]) {
+export function groupCommandItems(items: Item[], prs: WorkPrStatuses) {
   const groups: Record<(typeof groupOrder)[number] | 'history', Item[]> = {
     in_review: [],
     in_progress: [],
@@ -34,7 +93,7 @@ export function groupCommandItems(items: Item[]) {
     if (status === 'done' || status === 'canceled') {
       groups.history.push(item)
     } else {
-      groups[needsWorkDecision(item) ? 'in_review' : status].push(item)
+      groups[commandNeedsDecision(item, prs) ? 'in_review' : status].push(item)
     }
   }
   groups.in_review.sort(
@@ -43,6 +102,26 @@ export function groupCommandItems(items: Item[]) {
       workPriorityRank[a.priority] - workPriorityRank[b.priority]
   )
   return groups
+}
+
+export function filterCommandItems(
+  items: Item[],
+  query: string,
+  version: string | null,
+  prs: WorkPrStatuses
+) {
+  const needle = query.trim().toLowerCase()
+  const matching = items.filter((i) =>
+    [i.title, i.identifier, i.groupName, i.description, i.liveSummary]
+      .join(' ')
+      .toLowerCase()
+      .includes(needle)
+  )
+  const groups = groupCommandItems(
+    version ? matching.filter((i) => normalizeVersionKey(i.groupName ?? '') === version) : matching,
+    prs
+  )
+  return { needle, matching, groups }
 }
 
 export function visibleCommandItems(
@@ -58,10 +137,12 @@ export function visibleCommandItems(
 
 function CommandRow({
   item,
+  prs,
   selected,
   select
 }: {
   item: Item
+  prs: WorkPrStatuses
   selected: boolean
   select: (id: string) => void
 }) {
@@ -69,6 +150,7 @@ function CommandRow({
   const { presets, statuses } = useBoardLabels()
   const status = item.display?.status ?? item.status
   const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
+  const attention = attentionPrs(item, prs)
   const activeStage = currentWorkStage(item)
   const stage =
     activeStage ??
@@ -106,6 +188,18 @@ function CommandRow({
               {item.identifier}
             </span>
           </span>
+          {attention.length > 0 && (
+            <span className="flex flex-wrap gap-1 pl-3">
+              {attention.some((pr) => pr.ciState === 'failing') && (
+                <Badge variant="urgent">{t('workBoard.sentinel.ciFailed', 'CI failed')}</Badge>
+              )}
+              {attention.some((pr) => pr.reviewState === 'changes_requested') && (
+                <Badge variant="warning">
+                  {t('workBoard.sentinel.reviewChanges', 'Review changes requested')}
+                </Badge>
+              )}
+            </span>
+          )}
           <span title={item.liveSummary} className="truncate pl-3 text-2xs text-muted-foreground">
             {[label, item.liveSummary].filter(Boolean).join(' · ')}
           </span>
@@ -117,6 +211,7 @@ function CommandRow({
 
 export function WorkBoardCommandList({
   groups,
+  prs,
   decisionsOnly,
   toggleDecisions,
   versions,
@@ -130,6 +225,7 @@ export function WorkBoardCommandList({
   collapse
 }: {
   groups: ReturnType<typeof groupCommandItems>
+  prs: WorkPrStatuses
   decisionsOnly: boolean
   versions: ReturnType<typeof boardVersions>
   version: string | null
@@ -156,7 +252,13 @@ export function WorkBoardCommandList({
   const collapseLabel = t('workBoard.cockpit.collapse', 'Collapse command list')
   function rows(items: Item[]) {
     return items.map((item) => (
-      <CommandRow key={item.id} item={item} selected={item.id === selected} select={select} />
+      <CommandRow
+        prs={prs}
+        key={item.id}
+        item={item}
+        selected={item.id === selected}
+        select={select}
+      />
     ))
   }
   return (
