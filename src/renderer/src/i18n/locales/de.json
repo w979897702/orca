@@ -31472,6 +31472,7 @@
       "folder": "Ordner",
       "sessions": "Sitzungen: {{count}}",
       "pinImport": "Nach dem Import oben anheften",
+      "chooseFolder": "Ordner auswählen",
       "pinCreate": "Nach dem Erstellen oben anheften",
       "label": "Originalordner",
       "path": "Lokalen Ordner direkt verknüpfen (ohne Worktree)",

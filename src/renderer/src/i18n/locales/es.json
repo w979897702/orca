@@ -31987,6 +31987,7 @@
       "folder": "Carpeta",
       "sessions": "Sesiones: {{count}}",
       "pinImport": "Fijar arriba al importar",
+      "chooseFolder": "Elegir carpeta",
       "pinCreate": "Fijar arriba al crear",
       "label": "Directorio original",
       "path": "Vincular un directorio local (sin worktree)",

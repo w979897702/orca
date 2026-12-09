@@ -31579,6 +31579,7 @@
       "folder": "文件夹",
       "sessions": "{{count}} 个会话",
       "pinImport": "导入后固定到顶部",
+      "chooseFolder": "选择目录",
       "pinCreate": "创建后固定到顶部",
       "label": "原目录",
       "path": "直接绑定本地目录（不建 Worktree）",

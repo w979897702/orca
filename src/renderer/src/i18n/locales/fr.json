@@ -31973,6 +31973,7 @@
       "folder": "Dossier",
       "sessions": "Sessions : {{count}}",
       "pinImport": "Épingler en haut après l’importation",
+      "chooseFolder": "Choisir un dossier",
       "pinCreate": "Épingler en haut après la création",
       "label": "Dossier d’origine",
       "path": "Lier directement un dossier local (sans worktree)",

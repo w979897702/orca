@@ -1,10 +1,12 @@
 import { Checkbox } from '@/components/ui/checkbox'
-import { useState } from 'react'
+import { FolderOpen } from 'lucide-react'
+import { useId, useState } from 'react'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
+import { basename } from '@/lib/path'
 import { useBoardLabels } from './work-board-labels'
 import { Action, BoardDialog, FieldSelect } from './work-board-actions'
 import { boardRpc, type Item } from './work-board-rpc'
@@ -27,6 +29,7 @@ export function WorkBoardCreateDialog({
   const [workflowPreset, setPreset] = useState<Item['workflowPreset']>('standard')
   const [reviewOverride, setReviewOverride] = useState<Item['crossReviewMode']>()
   const crossReviewMode = reviewOverride ?? defaultCrossReviewMode(workflowPreset)
+  const directoryId = useId()
   const [directory, setDirectory] = useState('')
   const [pin, setPin] = useState(true)
   const [title, setTitle] = useState(''),
@@ -90,10 +93,32 @@ export function WorkBoardCreateDialog({
               <Input value={group} onChange={(e) => setGroup(e.target.value)} />
             </label>
           </div>
-          <label className="grid gap-1 text-sm">
-            {t('workBoard.direct.path', 'Bind a local directory directly (no worktree)')}
-            <Input value={directory} onChange={(e) => setDirectory(e.target.value)} />
-          </label>
+          <div className="grid gap-1 text-sm">
+            <label htmlFor={directoryId}>
+              {t('workBoard.direct.path', 'Bind a local directory directly (no worktree)')}
+            </label>
+            <div className="flex items-center gap-2">
+              <Input
+                id={directoryId}
+                className="min-w-0 flex-1"
+                value={directory}
+                onChange={(e) => setDirectory(e.target.value)}
+              />
+              <Action
+                variant="outline"
+                run={async () => {
+                  const selected = await window.api.repos.pickDirectory()
+                  if (selected !== null) {
+                    setDirectory(selected)
+                    setTitle((current) => (current.trim() ? current : basename(selected)))
+                  }
+                }}
+              >
+                <FolderOpen className="size-4" />
+                {t('workBoard.direct.chooseFolder', 'Choose folder')}
+              </Action>
+            </div>
+          </div>
           {directory.trim() ? (
             <label className="flex items-center gap-2 text-sm">
               <Checkbox checked={pin} onCheckedChange={(v) => setPin(v === true)} />

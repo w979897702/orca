@@ -32407,6 +32407,7 @@
       "folder": "Pasta",
       "sessions": "Sessões: {{count}}",
       "pinImport": "Fixar no topo após importar",
+      "chooseFolder": "Escolher pasta",
       "pinCreate": "Fixar no topo após criar",
       "label": "Diretório original",
       "path": "Vincular um diretório local diretamente (sem worktree)",

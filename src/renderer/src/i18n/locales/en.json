@@ -33262,6 +33262,7 @@
       "folder": "Folder",
       "sessions": "Sessions: {{count}}",
       "pinImport": "Pin to the top after import",
+      "chooseFolder": "Choose folder",
       "pinCreate": "Pin to the top after creation",
       "label": "Original directory",
       "path": "Bind a local directory directly (no worktree)",

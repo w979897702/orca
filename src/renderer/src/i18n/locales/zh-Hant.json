@@ -31068,6 +31068,7 @@
       "folder": "資料夾",
       "sessions": "{{count}} 個工作階段",
       "pinImport": "匯入後固定至頂端",
+      "chooseFolder": "選擇目錄",
       "pinCreate": "建立後固定至頂端",
       "label": "原目錄",
       "path": "直接連結本機目錄（不建立 Worktree）",

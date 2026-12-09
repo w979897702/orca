@@ -31905,6 +31905,7 @@
       "folder": "Klasör",
       "sessions": "Oturum sayısı: {{count}}",
       "pinImport": "İçe aktardıktan sonra üste sabitle",
+      "chooseFolder": "Klasör seç",
       "pinCreate": "Oluşturduktan sonra üste sabitle",
       "label": "Özgün dizin",
       "path": "Yerel dizini doğrudan bağla (worktree oluşturulmaz)",

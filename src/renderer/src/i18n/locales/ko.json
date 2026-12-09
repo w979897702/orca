@@ -31831,6 +31831,7 @@
       "folder": "폴더",
       "sessions": "세션 {{count}}개",
       "pinImport": "가져온 후 상단에 고정",
+      "chooseFolder": "폴더 선택",
       "pinCreate": "생성 후 상단에 고정",
       "label": "원래 디렉터리",
       "path": "로컬 디렉터리 직접 연결(Worktree 없음)",
