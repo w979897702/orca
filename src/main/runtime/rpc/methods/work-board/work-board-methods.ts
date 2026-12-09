@@ -8,7 +8,7 @@ import {
   ReleaseCalendarSync,
   ReleaseCalendarSaveVersion,
   ReleaseCalendarVersion,
-  WorkWorkspaceRoot,
+  WorkPins,
   WorkCleanupExecute,
   WorkCleanupPreview,
   WorkContext,
@@ -21,7 +21,6 @@ import {
   WorkStageSet,
   WorkAutoPilotSet,
   WorkSimulator,
-  WorkSimulatorSettings,
   WorkTodoDraft,
   WorkTodo,
   WorkUpdate,
@@ -61,19 +60,13 @@ export const WORK_BOARD_METHODS = [
     handler: async (p, c) => workBoardCall(c, 'calendar.deleteVersion', p)
   }),
   defineMethod({
-    name: 'workBoard.settings.updateSimulators',
+    name: 'workBoard.pins.set',
     permission: 'workspace',
     share: 'not-shared',
-    params: WorkSimulatorSettings,
-    handler: async (p, c) => workBoardCall(c, 'workspaces.updateSimulators', p)
+    params: WorkPins,
+    handler: async (p, c) => ({ pinnedWorkIds: await workBoardCall(c, 'setPinnedWorkIds', p.ids) })
   }),
-  defineMethod({
-    name: 'workBoard.settings.update',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: WorkWorkspaceRoot,
-    handler: async (p, c) => workBoardCall(c, 'workspaces.updateSettings', p)
-  }),
+
   defineMethod({
     name: 'workBoard.deleteWithCleanup',
     permission: 'workspace',

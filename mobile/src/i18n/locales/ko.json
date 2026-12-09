@@ -107,7 +107,8 @@
       "reviewChanges": "리뷰 수정 필요",
       "ciPassing": "CI 통과",
       "ciPending": "CI 실행 중"
-    }
+    },
+    "title": "작업 센터"
   },
   "workspaceCoordinator": {
     "create": "새 주 대화",

@@ -44,7 +44,9 @@ export type MobileWorkBoardProps = Partial<
   onCreate: CreateWork
   onChoices: (id: string) => Promise<CoordinatorChoice[]>
   onOpenCoordinator?: OpenWorkBoardCoordinator
-  onBack: () => void
+  selectedItemId: string | null
+  onSelectItem: (id: string | null) => void
+  onSetPins: (ids: string[]) => Promise<void>
   disconnected?: boolean
   hostName?: string | null
 }

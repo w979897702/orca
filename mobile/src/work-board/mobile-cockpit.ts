@@ -72,10 +72,6 @@ function stored(key: string): unknown {
     return null
   }
 }
-export function readStoredPins() {
-  const ids = stored('mobileWorkBoard.pinnedWorkIds')
-  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []
-}
 export function readReceipts(): Record<string, string> {
   const state = stored('mobileWorkBoard.readResults')
   return state && typeof state === 'object'

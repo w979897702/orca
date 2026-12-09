@@ -31300,7 +31300,9 @@
       "openTodos": "未完成待辦 {{count}}",
       "addRepository": "新增儲存庫",
       "bindSimulator": "綁定模擬器",
-      "undo": "復原"
+      "undo": "復原",
+      "taskCenter": "任務中心",
+      "workspaces": "工作區"
     },
     "projectUnavailable": "Work 專案暫時無法使用",
     "title": "任務中心",

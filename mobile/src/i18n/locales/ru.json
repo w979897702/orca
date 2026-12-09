@@ -107,7 +107,8 @@
       "reviewChanges": "Требуются правки по ревью",
       "ciPassing": "CI пройден",
       "ciPending": "CI выполняется"
-    }
+    },
+    "title": "Центр задач"
   },
   "workspaceCoordinator": {
     "create": "Новый основной диалог",

@@ -31288,7 +31288,9 @@
       "openTodos": "未完了のタスク {{count}} 件",
       "addRepository": "リポジトリを追加",
       "bindSimulator": "シミュレーターを関連付け",
-      "undo": "元に戻す"
+      "undo": "元に戻す",
+      "taskCenter": "タスクセンター",
+      "workspaces": "ワークスペース"
     },
     "panel": {
       "rerun": "再実行",
@@ -31305,6 +31307,7 @@
       "collapse": "ステージパネルを閉じる",
       "simulator": "{{platform}} シミュレーター · {{name}}",
       "codexSession": "Codex セッション · {{title}}"
-    }
+    },
+    "title": "タスクセンター"
   }
 }

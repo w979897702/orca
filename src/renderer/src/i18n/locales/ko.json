@@ -32063,7 +32063,9 @@
       "openTodos": "미완료 할 일 {{count}}개",
       "addRepository": "저장소 추가",
       "bindSimulator": "시뮬레이터 연결",
-      "undo": "실행 취소"
+      "undo": "실행 취소",
+      "taskCenter": "작업 센터",
+      "workspaces": "워크스페이스"
     },
     "panel": {
       "rerun": "다시 실행",
@@ -32080,6 +32082,7 @@
       "collapse": "단계 패널 접기",
       "simulator": "{{platform}} 시뮬레이터 · {{name}}",
       "codexSession": "Codex 세션 · {{title}}"
-    }
+    },
+    "title": "작업 센터"
   }
 }

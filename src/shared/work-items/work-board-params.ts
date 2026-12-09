@@ -13,6 +13,7 @@ const group = lazyZodSchema(() => z.string().nullable().optional())
 const repos = lazyZodSchema(() =>
   z.array(z.object({ repositoryId: id, baseBranch: id, branchName: id.optional() }))
 )
+export const WorkPins = lazyZodSchema(() => z.object({ ids: z.array(z.string()) }))
 export const WorkId = lazyZodSchema(() => z.object({ id }))
 const resources = lazyZodSchema(() => z.array(z.object({ name: id, url: id })).optional())
 export const WorkAutoPilotSet = lazyZodSchema(() => WorkId.extend({ untilStage: id.nullable() }))

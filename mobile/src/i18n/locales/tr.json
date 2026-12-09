@@ -107,7 +107,8 @@
       "reviewChanges": "İncelemede değişiklik istendi",
       "ciPassing": "CI başarılı",
       "ciPending": "CI çalışıyor"
-    }
+    },
+    "title": "Görev merkezi"
   },
   "workspaceCoordinator": {
     "create": "Yeni ana sohbet",

@@ -1,6 +1,8 @@
 import { defineMethod } from '../../core'
 import { workBoardCall, workActor } from './host-work-board'
 import {
+  WorkWorkspaceRoot,
+  WorkSimulatorSettings,
   WorkImportDirect,
   WorkWorkspaceOrder,
   WorkWorkspaceRetry,
@@ -16,6 +18,20 @@ import {
   WorkRepositoryUpdate
 } from '../../../../../shared/work-items/work-board-params'
 export const WORK_BOARD_WORKSPACE_METHODS = [
+  defineMethod({
+    name: 'workBoard.settings.updateSimulators',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkSimulatorSettings,
+    handler: async (p, c) => workBoardCall(c, 'workspaces.updateSimulators', p)
+  }),
+  defineMethod({
+    name: 'workBoard.settings.update',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkWorkspaceRoot,
+    handler: async (p, c) => workBoardCall(c, 'workspaces.updateSettings', p)
+  }),
   defineMethod({
     name: 'workBoard.orcaWorkspaces',
     permission: 'workspace',

@@ -4,5 +4,5 @@ import { type HostScreenProps, useHostScreenController } from './use-host-screen
 // Share this module between native sidebar and page route; importing the native route reaches requireNativeViewManager and throws in browsers.
 export function HostScreen(props: HostScreenProps = {}) {
   const controller = useHostScreenController(props)
-  return <HostScreenView controller={controller} />
+  return <HostScreenView key={controller.hostId} controller={controller} />
 }

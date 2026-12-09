@@ -2,18 +2,23 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { shallow } from 'zustand/shallow'
 import { useAppStore } from '@/store'
-import { loadBoard, type Item } from './work-board-rpc'
+import { loadBoard } from './work-board-rpc'
 export type BoardData = Awaited<ReturnType<typeof loadBoard>>
-export function useWorkBoardData(active: boolean, prunePins: (items: Item[]) => void) {
+export function useWorkBoardData(
+  active: boolean,
+  receivePins: (ids: string[], revision: number) => void,
+  pinRevision: () => number
+) {
   const [data, setData] = useState<BoardData>(),
     [error, setError] = useState('')
   const revision = useRef(0)
   const refresh = useCallback(async () => {
     const seq = ++revision.current
+    const pinsAtStart = pinRevision()
     try {
       const next = await loadBoard()
       if (revision.current === seq) {
-        prunePins(next.snapshot.items)
+        receivePins(next.snapshot.pinnedWorkIds, pinsAtStart)
         setData(next)
         setError('')
       }
@@ -22,7 +27,7 @@ export function useWorkBoardData(active: boolean, prunePins: (items: Item[]) => 
         setError(String(e))
       }
     }
-  }, [prunePins])
+  }, [receivePins, pinRevision])
   useEffect(() => (active ? subscribeBoardRefresh(refresh) : undefined), [active, refresh])
   return { data, error, refresh }
 }

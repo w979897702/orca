@@ -1,33 +1,35 @@
 import { createElement } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { expect, it, vi } from 'vitest'
-import { Modal } from 'react-native'
 import { MobileWorkBoard } from '../../work-board/MobileWorkBoard'
 import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane-address'
 import { hostSessionHref } from '../workspace-actions/host-session-href'
 import { createFakeRpcClient } from '../../mobile-web-shell/test-support/bridge-host-test-fakes'
 import HostWorkBoard from './HostWorkBoard'
 
-const platform = vi.hoisted(() => ({ OS: 'ios' }))
-vi.mock('react-native', () => ({ Modal: 'Modal', Platform: platform }))
 vi.mock('../../work-board/MobileWorkBoard', () => ({ MobileWorkBoard: () => null }))
-vi.mock('../../navigation/use-back-claim', () => ({ useBackClaim: () => {} }))
 vi.mock('../../i18n/use-mobile-translation', () => ({ useMobileTranslation: () => null }))
-vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ refetch: async () => {} }) }))
+vi.mock('@tanstack/react-query', () => ({
+  useQuery: () => ({ refetch: async () => {} }),
+  useQueryClient: () => ({ cancelQueries: async () => {}, setQueryData: () => {} })
+}))
 
-it.each(['ios', 'android', 'web'] as const)('%s 关闭任务中心后只打开一次主控', async (os) => {
-  platform.OS = os
+it('点击工作项直接打开主控，固定与取消固定写回同一主机', async () => {
   const worktreeId = 'repo/a b'
   const sessionId = 'fixture-chat'
   const client = createFakeRpcClient()
-  client.sendRequest = async (method) => ({
+  client.sendRequest = vi.fn(async (method: string, params?: unknown) => ({
     id: method,
-    ok: true,
+    ok: true as const,
     result:
-      method === 'mobileRelay.workBoard.openCoordinator'
-        ? { session: { kind: 'chat', worktreeId, sessionId } }
-        : { ok: true, workspaceId: worktreeId, sessionId, agent: 'codex', readable: true }
-  })
+      method === 'mobileRelay.workBoard.pins.set'
+        ? {
+            pinnedWorkIds: params && typeof params === 'object' && 'ids' in params ? params.ids : []
+          }
+        : method === 'mobileRelay.workBoard.openCoordinator'
+          ? { session: { kind: 'chat', worktreeId, sessionId } }
+          : { ok: true, workspaceId: worktreeId, sessionId, agent: 'codex', readable: true }
+  }))
   const open = vi.fn()
   let view!: ReactTestRenderer
   act(() => {
@@ -39,28 +41,27 @@ it.each(['ios', 'android', 'web'] as const)('%s 关闭任务中心后只打开�
         hostName: '主机',
         authFailed: false,
         reconnect: null,
-        onOpen: open,
-        onBack: () => {}
+        onOpen: open
       })
     )
   })
   try {
-    const modal = () => view.root.findByType(Modal)
-    expect(modal().props.visible).toBe(true)
     await act(async () => {
-      await view.root
-        .findByType(MobileWorkBoard)
-        .props.onOpenCoordinator({ id: 'task' }, () => true)
-      expect(open).not.toHaveBeenCalled()
+      const board = view.root.findByType(MobileWorkBoard)
+      await board.props.onOpenCoordinator({ id: 'task' }, () => true)
+      await board.props.onSetPins(['task'])
+      await board.props.onSetPins([])
     })
-    expect(modal().props.visible).toBe(false)
-    if (os === 'ios') {
-      expect(open).not.toHaveBeenCalled()
-    }
-    act(() => {
-      modal().props.onDismiss()
-      modal().props.onDismiss()
-    })
+    expect(client.sendRequest).toHaveBeenCalledWith(
+      'mobileRelay.workBoard.pins.set',
+      { ids: ['task'] },
+      { failWhenDisconnected: true }
+    )
+    expect(client.sendRequest).toHaveBeenCalledWith(
+      'mobileRelay.workBoard.pins.set',
+      { ids: [] },
+      { failWhenDisconnected: true }
+    )
     expect(open.mock.calls).toEqual([[worktreeId, chatPaneKey(sessionId)]])
     expect(hostSessionHref('desktop', worktreeId, open.mock.calls[0]![1])).toBe(
       '/h/desktop/session/repo%2Fa%20b?paneKey=' + encodeURIComponent(chatPaneKey(sessionId))

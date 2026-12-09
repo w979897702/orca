@@ -31704,7 +31704,9 @@
       "openTodos": "Offene Aufgaben: {{count}}",
       "addRepository": "Repository hinzufügen",
       "bindSimulator": "Simulator verknüpfen",
-      "undo": "Rückgängig"
+      "undo": "Rückgängig",
+      "taskCenter": "Aufgabenzentrale",
+      "workspaces": "Arbeitsbereiche"
     },
     "panel": {
       "rerun": "Erneut ausführen",
@@ -31721,6 +31723,7 @@
       "collapse": "Phasendetails einklappen",
       "simulator": "{{platform}}-Simulator · {{name}}",
       "codexSession": "Codex-Sitzung · {{title}}"
-    }
+    },
+    "title": "Aufgabenzentrale"
   }
 }

@@ -32219,7 +32219,9 @@
       "openTodos": "Tareas pendientes: {{count}}",
       "addRepository": "Añadir repositorio",
       "bindSimulator": "Vincular simulador",
-      "undo": "Deshacer"
+      "undo": "Deshacer",
+      "taskCenter": "Centro de tareas",
+      "workspaces": "Espacios de trabajo"
     },
     "panel": {
       "rerun": "Volver a ejecutar",
@@ -32236,6 +32238,7 @@
       "collapse": "Contraer el panel de la etapa",
       "simulator": "Simulador de {{platform}} · {{name}}",
       "codexSession": "Sesión de Codex · {{title}}"
-    }
+    },
+    "title": "Centro de tareas"
   }
 }

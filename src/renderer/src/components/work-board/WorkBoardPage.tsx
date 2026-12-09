@@ -50,12 +50,12 @@ export default function WorkBoardPage({
   const [briefOpen, setBriefOpen] = useState(false)
   const [versionFilter, setVersionFilter] = useState<string | null>(null)
   const [decisionsOnly, setDecisionsOnly] = useState(false)
-  const { pinnedIds, prunePins, placePin, removePin } = usePinnedWork()
+  const { pinnedIds, pinError, receivePins, pinRevision, placePin, removePin } = usePinnedWork()
   const [history, setHistory] = useState(false)
   const [listCollapsed, setListCollapsed] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, WorkDescriptionDraft>>({})
   const sidebarExpandedByUser = useRef(false)
-  const { data, error, refresh } = useWorkBoardData(active, prunePins)
+  const { data, error, refresh } = useWorkBoardData(active, receivePins, pinRevision)
   const firstStageRequest = useRef<string | null>(null)
   const [focusedChatWorkId, setFocusedChatWorkId] = useState<string>()
   const [importOpen, setImportOpen] = useState(false)
@@ -201,9 +201,9 @@ export default function WorkBoardPage({
         openImport={() => setImportOpen(true)}
         openCreate={() => setCreate({ group: null, status: 'todo' })}
       />
-      {(error || prError) && (
+      {(error || pinError || prError) && (
         <p role="alert" className="p-3 text-destructive">
-          {error || prError}
+          {error || pinError || prError}
         </p>
       )}
       <div

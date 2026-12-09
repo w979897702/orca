@@ -9282,7 +9282,6 @@
     "start": "Start coordinator",
     "newGemini": "New Gemini coordinator",
     "title": "Task Center",
-    "subtitleActive": "{{count}} active",
     "loading": "Loading board…",
     "emptyTitle": "No tasks yet",
     "searchPlaceholder": "Search ID, title, group, or repo",

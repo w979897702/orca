@@ -13,7 +13,17 @@ import { HostWorkspaceList } from './workspace-list/host-workspace-list'
 import type { HostScreenController } from './use-host-screen-controller'
 import { useThemedStyles } from '../theme/themed-styles'
 
+import HostWorkBoard from './work-board/HostWorkBoard'
+import { hostSessionHref } from './workspace-actions/host-session-href'
+export type HomeMode = 'work-board' | 'workspaces'
+const homeModes = new Map<string, HomeMode>()
 export function HostScreenView({ controller }: { controller: HostScreenController }) {
+  const { hostId } = controller
+  const [homeMode, setMode] = useState<HomeMode>(() => homeModes.get(hostId) ?? 'work-board')
+  function selectMode(mode: HomeMode) {
+    homeModes.set(hostId, mode)
+    setMode(mode)
+  }
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const [bottomBarHeight, setBottomBarHeight] = useState(0)
@@ -39,23 +49,47 @@ export function HostScreenView({ controller }: { controller: HostScreenControlle
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.topChromeSafeArea} edges={['top']}>
-        <HostScreenHeader controller={controller} collapsingTitle={collapsingTitle} />
+        <HostScreenHeader
+          controller={controller}
+          homeMode={homeMode}
+          onSelect={selectMode}
+          collapsingTitle={homeMode === 'workspaces' ? collapsingTitle : undefined}
+        />
       </SafeAreaView>
-      <HostWorkspaceList
-        controller={controller}
-        bottomBarHeight={bottomBarHeight}
-        pageTitle={{
-          element: (
-            <PageTitle
-              title={controller.hostDisplay.title}
-              subtitle={<HostConnectionStatus controller={controller} withReconnect />}
-              onLayout={collapsingTitle.onTitleLayout}
-            />
-          ),
-          collapsing: collapsingTitle
-        }}
-      />
-      <HostBottomBar controller={controller} onCoveredHeightChange={setBottomBarHeight} />
+      {homeMode === 'work-board' ? (
+        <HostWorkBoard
+          hostId={hostId}
+          client={controller.client}
+          hostName={controller.hostDisplay.title}
+          connected={controller.connState === 'connected'}
+          authFailed={controller.isReadOnly}
+          reconnect={controller.reconnect}
+          onOpen={(worktreeId, paneKey) =>
+            controller.actions.navigateFromHostList(
+              hostSessionHref(hostId, worktreeId, paneKey),
+              true
+            )
+          }
+        />
+      ) : (
+        <>
+          <HostWorkspaceList
+            controller={controller}
+            bottomBarHeight={bottomBarHeight}
+            pageTitle={{
+              element: (
+                <PageTitle
+                  title={controller.hostDisplay.title}
+                  subtitle={<HostConnectionStatus controller={controller} withReconnect />}
+                  onLayout={collapsingTitle.onTitleLayout}
+                />
+              ),
+              collapsing: collapsingTitle
+            }}
+          />
+          <HostBottomBar controller={controller} onCoveredHeightChange={setBottomBarHeight} />
+        </>
+      )}
       <HostScreenOverlays controller={controller} />
     </View>
   )

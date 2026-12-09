@@ -107,7 +107,8 @@
       "reviewChanges": "Revue à corriger",
       "ciPassing": "CI réussie",
       "ciPending": "CI en cours"
-    }
+    },
+    "title": "Centre des tâches"
   },
   "workspaceCoordinator": {
     "create": "Nouvelle conversation principale",

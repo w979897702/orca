@@ -7,9 +7,8 @@ import {
   structuredOpenTabs,
   structuredOpenReveal
 } from '../../session/native-chat/agent-session/mobile-structured-session-open-rpc'
-import { Modal, Platform } from 'react-native'
-import { useWorkBoardDismiss } from './use-work-board-dismiss'
-import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   mobileWorkBoardItem,
   mobileWorkBoardSnapshot
@@ -17,7 +16,6 @@ import {
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { isRpcDeliveryUnknown } from '../../transport/rpc/rpc-delivery-ambiguity'
 import { isMobileMethodUnavailableError } from '../../transport/rpc/mobile-method-unavailable'
-import { useBackClaim } from '../../navigation/use-back-claim'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { MobileWorkBoard } from '../../work-board/MobileWorkBoard'
 
@@ -39,8 +37,7 @@ export default function HostWorkBoard({
   hostName,
   authFailed,
   reconnect,
-  onOpen,
-  onBack
+  onOpen
 }: {
   hostId: string
   client: RpcClient | null
@@ -49,14 +46,14 @@ export default function HostWorkBoard({
   authFailed: boolean
   reconnect: (() => void) | null
   onOpen: (worktreeId: string, paneKey: string) => void
-  onBack: () => void
 }) {
   const t = useMobileTranslation()
-  const { visible, dismiss, onDismiss } = useWorkBoardDismiss(onBack)
-  useBackClaim(() => {
-    dismiss()
-    return true
-  })
+  const cache = useQueryClient()
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
+  function open(worktreeId: string, paneKey: string) {
+    setSelectedItemId(null)
+    onOpen(worktreeId, paneKey)
+  }
   const board = useQuery({
     queryKey: ['work-board', hostId],
     queryFn: async () => {
@@ -81,6 +78,7 @@ export default function HostWorkBoard({
   })
   async function request(
     method:
+      | 'mobileRelay.workBoard.pins.set'
       | 'mobileRelay.workBoard.create'
       | 'mobileRelay.workBoard.update'
       | 'mobileRelay.workBoard.stage.set'
@@ -154,7 +152,7 @@ export default function HostWorkBoard({
           )
         )
       }
-      dismiss(() => onOpen(result.workspaceId, chatPaneKey(result.sessionId)))
+      open(result.workspaceId, chatPaneKey(result.sessionId))
       return
     }
     const reply = await structuredOpenTabs.request(
@@ -181,7 +179,7 @@ export default function HostWorkBoard({
       )
     }
     const paneKey = makePaneKey(target.sessionId, tab.leafId)
-    dismiss(() => onOpen(target.worktreeId, paneKey))
+    open(target.worktreeId, paneKey)
   }
   async function finishInstruction(result: z.infer<typeof stageResult>, current: () => boolean) {
     switch (result.outcome) {
@@ -215,96 +213,102 @@ export default function HostWorkBoard({
     }
   }
   return (
-    <Modal
-      visible={visible}
-      animationType={visible || Platform.OS === 'ios' ? 'slide' : 'none'}
-      onRequestClose={() => dismiss()}
-      onDismiss={onDismiss}
-    >
-      <MobileWorkBoard
-        calendar={authFailed ? undefined : board.data?.calendar}
-        prStatuses={authFailed ? undefined : board.data?.prStatuses}
-        scheduleChanges={authFailed ? undefined : board.data?.scheduleChanges}
-        scheduleUnreadCount={authFailed ? undefined : board.data?.scheduleUnreadCount}
-        hostName={hostName}
-        disconnected={!connected}
-        items={authFailed ? [] : (board.data?.items ?? [])}
-        loading={board.isFetching}
-        error={
-          !connected
-            ? t('session.routeHelpers.disconnected', 'Disconnected')
-            : (board.error?.message ?? null)
-        }
-        onRefresh={() => {
-          if (connected) {
-            void board.refetch()
-          } else {
-            reconnect?.()
-          }
-        }}
-        onCreate={async (input) => {
-          const created = z
-            .object({ id: z.string().min(1) })
-            .parse(await request('mobileRelay.workBoard.create', input))
+    <MobileWorkBoard
+      calendar={authFailed ? undefined : board.data?.calendar}
+      prStatuses={authFailed ? undefined : board.data?.prStatuses}
+      scheduleChanges={authFailed ? undefined : board.data?.scheduleChanges}
+      scheduleUnreadCount={authFailed ? undefined : board.data?.scheduleUnreadCount}
+      hostName={hostName}
+      disconnected={!connected}
+      items={authFailed ? [] : (board.data?.items ?? [])}
+      loading={board.isFetching}
+      error={
+        !connected
+          ? t('session.routeHelpers.disconnected', 'Disconnected')
+          : (board.error?.message ?? null)
+      }
+      onRefresh={() => {
+        if (connected) {
           void board.refetch()
-          return created.id
-        }}
-        onChoices={async (id) =>
-          z
-            .array(z.object({ key: z.string(), title: z.string(), agent: z.string() }))
-            .parse(await request('mobileRelay.workBoard.coordinatorChoices', { id }))
+        } else {
+          reconnect?.()
         }
-        onOpenCoordinator={async (item, current, selected) => {
-          if (!client) {
-            throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
-          }
-          const opened = await request('mobileRelay.workBoard.openCoordinator', {
+      }}
+      onCreate={async (input) => {
+        const created = z
+          .object({ id: z.string().min(1) })
+          .parse(await request('mobileRelay.workBoard.create', input))
+        void board.refetch()
+        return created.id
+      }}
+      onChoices={async (id) =>
+        z
+          .array(z.object({ key: z.string(), title: z.string(), agent: z.string() }))
+          .parse(await request('mobileRelay.workBoard.coordinatorChoices', { id }))
+      }
+      onOpenCoordinator={async (item, current, selected) => {
+        if (!client) {
+          throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
+        }
+        const opened = await request('mobileRelay.workBoard.openCoordinator', {
+          id: item.id,
+          selected,
+          presentation: 'background'
+        })
+        void board.refetch()
+        const target = z
+          .object({ session: mobileWorkBoardItem.shape.coordinator.unwrap() })
+          .parse(opened).session
+        await revealCoordinator(target, current)
+      }}
+      onRepair={async (item, prUrl, action, current) => {
+        const result = stageResult.parse(
+          await change('mobileRelay.workBoard.stage.run', { id: item.id, prUrl, action })
+        )
+        await finishInstruction(result, current)
+      }}
+      workflowActions={{
+        update: async (id, ifVersion, patch) =>
+          mutationResult.parse(
+            await change('mobileRelay.workBoard.update', { id, ifVersion, ...patch })
+          ),
+        setPilot: async (id, untilStage) =>
+          mutationResult.parse(
+            await change('mobileRelay.workBoard.autoPilot.set', { id, untilStage })
+          ),
+        setStage: async (item, stage, status) => {
+          await change('mobileRelay.workBoard.stage.set', {
             id: item.id,
-            selected,
-            presentation: 'background'
+            stage,
+            status,
+            ifStageUpdatedAt: item.workflowStages?.[stage]?.updatedAt ?? null
           })
-          void board.refetch()
-          const target = z
-            .object({ session: mobileWorkBoardItem.shape.coordinator.unwrap() })
-            .parse(opened).session
-          await revealCoordinator(target, current)
-        }}
-        onRepair={async (item, prUrl, action, current) => {
+        },
+        runStage: async (item, stage, current) => {
           const result = stageResult.parse(
-            await change('mobileRelay.workBoard.stage.run', { id: item.id, prUrl, action })
-          )
-          await finishInstruction(result, current)
-        }}
-        workflowActions={{
-          update: async (id, ifVersion, patch) =>
-            mutationResult.parse(
-              await change('mobileRelay.workBoard.update', { id, ifVersion, ...patch })
-            ),
-          setPilot: async (id, untilStage) =>
-            mutationResult.parse(
-              await change('mobileRelay.workBoard.autoPilot.set', { id, untilStage })
-            ),
-          setStage: async (item, stage, status) => {
-            await change('mobileRelay.workBoard.stage.set', {
+            await change('mobileRelay.workBoard.stage.run', {
               id: item.id,
               stage,
-              status,
               ifStageUpdatedAt: item.workflowStages?.[stage]?.updatedAt ?? null
             })
-          },
-          runStage: async (item, stage, current) => {
-            const result = stageResult.parse(
-              await change('mobileRelay.workBoard.stage.run', {
-                id: item.id,
-                stage,
-                ifStageUpdatedAt: item.workflowStages?.[stage]?.updatedAt ?? null
-              })
-            )
-            await finishInstruction(result, current)
-          }
-        }}
-        onBack={() => dismiss()}
-      />
-    </Modal>
+          )
+          await finishInstruction(result, current)
+        }
+      }}
+      selectedItemId={selectedItemId}
+      onSelectItem={setSelectedItemId}
+      pinnedWorkIds={authFailed ? undefined : board.data?.pinnedWorkIds}
+      onSetPins={async (ids) => {
+        const { pinnedWorkIds } = z
+          .object({ pinnedWorkIds: z.array(z.string()) })
+          .parse(await request('mobileRelay.workBoard.pins.set', { ids }))
+        const queryKey = ['work-board', hostId]
+        await cache.cancelQueries({ queryKey })
+        cache.setQueryData<typeof board.data>(
+          queryKey,
+          (previous) => previous && { ...previous, pinnedWorkIds }
+        )
+      }}
+    />
   )
 }

@@ -107,7 +107,8 @@
       "reviewChanges": "Review erfordert Änderungen",
       "ciPassing": "CI bestanden",
       "ciPending": "CI läuft"
-    }
+    },
+    "title": "Aufgabenzentrale"
   },
   "workspaceCoordinator": {
     "create": "Neues Hauptgespräch",

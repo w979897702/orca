@@ -107,7 +107,8 @@
       "reviewChanges": "Revisão exige alterações",
       "ciPassing": "CI aprovada",
       "ciPending": "CI em andamento"
-    }
+    },
+    "title": "Central de tarefas"
   },
   "workspaceCoordinator": {
     "create": "Nova conversa principal",

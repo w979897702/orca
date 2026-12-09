@@ -15,6 +15,7 @@ import {
 } from '../work-board/host-work-board'
 import {
   WorkCreate,
+  WorkPins,
   WorkUpdate,
   WorkStageSet,
   MobileWorkStageRun,
@@ -24,6 +25,7 @@ import {
 } from '../../../../../shared/work-items/work-board-params'
 const displayedBoard = lazyZodSchema(() =>
   z.object({
+    pinnedWorkIds: mobileWorkBoardSnapshot.shape.pinnedWorkIds,
     items: z.array(
       mobileWorkBoardItem
         .omit({
@@ -104,34 +106,34 @@ async function readBoard(_params: unknown, context: RpcContext) {
       })
       .catch(() => [])
   ])
+  const board = displayedBoard.parse(snapshot)
   return {
+    pinnedWorkIds: board.pinnedWorkIds,
     calendar,
     prStatuses,
     scheduleChanges,
     scheduleUnreadCount: scheduleChanges.length,
-    items: displayedBoard
-      .parse(snapshot)
-      .items.map(
-        ({ groupName, display, workspaceGitStatus, orcaCoordinator, orcaSessions, ...item }) => {
-          const repositories = workspaceGitStatus?.repositories ?? []
-          return {
-            ...item,
-            hasPendingQuestions: Boolean(display?.pendingQuestionThreadIds?.length),
-            coordinator: orcaSessions?.find(
-              (session) => `orca:${session.kind}:${session.sessionId}` === orcaCoordinator
-            ),
-            group: groupName,
-            status: display?.status ?? item.status,
-            repos: repositories.map((repo) => repo.name),
-            cleanRepos: repositories
-              .filter((repo) => !repo.error && repo.hasChanges === false)
-              .map((repo) => repo.name),
-            modifiedRepos: repositories
-              .filter((repo) => !repo.error && repo.hasChanges === true)
-              .map((repo) => repo.name)
-          }
+    items: board.items.map(
+      ({ groupName, display, workspaceGitStatus, orcaCoordinator, orcaSessions, ...item }) => {
+        const repositories = workspaceGitStatus?.repositories ?? []
+        return {
+          ...item,
+          hasPendingQuestions: Boolean(display?.pendingQuestionThreadIds?.length),
+          coordinator: orcaSessions?.find(
+            (session) => `orca:${session.kind}:${session.sessionId}` === orcaCoordinator
+          ),
+          group: groupName,
+          status: display?.status ?? item.status,
+          repos: repositories.map((repo) => repo.name),
+          cleanRepos: repositories
+            .filter((repo) => !repo.error && repo.hasChanges === false)
+            .map((repo) => repo.name),
+          modifiedRepos: repositories
+            .filter((repo) => !repo.error && repo.hasChanges === true)
+            .map((repo) => repo.name)
         }
-      )
+      }
+    )
   }
 }
 
@@ -163,6 +165,13 @@ export const MOBILE_WORK_BOARD_METHODS = [
     share: 'not-shared',
     params: null,
     handler: readBoard
+  }),
+  defineMethod({
+    name: 'mobileRelay.workBoard.pins.set',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkPins,
+    handler: async (p, c) => ({ pinnedWorkIds: await workBoardCall(c, 'setPinnedWorkIds', p.ids) })
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.create',

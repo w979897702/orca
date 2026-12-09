@@ -28,3 +28,27 @@ export async function addSessionTimes(host, rows, sessions) {
     }
   }
 }
+
+export function latestAgentSummary(coordinator, relatedAgents) {
+  const candidates = relatedAgents.filter(
+    (agent) => agent !== coordinator && agent.state === 'working'
+  )
+  if (coordinator) {
+    candidates.push(coordinator)
+  }
+  for (const agent of candidates.sort((a, b) => b.updatedAt - a.updatedAt)) {
+    if (agent.restoredUnconfirmed) {
+      continue
+    }
+    const fields =
+      agent.state === 'working'
+        ? [agent.toolName, agent.lastAssistantMessage, agent.taskTitle]
+        : [agent.lastAssistantMessage]
+    for (const field of fields) {
+      const line = field?.trim().split(/\r?\n/, 1)[0]
+      if (line) {
+        return line.length > 120 ? `${line.slice(0, 119)}…` : line
+      }
+    }
+  }
+}

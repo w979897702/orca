@@ -1,6 +1,5 @@
 import {
   readReceipts,
-  readStoredPins,
   saveStored,
   EMPTY_PR_STATUSES,
   boardVersions,
@@ -17,11 +16,10 @@ import {
 import { MobileWorkBoardCreateSheet } from './MobileWorkBoardCreateSheet'
 import { useEffect, useRef, useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   CalendarDays,
   ListChecks,
-  ChevronLeft,
   CircleAlert,
   Inbox,
   Plus,
@@ -35,7 +33,6 @@ import {
   MobileOfflineState,
   MobileStateView
 } from '../components/feedback/MobileStateView'
-import { NavBar } from '../components/nav-bar/NavBar'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { pressedStyle } from '../theme/mobile-theme'
@@ -80,7 +77,10 @@ export function MobileWorkBoard({
   onCreate,
   workflowActions,
   onOpenCoordinator,
-  onBack,
+  selectedItemId,
+  onSelectItem: setSelectedItemId,
+  pinnedWorkIds,
+  onSetPins,
   disconnected,
   hostName
 }: MobileWorkBoardProps) {
@@ -94,8 +94,8 @@ export function MobileWorkBoard({
   const [query, setQuery] = useState('')
   const [version, setVersion] = useState<string | null>(null)
   const [agenda, setAgenda] = useState<'brief' | 'calendar' | null>(null)
-  const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
-  const [pins, setPins] = useState<string[]>(() => readStoredPins())
+  const [pendingPins, setPendingPins] = useState<string[] | null>(null)
+  const pins = pendingPins ?? pinnedWorkIds ?? []
   const [read, setRead] = useState<Record<string, string>>(() => readReceipts())
   const [openError, setOpenError] = useState('')
   const [opening, setOpening] = useState(false)
@@ -176,10 +176,20 @@ export function MobileWorkBoard({
       }
     }
   }
-  function togglePin(id: string) {
+  async function togglePin(id: string) {
+    if (pendingPins || !pinnedWorkIds || disconnected) {
+      return
+    }
     const next = pins.includes(id) ? pins.filter((v) => v !== id) : [id, ...pins]
-    setPins(next)
-    saveStored('mobileWorkBoard.pinnedWorkIds', next)
+    setPendingPins(next)
+    setOpenError('')
+    try {
+      await onSetPins(next)
+    } catch (error) {
+      setOpenError(String(error))
+    } finally {
+      setPendingPins(null)
+    }
   }
   const clearFilters = () => {
     setQuery('')
@@ -188,50 +198,8 @@ export function MobileWorkBoard({
   }
   const host = hostName?.trim() ?? '',
     errorKind = classifyWorkBoardError(error, disconnected)
-  const subtitle = [
-    host,
-    t('workBoard.subtitleActive', '{{count}} active', { count: items.length })
-  ]
-    .filter(Boolean)
-    .join(' · ')
   return (
-    <SafeAreaView style={styles.screen} edges={['top']} testID="mobile-work-board">
-      <NavBar
-        leading={
-          <View style={styles.statusRow}>
-            <NavBarButton
-              icon={ChevronLeft}
-              accessibilityLabel={t('common.back', 'Back')}
-              onPress={onBack}
-            />
-            <NavBarButton
-              icon={ListChecks}
-              accessibilityLabel={t('workBoard.brief.title', 'Today’s focus')}
-              badge={{ count: focusCount, color: colors.accentBlue }}
-              onPress={() => setAgenda('brief')}
-            />
-          </View>
-        }
-        title={t('workBoard.title', 'Task Center')}
-        subtitle={subtitle}
-        trailing={
-          <>
-            <NavBarButton
-              icon={Plus}
-              accessibilityLabel={t('workBoard.create', 'New Work')}
-              disabled={disconnected}
-              onPress={() => setCreating(true)}
-            />
-            <NavBarButton
-              icon={CalendarDays}
-              accessibilityLabel={t('workBoard.calendar.title', 'Release calendar')}
-              onPress={() => setAgenda('calendar')}
-            />
-          </>
-        }
-        refreshing={loading && items.length > 0}
-      />
-
+    <View style={styles.screen} testID="mobile-work-board">
       {items.length > 0 && errorKind !== null ? (
         <View
           style={[
@@ -278,12 +246,31 @@ export function MobileWorkBoard({
       <View style={styles.controls}>
         <MobileWorkBoardFilters
           tools={
-            <NavBarButton
-              icon={RefreshCw}
-              accessibilityLabel={t('common.refresh', 'Refresh')}
-              onPress={onRefresh}
-              disabled={loading}
-            />
+            <View style={styles.statusRow}>
+              <NavBarButton
+                icon={ListChecks}
+                accessibilityLabel={t('workBoard.brief.title', 'Today’s focus')}
+                badge={{ count: focusCount, color: colors.accentBlue }}
+                onPress={() => setAgenda('brief')}
+              />
+              <NavBarButton
+                icon={CalendarDays}
+                accessibilityLabel={t('workBoard.calendar.title', 'Release calendar')}
+                onPress={() => setAgenda('calendar')}
+              />
+              <NavBarButton
+                icon={Plus}
+                accessibilityLabel={t('workBoard.create', 'New Work')}
+                disabled={disconnected}
+                onPress={() => setCreating(true)}
+              />
+              <NavBarButton
+                icon={RefreshCw}
+                accessibilityLabel={t('common.refresh', 'Refresh')}
+                onPress={onRefresh}
+                disabled={loading}
+              />
+            </View>
           }
           showSearch={items.length > 0}
           query={query}
@@ -343,7 +330,7 @@ export function MobileWorkBoard({
             prs={prStatuses}
             open={(item) => void open(item)}
             details={details}
-            togglePin={togglePin}
+            togglePin={pendingPins || disconnected || !pinnedWorkIds ? undefined : togglePin}
             loading={loading}
             onRefresh={onRefresh}
             bottomInset={insets.bottom}
@@ -404,6 +391,6 @@ export function MobileWorkBoard({
         item={selectedItem}
         onClose={() => setSelectedItemId(null)}
       />
-    </SafeAreaView>
+    </View>
   )
 }

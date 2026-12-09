@@ -32639,7 +32639,9 @@
       "openTodos": "Tarefas pendentes: {{count}}",
       "addRepository": "Adicionar repositório",
       "bindSimulator": "Vincular simulador",
-      "undo": "Desfazer"
+      "undo": "Desfazer",
+      "taskCenter": "Central de tarefas",
+      "workspaces": "Espaços de trabalho"
     },
     "panel": {
       "rerun": "Executar novamente",
@@ -32656,6 +32658,7 @@
       "collapse": "Recolher painel da etapa",
       "simulator": "Simulador de {{platform}} · {{name}}",
       "codexSession": "Sessão do Codex · {{title}}"
-    }
+    },
+    "title": "Central de tarefas"
   }
 }

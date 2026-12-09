@@ -9014,7 +9014,6 @@
     "start": "启动主控",
     "newGemini": "新建 Gemini 主控",
     "title": "任务中心",
-    "subtitleActive": "{{count}} 项未结束",
     "loading": "正在加载任务看板…",
     "emptyTitle": "任务中心暂无任务",
     "searchPlaceholder": "搜索编号、标题、分组或仓库",

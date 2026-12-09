@@ -32137,7 +32137,9 @@
       "openTodos": "Açık görevler: {{count}}",
       "addRepository": "Depo ekle",
       "bindSimulator": "Simülatör bağla",
-      "undo": "Geri al"
+      "undo": "Geri al",
+      "taskCenter": "Görev merkezi",
+      "workspaces": "Çalışma alanları"
     },
     "panel": {
       "rerun": "Yeniden çalıştır",
@@ -32154,6 +32156,7 @@
       "collapse": "Aşama panelini daralt",
       "simulator": "{{platform}} simülatörü · {{name}}",
       "codexSession": "Codex oturumu · {{title}}"
-    }
+    },
+    "title": "Görev merkezi"
   }
 }

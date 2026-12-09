@@ -1,10 +1,11 @@
-import { agentFor, addSessionTimes } from './work-board-session-activity.mjs'
+import { agentFor, addSessionTimes, latestAgentSummary } from './work-board-session-activity.mjs'
 import { directPath, isDirectWorkspace } from './direct-workspace.mjs'
 import { isWorkspaceDirectory } from './workspace-directory.mjs'
 import { workStageResources } from '../../shared/work-items/quick-intake.ts'
 import { createHash } from 'node:crypto'
 import { access, realpath } from 'node:fs/promises'
 import path from 'node:path'
+import { workBoardPrefs } from './work-board-prefs-service.mjs'
 import { openWorkBoardDatabase } from './work-board-database.mjs'
 import { readRegisteredDeliveryImage } from './delivery-image.mjs'
 import { PrStatusService } from './pr-status-service.mjs'
@@ -21,30 +22,6 @@ import { simulatorCandidates, unlockAndroidPhysicalDevice } from './simulator-po
 function sessionKey(session) {
   return `orca:${session.kind}:${session.sessionId}`
 }
-function latestAgentSummary(coordinator, relatedAgents) {
-  const candidates = relatedAgents.filter(
-    (agent) => agent !== coordinator && agent.state === 'working'
-  )
-  if (coordinator) {
-    candidates.push(coordinator)
-  }
-  for (const agent of candidates.sort((a, b) => b.updatedAt - a.updatedAt)) {
-    if (agent.restoredUnconfirmed) {
-      continue
-    }
-    const fields =
-      agent.state === 'working'
-        ? [agent.toolName, agent.lastAssistantMessage, agent.taskTitle]
-        : [agent.lastAssistantMessage]
-    for (const field of fields) {
-      const line = field?.trim().split(/\r?\n/, 1)[0]
-      if (line) {
-        return line.length > 120 ? `${line.slice(0, 119)}…` : line
-      }
-    }
-  }
-}
-
 async function localRows(host) {
   const { worktrees } = await host.getWorktreePs(10000, true, false)
   return worktrees.filter((row) => row.hostId === 'local' && !row.isArchived)
@@ -76,6 +53,7 @@ export async function openWorkBoard(userData, host, options) {
       remove: (id) => host.deleteProjectHostSetup({ setupId: id, hostId: 'local', force: true })
     }
   })
+  const prefs = workBoardPrefs(path.dirname(store.databasePath), workItems)
   const locks = new Map()
   const source = createHash('sha256').update(path.resolve(store.databasePath)).digest('hex')
   async function withItem(id, fn) {
@@ -428,10 +406,15 @@ export async function openWorkBoard(userData, host, options) {
     workspaces,
     environments,
     cleanup,
+    ...prefs,
     async list({ includeStageContext = false } = {}) {
       const snapshot = workItems.getSnapshot()
       const rows = await localRows(host)
-      return { ...snapshot, items: await display(snapshot.items, rows, includeStageContext) }
+      return {
+        ...snapshot,
+        pinnedWorkIds: prefs.getPinnedWorkIds(snapshot.items),
+        items: await display(snapshot.items, rows, includeStageContext)
+      }
     },
     async get(id) {
       const { item, workspace } = environments.getContext(id)

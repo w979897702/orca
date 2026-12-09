@@ -107,7 +107,8 @@
       "reviewChanges": "レビューで変更要求",
       "ciPassing": "CI 成功",
       "ciPending": "CI 実行中"
-    }
+    },
+    "title": "タスクセンター"
   },
   "workspaceCoordinator": {
     "create": "メイン会話を作成",

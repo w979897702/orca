@@ -148,7 +148,9 @@ type BoardResults = {
   'delivery.set': Item
   'stage.set': Item
   get: { item: Item; workspace: Workspace | null; sessionAgents: Choice[] }
+  'pins.set': { pinnedWorkIds: string[] }
   list: {
+    pinnedWorkIds: string[]
     items: Item[]
     groupOrders: Record<Item['status'], { names: (string | null)[]; version: number }>
   }

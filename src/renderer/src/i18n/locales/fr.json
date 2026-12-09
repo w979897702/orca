@@ -32205,7 +32205,9 @@
       "openTodos": "Tâches ouvertes : {{count}}",
       "addRepository": "Ajouter un dépôt",
       "bindSimulator": "Associer un simulateur",
-      "undo": "Annuler"
+      "undo": "Annuler",
+      "taskCenter": "Centre des tâches",
+      "workspaces": "Espaces de travail"
     },
     "panel": {
       "rerun": "Relancer",
@@ -32222,6 +32224,7 @@
       "collapse": "Replier le panneau de l’étape",
       "simulator": "Simulateur {{platform}} · {{name}}",
       "codexSession": "Session Codex · {{title}}"
-    }
+    },
+    "title": "Centre des tâches"
   }
 }

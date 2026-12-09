@@ -74,6 +74,7 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
 
 export const mobileWorkBoardSnapshot = lazyZodSchema(() =>
   z.object({
+    pinnedWorkIds: z.array(z.string()).optional(),
     items: z.array(mobileWorkBoardItem),
     calendar: z
       .object({

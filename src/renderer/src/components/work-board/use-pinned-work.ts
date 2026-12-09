@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { placePinnedWork } from './work-board-command-items'
-import type { Item } from './work-board-rpc'
+import { boardRpc } from './work-board-rpc'
 
 const pinnedWorkKey = 'workBoard.pinnedWorkIds'
 function readPinnedIds(): string[] {
@@ -15,18 +15,63 @@ function readPinnedIds(): string[] {
 }
 
 export function usePinnedWork() {
-  const [pinnedIds, setPinnedIds] = useState(readPinnedIds)
-  useEffect(() => {
-    localStorage.setItem(pinnedWorkKey, JSON.stringify(pinnedIds))
-  }, [pinnedIds])
-  const prunePins = useCallback((items: Item[]) => {
-    const existing = new Set(items.map((item) => item.id))
-    setPinnedIds((ids) =>
-      ids.every((id) => existing.has(id)) ? ids : ids.filter((id) => existing.has(id))
-    )
+  const [pinnedIds, setPinnedIds] = useState<string[]>([])
+  const [pinError, setPinError] = useState('')
+  const state = useRef<{
+    ids: string[]
+    confirmed: string[]
+    revision: number
+    pending: number
+    queue: Promise<void>
+  }>({
+    ids: [],
+    confirmed: [],
+    revision: 0,
+    pending: 0,
+    queue: Promise.resolve()
+  })
+  const persist = useCallback((ids: string[]) => {
+    const current = state.current
+    current.ids = ids
+    current.revision++
+    current.pending++
+    setPinnedIds(ids)
+    current.queue = current.queue.then(async () => {
+      try {
+        const result = await boardRpc('pins.set', { ids })
+        current.confirmed = result.pinnedWorkIds
+        localStorage.removeItem(pinnedWorkKey)
+        setPinError('')
+      } catch (error) {
+        setPinError(String(error))
+      }
+      if (--current.pending === 0) {
+        current.ids = current.confirmed
+        setPinnedIds(current.ids)
+      }
+    })
   }, [])
+  const receivePins = useCallback(
+    (ids: string[], revision: number) => {
+      const current = state.current
+      if (current.pending || revision !== current.revision) {
+        return
+      }
+      current.confirmed = ids
+      const legacy = readPinnedIds()
+      if (!ids.length && legacy.length) {
+        persist(legacy)
+        return
+      }
+      localStorage.removeItem(pinnedWorkKey)
+      current.ids = ids
+      setPinnedIds(ids)
+    },
+    [persist]
+  )
+  const pinRevision = useCallback(() => (state.current.pending ? -1 : state.current.revision), [])
   const placePin = (id: string, anchor: string | null, after: boolean) =>
-    setPinnedIds((ids) => placePinnedWork(ids, id, anchor, after))
-  const removePin = (id: string) => setPinnedIds((ids) => ids.filter((other) => other !== id))
-  return { pinnedIds, prunePins, placePin, removePin }
+    persist(placePinnedWork(state.current.ids, id, anchor, after))
+  const removePin = (id: string) => persist(state.current.ids.filter((other) => other !== id))
+  return { pinnedIds, pinError, receivePins, pinRevision, placePin, removePin }
 }

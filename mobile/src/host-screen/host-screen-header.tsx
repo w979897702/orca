@@ -1,5 +1,5 @@
-import HostWorkBoard from './work-board/HostWorkBoard'
-import { hostSessionHref } from './workspace-actions/host-session-href'
+import { MobileSegmentedControl } from '../components/controls/MobileSegmentedControl'
+import type { HomeMode } from './host-screen-view'
 import { useRef, useState } from 'react'
 import { Pressable, Text, type HostInstance } from 'react-native'
 import {
@@ -130,9 +130,13 @@ const RECONNECT_OVERHANG = -(RECONNECT_TARGET - type.navSubtitle.lineHeight) / 2
 
 export function HostScreenHeader({
   controller,
+  homeMode,
+  onSelect,
   collapsingTitle
 }: {
   controller: HostScreenController
+  homeMode: HomeMode
+  onSelect: (mode: HomeMode) => void
   /** Set when the list shows the host name as its PageTitle; the bar then shows it only once scrolled. */
   collapsingTitle?: CollapsingTitle
 }) {
@@ -149,7 +153,6 @@ export function HostScreenHeader({
   } = controller
   const moreRef = useRef<HostInstance>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [boardOpen, setBoardOpen] = useState(false)
   const [sharedLinksOpen, setSharedLinksOpen] = useState(false)
   // The computer's own bot links, once it lists bots; a server's live under that server's account.
   const listsBots = controller.bots.some(
@@ -162,13 +165,6 @@ export function HostScreenHeader({
   const hostPath = `/h/${encodeURIComponent(hostId)}`
 
   const navigationGroup: ActionSheetAction[] = [
-    {
-      id: 'work-board',
-      label: t('workBoard.title', 'Task Center'),
-      icon: List,
-      closeBeforePress: true,
-      onPress: () => setBoardOpen(true)
-    },
     {
       id: 'tasks',
       label: t('hostScreen.hostScreenHeader.tasks', 'Tasks'),
@@ -269,28 +265,22 @@ export function HostScreenHeader({
           />
         }
       />
+      <MobileSegmentedControl<HomeMode>
+        tabs
+        fill
+        selected={homeMode}
+        onSelect={onSelect}
+        segments={[
+          { value: 'work-board', label: t('workBoard.title', 'Task Center') },
+          { value: 'workspaces', label: t('mcpServers.workspaces', 'Workspaces') }
+        ]}
+      />
       <PullDownMenu
         visible={menuOpen}
         anchorRef={moreRef}
         groups={[navigationGroup, hostGroup]}
         onClose={() => setMenuOpen(false)}
       />
-      {boardOpen && hostId ? (
-        <HostWorkBoard
-          key={hostId}
-          hostId={hostId}
-          client={controller.client}
-          hostName={hostDisplay.title}
-          connected={!disconnected}
-          authFailed={connState === 'auth-failed'}
-          reconnect={controller.reconnect}
-          onOpen={(worktreeId, paneKey) => {
-            setBoardOpen(false)
-            actions.navigateFromHostList(hostSessionHref(hostId, worktreeId, paneKey), true)
-          }}
-          onBack={() => setBoardOpen(false)}
-        />
-      ) : null}
       {listsBots ? (
         <HostSharedLinksSheet
           controller={controller}

@@ -26,6 +26,7 @@ const operations = new Set([
   'importDirectWorks',
   'listImportableWorkspaces',
   'list',
+  'setPinnedWorkIds',
   'simulator',
   'store.removeRepositoryRegistration',
   'undoDelete',

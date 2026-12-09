@@ -29,7 +29,7 @@ export function MobileWorkBoardList({
   prs: WorkPrStatuses
   open: (item: MobileWorkBoardItem) => void
   details: (item: MobileWorkBoardItem) => void
-  togglePin: (id: string) => void
+  togglePin?: (id: string) => void
   loading: boolean
   onRefresh: () => void
   bottomInset: number
@@ -154,7 +154,8 @@ export function MobileWorkBoardList({
                     ? t('workBoard.cockpit.unpin', 'Unpin')
                     : t('workBoard.cockpit.pin', 'Pin to top')
                 }
-                onPress={() => togglePin(item.id)}
+                disabled={!togglePin}
+                onPress={() => togglePin?.(item.id)}
               />
               <Pressable
                 accessibilityRole="button"

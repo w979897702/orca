@@ -33635,7 +33635,9 @@
       "openTodos": "Открытые задачи: {{count}}",
       "addRepository": "Добавить репозиторий",
       "bindSimulator": "Привязать симулятор",
-      "undo": "Отменить"
+      "undo": "Отменить",
+      "taskCenter": "Центр задач",
+      "workspaces": "Рабочие пространства"
     },
     "panel": {
       "rerun": "Запустить повторно",
@@ -33652,6 +33654,7 @@
       "collapse": "Свернуть панель этапа",
       "simulator": "Симулятор {{platform}} · {{name}}",
       "codexSession": "Сеанс Codex · {{title}}"
-    }
+    },
+    "title": "Центр задач"
   }
 }
