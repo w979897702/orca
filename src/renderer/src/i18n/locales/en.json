@@ -33254,6 +33254,19 @@
     }
   },
   "workBoard": {
+    "direct": {
+      "import": "Import workspaces",
+      "help": "Uses the original directory. No worktree is created. Deleting the Work keeps the directory.",
+      "all": "Select all",
+      "submit": "Import selected",
+      "folder": "Folder",
+      "sessions": "Sessions: {{count}}",
+      "pinImport": "Pin to the top after import",
+      "pinCreate": "Pin to the top after creation",
+      "label": "Original directory",
+      "path": "Bind a local directory directly (no worktree)",
+      "empty": "No workspaces available to import."
+    },
     "brief": {
       "title": "Today’s focus",
       "versions": "Upcoming releases",
@@ -33370,6 +33383,9 @@
       "remove": "Remove override"
     },
     "cockpit": {
+      "pinned": "Pinned",
+      "pin": "Pin to top",
+      "unpin": "Unpin",
       "dropInto": "Drop into {{status}}",
       "title": "Cockpit",
       "list": "Command list",

@@ -51,9 +51,16 @@ export const MobileWorkStageRun = lazyZodSchema(() =>
   WorkId.extend({ stage: id, ifStageUpdatedAt: z.string().nullable() })
 )
 export const WorkVersion = lazyZodSchema(() => z.object({ id, ifVersion: version }))
+export const WorkImportDirect = lazyZodSchema(() =>
+  z.object({
+    items: z.array(z.object({ title: id, directory: id })).min(1),
+    status: mobileWorkBoardItem.shape.status.optional()
+  })
+)
 export const WorkCreate = lazyZodSchema(() =>
   z.object({
     title: id,
+    directDirectory: z.string().optional(),
     description: z.string().optional(),
     group,
     workflowPreset: z.enum(workflowPresets).optional(),

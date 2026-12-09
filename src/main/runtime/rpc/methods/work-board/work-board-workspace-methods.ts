@@ -1,6 +1,7 @@
 import { defineMethod } from '../../core'
-import { workBoardCall } from './host-work-board'
+import { workBoardCall, workActor } from './host-work-board'
 import {
+  WorkImportDirect,
   WorkWorkspaceOrder,
   WorkWorkspaceRetry,
   WorkRepositoryBranch,
@@ -15,6 +16,21 @@ import {
   WorkRepositoryUpdate
 } from '../../../../../shared/work-items/work-board-params'
 export const WORK_BOARD_WORKSPACE_METHODS = [
+  defineMethod({
+    name: 'workBoard.orcaWorkspaces',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: null,
+    handler: async (_p, c) => workBoardCall(c, 'listImportableWorkspaces')
+  }),
+  defineMethod({
+    name: 'workBoard.importDirect',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkImportDirect,
+    handler: async (p, c) => workBoardCall(c, 'importDirectWorks', p, workActor(c))
+  }),
+
   defineMethod({
     name: 'workBoard.workspace.move',
     permission: 'workspace',

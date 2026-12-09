@@ -1,27 +1,15 @@
-import { mkdir, mkdtemp, rm, readFile, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { tempRoot, boardOptions, coordinatorBoard, directBoard } from './work-board-service.fixture'
+import { mkdir, rm, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
-import { expect, it, onTestFinished } from 'vitest'
-import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
-import type { RuntimeWorktreePsSummary } from '../../shared/worktree/catalog/runtime-worktree-contracts'
+import { expect, it } from 'vitest'
 import { parseQuickIntakeInput } from '../../shared/work-items/quick-intake'
 import { workflowStageIds, workflowStageInstruction } from '../../shared/work-items/workflow-stages'
 import { openWorkBoard } from './work-board-service.mjs'
 import { syncWorkspaceWorkItemAgents } from './workspace-agents.mjs'
 import { releaseWorks, releaseCalendar } from './release-readiness.fixture'
 import { boardVersions, releaseProgressSummary } from '../../shared/work-items/release-readiness'
-
-async function tempRoot(prefix = 'orca-board-') {
-  const root = await mkdtemp(path.join(os.tmpdir(), prefix))
-  onTestFinished(() => rm(root, { recursive: true, force: true }))
-  return root
-}
-
-function boardOptions(root: string, configPaths: string[] = []) {
-  return { legacyPath: path.join(root, 'absent.db'), configPaths }
-}
 
 it('保留旧库和 WAL 中已提交的数据，重开沿用 Orca 新库', async () => {
   const root = await tempRoot()
@@ -51,18 +39,6 @@ it('保留旧库和 WAL 中已提交的数据，重开沿用 Orca 新库', async
   }
 })
 
-type WorkspaceRow = Pick<
-  RuntimeWorktreePsSummary,
-  'worktreeId' | 'path' | 'hostId' | 'coordinatorKey' | 'sidebarStatus'
-> & {
-  displayName?: string
-  agents?: Partial<RuntimeWorktreePsSummary['agents'][number]>[]
-}
-
-type SessionRecord = Pick<AgentSessionRecord, 'provider' | 'conversationName'> & {
-  location: Pick<AgentSessionRecord['location'], 'executionHostId' | 'workspaceId'>
-}
-
 it('旧库升级保留工作项及版本，并补齐标准需求与按需复核', async () => {
   const root = await tempRoot()
   const options = boardOptions(root)
@@ -88,55 +64,6 @@ it('旧库升级保留工作项及版本，并补齐标准需求与按需复核'
     upgraded.store.close()
   }
 })
-
-async function coordinatorBoard(roleRouting?: Record<string, object>) {
-  const root = await tempRoot()
-  const config = path.join(root, 'config.json')
-  await writeFile(config, JSON.stringify({ workspaceRoot: path.join(root, 'workspaces') }))
-  if (roleRouting) {
-    await mkdir(path.join(root, 'work-board'))
-    await writeFile(path.join(root, 'work-board', 'config.json'), JSON.stringify({ roleRouting }))
-  }
-  const repoId = randomUUID()
-  const rows = new Map<string, WorkspaceRow>()
-  const records = new Map<string, SessionRecord>()
-  const host = {
-    getWorktreePs: async () => ({ worktrees: Array.from(rows.values(), (row) => ({ ...row })) }),
-    listVisibleRepos: () => [],
-    updateProjectHostSetup: async () => {},
-    showManagedWorktree: async (selector: string) => rows.get(selector.slice(3))!,
-    updateManagedWorktreeMeta: async (
-      selector: string,
-      patch: Partial<WorkspaceRow>,
-      _writer: unknown,
-      condition?: { initializeCoordinatorOnly?: true; ifCoordinatorKey?: null }
-    ) => {
-      const row = rows.get(selector.slice(3))!
-      if (
-        !condition ||
-        row.coordinatorKey ===
-          (condition.initializeCoordinatorOnly ? undefined : condition.ifCoordinatorKey)
-      ) {
-        Object.assign(row, patch)
-      }
-      return { ...row }
-    },
-    addRepo: async (directory: string) => {
-      const worktreeId = `${repoId}::${directory}`
-      rows.set(worktreeId, { worktreeId, path: directory, hostId: 'local' })
-      return { id: repoId, path: directory, kind: 'folder' }
-    },
-    openAgentSessionRecordStore: () => ({ getRecord: (id: string) => records.get(id) })
-  }
-  const board = await openWorkBoard(root, host, boardOptions(root, [config]))
-  const item = board.workItems.createItem({ title: '迁移验收' })
-  let launches = 0
-  const launch = async (selector: string) => ({
-    worktreeId: selector.slice(3),
-    outcome: { kind: 'structured', sessionId: `launched-${++launches}` }
-  })
-  return { board, item, rows, records, launch, launches: () => launches }
-}
 
 it('Web 和后端只生成设备指针，移动仓库或设备绑定保留领还与双端规则', async () => {
   const root = await tempRoot('orca-agents-')
@@ -830,4 +757,52 @@ it('快速开工提取链接、标题与场景，兼容纯链接和纯文本', (
     resources: [],
     workflowPreset: 'standard'
   })
+})
+
+it('原目录导入沿用 Git 会话与名称，编辑、清理和删除均保留目录内容', async () => {
+  const root = await tempRoot()
+  const { board, directory, folder, session, original, rules } = await directBoard(root)
+  try {
+    expect((await board.listImportableWorkspaces()).map((r: { path: string }) => r.path)).toEqual([
+      directory,
+      folder
+    ])
+    expect(() =>
+      board.importDirectWorks({
+        items: [
+          { title: 'A', directory },
+          { title: 'B', directory }
+        ]
+      })
+    ).toThrow('已绑定')
+    expect(board.workItems.getSnapshot().items).toHaveLength(0)
+    const [item] = board.importDirectWorks({ items: [{ title: '导入', directory }] })
+    expect((await board.get(item.id)).item.orcaSessions).toEqual([session])
+    expect((await board.listImportableWorkspaces()).map((r: { path: string }) => r.path)).toEqual([
+      folder
+    ])
+    expect(
+      await board.openCoordinator(item.id, undefined, () => {
+        throw new Error('不应启动新会话')
+      })
+    ).toMatchObject({ key: 'orca:chat:existing' })
+    const current = board.workItems.getItem(item.id).item
+    const done = board.workItems.updateItem(item.id, { ifVersion: current.version, status: 'done' })
+    expect(
+      (await board.cleanup.preview({ workItemId: item.id, rootContents: true })).entries[0]
+    ).toMatchObject({ status: 'skipped', reason: expect.stringContaining('原目录直连') })
+    await expect(board.deleteWithCleanup(item.id, { ifVersion: done.version })).rejects.toThrow(
+      '原目录直连'
+    )
+    board.deleteItem(item.id, { ifVersion: done.version })
+    const next = board.createDirectWork({ title: '再次绑定', directDirectory: directory })
+    expect(next.workspaceId).toBe(item.workspaceId)
+    expect(() => board.undoDelete(item.id)).toThrow('已绑定其他 Work')
+    expect(board.store.db.prepare('SELECT COUNT(*) AS n FROM workspace_repositories').get().n).toBe(
+      0
+    )
+    expect(await readFile(rules)).toEqual(original)
+  } finally {
+    board.store.close()
+  }
 })

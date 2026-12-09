@@ -31571,6 +31571,19 @@
     }
   },
   "workBoard": {
+    "direct": {
+      "import": "导入工作区",
+      "help": "原目录直连（不建 Worktree，删除 Work 不影响原目录）",
+      "all": "全选",
+      "submit": "导入所选",
+      "folder": "文件夹",
+      "sessions": "{{count}} 个会话",
+      "pinImport": "导入后固定到顶部",
+      "pinCreate": "创建后固定到顶部",
+      "label": "原目录",
+      "path": "直接绑定本地目录（不建 Worktree）",
+      "empty": "没有可导入的本地工作区。"
+    },
     "brief": {
       "title": "今日焦点",
       "versions": "临近版本",
@@ -31687,6 +31700,9 @@
       "remove": "删除手动覆盖"
     },
     "cockpit": {
+      "pinned": "已固定",
+      "pin": "固定到顶部",
+      "unpin": "取消固定",
       "dropInto": "拖放到「{{status}}」",
       "title": "指挥舱",
       "list": "指挥流",

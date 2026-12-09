@@ -21,11 +21,45 @@ type HostOperation =
 
 type HostRequest = { reply: MessagePort } & (
   | { [K in HostOperation]: { operation: K; args: Parameters<Runtime[K]> } }[HostOperation]
+  | { operation: 'listWorkspaceSessions'; args: [string] }
   | { operation: 'getSessionRecord'; args: [string] }
 )
 
 async function runHostRequest(runtime: Runtime, request: HostRequest) {
   switch (request.operation) {
+    case 'listWorkspaceSessions': {
+      const [worktreeId] = request.args
+      const [frame, history, records] = await Promise.all([
+        runtime.listMobileSessionTabs(`id:${worktreeId}`),
+        runtime.listWorkspaceStructuredSessions(worktreeId),
+        runtime.openAgentSessionRecordStore()
+      ])
+      const sessions = new Map<
+        string,
+        { kind: 'chat' | 'terminal'; sessionId: string; title: string; worktreeId: string }
+      >()
+      for (const tab of frame.tabs) {
+        if (tab.type !== 'agent-session' && tab.type !== 'terminal') {
+          continue
+        }
+        const kind = tab.type === 'terminal' ? 'terminal' : 'chat'
+        const sessionId = tab.type === 'terminal' ? tab.parentTabId : tab.sessionId
+        sessions.set(`${kind}:${sessionId}`, { kind, sessionId, title: tab.title, worktreeId })
+      }
+      for (const sessionId of history.sessionIds) {
+        if (sessions.has(`chat:${sessionId}`)) {
+          continue
+        }
+        const record = records.getRecord(sessionId)
+        sessions.set(`chat:${sessionId}`, {
+          kind: 'chat',
+          sessionId,
+          title: record?.conversationName || sessionId,
+          worktreeId
+        })
+      }
+      return [...sessions.values()]
+    }
     case 'getSessionRecord': {
       const store = await runtime.openAgentSessionRecordStore()
       const record = store.getRecord(request.args[0])

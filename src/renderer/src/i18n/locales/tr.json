@@ -31897,6 +31897,19 @@
     }
   },
   "workBoard": {
+    "direct": {
+      "import": "Çalışma alanlarını içe aktar",
+      "help": "Worktree oluşturmadan özgün dizini kullanır. Work silindiğinde dizin korunur.",
+      "all": "Tümünü seç",
+      "submit": "Seçilenleri içe aktar",
+      "folder": "Klasör",
+      "sessions": "Oturum sayısı: {{count}}",
+      "pinImport": "İçe aktardıktan sonra üste sabitle",
+      "pinCreate": "Oluşturduktan sonra üste sabitle",
+      "label": "Özgün dizin",
+      "path": "Yerel dizini doğrudan bağla (worktree oluşturulmaz)",
+      "empty": "İçe aktarılabilecek çalışma alanı yok."
+    },
     "brief": {
       "title": "Bugünün odağı",
       "versions": "Yaklaşan sürümler",
@@ -32013,6 +32026,9 @@
       "remove": "Elle girilen tarihleri kaldır"
     },
     "cockpit": {
+      "pinned": "Sabitlenenler",
+      "pin": "En üste sabitle",
+      "unpin": "Sabitlemeyi kaldır",
       "dropInto": "“{{status}}” bölümüne bırakın",
       "title": "Kokpit",
       "list": "Görev listesi",

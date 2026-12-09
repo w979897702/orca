@@ -28,7 +28,7 @@ export function workBoardCall(context: RpcContext, operation: string, ...args: u
 export async function createWork(p: z.infer<typeof WorkCreate>, context: RpcContext) {
   return workBoardCall(
     context,
-    'workItems.createItem',
+    p.directDirectory?.trim() ? 'createDirectWork' : 'workItems.createItem',
     { ...p, groupName: p.group },
     workActor(context)
   )

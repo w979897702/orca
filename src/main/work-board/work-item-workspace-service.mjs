@@ -1,3 +1,4 @@
+import { directPath, isDirectWorkspace } from './direct-workspace.mjs'
 import { randomUUID } from 'node:crypto'
 import { isWorkspaceDirectory } from './workspace-directory.mjs'
 import { hasMediaPrep } from './workspace-media-prep.mjs'
@@ -80,6 +81,9 @@ export class WorkItemWorkspaceService {
     if (!workspace) {
       return { ...item, contextSyncWarning: '关联的 Workspace 当前不可用' }
     }
+    if (isDirectWorkspace(workspace)) {
+      return item
+    }
     const result = syncWorkspaceWorkItemAgents(
       this.workspaces.getWorkspace(workspace.id),
       item,
@@ -93,7 +97,7 @@ export class WorkItemWorkspaceService {
       return
     }
     const workspace = this.workspaces.store.getWorkspace(item.workspaceId)
-    if (workspace) {
+    if (workspace && !isDirectWorkspace(workspace)) {
       removeWorkspaceWorkItemAgents(this.workspaces.getWorkspace(workspace.id))
     }
   }
@@ -104,6 +108,44 @@ export class WorkItemWorkspaceService {
     }
     const { item } = this.workItems.getItem(id)
     return this.workItems.store.assertWorkspaceVersion(item.id, value)
+  }
+
+  bindDirectDirectory(id, directory, { ifVersion }) {
+    const workspacePath = directPath(directory)
+    const store = this.workItems.store
+    return store.transaction(() => {
+      const item = this.#assertVersion(id, ifVersion)
+      const existing = store.db
+        .prepare('SELECT id, branch_name FROM workspaces WHERE workspace_path = ?')
+        .get(workspacePath)
+      const workspaceId = existing?.id ?? randomUUID()
+      if (existing) {
+        const owner = store.db
+          .prepare(
+            'SELECT identifier FROM work_items WHERE workspace_id = ? AND deleted_at IS NULL'
+          )
+          .get(workspaceId)
+        if (owner || existing.branch_name !== '') {
+          throw new Error(`目录已绑定到 ${owner?.identifier ?? '专属 Workspace'}：${workspacePath}`)
+        }
+        store.db
+          .prepare('DELETE FROM work_item_workspace_owners WHERE workspace_id = ?')
+          .run(workspaceId)
+        store.db
+          .prepare(
+            "UPDATE workspaces SET name = ?, status = 'ready', archived_at = NULL, updated_at = ? WHERE id = ?"
+          )
+          .run(item.title, new Date().toISOString(), workspaceId)
+      } else {
+        const now = new Date().toISOString()
+        store.db
+          .prepare(
+            "INSERT INTO workspaces (id, name, branch_name, workspace_path, status, created_at, updated_at) VALUES (?, ?, '', ?, 'ready', ?, ?)"
+          )
+          .run(workspaceId, item.title, workspacePath, now, now)
+      }
+      return store.bindCreatedWorkspace(item.id, workspaceId, { ifVersion })
+    })
   }
 
   async prepare(id, input) {

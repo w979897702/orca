@@ -1,3 +1,4 @@
+import { assertManagedDirectory } from './direct-workspace.mjs'
 import { rm } from 'node:fs/promises'
 import { assertWorkspaceRootDeletable } from './workspace-agents.mjs'
 
@@ -60,6 +61,7 @@ export function recordCleanedWorktree(store, id, repositoryId, { preserveAgents 
 
 export async function cleanupWorkspace(store, id) {
   const workspace = store.getWorkspace(id)
+  assertManagedDirectory(workspace)
   if (!workspace.archivedAt) {
     throw new Error('请先归档 Workspace，再清理 worktree')
   }
@@ -98,6 +100,7 @@ export async function cleanupArchivedWorkspaces(store, input) {
   }
   for (const workspace of archived) {
     try {
+      assertManagedDirectory(workspace)
       if (store.jobs.has(workspace.id)) {
         throw new Error('Workspace 正在变更，请稍后重试')
       }
@@ -129,6 +132,7 @@ export async function cleanupArchivedWorkspaces(store, input) {
 
 export async function deleteWorkspace(store, id, input) {
   const workspace = store.getWorkspace(id)
+  assertManagedDirectory(workspace)
   if (!workspace.archivedAt) {
     throw new Error('只有已归档 Workspace 可以永久删除')
   }

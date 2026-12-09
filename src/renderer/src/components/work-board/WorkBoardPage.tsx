@@ -7,22 +7,23 @@ import { WorkBoardToolbar } from './WorkBoardToolbar'
 import { useAppStore } from '@/store'
 import { scheduleDiffCount } from '../../../../shared/work-items/release-schedule'
 import { usePrPoll, useScheduleSentinel } from './work-board-sentinels'
+import { WorkBoardCommandList, useCockpitShortcuts } from './WorkBoardCommandList'
 import {
-  WorkBoardCommandList,
-  useCockpitShortcuts,
   commandNeedsDecision,
   filterCommandItems,
   visibleCommandItems
-} from './WorkBoardCommandList'
+} from './work-board-command-items'
+import { usePinnedWork } from './use-pinned-work'
 import { Plus, Zap } from 'lucide-react'
 import { WorkBoardSimulatorSettingsDialog } from './WorkBoardSimulatorSettingsDialog'
 import { useTranslate } from '@/i18n/use-translate'
-import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
+import { useWorkBoardData } from './use-work-board-data'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { loadBoard, type Item } from './work-board-rpc'
+import type { Item } from './work-board-rpc'
 import { WorkBoardKanban } from './WorkBoardKanban'
 import { WorkBoardQuickIntakeDialog } from './WorkBoardQuickIntakeDialog'
+import { WorkBoardImportWorkspaceDialog } from './WorkBoardImportWorkspaceDialog'
 import { WorkBoardCreateDialog } from './WorkBoardCreateDialog'
 import { WorkBoardEmbeddedChat } from './WorkBoardEmbeddedChat'
 import { workSessionKey } from './work-board-session'
@@ -30,7 +31,7 @@ import { WorkBoardWorkbench, type WorkDescriptionDraft } from './WorkBoardWorkbe
 import { WorkBoardRepositoriesView } from './WorkBoardRepositoriesView'
 import { WorkBoardWorkspacesView } from './WorkBoardEnvironment'
 
-export type BoardData = Awaited<ReturnType<typeof loadBoard>>
+export type { BoardData } from './use-work-board-data'
 export default function WorkBoardPage({
   active,
   onReady
@@ -50,14 +51,15 @@ export default function WorkBoardPage({
   const [briefOpen, setBriefOpen] = useState(false)
   const [versionFilter, setVersionFilter] = useState<string | null>(null)
   const [decisionsOnly, setDecisionsOnly] = useState(false)
+  const { pinnedIds, prunePins, placePin, removePin } = usePinnedWork()
   const [history, setHistory] = useState(false)
   const [listCollapsed, setListCollapsed] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, WorkDescriptionDraft>>({})
   const sidebarExpandedByUser = useRef(false)
-  const [data, setData] = useState<BoardData>(),
-    [error, setError] = useState('')
+  const { data, error, refresh } = useWorkBoardData(active, prunePins)
   const firstStageRequest = useRef<string | null>(null)
   const [focusedChatWorkId, setFocusedChatWorkId] = useState<string>()
+  const [importOpen, setImportOpen] = useState(false)
   const [intake, setIntake] = useState(false)
   const [simulatorSettingsOpen, setSimulatorSettingsOpen] = useState(false)
   const [chatContainer] = useState(() => {
@@ -75,35 +77,9 @@ export default function WorkBoardPage({
     },
     [chatContainer]
   )
-  const revision = useRef(0)
-  const refresh = useCallback(async () => {
-    const seq = ++revision.current
-    try {
-      const next = await loadBoard()
-      if (revision.current === seq) {
-        setData(next)
-        setError('')
-      }
-    } catch (e) {
-      if (revision.current === seq) {
-        setError(String(e))
-      }
-    }
-  }, [])
   useEffect(() => {
     onReady()
   }, [onReady])
-  useEffect(() => {
-    if (!active) {
-      return
-    }
-    void refresh()
-    return installWindowVisibilityInterval({
-      run: refresh,
-      intervalMs: 15000,
-      slowWhileUnfocused: true
-    })
-  }, [active, refresh])
   const prError = usePrPoll(active, data?.snapshot.items, data?.prs, refresh)
   const cockpit = active && view === 'cockpit'
   useEffect(() => {
@@ -128,7 +104,13 @@ export default function WorkBoardPage({
   })
   const versions = boardVersions(items, calendar.state?.versions ?? [])
   const version = versions.some((v) => v.version === versionFilter) ? versionFilter : null
-  const { needle, matching, groups } = filterCommandItems(items, query, version, data?.prs ?? {})
+  const { needle, matching, groups, decisions } = filterCommandItems(
+    items,
+    query,
+    version,
+    data?.prs ?? {},
+    pinnedIds
+  )
   const visible = visibleCommandItems(groups, decisionsOnly, history)
   const item = visible.find((row) => row.id === selectedId) ?? visible[0]
   if (cockpit && data && item?.id !== selectedId) {
@@ -136,7 +118,10 @@ export default function WorkBoardPage({
   }
   const session =
     item?.orcaSessions?.find((s) => workSessionKey(s) === sessionKeys[item.id]) ??
-    item?.orcaSessions?.find((s) => workSessionKey(s) === item.orcaCoordinator)
+    item?.orcaSessions?.find((s) => workSessionKey(s) === item.orcaCoordinator) ??
+    (item?.directDirectory
+      ? (item.orcaSessions?.find((s) => s.kind === 'chat') ?? item.orcaSessions?.[0])
+      : undefined)
   function openFromBoard(workId: string) {
     const target = items.find((row) => row.id === workId)
     if (target && ['done', 'canceled'].includes(target.display?.status ?? target.status)) {
@@ -146,6 +131,18 @@ export default function WorkBoardPage({
     setVersionFilter(null)
     select(workId)
     setView('cockpit')
+  }
+  async function openImported(created: Item[], pin: boolean) {
+    await refresh()
+    if (pin) {
+      for (const work of created) {
+        placePin(work.id, null, false)
+      }
+    }
+    setQuery('')
+    setListCollapsed(false)
+    openFromBoard(created[0].id)
+    setHistory(['done', 'canceled'].includes(created[0].status))
   }
   function viewVersion(key: string | null, workId?: string) {
     setCalendarTab(undefined)
@@ -173,8 +170,8 @@ export default function WorkBoardPage({
   if (!active) {
     return null
   }
-  const decisionIndex = groups.in_review.findIndex((row) => row.id === item?.id)
-  const otherDecisions = groups.in_review.length - Number(decisionIndex !== -1)
+  const decisionIndex = decisions.findIndex((row) => row.id === item?.id)
+  const otherDecisions = decisions.length - Number(decisionIndex !== -1)
   const decisionCount = items.filter((row) => commandNeedsDecision(row, data?.prs ?? {})).length
   return (
     <section
@@ -201,6 +198,7 @@ export default function WorkBoardPage({
         openCalendar={() => setCalendarTab('timeline')}
         openSettings={() => setSimulatorSettingsOpen(true)}
         openIntake={() => setIntake(true)}
+        openImport={() => setImportOpen(true)}
         openCreate={() => setCreate({ group: null, status: 'todo' })}
       />
       {(error || prError) && (
@@ -238,6 +236,8 @@ export default function WorkBoardPage({
                   version={version}
                   setVersion={setVersionFilter}
                   groups={groups}
+                  decisionCount={decisions.length}
+                  {...{ placePin, removePin }}
                   prs={data.prs}
                   decisionsOnly={decisionsOnly}
                   toggleDecisions={() => setDecisionsOnly(!decisionsOnly)}
@@ -255,9 +255,7 @@ export default function WorkBoardPage({
                   data={data}
                   item={item}
                   otherDecisions={otherDecisions}
-                  nextDecision={() =>
-                    select(groups.in_review[(decisionIndex + 1) % groups.in_review.length].id)
-                  }
+                  nextDecision={() => select(decisions[(decisionIndex + 1) % decisions.length].id)}
                   draft={drafts[item.id]}
                   setDraft={(draft) =>
                     setDrafts((current) => {
@@ -367,8 +365,15 @@ export default function WorkBoardPage({
           }}
         />
       )}
+      {importOpen && (
+        <WorkBoardImportWorkspaceDialog
+          close={() => setImportOpen(false)}
+          imported={openImported}
+        />
+      )}
       {create !== undefined && (
         <WorkBoardCreateDialog
+          imported={openImported}
           initialGroup={create.group}
           initialStatus={create.status}
           close={() => setCreate(undefined)}

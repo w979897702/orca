@@ -11,33 +11,7 @@ import { withBoardActionCleanup, Action, BoardDialog } from './work-board-action
 import { boardRpc, type Item, type Workspace } from './work-board-rpc'
 import type { BoardData } from './WorkBoardPage'
 type Refresh = { refresh: () => Promise<void> }
-function OpenZed({ space, detail }: { space: Workspace; detail?: boolean }) {
-  const t = useTranslate()
-  return (
-    <Action
-      disabled={space.workspaceAvailable === false}
-      title={t('workBoard.native.openInZed', 'Open in Zed')}
-      variant={detail ? 'secondary' : 'outline'}
-      size={detail ? 'xs' : 'sm'}
-      run={async () => {
-        const r = await window.api.shell.openInExternalEditor({
-          path: space.workspacePath,
-          ownerHostId: 'local',
-          builtInEditorId: 'zed'
-        })
-        if (!r.ok) {
-          throw new Error(
-            t('workBoard.native.couldNotOpenZedValue0', 'Could not open Zed · {{value0}}', {
-              value0: r.reason
-            })
-          )
-        }
-      }}
-    >
-      {t('workBoard.native.openInZed', 'Open in Zed')}
-    </Action>
-  )
-}
+import { OpenZed } from './WorkBoardOpenZed'
 function WorkspaceActions({
   space,
   refresh,
@@ -192,6 +166,20 @@ export function WorkEnvironment({
 
   const [open, setOpen] = useState(false)
   const [branches, setBranches] = useState<Record<string, string>>({})
+  if (item.directDirectory && space) {
+    return (
+      <section className="grid gap-2 text-sm">
+        <p>
+          {t(
+            'workBoard.direct.help',
+            'Uses the original directory. No worktree is created. Deleting the Work keeps the directory.'
+          )}
+        </p>
+        <code className="break-all text-xs text-muted-foreground">{space.workspacePath}</code>
+        <OpenZed space={space} detail />
+      </section>
+    )
+  }
   const options = data.repos.filter(
     (r) => !space?.repositories.some((s) => s.repositoryId === r.id)
   )

@@ -1,3 +1,4 @@
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { useTranslate } from '@/i18n/use-translate'
 import { useState, useEffect, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,32 @@ export async function newWorkSession(
   workspace: Workspace,
   t: ReturnType<typeof useTranslate>
 ) {
+  if (item.directDirectory) {
+    if (!item.orcaCoordinator || !item.orcaSessions?.length) {
+      return (await boardRpc('openCoordinator', { id: item.id, presentation: 'background' })).key
+    }
+    const worktreeId = (
+      item.orcaSessions.find(
+        (session) => `orca:${session.kind}:${session.sessionId}` === item.orcaCoordinator
+      ) ?? item.orcaSessions[0]
+    ).worktreeId
+    const result = await callRuntimeRpc<{ outcome: { kind: string; sessionId: string } }>(
+      { kind: 'local' },
+      'agent.launch',
+      {
+        agent: 'antigravity',
+        target: { kind: 'existing', worktree: `id:${worktreeId}` },
+        surface: 'chat',
+        presentation: 'background'
+      }
+    )
+    if (result.outcome.kind !== 'structured') {
+      throw new Error(
+        t('workBoard.native.coordinatorSessionIsUnavailable', 'Coordinator session is unavailable')
+      )
+    }
+    return `orca:chat:${result.outcome.sessionId}`
+  }
   const state = useAppStore.getState()
   await state.fetchRepos({ runtimeEnvironmentId: null, throwOnError: true })
   let repo = useAppStore
@@ -39,6 +66,7 @@ export async function newWorkSession(
     pinHost: true,
     workBoard: { workId: item.id, repoId: repo.id }
   })
+  return undefined
 }
 export type WorkActivity = Awaited<ReturnType<typeof readWorkBoardActivity>>
 export function useWorkActivity(item: Item, refresh: () => Promise<void>) {

@@ -68,6 +68,9 @@ export class WorkItemStore {
   }
 
   transaction(operation) {
+    if (this.db.isTransaction) {
+      return operation()
+    }
     this.db.exec('BEGIN IMMEDIATE')
     try {
       const result = operation()

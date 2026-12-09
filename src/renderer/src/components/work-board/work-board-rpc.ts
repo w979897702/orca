@@ -27,6 +27,7 @@ export type Item = Pick<
   workflowStages: WorkflowStages
   autoPilotUntil: WorkflowStageId | null
   deliverySummary: WorkDeliverySummary | null
+  directDirectory?: boolean
   liveSummary?: string
   crossReviewMode: CrossReviewMode
   updatedAt?: string
@@ -117,7 +118,17 @@ export type Job = {
     results: { identifier: string; status: 'cleaned' | 'skipped' | 'failed'; message: string }[]
   } | null
 }
+export type ImportableWorkspace = {
+  worktreeId: string
+  path: string
+  title: string
+  kind: 'git' | 'folder'
+  pinned: boolean
+  sessionCount: number
+}
 type BoardResults = {
+  orcaWorkspaces: ImportableWorkspace[]
+  importDirect: Item[]
   'pr.get': WorkPrStatuses
   'pr.refresh': WorkPrStatuses
   'schedule.ackDiff': ReleaseScheduleState

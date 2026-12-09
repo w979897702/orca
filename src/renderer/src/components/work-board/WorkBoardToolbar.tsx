@@ -1,4 +1,5 @@
 import {
+  FolderInput,
   Calendar,
   Sparkles,
   PanelLeftClose,
@@ -35,6 +36,7 @@ export function WorkBoardToolbar({
   openCalendar,
   openSettings,
   openIntake,
+  openImport,
   openCreate
 }: {
   view: string
@@ -53,6 +55,7 @@ export function WorkBoardToolbar({
   openCalendar: () => void
   openSettings: () => void
   openIntake: () => void
+  openImport: () => void
   openCreate: () => void
 }) {
   const t = useTranslate()
@@ -161,6 +164,10 @@ export function WorkBoardToolbar({
       <Button size="toolbar" variant="outline" disabled={!loaded} onClick={openIntake}>
         <Zap />
         {t('workBoard.intake.title', 'Quick intake')}
+      </Button>
+      <Button size="toolbar" variant="outline" disabled={!loaded} onClick={openImport}>
+        <FolderInput />
+        {t('workBoard.direct.import', 'Import workspaces')}
       </Button>
       <Button size="toolbar" onClick={openCreate}>
         <Plus />

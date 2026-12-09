@@ -286,6 +286,16 @@ export function undoDeleteItem(store, id) {
   }
   store.transaction(() => {
     const timestamp = now()
+    if (
+      item.workspace_id &&
+      store.db
+        .prepare(
+          "SELECT 1 FROM work_item_workspace_owners o JOIN workspaces w ON w.id=o.workspace_id WHERE w.branch_name='' AND o.workspace_id=? AND o.work_item_id!=?"
+        )
+        .get(item.workspace_id, item.id)
+    ) {
+      throw new Error('原目录已绑定其他 Work，无法撤销删除')
+    }
     const ids = store.orderedItemIds(item.status, item.id)
     const index = Math.min(Math.max(Number(item.sort_order), 0), ids.length)
     ids.splice(index, 0, item.id)

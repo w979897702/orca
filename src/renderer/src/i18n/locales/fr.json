@@ -31965,6 +31965,19 @@
     }
   },
   "workBoard": {
+    "direct": {
+      "import": "Importer des espaces de travail",
+      "help": "Utilise le dossier d’origine sans créer de worktree. Supprimer le Work conserve le dossier.",
+      "all": "Tout sélectionner",
+      "submit": "Importer la sélection",
+      "folder": "Dossier",
+      "sessions": "Sessions : {{count}}",
+      "pinImport": "Épingler en haut après l’importation",
+      "pinCreate": "Épingler en haut après la création",
+      "label": "Dossier d’origine",
+      "path": "Lier directement un dossier local (sans worktree)",
+      "empty": "Aucun espace de travail à importer."
+    },
     "brief": {
       "title": "Priorités du jour",
       "versions": "Versions à venir",
@@ -32081,6 +32094,9 @@
       "remove": "Supprimer les dates manuelles"
     },
     "cockpit": {
+      "pinned": "Épinglés",
+      "pin": "Épingler en haut",
+      "unpin": "Désépingler",
       "dropInto": "Déposer dans « {{status}} »",
       "title": "Poste de pilotage",
       "list": "Liste des tâches",

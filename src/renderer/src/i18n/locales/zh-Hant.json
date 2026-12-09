@@ -31060,6 +31060,19 @@
     }
   },
   "workBoard": {
+    "direct": {
+      "import": "匯入工作區",
+      "help": "直接連結原目錄（不建立 Worktree，刪除 Work 不影響原目錄）",
+      "all": "全選",
+      "submit": "匯入所選項目",
+      "folder": "資料夾",
+      "sessions": "{{count}} 個工作階段",
+      "pinImport": "匯入後固定至頂端",
+      "pinCreate": "建立後固定至頂端",
+      "label": "原目錄",
+      "path": "直接連結本機目錄（不建立 Worktree）",
+      "empty": "沒有可匯入的本機工作區。"
+    },
     "brief": {
       "title": "今日焦點",
       "versions": "近期版本",
@@ -31176,6 +31189,9 @@
       "remove": "移除手動覆寫"
     },
     "cockpit": {
+      "pinned": "已固定",
+      "pin": "固定到頂部",
+      "unpin": "取消固定",
       "dropInto": "拖放到「{{status}}」",
       "title": "指揮艙",
       "list": "指揮清單",

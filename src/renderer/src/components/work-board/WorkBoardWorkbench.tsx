@@ -68,7 +68,9 @@ export function WorkBoardWorkbench({
   const { activity, error } = useWorkActivity(item, refresh)
   const { agents, readError } = useSessionAgents(item)
   const finished = item.status === 'done' || item.status === 'canceled'
-  const [details, setDetails] = useState(finished || !item.orcaCoordinator)
+  const [details, setDetails] = useState(
+    !item.directDirectory && (finished || !item.orcaCoordinator)
+  )
   const [deleting, setDeleting] = useState(false)
   const [tab, setTab] = useState('overview')
   async function openWorkspace() {
@@ -100,7 +102,11 @@ export function WorkBoardWorkbench({
   }
   const linked = async () => {
     if (workspace) {
-      await newWorkSession(item, workspace, t)
+      const key = await newWorkSession(item, workspace, t)
+      if (key) {
+        await refresh()
+        selectSession(key, true)
+      }
     }
   }
   const newSessionLabel = t('workBoard.native.newLinkedSession', 'New linked session')
@@ -125,28 +131,30 @@ export function WorkBoardWorkbench({
         nextDecision={nextDecision}
         otherDecisions={otherDecisions}
       />
-      <WorkBoardStageStrip
-        key={item.workflowPreset}
-        item={item}
-        takeFirstStageRequest={takeFirstStageRequest}
-        workspace={workspace}
-        codexSessions={(item.orcaSessions ?? []).filter((s) => {
-          const key = workSessionKey(s)
-          const agent =
-            agents.find((a) => a.key === key)?.agent ??
-            activity?.workers.find((w) => w.sessionId === s.sessionId && w.kind === s.kind)?.agent
-          return key !== item.orcaCoordinator && agent === 'codex'
-        })}
-        openDetails={(nextTab) => {
-          setTab(nextTab)
-          setDetails(true)
-        }}
-        selectChat={(key) => {
-          selectSession(key, true)
-          setDetails(false)
-        }}
-        refresh={refresh}
-      />
+      {!item.directDirectory && (
+        <WorkBoardStageStrip
+          key={item.workflowPreset}
+          item={item}
+          takeFirstStageRequest={takeFirstStageRequest}
+          workspace={workspace}
+          codexSessions={(item.orcaSessions ?? []).filter((s) => {
+            const key = workSessionKey(s)
+            const agent =
+              agents.find((a) => a.key === key)?.agent ??
+              activity?.workers.find((w) => w.sessionId === s.sessionId && w.kind === s.kind)?.agent
+            return key !== item.orcaCoordinator && agent === 'codex'
+          })}
+          openDetails={(nextTab) => {
+            setTab(nextTab)
+            setDetails(true)
+          }}
+          selectChat={(key) => {
+            selectSession(key, true)
+            setDetails(false)
+          }}
+          refresh={refresh}
+        />
+      )}
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <main
           className={details ? 'min-h-0 min-w-0 flex-1 max-md:hidden' : 'min-h-0 min-w-0 flex-1'}
@@ -156,7 +164,7 @@ export function WorkBoardWorkbench({
             session={session}
             agents={agents}
             activity={activity}
-            showCoordinatorPlaceholder={!item.orcaCoordinator && !finished}
+            showCoordinatorPlaceholder={!item.directDirectory && !item.orcaCoordinator && !finished}
             selectSession={selectSession}
             createSession={canCreate ? linked : undefined}
           >

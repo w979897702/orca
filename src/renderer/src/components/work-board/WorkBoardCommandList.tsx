@@ -15,7 +15,6 @@ import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
 import {
   releaseCalendarDay,
-  normalizeVersionKey,
   releaseCountdown
 } from '../../../../shared/work-items/release-calendar'
 import { type boardVersions, countdownLabel } from './work-board-release-calendar'
@@ -23,18 +22,14 @@ import { ChevronRight, ListFilter, PanelLeftClose } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
+import { groupOrder, groupCommandItems, type filterCommandItems } from './work-board-command-items'
 import { useBoardLabels } from './work-board-labels'
-import { boardRpc, type Item } from './work-board-rpc'
+import { boardRpc } from './work-board-rpc'
 import type { BoardData } from './WorkBoardPage'
 import { detect } from './WorkBoardDragTargets'
 import { resolveCommandListMove, type CommandStatus } from './work-board-drop'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
-import { attentionPrs, CommandSection, CommandRow, CommandRowContent } from './WorkBoardCommandRows'
-
-export function commandNeedsDecision(item: Item, prs: WorkPrStatuses) {
-  return needsWorkDecision(item) || attentionPrs(item, prs).length > 0
-}
+import { CommandSection, CommandRow, CommandRowContent } from './WorkBoardCommandRows'
 
 export function useCockpitShortcuts(cockpit: boolean, move: (step: number) => string | undefined) {
   const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
@@ -74,59 +69,6 @@ export function useCockpitShortcuts(cockpit: boolean, move: (step: number) => st
   }, [cockpit])
 }
 
-const groupOrder = ['in_review', 'in_progress', 'todo', 'pending'] as const
-
-export function groupCommandItems(items: Item[], prs: WorkPrStatuses) {
-  const groups: Record<(typeof groupOrder)[number] | 'history', Item[]> = {
-    in_review: [],
-    in_progress: [],
-    todo: [],
-    pending: [],
-    history: []
-  }
-  for (const item of items) {
-    const status = item.display?.status ?? item.status
-    if (status === 'done' || status === 'canceled') {
-      groups.history.push(item)
-    } else {
-      groups[commandNeedsDecision(item, prs) ? 'in_review' : status].push(item)
-    }
-  }
-  groups.in_review.sort((a, b) => Number(!!b.waiting) - Number(!!a.waiting))
-  return groups
-}
-
-export function filterCommandItems(
-  items: Item[],
-  query: string,
-  version: string | null,
-  prs: WorkPrStatuses
-) {
-  const needle = query.trim().toLowerCase()
-  const matching = items.filter((i) =>
-    [i.title, i.identifier, i.groupName, i.description, i.liveSummary]
-      .join(' ')
-      .toLowerCase()
-      .includes(needle)
-  )
-  const groups = groupCommandItems(
-    version ? matching.filter((i) => normalizeVersionKey(i.groupName ?? '') === version) : matching,
-    prs
-  )
-  return { needle, matching, groups }
-}
-
-export function visibleCommandItems(
-  groups: ReturnType<typeof groupCommandItems>,
-  decisionsOnly: boolean,
-  history: boolean
-) {
-  if (decisionsOnly) {
-    return groups.in_review
-  }
-  return [...groupOrder.flatMap((key) => groups[key]), ...(history ? groups.history : [])]
-}
-
 const commandCollisions: CollisionDetection = (args) => {
   const rect = args.collisionRect
   const pointer = args.pointerCoordinates ?? {
@@ -156,6 +98,9 @@ export function WorkBoardCommandList({
   snapshot,
   refresh,
   groups,
+  decisionCount,
+  placePin,
+  removePin,
   prs,
   decisionsOnly,
   toggleDecisions,
@@ -171,7 +116,10 @@ export function WorkBoardCommandList({
 }: {
   snapshot: BoardData['snapshot']
   refresh: () => Promise<void>
-  groups: ReturnType<typeof groupCommandItems>
+  groups: ReturnType<typeof filterCommandItems>['groups']
+  decisionCount: number
+  placePin: (id: string, anchor: string | null, after: boolean) => void
+  removePin: (id: string) => void
   prs: WorkPrStatuses
   decisionsOnly: boolean
   versions: ReturnType<typeof boardVersions>
@@ -211,23 +159,37 @@ export function WorkBoardCommandList({
     if (!over || !target) {
       return
     }
+    const id = String(active.id)
+    const anchor = target.kind === 'item' ? String(over.id) : null
+    const after = !!collisions?.[0]?.data?.after
+    if (target.status === 'pinned') {
+      placePin(id, anchor, after)
+      return
+    }
+    const wasPinned = active.data.current?.target.status === 'pinned'
     const sectionStatus: CommandStatus = target.status
     const change = resolveCommandListMove(
       snapshot.items,
       groupCommandItems(snapshot.items, prs)[sectionStatus],
       {
-        id: String(active.id),
+        id,
         sectionStatus,
-        anchorId: target.kind === 'item' ? String(over.id) : null,
-        after: !!collisions?.[0]?.data?.after,
+        anchorId: anchor,
+        after,
         decisionsOnly
       }
     )
     if (!change) {
+      if (wasPinned) {
+        removePin(id)
+      }
       return
     }
     try {
       await boardRpc('move', change)
+      if (wasPinned) {
+        removePin(id)
+      }
     } catch (error) {
       toast.error(String(error))
     }
@@ -251,10 +213,8 @@ export function WorkBoardCommandList({
         }
         e.preventDefault()
         const row =
-          e.target instanceof Element
-            ? e.target.closest<HTMLButtonElement>('[data-work-row]')
-            : null
-        const id = move(e.key === 'ArrowDown' ? 1 : -1, row?.dataset.workRow)
+          e.target instanceof Element ? e.target.closest<HTMLElement>('[data-command-row]') : null
+        const id = move(e.key === 'ArrowDown' ? 1 : -1, row?.dataset.commandRow)
         if (id) {
           e.currentTarget
             .querySelector<HTMLButtonElement>(`[data-work-row="${CSS.escape(id)}"]`)
@@ -269,7 +229,7 @@ export function WorkBoardCommandList({
           aria-pressed={decisionsOnly}
           onClick={toggleDecisions}
         >
-          <ListFilter /> {decisionLabel} ({groups.in_review.length})
+          <ListFilter /> {decisionLabel} ({decisionCount})
         </Button>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -319,6 +279,15 @@ export function WorkBoardCommandList({
         onDragEnd={finishDrag}
       >
         <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto p-2">
+          {(groups.pinned.length > 0 || dragged) && (
+            <CommandSection
+              status="pinned"
+              label={t('workBoard.cockpit.pinned', 'Pinned')}
+              items={groups.pinned}
+              onPin={removePin}
+              {...{ prs, selected, select }}
+            />
+          )}
           {groupOrder.map(
             (key) =>
               (!decisionsOnly || key === 'in_review') &&
@@ -327,6 +296,7 @@ export function WorkBoardCommandList({
                   key={key}
                   status={key}
                   label={key === 'in_review' ? decisionLabel : statuses[key]}
+                  onPin={(id) => placePin(id, null, false)}
                   items={groups[key]}
                   {...{ prs, selected, select }}
                 />
@@ -347,6 +317,7 @@ export function WorkBoardCommandList({
                 groups.history.map((item) => (
                   <CommandRow
                     key={item.id}
+                    onPin={(id) => placePin(id, null, false)}
                     {...{ item, prs, select }}
                     selected={item.id === selected}
                   />

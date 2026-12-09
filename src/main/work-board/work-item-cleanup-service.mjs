@@ -1,3 +1,4 @@
+import { assertManagedDirectory } from './direct-workspace.mjs'
 import { lstat, readdir, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -95,6 +96,7 @@ export class WorkItemCleanupService {
       throw new Error('工作项已更新，请重新预检')
     }
     const workspace = this.workspaces.getWorkspace(item.workspaceId)
+    assertManagedDirectory(workspace)
     if (
       this.workspaces.jobs.has(workspace.id) ||
       workspace.repositories.some((entry) => ['pending', 'creating'].includes(entry.status))

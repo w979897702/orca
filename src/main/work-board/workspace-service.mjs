@@ -1,3 +1,4 @@
+import { assertManagedDirectory, isDirectWorkspace } from './direct-workspace.mjs'
 import {
   maxWorkspaceRepositories,
   maxWorkspaceResources,
@@ -453,6 +454,7 @@ export class WorkspaceService {
 
   async addRepository(id, input) {
     const workspace = this.getWorkspace(id)
+    assertManagedDirectory(workspace)
     if (workspace.archivedAt) {
       throw new Error('已归档 Workspace 不能添加仓库')
     }
@@ -548,6 +550,7 @@ export class WorkspaceService {
   }
 
   retryWorkspace(...args) {
+    assertManagedDirectory(this.getWorkspace(args[0]))
     return retryWorkspace(this, ...args)
   }
 
@@ -585,7 +588,7 @@ export class WorkspaceService {
 
   syncAgents(id) {
     const workspace = this.store.getWorkspace(id)
-    if (!workspace) {
+    if (!workspace || isDirectWorkspace(workspace)) {
       return
     }
     const result = syncWorkspaceAgents(workspace)

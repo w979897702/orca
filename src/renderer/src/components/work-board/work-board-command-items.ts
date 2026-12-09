@@ -1,0 +1,97 @@
+import { normalizeVersionKey } from '../../../../shared/work-items/release-calendar'
+import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
+import { workPrStatus, type WorkPrStatuses } from '../../../../shared/work-items/pr-status'
+import type { Item } from './work-board-rpc'
+
+export function attentionPrs(item: Item, prs: WorkPrStatuses) {
+  if (['done', 'canceled'].includes(item.display?.status ?? item.status)) {
+    return []
+  }
+  return (item.deliverySummary?.prUrls ?? []).flatMap((raw) => {
+    const pr = workPrStatus(raw, prs)
+    return pr?.needsAttention ? [pr] : []
+  })
+}
+
+export function commandNeedsDecision(item: Item, prs: WorkPrStatuses) {
+  return needsWorkDecision(item) || attentionPrs(item, prs).length > 0
+}
+
+export const groupOrder = ['in_review', 'in_progress', 'todo', 'pending'] as const
+
+export function groupCommandItems(items: Item[], prs: WorkPrStatuses) {
+  const groups: Record<(typeof groupOrder)[number] | 'history', Item[]> = {
+    in_review: [],
+    in_progress: [],
+    todo: [],
+    pending: [],
+    history: []
+  }
+  for (const item of items) {
+    const status = item.display?.status ?? item.status
+    if (status === 'done' || status === 'canceled') {
+      groups.history.push(item)
+    } else {
+      groups[commandNeedsDecision(item, prs) ? 'in_review' : status].push(item)
+    }
+  }
+  groups.in_review.sort((a, b) => Number(!!b.waiting) - Number(!!a.waiting))
+  return groups
+}
+
+export function filterCommandItems(
+  items: Item[],
+  query: string,
+  version: string | null,
+  prs: WorkPrStatuses,
+  pinnedIds: readonly string[]
+) {
+  const needle = query.trim().toLowerCase()
+  const matching = items.filter((i) =>
+    [i.title, i.identifier, i.groupName, i.description, i.liveSummary]
+      .join(' ')
+      .toLowerCase()
+      .includes(needle)
+  )
+  const byId = new Map(matching.map((item) => [item.id, item]))
+  const pinned = pinnedIds.flatMap((id) => byId.get(id) ?? [])
+  const pinnedSet = new Set(pinnedIds)
+  const regular = matching.filter(
+    (item) =>
+      !pinnedSet.has(item.id) && (!version || normalizeVersionKey(item.groupName ?? '') === version)
+  )
+  const groups = { pinned, ...groupCommandItems(regular, prs) }
+  const decisions = [
+    ...pinned.filter((item) => commandNeedsDecision(item, prs)),
+    ...groups.in_review
+  ]
+  return { needle, matching, groups, decisions }
+}
+
+export function visibleCommandItems(
+  groups: ReturnType<typeof filterCommandItems>['groups'],
+  decisionsOnly: boolean,
+  history: boolean
+) {
+  if (decisionsOnly) {
+    return [...groups.pinned, ...groups.in_review]
+  }
+  return [
+    ...groups.pinned,
+    ...groupOrder.flatMap((key) => groups[key]),
+    ...(history ? groups.history : [])
+  ]
+}
+
+export function placePinnedWork(ids: string[], id: string, anchor: string | null, after: boolean) {
+  if (id === anchor) {
+    return ids
+  }
+  const next = ids.filter((entry) => entry !== id)
+  const index = anchor === null ? next.length : next.indexOf(anchor)
+  if (index < 0) {
+    return ids
+  }
+  next.splice(index + Number(after), 0, id)
+  return next
+}

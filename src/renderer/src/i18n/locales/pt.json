@@ -32399,6 +32399,19 @@
     }
   },
   "workBoard": {
+    "direct": {
+      "import": "Importar espaços de trabalho",
+      "help": "Usa o diretório original sem criar um worktree. Excluir o Work mantém o diretório.",
+      "all": "Selecionar tudo",
+      "submit": "Importar seleção",
+      "folder": "Pasta",
+      "sessions": "Sessões: {{count}}",
+      "pinImport": "Fixar no topo após importar",
+      "pinCreate": "Fixar no topo após criar",
+      "label": "Diretório original",
+      "path": "Vincular um diretório local diretamente (sem worktree)",
+      "empty": "Nenhum espaço de trabalho disponível para importar."
+    },
     "brief": {
       "title": "Foco de hoje",
       "versions": "Próximas versões",
@@ -32515,6 +32528,9 @@
       "remove": "Remover datas manuais"
     },
     "cockpit": {
+      "pinned": "Fixados",
+      "pin": "Fixar no topo",
+      "unpin": "Desafixar",
       "dropInto": "Soltar em “{{status}}”",
       "title": "Painel de comando",
       "list": "Lista de tarefas",

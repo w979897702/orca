@@ -1,3 +1,4 @@
+import { Checkbox } from '@/components/ui/checkbox'
 import { useState } from 'react'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -8,8 +9,13 @@ import { useBoardLabels } from './work-board-labels'
 import { Action, BoardDialog, FieldSelect } from './work-board-actions'
 import { boardRpc, type Item } from './work-board-rpc'
 import { defaultCrossReviewMode } from '../../../../shared/work-items/workflow-preset'
-type DialogProps = { close: () => void; refresh: () => Promise<void> }
+type DialogProps = {
+  imported: (items: Item[], pin: boolean) => Promise<void>
+  close: () => void
+  refresh: () => Promise<void>
+}
 export function WorkBoardCreateDialog({
+  imported,
   close,
   refresh,
   initialGroup,
@@ -21,6 +27,8 @@ export function WorkBoardCreateDialog({
   const [workflowPreset, setPreset] = useState<Item['workflowPreset']>('standard')
   const [reviewOverride, setReviewOverride] = useState<Item['crossReviewMode']>()
   const crossReviewMode = reviewOverride ?? defaultCrossReviewMode(workflowPreset)
+  const [directory, setDirectory] = useState('')
+  const [pin, setPin] = useState(true)
   const [title, setTitle] = useState(''),
     [description, setDesc] = useState(''),
     [status, setStatus] = useState<Item['status']>(initialStatus ?? 'todo'),
@@ -82,23 +90,39 @@ export function WorkBoardCreateDialog({
               <Input value={group} onChange={(e) => setGroup(e.target.value)} />
             </label>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <FieldSelect
-              label={t('workBoard.native.workflowPreset', 'Workflow preset')}
-              value={workflowPreset}
-              options={presets}
-              change={setPreset}
-            />
-            <FieldSelect
-              label={t('workBoard.native.crossReviewMode', 'Cross-review')}
-              value={crossReviewMode}
-              options={reviews}
-              change={setReviewOverride}
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {t('workBoard.native.createHint', 'You can link a workspace after creating this Work.')}
-          </p>
+          <label className="grid gap-1 text-sm">
+            {t('workBoard.direct.path', 'Bind a local directory directly (no worktree)')}
+            <Input value={directory} onChange={(e) => setDirectory(e.target.value)} />
+          </label>
+          {directory.trim() ? (
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={pin} onCheckedChange={(v) => setPin(v === true)} />
+              {t('workBoard.direct.pinCreate', 'Pin to the top after creation')}
+            </label>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <FieldSelect
+                  label={t('workBoard.native.workflowPreset', 'Workflow preset')}
+                  value={workflowPreset}
+                  options={presets}
+                  change={setPreset}
+                />
+                <FieldSelect
+                  label={t('workBoard.native.crossReviewMode', 'Cross-review')}
+                  value={crossReviewMode}
+                  options={reviews}
+                  change={setReviewOverride}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  'workBoard.native.createHint',
+                  'You can link a workspace after creating this Work.'
+                )}
+              </p>
+            </>
+          )}
         </div>
         <DialogFooter variant="bar">
           <Button variant="ghost" onClick={close}>
@@ -108,18 +132,19 @@ export function WorkBoardCreateDialog({
             variant="default"
             disabled={!title.trim()}
             run={async () => {
-              await boardRpc('create', {
+              const item = await boardRpc('create', {
                 title,
                 description,
                 group: group.trim() || null,
                 assignee,
                 status,
                 priority,
-                workflowPreset,
-                crossReviewMode
+                ...(directory.trim()
+                  ? { directDirectory: directory.trim() }
+                  : { workflowPreset, crossReviewMode })
               })
               close()
-              await refresh()
+              await (directory.trim() ? imported([item], pin) : refresh())
             }}
           >
             {t('workBoard.native.createWork', 'Create Work')}

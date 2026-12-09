@@ -1,3 +1,5 @@
+import { directPath, isDirectWorkspace } from './direct-workspace.mjs'
+import { isWorkspaceDirectory } from './workspace-directory.mjs'
 import { workStageResources } from '../../shared/work-items/quick-intake.ts'
 import { createHash } from 'node:crypto'
 import { access, realpath } from 'node:fs/promises'
@@ -129,7 +131,9 @@ export async function openWorkBoard(userData, host, options) {
     if ((await realpath(workspace.workspacePath)) !== workspace.workspacePath) {
       throw new Error('工作区根目录已变化')
     }
-    await access(path.join(workspace.workspacePath, 'AGENTS.md'))
+    if (!isDirectWorkspace(workspace)) {
+      await access(path.join(workspace.workspacePath, 'AGENTS.md'))
+    }
     for (const repo of workspace.repositories) {
       if (
         repo.status !== 'ready' ||
@@ -207,14 +211,29 @@ export async function openWorkBoard(userData, host, options) {
     }
     return result
   }
+  async function inheritSessions(item, matching) {
+    const sessions = new Map((item.orcaSessions ?? []).map((s) => [sessionKey(s), s]))
+    for (const row of matching) {
+      for (const session of await host.listWorkspaceSessions(row.worktreeId)) {
+        sessions.set(sessionKey(session), { ...sessions.get(sessionKey(session)), ...session })
+      }
+    }
+    return { ...item, orcaSessions: [...sessions.values()] }
+  }
+
   async function display(inputItems, rows, includeStageContext = false) {
     const states = new Map()
     const decorated = []
-    for (const input of git.decorate(inputItems)) {
-      const { orcaCoordinator: _legacy, ...item } = input
-      const workspace = item.workspaceId ? store.getWorkspace(item.workspaceId) : null
+    for (const entry of git.decorate(inputItems)) {
+      const workspace = entry.workspaceId ? store.getWorkspace(entry.workspaceId) : null
       const directory = workspace?.workspacePath
       const matching = directory ? rows.filter((row) => row.path === directory) : []
+      const direct = isDirectWorkspace(workspace)
+      const input = direct ? await inheritSessions(entry, matching) : entry
+      const { orcaCoordinator: _legacy, ...item } = input
+      if (direct) {
+        item.directDirectory = true
+      }
       const { key, session } = await readCoordinator(input, coordinatorRow(matching), rows)
       if (key) {
         item.orcaCoordinator = key
@@ -296,7 +315,7 @@ export async function openWorkBoard(userData, host, options) {
     }
     return projectWorkItems(decorated, [], { orcaStates: states }).items
   }
-  async function registerWorkspace(item, directory) {
+  async function registerWorkspace(item, directory, direct) {
     const repo =
       (await host.listVisibleRepos()).find(
         (repo) =>
@@ -304,12 +323,12 @@ export async function openWorkBoard(userData, host, options) {
           !repo.connectionId &&
           (!repo.executionHostId || repo.executionHostId === 'local')
       ) ?? (await host.addRepo(directory, 'folder', undefined, workItemProjectName(item)))
-    if (repo.kind !== 'folder' || repo.path !== directory) {
+    if ((!direct && repo.kind !== 'folder') || repo.path !== directory) {
       throw new Error('Orca 项目与 Work 文件夹不匹配')
     }
     const worktreeId = `${repo.id}::${directory}`
     const name = workItemProjectName(item)
-    if (repo.displayName !== name) {
+    if (!direct && repo.displayName !== name) {
       await host.updateProjectHostSetup({
         setupId: repo.id,
         hostId: 'local',
@@ -317,7 +336,7 @@ export async function openWorkBoard(userData, host, options) {
       })
     }
     const root = await host.showManagedWorktree(`id:${worktreeId}`, 'local')
-    if (root.displayName !== name) {
+    if (!direct && root.displayName !== name) {
       await host.updateManagedWorktreeMeta(`id:${worktreeId}`, {
         displayName: name,
         displayNameIsPinned: true
@@ -325,7 +344,71 @@ export async function openWorkBoard(userData, host, options) {
     }
     return { ...root, worktreeId }
   }
+  function createDirectWork(input, actor) {
+    return items.transaction(() => {
+      const item = workItems.createItem(input, actor)
+      const bound = environments.bindDirectDirectory(item.id, input.directDirectory, {
+        ifVersion: item.version
+      })
+      return { ...bound, directDirectory: true }
+    })
+  }
   return {
+    createDirectWork,
+    importDirectWorks({ items: entries, status }, actor) {
+      return items.transaction(() =>
+        entries.map(({ title, directory }) =>
+          createDirectWork({ title, status, directDirectory: directory }, actor)
+        )
+      )
+    },
+    async listImportableWorkspaces() {
+      const [rows, repos] = await Promise.all([localRows(host), host.listVisibleRepos()])
+      const local = new Map(
+        repos
+          .filter((r) => !r.connectionId && (!r.executionHostId || r.executionHostId === 'local'))
+          .map((r) => [r.id, r])
+      )
+      const used = new Set(
+        store.db
+          .prepare(
+            'SELECT DISTINCT w.workspace_path FROM workspaces w JOIN work_items i ON w.id=i.workspace_id WHERE i.deleted_at IS NULL'
+          )
+          .all()
+          .map((r) => r.workspace_path)
+      )
+      const result = []
+      for (const row of rows) {
+        const repo = local.get(row.repoId)
+        if (
+          (!repo && row.workspaceKind !== 'folder-workspace') ||
+          !isWorkspaceDirectory(row.path)
+        ) {
+          continue
+        }
+        const directory = directPath(row.path)
+        if (used.has(directory)) {
+          continue
+        }
+        used.add(directory)
+        result.push({
+          worktreeId: row.worktreeId,
+          path: directory,
+          title:
+            (repo?.path === row.path &&
+            (row.displayName === row.branch?.replace(/^refs\/heads\//, '') || !row.displayName)
+              ? repo.displayName
+              : row.displayName) || path.basename(directory),
+          kind:
+            row.workspaceKind === 'folder-workspace' || repo?.kind === 'folder' ? 'folder' : 'git',
+          pinned: Boolean(row.isPinned),
+          sessionCount: (await host.listWorkspaceSessions(row.worktreeId)).length
+        })
+      }
+      return result.sort(
+        (a, b) => Number(b.pinned) - Number(a.pinned) || a.title.localeCompare(b.title)
+      )
+    },
     pr: new PrStatusService(path.dirname(store.databasePath), workItems),
     readDeliveryImage(id, filePath) {
       return readRegisteredDeliveryImage(workItems.getItem(id).item.deliverySummary, filePath)
@@ -349,14 +432,30 @@ export async function openWorkBoard(userData, host, options) {
       return { item: projected, workspace, sessionAgents: await choices(projected, rows, true) }
     },
     coordinatorChoices(id) {
-      return withItem(id, async (key) => choices((await context(key)).item, await localRows(host)))
+      return withItem(id, async (key) => {
+        const { item, workspace } = await context(key)
+        const rows = await localRows(host)
+        return choices(
+          isDirectWorkspace(workspace)
+            ? await inheritSessions(
+                item,
+                rows.filter((r) => r.path === workspace.workspacePath)
+              )
+            : item,
+          rows
+        )
+      })
     },
     openCoordinator(id, selected, launch) {
       return withItem(id, async (id) => {
-        const { item, workspace } = await context(id)
+        const ctx = await context(id)
+        const workspace = ctx.workspace
         const rows = await localRows(host)
         const directory = workspace.workspacePath
-        let row = coordinatorRow(rows.filter((row) => row.path === directory))
+        const matching = rows.filter((row) => row.path === directory)
+        const direct = isDirectWorkspace(workspace)
+        const item = direct ? await inheritSessions(ctx.item, matching) : ctx.item
+        let row = coordinatorRow(matching)
         if (!row) {
           const linked = linkedSession(item, item.orcaCoordinator || selected)
           if (linked) {
@@ -365,15 +464,16 @@ export async function openWorkBoard(userData, host, options) {
           } else if (selected && !item.orcaCoordinator) {
             throw new Error('请选择仍可打开的候选会话作为主控')
           } else {
-            row = await registerWorkspace(item, directory)
+            row = await registerWorkspace(item, directory, direct)
           }
         } else if (
+          !direct &&
           row.coordinatorKey === undefined &&
           !item.orcaCoordinator &&
           !selected &&
           row.worktreeId === `${row.repoId}::${directory}`
         ) {
-          row = await registerWorkspace(item, directory)
+          row = await registerWorkspace(item, directory, direct)
         }
         const current = await readCoordinator(item, row, rows)
         let session = current.session
@@ -403,7 +503,7 @@ export async function openWorkBoard(userData, host, options) {
           }
         }
         const key = sessionKey(session)
-        if (!linkedSession(item, key)) {
+        if (!linkedSession(ctx.item, key)) {
           items.linkOrcaSession(id, { ...session, source }, row)
         }
         if (!current.key) {

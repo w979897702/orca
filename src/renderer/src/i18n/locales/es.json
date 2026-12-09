@@ -31979,6 +31979,19 @@
     }
   },
   "workBoard": {
+    "direct": {
+      "import": "Importar espacios de trabajo",
+      "help": "Usa el directorio original sin crear un worktree. Al eliminar el Work se conserva el directorio.",
+      "all": "Seleccionar todo",
+      "submit": "Importar selección",
+      "folder": "Carpeta",
+      "sessions": "Sesiones: {{count}}",
+      "pinImport": "Fijar arriba al importar",
+      "pinCreate": "Fijar arriba al crear",
+      "label": "Directorio original",
+      "path": "Vincular un directorio local (sin worktree)",
+      "empty": "No hay espacios de trabajo para importar."
+    },
     "brief": {
       "title": "Prioridades de hoy",
       "versions": "Próximas versiones",
@@ -32095,6 +32108,9 @@
       "remove": "Quitar fechas manuales"
     },
     "cockpit": {
+      "pinned": "Fijados",
+      "pin": "Fijar arriba",
+      "unpin": "Desfijar",
       "dropInto": "Soltar en «{{status}}»",
       "title": "Cabina de mando",
       "list": "Lista de tareas",

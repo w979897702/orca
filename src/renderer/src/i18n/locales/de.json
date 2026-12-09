@@ -31464,6 +31464,19 @@
     }
   },
   "workBoard": {
+    "direct": {
+      "import": "Arbeitsbereiche importieren",
+      "help": "Verwendet den ursprünglichen Ordner ohne neuen Worktree. Beim Löschen des Work bleibt der Ordner erhalten.",
+      "all": "Alle auswählen",
+      "submit": "Auswahl importieren",
+      "folder": "Ordner",
+      "sessions": "Sitzungen: {{count}}",
+      "pinImport": "Nach dem Import oben anheften",
+      "pinCreate": "Nach dem Erstellen oben anheften",
+      "label": "Originalordner",
+      "path": "Lokalen Ordner direkt verknüpfen (ohne Worktree)",
+      "empty": "Keine Arbeitsbereiche zum Importieren."
+    },
     "brief": {
       "title": "Heute im Fokus",
       "versions": "Anstehende Releases",
@@ -31580,6 +31593,9 @@
       "remove": "Manuelle Termine entfernen"
     },
     "cockpit": {
+      "pinned": "Angeheftet",
+      "pin": "Oben anheften",
+      "unpin": "Loslösen",
       "dropInto": "In „{{status}}“ ablegen",
       "title": "Cockpit",
       "list": "Aufgabenliste",

@@ -1,8 +1,17 @@
+import { Pin, PinOff } from 'lucide-react'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import {
+  ContextMenu,
+  ContextMenuTrigger,
+  ContextMenuContent,
+  ContextMenuItem
+} from '@/components/ui/context-menu'
+import { attentionPrs } from './work-board-command-items'
 import type { ComponentProps } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { workPrStatus, type WorkPrStatuses } from '../../../../shared/work-items/pr-status'
+import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import { statusColors, useBoardLabels } from './work-board-labels'
 import type { CommandStatus } from './work-board-drop'
 import type { Item } from './work-board-rpc'
@@ -14,19 +23,11 @@ import {
 import { currentWorkStage, nextWorkStage, workStageLabels } from './work-stage-labels'
 import { Badge } from '@/components/ui/badge'
 
-export function attentionPrs(item: Item, prs: WorkPrStatuses) {
-  if (['done', 'canceled'].includes(item.display?.status ?? item.status)) {
-    return []
-  }
-  return (item.deliverySummary?.prUrls ?? []).flatMap((raw) => {
-    const pr = workPrStatus(raw, prs)
-    return pr?.needsAttention ? [pr] : []
-  })
-}
-
 type RowProps = {
   item: Item
   prs: WorkPrStatuses
+  pinned?: boolean
+  onPin: (id: string) => void
   selected: boolean
   select: (id: string) => void
 }
@@ -42,8 +43,9 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
     activeStage ??
     nextWorkStage(item)?.next ??
     stages.find((id) => (item.workflowStages[id]?.status ?? 'idle') === 'idle')
-  const label =
-    status === 'done' || status === 'canceled'
+  const label = item.directDirectory
+    ? t('workBoard.direct.label', 'Original directory')
+    : status === 'done' || status === 'canceled'
       ? statuses[status]
       : item.autoPilotUntil
         ? t('workBoard.cockpit.autoPilot', 'Auto-pilot')
@@ -86,27 +88,66 @@ export function CommandRow({
   prs,
   selected,
   select,
+  pinned,
+  onPin,
   dragProps
 }: RowProps & { dragProps?: ComponentProps<'button'> }) {
+  const t = useTranslate()
+  const label = pinned
+    ? t('workBoard.cockpit.unpin', 'Unpin')
+    : t('workBoard.cockpit.pin', 'Pin to top')
+  const Icon = pinned ? PinOff : Pin
   return (
-    <div data-current={selected} className="rounded-md data-[current=true]:bg-accent">
-      <Button
-        {...dragProps}
-        size="menu"
-        variant={selected ? 'ghost-on-accent-inset' : 'ghost-inset'}
-        data-work-row={item.id}
-        data-current={selected}
-        aria-current={selected || undefined}
-        onClick={() => select(item.id)}
-        className={`h-auto w-full text-left ${dragProps ? 'touch-none cursor-grab' : ''}`}
-      >
-        <CommandRowContent item={item} prs={prs} />
-      </Button>
-    </div>
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div
+          data-current={selected}
+          data-command-row={item.id}
+          className="group/row flex items-center rounded-md data-[current=true]:bg-accent"
+        >
+          <Button
+            {...dragProps}
+            size="menu"
+            variant={selected ? 'ghost-on-accent-inset' : 'ghost-inset'}
+            data-work-row={item.id}
+            data-current={selected}
+            aria-current={selected || undefined}
+            onClick={() => select(item.id)}
+            className={`h-auto min-w-0 flex-1 text-left ${dragProps ? 'touch-none cursor-grab' : ''}`}
+          >
+            <CommandRowContent item={item} prs={prs} />
+          </Button>
+          <span className="shrink-0 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon-xs"
+                  variant="ghost-inset"
+                  aria-label={label}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onPin(item.id)
+                  }}
+                >
+                  <Icon className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{label}</TooltipContent>
+            </Tooltip>
+          </span>
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuItem onSelect={() => onPin(item.id)}>
+          <Icon />
+          {label}
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
   )
 }
 
-function SortableCommandRow({ status, ...props }: RowProps & { status: CommandStatus }) {
+function SortableCommandRow({ status, ...props }: RowProps & { status: CommandStatus | 'pinned' }) {
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, isDragging, isOver } =
     useSortable({
       id: props.item.id,
@@ -128,12 +169,14 @@ function SortableCommandRow({ status, ...props }: RowProps & { status: CommandSt
 export function CommandSection({
   status,
   label,
+  onPin,
   items,
   prs,
   selected,
   select
 }: {
-  status: CommandStatus
+  status: CommandStatus | 'pinned'
+  onPin: (id: string) => void
   label: string
   items: Item[]
   prs: WorkPrStatuses
@@ -150,17 +193,22 @@ export function CommandSection({
     <section
       ref={setNodeRef}
       data-work-status={status}
-      className={`mb-3 rounded-md ${highlighted ? 'ring-1 ring-inset ring-ring' : ''}`}
+      className={`mb-3 ${status === 'pinned' ? 'border-b pb-2' : ''} rounded-md ${highlighted ? 'ring-1 ring-inset ring-ring' : ''}`}
     >
       <h2 className="flex items-center gap-2 px-2 py-1 text-2xs font-semibold text-muted-foreground">
-        <span aria-hidden className={`size-1.5 rounded-full ${statusColors[status]}`} />
+        {status === 'pinned' ? (
+          <Pin aria-hidden className="size-3" />
+        ) : (
+          <span aria-hidden className={`size-1.5 rounded-full ${statusColors[status]}`} />
+        )}
         {label}
       </h2>
       <SortableContext items={items} strategy={verticalListSortingStrategy}>
         {items.map((item) => (
           <SortableCommandRow
             key={item.id}
-            {...{ item, status, select, prs }}
+            pinned={status === 'pinned'}
+            {...{ item, status, select, prs, onPin }}
             selected={item.id === selected}
           />
         ))}

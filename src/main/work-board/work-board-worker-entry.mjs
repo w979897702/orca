@@ -22,6 +22,9 @@ const operations = new Set([
   'environments.prepare',
   'get',
   'linkSession',
+  'createDirectWork',
+  'importDirectWorks',
+  'listImportableWorkspaces',
   'list',
   'simulator',
   'store.removeRepositoryRegistration',
@@ -60,6 +63,7 @@ const operations = new Set([
 const hostCall = (operation, ...args) => callWorkBoardPort(parentPort, operation, args)
 const host = {
   getWorktreePs: (...args) => hostCall('getWorktreePs', ...args),
+  listWorkspaceSessions: (id) => hostCall('listWorkspaceSessions', id),
   listVisibleRepos: () => hostCall('listVisibleRepos'),
   deleteProjectHostSetup: (...args) => hostCall('deleteProjectHostSetup', ...args),
   addRepo: (...args) => hostCall('addRepo', ...args),
