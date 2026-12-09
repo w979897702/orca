@@ -18,6 +18,9 @@ export function commandIndicator(item: Item, prs: WorkPrStatuses, unread: boolea
   if (status === 'done' || status === 'canceled') {
     return null
   }
+  if (status === 'in_progress') {
+    return 'working'
+  }
   if (
     unread ||
     item.waiting ||
@@ -26,7 +29,7 @@ export function commandIndicator(item: Item, prs: WorkPrStatuses, unread: boolea
   ) {
     return 'attention'
   }
-  return status === 'in_progress' ? 'working' : null
+  return null
 }
 
 export function commandNeedsDecision(item: Item, prs: WorkPrStatuses) {

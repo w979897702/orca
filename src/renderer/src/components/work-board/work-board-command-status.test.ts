@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest'
+import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import { commandIndicator } from './work-board-command-items'
 import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import { useAppStore } from '@/store'
 import { hasWorkUnread } from './work-board-unread'
 import type { Item } from './work-board-rpc'
 
-it('待拍板只提示本 Work 的未读、待答问题或 PR 告警，进行中且已读时转圈', () => {
+it('待拍板只提示本 Work 的未读、待答问题或 PR 告警，进行中优先转圈', () => {
   const session = {
     kind: 'chat',
     sessionId: 'chat-a',
@@ -52,25 +53,24 @@ it('待拍板只提示本 Work 的未读、待答问题或 PR 告警，进行中
     )
   ).toBe('attention')
   const url = 'https://github.com/example/repo/pull/1'
-  expect(
-    commandIndicator(
-      { ...item, deliverySummary: { prUrls: [url] } },
-      {
-        [url]: {
-          url,
-          needsAttention: true,
-          ciState: 'failing',
-          state: 'OPEN',
-          reviewState: 'pending',
-          failedChecks: ['build'],
-          commentCount: 0,
-          fetchedAt: ''
-        }
-      },
-      false
-    )
-  ).toBe('attention')
+  const withPr = { ...item, deliverySummary: { prUrls: [url] } }
+  const prs = {
+    [url]: {
+      url,
+      needsAttention: true,
+      ciState: 'failing',
+      state: 'OPEN',
+      reviewState: 'pending',
+      failedChecks: ['build'],
+      commentCount: 0,
+      fetchedAt: ''
+    }
+  } satisfies WorkPrStatuses
+  expect(commandIndicator(withPr, prs, false)).toBe('attention')
   expect(commandIndicator({ ...item, status: 'in_progress' }, {}, false)).toBe('working')
+  expect(commandIndicator({ ...withPr, status: 'in_progress', waiting: true }, prs, true)).toBe(
+    'working'
+  )
   for (const status of ['done', 'canceled'] as const) {
     expect(commandIndicator({ ...item, status, waiting: true }, {}, true)).toBeNull()
   }
