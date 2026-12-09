@@ -10,11 +10,14 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
 import type { Item } from './work-board-rpc'
-import { statusColors, useBoardLabels } from './work-board-labels'
+import { WorkBoardCommandStatus } from './WorkBoardCommandStatus'
+import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
+import { useBoardLabels } from './work-board-labels'
 import { Action } from './work-board-actions'
 
 export function WorkBoardWorkbenchHeader({
   item,
+  prs,
   session,
   details,
   toggleDetails,
@@ -27,6 +30,7 @@ export function WorkBoardWorkbenchHeader({
   otherDecisions
 }: {
   item: Item
+  prs: WorkPrStatuses
   session?: WorkBoardSession
   details: boolean
   toggleDetails: () => void
@@ -47,13 +51,15 @@ export function WorkBoardWorkbenchHeader({
   return (
     <header className="flex h-11 shrink-0 items-center gap-2 border-b px-4">
       <div className="flex min-w-0 flex-1 items-center gap-2">
+        <WorkBoardCommandStatus item={item} prs={prs} />
         <span
           title={
             item.waiting ? t('workBoard.native.waitingReply', 'Awaiting reply') : statuses[status]
           }
-          className={`size-2 shrink-0 rounded-full ${item.waiting ? 'bg-status-warning' : statusColors[status]}`}
-        />
-        <span className="shrink-0 font-mono text-2xs text-muted-foreground">{item.identifier}</span>
+          className="shrink-0 font-mono text-2xs text-muted-foreground"
+        >
+          {item.identifier}
+        </span>
         <h1 className="min-w-0 text-sm font-semibold" title={item.title}>
           <span className="block truncate">{item.title}</span>
         </h1>

@@ -32179,6 +32179,7 @@
       "verify": "Vérification"
     },
     "native": {
+      "collapsedSessions": "Repliées ({{count}})",
       "inProgress": "En cours",
       "toDo": "À faire",
       "onHold": "En pause",

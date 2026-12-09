@@ -29,6 +29,7 @@ import type { BoardData } from './WorkBoardPage'
 import { detect } from './WorkBoardDragTargets'
 import { resolveCommandListMove, type CommandStatus } from './work-board-drop'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
+import { Cleanup } from './WorkBoardCleanup'
 import { CommandSection, CommandRow, CommandRowContent } from './WorkBoardCommandRows'
 
 export function useCockpitShortcuts(cockpit: boolean, move: (step: number) => string | undefined) {
@@ -304,15 +305,18 @@ export function WorkBoardCommandList({
           )}
           {!decisionsOnly && groups.history.length > 0 && (
             <section className="border-t pt-1">
-              <Button
-                size="xs"
-                variant="ghost-inset"
-                aria-expanded={history}
-                onClick={toggleHistory}
-              >
-                <ChevronRight className={history ? 'rotate-90' : undefined} />{' '}
-                {t('workBoard.native.history', 'History')} ({groups.history.length})
-              </Button>
+              <div className="flex items-center justify-between gap-1">
+                <Button
+                  size="xs"
+                  variant="ghost-inset"
+                  aria-expanded={history}
+                  onClick={toggleHistory}
+                >
+                  <ChevronRight className={history ? 'rotate-90' : undefined} />{' '}
+                  {t('workBoard.native.history', 'History')} ({groups.history.length})
+                </Button>
+                <Cleanup compact refresh={refresh} />
+              </div>
               {history &&
                 groups.history.map((item) => (
                   <CommandRow

@@ -31763,6 +31763,7 @@
       "title": "待我拍板"
     },
     "native": {
+      "collapsedSessions": "已收起（{{count}}）",
       "chatUnavailable": "无法打开这个聊天会话。",
       "details": "详情",
       "historyHintDetails": "可在详情中查看需求和历史会话。",

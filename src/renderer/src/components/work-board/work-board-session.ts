@@ -57,9 +57,7 @@ export async function openWorkBoardSession(session: WorkBoardSession): Promise<v
   useAppStore.getState().activateTab(tab.id, { worktreeId, preservePreview: true })
 }
 
-export function workSessionKey(session: WorkBoardSession) {
-  return `orca:${session.kind}:${session.sessionId}`
-}
+export { workSessionKey } from '../../../../shared/work-items/work-board-session'
 
 export const localChatTarget = { kind: 'local' } as const
 

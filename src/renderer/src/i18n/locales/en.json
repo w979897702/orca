@@ -33468,6 +33468,7 @@
       "verify": "Verification"
     },
     "native": {
+      "collapsedSessions": "Collapsed ({{count}})",
       "chatUnavailable": "This chat could not be opened.",
       "details": "Details",
       "historyHintDetails": "View requirements and linked sessions in Details.",

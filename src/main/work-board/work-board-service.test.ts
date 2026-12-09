@@ -738,7 +738,7 @@ it('快速开工提取链接、标题与场景，兼容纯链接和纯文本', (
   })
   expect(parseQuickIntakeInput('https://team.larksuite.com/docx/abc')).toMatchObject({
     title: '飞书文档',
-    workflowPreset: 'standard'
+    workflowPreset: 'quick_fix'
   })
   expect(
     parseQuickIntakeInput('https://github.com/demo/app,https://example.org/wiki/Page_(UI)')
@@ -755,7 +755,7 @@ it('快速开工提取链接、标题与场景，兼容纯链接和纯文本', (
   expect(parseQuickIntakeInput('调整邀请入口')).toEqual({
     title: '调整邀请入口',
     resources: [],
-    workflowPreset: 'standard'
+    workflowPreset: 'quick_fix'
   })
 })
 

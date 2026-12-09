@@ -32613,6 +32613,7 @@
       "verify": "Verificação"
     },
     "native": {
+      "collapsedSessions": "Recolhidas ({{count}})",
       "inProgress": "Em andamento",
       "toDo": "A fazer",
       "onHold": "Em espera",

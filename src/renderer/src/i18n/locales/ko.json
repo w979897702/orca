@@ -32037,6 +32037,7 @@
       "verify": "검증"
     },
     "native": {
+      "collapsedSessions": "접힌 세션 ({{count}})",
       "inProgress": "진행 중",
       "toDo": "할 일",
       "onHold": "보류",

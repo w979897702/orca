@@ -6,6 +6,7 @@ import {
   ContextMenuContent,
   ContextMenuItem
 } from '@/components/ui/context-menu'
+import { WorkBoardCommandStatus } from './WorkBoardCommandStatus'
 import { attentionPrs } from './work-board-command-items'
 import type { ComponentProps } from 'react'
 import { useDroppable } from '@dnd-kit/core'
@@ -55,17 +56,16 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
   return (
     <span className="grid w-full min-w-0 gap-0.5">
       <span className="flex min-w-0 items-center gap-1.5">
-        <span
-          aria-hidden
-          className={`size-1.5 shrink-0 rounded-full ${item.waiting ? statusColors.in_review : statusColors[status]}`}
-        />
+        <span aria-hidden className="flex w-3 shrink-0 items-center justify-center">
+          <WorkBoardCommandStatus item={item} prs={prs} />
+        </span>
         <span title={item.title} className="min-w-0 flex-1 truncate text-[13px] font-medium">
           {item.title}
         </span>
         <span className="shrink-0 font-mono text-3xs text-muted-foreground">{item.identifier}</span>
       </span>
       {attention.length > 0 && (
-        <span className="flex flex-wrap gap-1 pl-3">
+        <span className="flex flex-wrap gap-1 pl-4.5">
           {attention.some((pr) => pr.ciState === 'failing') && (
             <Badge variant="urgent">{t('workBoard.sentinel.ciFailed', 'CI failed')}</Badge>
           )}
@@ -76,7 +76,7 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
           )}
         </span>
       )}
-      <span title={item.liveSummary} className="truncate pl-3 text-2xs text-muted-foreground">
+      <span title={item.liveSummary} className="truncate pl-4.5 text-2xs text-muted-foreground">
         {[label, item.liveSummary].filter(Boolean).join(' · ')}
       </span>
     </span>

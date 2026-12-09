@@ -32111,6 +32111,7 @@
       "verify": "Doğrulama"
     },
     "native": {
+      "collapsedSessions": "Daraltılanlar ({{count}})",
       "inProgress": "Devam ediyor",
       "toDo": "Yapılacaklar",
       "onHold": "Beklemede",

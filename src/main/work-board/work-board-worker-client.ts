@@ -1,5 +1,6 @@
 import type { MessagePort, Worker } from 'node:worker_threads'
 import type { RpcContext } from '../runtime/rpc/core'
+import type { WorkBoardSession } from '../../shared/work-items/work-board-session'
 import type { RoleRoute } from '../../shared/work-items/role-routing'
 import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn'
 import {
@@ -22,6 +23,7 @@ type HostOperation =
 type HostRequest = { reply: MessagePort } & (
   | { [K in HostOperation]: { operation: K; args: Parameters<Runtime[K]> } }[HostOperation]
   | { operation: 'listWorkspaceSessions'; args: [string] }
+  | { operation: 'getChatActivityTimes'; args: [WorkBoardSession[]] }
   | { operation: 'getSessionRecord'; args: [string] }
 )
 
@@ -59,6 +61,23 @@ async function runHostRequest(runtime: Runtime, request: HostRequest) {
         })
       }
       return [...sessions.values()]
+    }
+    case 'getChatActivityTimes': {
+      const store = await runtime.openAgentSessionRecordStore()
+      const times = new Map<string, Map<string, number>>()
+      for (const { sessionId, worktreeId } of request.args[0]) {
+        const record = store.getRecord(sessionId)
+        if (
+          record?.location.executionHostId !== 'local' ||
+          record.location.workspaceId !== worktreeId
+        ) {
+          continue
+        }
+        const workspace = times.get(worktreeId) ?? new Map<string, number>()
+        workspace.set(sessionId, record.lastTurn?.at ?? record.updatedAt)
+        times.set(worktreeId, workspace)
+      }
+      return times
     }
     case 'getSessionRecord': {
       const store = await runtime.openAgentSessionRecordStore()

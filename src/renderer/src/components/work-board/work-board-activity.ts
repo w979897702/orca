@@ -47,6 +47,7 @@ export async function readWorkBoardActivity(key: string) {
         title: worker.title,
         agent: worker.agent,
         state: worker.state,
+        updatedAt: worker.settledAt ?? worker.progressUpdatedAt ?? worker.startedAt,
         createdAt: new Date(worker.startedAt).toISOString()
       }))
   }

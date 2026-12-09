@@ -57,11 +57,7 @@ export function parseQuickIntakeInput(rawText: string) {
       .find((line) => /[\p{L}\p{N}]/u.test(line)) ??
     resources[0]?.name ??
     ''
-  const workflowPreset: WorkflowPreset =
-    resources.some((link) => link.name === 'QSE 缺陷') ||
-    /\bbugs?\b|修复|闪退|报错|异常/i.test(rawText)
-      ? 'quick_fix'
-      : 'standard'
+  const workflowPreset: WorkflowPreset = 'quick_fix'
   return { title, resources, workflowPreset }
 }
 

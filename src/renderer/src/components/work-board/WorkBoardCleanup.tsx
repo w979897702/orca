@@ -10,7 +10,11 @@ import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { RotateCw } from 'lucide-react'
 type Refresh = { refresh: () => Promise<void> }
-export function Cleanup({ refresh, workItemId }: Refresh & { workItemId?: string }) {
+export function Cleanup({
+  refresh,
+  workItemId,
+  compact
+}: Refresh & { compact?: boolean; workItemId?: string }) {
   const t = useTranslate()
 
   const [preview, setPreview] = useState<Preview>(),
@@ -115,6 +119,8 @@ export function Cleanup({ refresh, workItemId }: Refresh & { workItemId?: string
   return (
     <>
       <Action
+        size={compact ? 'xs' : undefined}
+        variant={compact ? 'ghost' : undefined}
         run={async () => {
           setOpen(true)
           if (!job) {

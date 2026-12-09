@@ -33609,6 +33609,7 @@
       "verify": "Приёмка"
     },
     "native": {
+      "collapsedSessions": "Свёрнуто ({{count}})",
       "inProgress": "В работе",
       "toDo": "К выполнению",
       "onHold": "Отложено",

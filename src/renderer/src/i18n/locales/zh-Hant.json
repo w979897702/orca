@@ -31274,6 +31274,7 @@
       "verify": "驗證驗收"
     },
     "native": {
+      "collapsedSessions": "已收合（{{count}}）",
       "inProgress": "執行中",
       "toDo": "待處理",
       "onHold": "擱置",

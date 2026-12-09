@@ -1,3 +1,4 @@
+import { agentFor, addSessionTimes } from './work-board-session-activity.mjs'
 import { directPath, isDirectWorkspace } from './direct-workspace.mjs'
 import { isWorkspaceDirectory } from './workspace-directory.mjs'
 import { workStageResources } from '../../shared/work-items/quick-intake.ts'
@@ -19,21 +20,6 @@ import { simulatorCandidates, unlockAndroidPhysicalDevice } from './simulator-po
 
 function sessionKey(session) {
   return `orca:${session.kind}:${session.sessionId}`
-}
-function agentFor(rows, session) {
-  if (!session) {
-    return
-  }
-  return rows
-    .find((row) => row.worktreeId === session.worktreeId)
-    ?.agents?.find((agent) => {
-      const tab = agent.paneKey?.split(':')[0]
-      return session.kind === 'chat'
-        ? tab === `structured-agent-session-${session.sessionId}` ||
-            (agent.orcaSessionId === session.sessionId &&
-              tab?.startsWith('structured-agent-session-'))
-        : tab === session.sessionId
-    })
 }
 function latestAgentSummary(coordinator, relatedAgents) {
   const candidates = relatedAgents.filter(
@@ -313,6 +299,11 @@ export async function openWorkBoard(userData, host, options) {
         )
       })
     }
+    await addSessionTimes(
+      host,
+      rows,
+      decorated.flatMap((item) => item.orcaSessions ?? [])
+    )
     return projectWorkItems(decorated, [], { orcaStates: states }).items
   }
   async function registerWorkspace(item, directory, direct) {

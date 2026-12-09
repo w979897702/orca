@@ -119,7 +119,8 @@ export function WorkBoardWorkbench({
   return (
     <section aria-label={item.identifier} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <WorkBoardWorkbenchHeader
-        item={current}
+        item={item}
+        prs={data.prs}
         session={session}
         details={details}
         toggleDetails={() => setDetails(!details)}

@@ -31678,6 +31678,7 @@
       "verify": "Verifizierung"
     },
     "native": {
+      "collapsedSessions": "Eingeklappt ({{count}})",
       "inProgress": "In Bearbeitung",
       "toDo": "Zu erledigen",
       "onHold": "Zurückgestellt",

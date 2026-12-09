@@ -63,6 +63,7 @@ const operations = new Set([
 const hostCall = (operation, ...args) => callWorkBoardPort(parentPort, operation, args)
 const host = {
   getWorktreePs: (...args) => hostCall('getWorktreePs', ...args),
+  getChatActivityTimes: (sessions) => hostCall('getChatActivityTimes', sessions),
   listWorkspaceSessions: (id) => hostCall('listWorkspaceSessions', id),
   listVisibleRepos: () => hostCall('listVisibleRepos'),
   deleteProjectHostSetup: (...args) => hostCall('deleteProjectHostSetup', ...args),
