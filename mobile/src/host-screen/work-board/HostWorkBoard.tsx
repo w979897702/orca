@@ -8,6 +8,7 @@ import {
   structuredOpenReveal
 } from '../../session/native-chat/agent-session/mobile-structured-session-open-rpc'
 import { useMemo, useState } from 'react'
+import { useWorkBoardRefresh } from './use-work-board-refresh'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   mobileWorkBoardItem,
@@ -56,6 +57,8 @@ export default function HostWorkBoard({
     setSelectedItemId(null)
     onOpen(worktreeId, paneKey)
   }
+  // subscribed 由主机页的 useFocusEffect 驱动，嵌入式列表则跟随挂载状态。
+  const active = subscribed && connected && Boolean(client)
   const board = useQuery({
     queryKey: ['work-board', hostId],
     queryFn: async () => {
@@ -74,13 +77,16 @@ export default function HostWorkBoard({
       }
       const snapshot = mobileWorkBoardSnapshot.parse(reply.result)
       if (snapshot.unreadScopeVersion) {
-        void cache.invalidateQueries({
-          queryKey: ['work-board-unread', hostId, snapshot.unreadScopeVersion]
-        })
+        void cache.invalidateQueries(
+          { queryKey: ['work-board-unread', hostId, snapshot.unreadScopeVersion] },
+          { cancelRefetch: false }
+        )
       }
       return snapshot
     },
-    enabled: connected && Boolean(client),
+    enabled: active,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
     retry: false,
     refetchInterval: 30_000
   })
@@ -88,7 +94,7 @@ export default function HostWorkBoard({
   const unreadKey = ['work-board-unread', hostId, unreadScopeVersion] as const
   const unread = useQuery({
     queryKey: unreadKey,
-    enabled: subscribed && connected && !authFailed && Boolean(client && unreadScopeVersion),
+    enabled: active && !authFailed && Boolean(unreadScopeVersion),
     queryFn: async ({ signal }) => {
       if (!client || !unreadScopeVersion) {
         throw new Error('work_board_unread_unavailable')
@@ -108,6 +114,7 @@ export default function HostWorkBoard({
     refetchOnWindowFocus: true,
     refetchInterval: 3000
   })
+  useWorkBoardRefresh(hostId, active ? client : null)
   const unreadIds = useMemo(() => new Set(unread.data), [unread.data])
 
   async function request(
