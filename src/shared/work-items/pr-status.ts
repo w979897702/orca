@@ -19,8 +19,13 @@ export type WorkPrStatus = {
 export type WorkPrStatuses = Record<string, WorkPrStatus>
 
 export function parseGitHubPrUrl(raw: string) {
-  const url = URL.parse(raw.trim())
-  if (url?.origin !== 'https://github.com' || url.username || url.password) {
+  let url: URL
+  try {
+    url = new URL(raw.trim())
+  } catch {
+    return null
+  }
+  if (url.origin !== 'https://github.com' || url.username || url.password) {
     return null
   }
   const match = /^\/([\w-]+)\/([\w.-]+)\/pull\/([1-9]\d*)\/?$/.exec(url.pathname)

@@ -9273,7 +9273,6 @@
       "confirm": "Confirm delivery (mark done)"
     },
     "decisions": "Decisions",
-    "noDecisions": "No tasks need a decision",
     "create": "New Work",
     "submit": "Create",
     "workTitle": "Title",
@@ -9286,12 +9285,8 @@
     "subtitleActive": "{{count}} active",
     "loading": "Loading board…",
     "emptyTitle": "No tasks yet",
-    "emptyStatus": "No {{status}} tasks",
     "searchPlaceholder": "Search ID, title, group, or repo",
-    "allGroups": "All groups",
     "ungrouped": "Ungrouped",
-    "expandAll": "Expand all",
-    "collapseAll": "Collapse all",
     "offlineTitle": "Host disconnected",
     "refreshFailed": "Refresh failed",
     "cachedNotice": "Showing cached data.",
@@ -9330,6 +9325,41 @@
       "noLinks": "No PRD or Figma links yet.",
       "confirmDelivery": "Mark {{identifier}} as done and remove it from active Work?",
       "simulator": "{{platform}} simulator · {{name}}"
+    },
+    "brief": {
+      "prAlerts": "PR alerts",
+      "schedule": "Schedule changes",
+      "title": "Today’s focus",
+      "versions": "Upcoming releases"
+    },
+    "calendar": {
+      "all": "All",
+      "freeze": "Code freeze",
+      "inDays": "{{milestone}} in {{days}} days",
+      "listView": "List",
+      "monthView": "Month",
+      "nextMonth": "Next month",
+      "previousMonth": "Previous month",
+      "qa": "QA",
+      "release": "Release",
+      "title": "Release calendar",
+      "view": "View in cockpit"
+    },
+    "cockpit": {
+      "pin": "Pin to top",
+      "pinned": "Pinned",
+      "unpin": "Unpin"
+    },
+    "direct": {
+      "label": "Original directory"
+    },
+    "sentinel": {
+      "ciFailed": "CI failed",
+      "fixCi": "Dispatch CI fix",
+      "fixReview": "Dispatch review fixes",
+      "reviewChanges": "Review changes requested",
+      "ciPassing": "CI passed",
+      "ciPending": "CI running"
     }
   }
 }

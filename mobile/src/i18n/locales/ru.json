@@ -62,7 +62,6 @@
       "confirm": "Подтвердить сдачу и завершить"
     },
     "decisions": "Ждут решения",
-    "noDecisions": "Нет задач, требующих решения",
     "panel": {
       "rerun": "Запустить повторно",
       "prdHint": "С помощью review-prd проверьте требования, макеты и критерии приёмки.",
@@ -73,6 +72,41 @@
       "noLinks": "Ссылок на PRD или Figma пока нет.",
       "confirmDelivery": "Отметить {{identifier}} как завершённую задачу и убрать из активных?",
       "simulator": "Симулятор {{platform}} · {{name}}"
+    },
+    "brief": {
+      "prAlerts": "Предупреждения PR",
+      "schedule": "Изменения графика",
+      "title": "В фокусе сегодня",
+      "versions": "Ближайшие релизы"
+    },
+    "calendar": {
+      "all": "Все",
+      "freeze": "Заморозка кода",
+      "inDays": "{{milestone}} через {{days}} дн.",
+      "listView": "Список",
+      "monthView": "Месяц",
+      "nextMonth": "Следующий месяц",
+      "previousMonth": "Предыдущий месяц",
+      "qa": "Тестирование",
+      "release": "Релиз",
+      "title": "Календарь релизов",
+      "view": "Открыть в центре управления"
+    },
+    "cockpit": {
+      "pin": "Закрепить сверху",
+      "pinned": "Закреплённые",
+      "unpin": "Открепить"
+    },
+    "direct": {
+      "label": "Исходная папка"
+    },
+    "sentinel": {
+      "ciFailed": "Сбой CI",
+      "fixCi": "Поручить исправление CI",
+      "fixReview": "Поручить правки по ревью",
+      "reviewChanges": "Требуются правки по ревью",
+      "ciPassing": "CI пройден",
+      "ciPending": "CI выполняется"
     }
   },
   "workspaceCoordinator": {

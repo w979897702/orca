@@ -5,7 +5,7 @@ import { mobileWorkBoardItem } from './mobile-work-board'
 import { crossReviewModes, workflowPresets } from './workflow-preset'
 
 import { deliveryReviewStatuses, maxUiEvidenceImages, isUiEvidencePath } from './workflow-delivery'
-import { workflowStageStatuses } from './workflow-stages'
+import { workflowStageIds, workflowStageStatuses } from './workflow-stages'
 
 const id = lazyZodSchema(() => z.string().min(1))
 const version = lazyZodSchema(() => z.number().int().positive())
@@ -48,7 +48,13 @@ export const WorkStageSet = lazyZodSchema(() =>
   })
 )
 export const MobileWorkStageRun = lazyZodSchema(() =>
-  WorkId.extend({ stage: id, ifStageUpdatedAt: z.string().nullable() })
+  z.union([
+    WorkId.extend({
+      stage: z.enum([...workflowStageIds.standard, ...workflowStageIds.quick_fix]),
+      ifStageUpdatedAt: z.string().nullable()
+    }),
+    WorkId.extend({ prUrl: z.url(), action: z.enum(['fix_ci', 'address_review']) })
+  ])
 )
 export const WorkVersion = lazyZodSchema(() => z.object({ id, ifVersion: version }))
 export const WorkImportDirect = lazyZodSchema(() =>

@@ -1,229 +1,172 @@
-import { workStageProgress, workPresetLabels } from './work-board-workflow'
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
-import { ChevronDown, ChevronRight, GitBranch } from 'lucide-react-native'
+import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native'
+import { Pin, PinOff } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { pressedStyle, spacing } from '../theme/mobile-theme'
-import { useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
-import {
-  normalizeRepos,
-  priorityTone,
-  workBoardPriorityLabel,
-  type WorkBoardGroupSection,
-  type MobileWorkBoardStatus,
-  type WorkBoardListEntry
-} from './work-board-model'
+import { useThemedStyles } from '../theme/themed-styles'
 import { workBoardStylesSheet } from './work-board-styles'
-
-const MAX_CARD_REPOS = 4
-
+import { type MobileWorkBoardItem, workBoardStatusLabel } from './work-board-model'
+import { NavBarButton } from '../components/nav-bar/NavBarButton'
+import { itemPrs, resultSignature } from './mobile-cockpit'
+import type { WorkPrStatuses } from '../../../src/shared/work-items/pr-status'
+export type CockpitGroup = 'pinned' | 'todo' | 'in_progress' | 'in_review' | 'pending'
+export type CockpitEntry = { group: CockpitGroup; count: number } | MobileWorkBoardItem
 export function MobileWorkBoardList({
   entries,
+  pins,
+  read,
+  prs,
+  open,
+  details,
+  togglePin,
   loading,
-  bottomInset,
-  statusLabel,
-  hasMultipleGroups,
-  allClosed,
   onRefresh,
-  onToggleGroup,
-  onToggleAll,
-  onSelectItem
+  bottomInset,
+  disabled
 }: {
-  entries: readonly WorkBoardListEntry[]
+  entries: CockpitEntry[]
+  pins: string[]
+  read: Record<string, string>
+  prs: WorkPrStatuses
+  open: (item: MobileWorkBoardItem) => void
+  details: (item: MobileWorkBoardItem) => void
+  togglePin: (id: string) => void
   loading: boolean
-  bottomInset: number
-  statusLabel: string
-  hasMultipleGroups: boolean
-  allClosed: boolean
   onRefresh: () => void
-  onToggleGroup: (groupKey: string) => void
-  onToggleAll: () => void
-  onSelectItem: (id: string) => void
+  bottomInset: number
+  disabled: boolean
 }) {
-  const t = useMobileTranslation()
-  const colors = useMobileColors()
-  const styles = useThemedStyles(workBoardStylesSheet)
-
+  const t = useMobileTranslation(),
+    colors = useMobileColors(),
+    s = useThemedStyles(workBoardStylesSheet)
+  const tones = {
+    pinned: [colors.bgRaised, colors.textSecondary],
+    in_review: [colors.agentQuestionTint, colors.statusAmberText],
+    in_progress: [colors.diffAddedBg, colors.statusGreen],
+    todo: [colors.translucentFill, colors.statusPurple],
+    pending: [colors.bgRaised, colors.textSecondary]
+  }
   return (
     <FlatList
       data={entries}
-      keyExtractor={(entry) => entry.key}
-      keyboardDismissMode="on-drag"
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.list, { paddingBottom: spacing.xl + bottomInset }]}
-      refreshControl={
-        <RefreshControl
-          refreshing={loading}
-          onRefresh={onRefresh}
-          tintColor={colors.textSecondary}
-          colors={[colors.accentBlue]}
-        />
-      }
-      ListHeaderComponent={
-        hasMultipleGroups ? (
-          <View style={styles.listToolbar}>
-            <Text style={styles.toolbarTitle}>{statusLabel}</Text>
-            <Pressable
-              onPress={onToggleAll}
-              hitSlop={8}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.toolbarAction, pressed && pressedStyle]}
-            >
-              <Text style={styles.toolbarActionText}>
-                {allClosed
-                  ? t('workBoard.expandAll', 'Expand all')
-                  : t('workBoard.collapseAll', 'Collapse all')}
-              </Text>
-            </Pressable>
-          </View>
-        ) : undefined
-      }
-      renderItem={({ item: entry }) => {
-        if (entry.type === 'group') {
+      keyExtractor={(e) => ('id' in e ? e.id : e.group)}
+      refreshing={loading}
+      onRefresh={onRefresh}
+      contentContainerStyle={{ paddingBottom: bottomInset + 12 }}
+      renderItem={({ item }) => {
+        if (!('id' in item)) {
+          const [backgroundColor, color] = tones[item.group]
+          const label =
+            item.group === 'pinned'
+              ? t('workBoard.cockpit.pinned', 'Pinned')
+              : item.group === 'in_review'
+                ? t('workBoard.decisions', 'Decisions')
+                : workBoardStatusLabel(item.group, t)
           return (
-            <Pressable
-              onPress={() => onToggleGroup(entry.groupKey)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: !entry.closed }}
-              testID={`work-board-group-${entry.label}`}
-              style={({ pressed }) => [styles.groupHeader, pressed && pressedStyle]}
-            >
-              {entry.closed ? (
-                <ChevronRight size={15} color={colors.textMuted} strokeWidth={2.2} />
-              ) : (
-                <ChevronDown size={15} color={colors.textMuted} strokeWidth={2.2} />
-              )}
-              <Text style={styles.groupTitle} numberOfLines={1}>
-                {entry.label}
-              </Text>
-              <View style={styles.countPill}>
-                <Text style={styles.countPillText}>{entry.count}</Text>
+            <View style={s.groupHeader}>
+              <View style={[s.tag, { backgroundColor }]}>
+                {item.group === 'pinned' && <Pin size={12} color={color} />}
+                <Text style={[s.statusLabel, { color }]}>
+                  {label} {item.count}
+                </Text>
               </View>
-            </Pressable>
+              <View style={[s.rule, { backgroundColor: colors.borderSubtle }]} />
+            </View>
           )
         }
-        const { item } = entry
-        const pTone = priorityTone(item.priority, colors)
-        const repos = normalizeRepos(item.repos)
-        const visibleRepos = repos.slice(0, MAX_CARD_REPOS)
-        const progress = workStageProgress(item, t)
-        const pilot = item.autoPilotUntil && item.status !== 'done' && item.status !== 'canceled'
-        const live = ['in_progress', 'in_review'].includes(item.status) && item.liveSummary?.trim()
-        const overflow = repos.length - visibleRepos.length
+        const alerts = itemPrs(item, prs).filter(({ pr }) => pr.needsAttention)
+        const unread =
+          Boolean(item.liveSummary || item.deliverySummary?.updatedAt) &&
+          read[item.id] !== resultSignature(item)
+        const pinned = pins.includes(item.id)
+        const subtitle = [
+          item.directDirectory ? t('workBoard.direct.label', 'Original directory') : item.group,
+          item.liveSummary || item.repos.join(' · ')
+        ]
+          .filter(Boolean)
+          .join(' · ')
         return (
-          <Pressable
-            onPress={() => onSelectItem(item.id)}
-            accessibilityRole="button"
-            testID={`work-board-card-${item.id}`}
-            style={({ pressed }) => [styles.card, pressed && pressedStyle]}
-          >
-            <View style={styles.cardTop}>
-              <View style={styles.cardMeta}>
-                <Text style={styles.identifier} numberOfLines={1}>
-                  {item.identifier}
+          <View style={[s.card, s.cockpitCard]}>
+            <Pressable
+              accessibilityRole="button"
+              testID={'work-board-card-' + item.id}
+              disabled={disabled}
+              onPress={() => open(item)}
+              style={s.cardMain}
+            >
+              <View style={s.indicator}>
+                {item.status === 'in_progress' ? (
+                  <ActivityIndicator size={14} color={colors.accentBlue} />
+                ) : unread || item.waiting || item.hasPendingQuestions || alerts.length > 0 ? (
+                  <View style={[s.dot, { backgroundColor: colors.accentBlue }]} />
+                ) : null}
+              </View>
+              <View style={s.deliveryValue}>
+                <Text style={s.identifier}>{item.identifier}</Text>
+                <Text numberOfLines={2} style={s.cardTitle}>
+                  {item.title}
                 </Text>
-                {item.priority !== 'none' ? (
-                  <View
-                    style={[
-                      styles.priorityBadge,
-                      { backgroundColor: pTone.tint, borderColor: pTone.border }
-                    ]}
-                  >
-                    <Text style={[styles.priorityText, { color: pTone.text }]}>
-                      {workBoardPriorityLabel(item.priority, t)}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-              <ChevronRight size={15} color={colors.textMuted} strokeWidth={2.1} />
-            </View>
-            <Text style={styles.cardTitle} numberOfLines={2}>
-              {item.title}
-            </Text>
-            {item.waiting || pilot || progress || item.workflowPreset === 'quick_fix' ? (
-              <View style={styles.repoRow}>
-                {item.waiting && (
-                  <Text style={[styles.signal, styles.waitingSignal]}>
-                    {t('workBoard.native.waitingReply', 'Awaiting reply')}
+                {!!subtitle && (
+                  <Text numberOfLines={1} style={s.summaryLine}>
+                    {subtitle}
                   </Text>
                 )}
-                {item.workflowPreset === 'quick_fix' && (
-                  <Text style={styles.signal}>{workPresetLabels(t).quick_fix}</Text>
-                )}
-                {!!pilot && (
-                  <Text style={[styles.signal, styles.pilotSignal]}>
-                    {t('workBoard.pilot.badge', 'Auto-advancing')}
-                  </Text>
-                )}
-                {!!progress && (
-                  <Text numberOfLines={1} style={styles.signal}>
-                    {progress}
-                  </Text>
-                )}
-              </View>
-            ) : null}
-            {!!live && (
-              <Text style={styles.summaryLine} numberOfLines={1}>
-                {live}
-              </Text>
-            )}
-            {visibleRepos.length > 0 ? (
-              <View style={styles.repoRow}>
-                {visibleRepos.map((repo) => {
-                  const modifiedColor = item.modifiedRepos?.includes(repo)
-                    ? colors.gitDecorationModified
-                    : undefined
-                  return (
-                    <View key={repo} style={styles.repoChip}>
-                      <GitBranch
-                        size={11}
-                        color={modifiedColor ?? colors.textMuted}
-                        strokeWidth={2.1}
-                      />
-                      <Text
-                        style={[styles.repoText, modifiedColor && { color: modifiedColor }]}
-                        numberOfLines={1}
-                      >
-                        {repo}
+                {(item.waiting || item.autoPilotUntil) && (
+                  <View style={s.repoRow}>
+                    {item.waiting && (
+                      <Text style={[s.signal, s.waitingSignal]}>
+                        {t('workBoard.native.waitingReply', 'Awaiting reply')}
                       </Text>
-                    </View>
-                  )
-                })}
-                {overflow > 0 ? (
-                  <View style={styles.repoChip}>
-                    <Text style={styles.repoText}>{`+${overflow}`}</Text>
+                    )}
+                    {!!item.autoPilotUntil && (
+                      <Text style={[s.signal, s.pilotSignal]}>
+                        {t('workBoard.pilot.badge', 'Auto-advancing')}
+                      </Text>
+                    )}
                   </View>
-                ) : null}
+                )}
+                {!!alerts.length && (
+                  <View style={s.repoRow}>
+                    {alerts.some(({ pr }) => pr.ciState === 'failing') && (
+                      <Text
+                        style={[
+                          s.signal,
+                          { color: colors.statusRed, backgroundColor: colors.diffDeletedBg }
+                        ]}
+                      >
+                        {t('workBoard.sentinel.ciFailed', 'CI failed')}
+                      </Text>
+                    )}
+                    {alerts.some(({ pr }) => pr.reviewState === 'changes_requested') && (
+                      <Text style={[s.signal, s.waitingSignal]}>
+                        {t('workBoard.sentinel.reviewChanges', 'Review changes requested')}
+                      </Text>
+                    )}
+                  </View>
+                )}
               </View>
-            ) : null}
-          </Pressable>
+            </Pressable>
+            <View style={s.cardActions}>
+              <NavBarButton
+                size={28}
+                icon={pinned ? PinOff : Pin}
+                accessibilityLabel={
+                  pinned
+                    ? t('workBoard.cockpit.unpin', 'Unpin')
+                    : t('workBoard.cockpit.pin', 'Pin to top')
+                }
+                onPress={() => togglePin(item.id)}
+              />
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => details(item)}
+                style={s.detailAction}
+              >
+                <Text style={s.toolbarActionText}>{t('common.details', 'Details')}</Text>
+              </Pressable>
+            </View>
+          </View>
         )
       }}
     />
   )
-}
-
-export function buildWorkBoardListEntries(
-  groups: readonly WorkBoardGroupSection[],
-  status: MobileWorkBoardStatus | 'decisions',
-  closedKeys: ReadonlySet<string>
-): WorkBoardListEntry[] {
-  const rows: WorkBoardListEntry[] = []
-  for (const section of groups) {
-    const closed = closedKeys.has(section.key)
-    rows.push({
-      type: 'group',
-      key: `g:${status}:${section.key}`,
-      groupKey: section.key,
-      label: section.label,
-      count: section.items.length,
-      closed
-    })
-    if (!closed) {
-      for (const item of section.items) {
-        rows.push({ type: 'item', key: `i:${item.id}`, item })
-      }
-    }
-  }
-  return rows
 }

@@ -62,7 +62,6 @@
       "confirm": "Teslimi onayla ve tamamla"
     },
     "decisions": "Karar bekleyenler",
-    "noDecisions": "Karar bekleyen görev yok",
     "panel": {
       "rerun": "Yeniden çalıştır",
       "prdHint": "Gereksinimleri, tasarımları ve kabul ölçütlerini review-prd ile doğrulayın.",
@@ -73,6 +72,41 @@
       "noLinks": "Henüz PRD veya Figma bağlantısı yok.",
       "confirmDelivery": "{{identifier}} tamamlandı olarak işaretlenip etkin işlerden kaldırılsın mı?",
       "simulator": "{{platform}} simülatörü · {{name}}"
+    },
+    "brief": {
+      "prAlerts": "PR uyarıları",
+      "schedule": "Takvim değişiklikleri",
+      "title": "Bugünün odağı",
+      "versions": "Yaklaşan sürümler"
+    },
+    "calendar": {
+      "all": "Tümü",
+      "freeze": "Kod dondurma",
+      "inDays": "{{days}} gün sonra {{milestone}}",
+      "listView": "Liste",
+      "monthView": "Ay",
+      "nextMonth": "Sonraki ay",
+      "previousMonth": "Önceki ay",
+      "qa": "Test başlangıcı",
+      "release": "Yayın",
+      "title": "Sürüm takvimi",
+      "view": "Kokpitte görüntüle"
+    },
+    "cockpit": {
+      "pin": "En üste sabitle",
+      "pinned": "Sabitlenenler",
+      "unpin": "Sabitlemeyi kaldır"
+    },
+    "direct": {
+      "label": "Özgün dizin"
+    },
+    "sentinel": {
+      "ciFailed": "CI başarısız",
+      "fixCi": "CI düzeltmesini ata",
+      "fixReview": "İnceleme düzeltmelerini ata",
+      "reviewChanges": "İncelemede değişiklik istendi",
+      "ciPassing": "CI başarılı",
+      "ciPending": "CI çalışıyor"
     }
   },
   "workspaceCoordinator": {

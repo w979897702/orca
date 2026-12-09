@@ -1,9 +1,33 @@
-import { FilterChip } from '../components/nav-bar/FilterChip'
+import {
+  readReceipts,
+  readStoredPins,
+  saveStored,
+  EMPTY_PR_STATUSES,
+  boardVersions,
+  itemPrs,
+  needsDecision,
+  resultSignature
+} from './mobile-cockpit'
+import { MobileWorkBoardAgenda } from './MobileWorkBoardAgenda'
+import {
+  normalizeVersionKey,
+  releaseCalendarDay,
+  releaseCountdown
+} from '../../../src/shared/work-items/release-calendar'
 import { MobileWorkBoardCreateSheet } from './MobileWorkBoardCreateSheet'
-import { useCallback, useMemo, useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { useEffect, useRef, useMemo, useState } from 'react'
+import { Pressable, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ChevronLeft, CircleAlert, Inbox, Plus, RefreshCw, WifiOff } from 'lucide-react-native'
+import {
+  CalendarDays,
+  ListChecks,
+  ChevronLeft,
+  CircleAlert,
+  Inbox,
+  Plus,
+  RefreshCw,
+  WifiOff
+} from 'lucide-react-native'
 import { MobileWorkBoardFilters } from './MobileWorkBoardFilters'
 import {
   MobileLoadErrorState,
@@ -14,22 +38,16 @@ import {
 import { NavBar } from '../components/nav-bar/NavBar'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { triggerSelection } from '../platform/haptics/haptics'
 import { pressedStyle } from '../theme/mobile-theme'
 import { useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { MobileWorkBoardDetailSheet } from './MobileWorkBoardDetailSheet'
-import { buildWorkBoardListEntries, MobileWorkBoardList } from './MobileWorkBoardList'
+import { type CockpitEntry, MobileWorkBoardList } from './MobileWorkBoardList'
 import {
   classifyWorkBoardError,
   collectGroups,
-  formatGroupLabel,
-  projectWorkBoard,
-  selectInitialStatus,
-  statusDotColor,
-  workBoardStatusLabel,
   type MobileWorkBoardProps,
-  type MobileWorkBoardStatus
+  type MobileWorkBoardItem
 } from './work-board-model'
 import { workBoardStylesSheet } from './work-board-styles'
 
@@ -46,8 +64,15 @@ export {
   type WorkBoardGroupSection
 } from './work-board-model'
 
+const NO_CHANGES: NonNullable<MobileWorkBoardProps['scheduleChanges']> = []
+
 export function MobileWorkBoard({
   items: allItems,
+  calendar,
+  prStatuses = EMPTY_PR_STATUSES,
+  scheduleUnreadCount = 0,
+  scheduleChanges = NO_CHANGES,
+  onRepair,
   loading,
   error,
   onRefresh,
@@ -65,103 +90,127 @@ export function MobileWorkBoard({
   const insets = useSafeAreaInsets()
 
   const [creating, setCreating] = useState(false)
-  const [pickedStatus, setPickedStatus] = useState<MobileWorkBoardStatus | null>(null)
   const [decisionsOnly, setDecisionsOnly] = useState(false)
   const [query, setQuery] = useState('')
-  const [pickedGroup, setPickedGroup] = useState<string | null | undefined>(undefined)
-  const [collapsed, setCollapsed] = useState<Record<string, readonly string[]>>({})
+  const [version, setVersion] = useState<string | null>(null)
+  const [agenda, setAgenda] = useState<'brief' | 'calendar' | null>(null)
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
-
+  const [pins, setPins] = useState<string[]>(() => readStoredPins())
+  const [read, setRead] = useState<Record<string, string>>(() => readReceipts())
+  const [openError, setOpenError] = useState('')
+  const [opening, setOpening] = useState(false)
+  const request = useRef<symbol | null>(null)
+  useEffect(
+    () => () => {
+      request.current = null
+    },
+    []
+  )
   const items = useMemo(
-    () => allItems.filter((item) => item.status !== 'done' && item.status !== 'canceled'),
+    () => allItems.filter((i) => i.status !== 'done' && i.status !== 'canceled'),
     [allItems]
   )
-  const trimmedQuery = query.trim()
-  const errorKind = classifyWorkBoardError(error, disconnected)
-  const selectedStatus = pickedStatus ?? selectInitialStatus(items)
-  const allGroups = useMemo(() => collectGroups(items), [items])
-  const selectedGroup =
-    pickedGroup !== undefined && allGroups.includes(pickedGroup) ? pickedGroup : undefined
-
-  const listScope = decisionsOnly ? 'decisions' : selectedStatus
-  const projection = useMemo(
-    () => projectWorkBoard(items, { status: listScope, query, selectedGroup, t }),
-    [items, listScope, query, selectedGroup, t]
+  const selectedItem = allItems.find((i) => i.id === selectedItemId) ?? null
+  const today = releaseCalendarDay(),
+    versions = boardVersions(items, calendar?.versions ?? [])
+  const decisions = items.filter((i) => needsDecision(i, prStatuses)),
+    alerts = items.filter((i) => itemPrs(i, prStatuses).some(({ pr }) => pr.needsAttention))
+  const focusCount =
+    decisions.length +
+    alerts.length +
+    scheduleUnreadCount +
+    versions.filter((v) => releaseCountdown(v, today)?.urgency === 'urgent').length
+  const needle = query.trim().toLowerCase()
+  const matching = items.filter((i) =>
+    [i.title, i.identifier, i.group, i.liveSummary, ...i.repos]
+      .join(' ')
+      .toLowerCase()
+      .includes(needle)
   )
-
-  const selectedItem = items.find((entry) => entry.id === selectedItemId) ?? null
-
-  const collapseBucket = trimmedQuery ? `q:${listScope}:${trimmedQuery}` : listScope
-  const closedKeys = useMemo(
-    () => new Set(collapsed[collapseBucket] ?? []),
-    [collapsed, collapseBucket]
+  const pinned = pins.flatMap((id) => matching.find((i) => i.id === id) ?? [])
+  const regular = matching.filter(
+    (i) => !pins.includes(i.id) && (!version || normalizeVersionKey(i.group ?? '') === version)
   )
-
-  const listEntries = useMemo(
-    () => buildWorkBoardListEntries(projection.groups, listScope, closedKeys),
-    [closedKeys, projection.groups, listScope]
-  )
-
-  const selectStatus = useCallback(
-    (status: MobileWorkBoardStatus) => {
-      if (selectedStatus !== status) {
-        triggerSelection()
+  const entries: CockpitEntry[] = []
+  for (const group of ['pinned', 'in_review', 'in_progress', 'todo', 'pending'] as const) {
+    const rows =
+      group === 'pinned'
+        ? pinned
+        : regular.filter(
+            (i) =>
+              (needsDecision(i, prStatuses) ? 'in_review' : i.status) === group &&
+              (!decisionsOnly || group === 'in_review')
+          )
+    if (rows.length) {
+      entries.push({ group, count: rows.length }, ...rows)
+    }
+  }
+  function markRead(item: MobileWorkBoardItem) {
+    const next = { ...read, [item.id]: resultSignature(item) }
+    setRead(next)
+    saveStored('mobileWorkBoard.readResults', next)
+  }
+  function details(item: MobileWorkBoardItem) {
+    markRead(item)
+    setSelectedItemId(item.id)
+  }
+  async function open(item: MobileWorkBoardItem) {
+    if (!onOpenCoordinator || disconnected || request.current) {
+      return
+    }
+    const token = Symbol()
+    request.current = token
+    setOpening(true)
+    setOpenError('')
+    try {
+      markRead(item)
+      await onOpenCoordinator(item, () => request.current === token)
+    } catch (e) {
+      if (request.current === token) {
+        setOpenError(e instanceof Error ? e.message : String(e))
       }
-      setDecisionsOnly(false)
-      setPickedStatus(status)
-    },
-    [selectedStatus]
-  )
-
-  const toggleGroup = useCallback(
-    (groupKey: string) => {
-      triggerSelection()
-      setCollapsed((current) => {
-        const list = current[collapseBucket] ?? []
-        const next = list.includes(groupKey)
-          ? list.filter((entry) => entry !== groupKey)
-          : [...list, groupKey]
-        return { ...current, [collapseBucket]: next }
-      })
-    },
-    [collapseBucket]
-  )
-
-  const allClosed =
-    projection.groups.length > 0 && projection.groups.every((s) => closedKeys.has(s.key))
-
-  const toggleAllGroups = useCallback(() => {
-    triggerSelection()
-    const next = allClosed ? [] : projection.groups.map((section) => section.key)
-    setCollapsed((current) => ({ ...current, [collapseBucket]: next }))
-  }, [allClosed, collapseBucket, projection.groups])
-
-  const clearFilters = useCallback(() => {
+    } finally {
+      if (request.current === token) {
+        request.current = null
+        setOpening(false)
+      }
+    }
+  }
+  function togglePin(id: string) {
+    const next = pins.includes(id) ? pins.filter((v) => v !== id) : [id, ...pins]
+    setPins(next)
+    saveStored('mobileWorkBoard.pinnedWorkIds', next)
+  }
+  const clearFilters = () => {
     setQuery('')
-    setPickedGroup(undefined)
-  }, [])
-
-  const host = typeof hostName === 'string' ? hostName.trim() : ''
-  const active = t('workBoard.subtitleActive', '{{count}} active', {
-    count: projection.activeCount
-  })
-  const subtitle = host ? `${host} · ${active}` : active
-
-  const decisionLabel = t('workBoard.decisions', 'Decisions')
-  const statusLabel = decisionsOnly ? decisionLabel : workBoardStatusLabel(selectedStatus, t)
-  const hasFilters = trimmedQuery.length > 0 || selectedGroup !== undefined
-  const showGroups =
-    items.length > 0 && (allGroups.length > 1 || (allGroups.length === 1 && allGroups[0] !== null))
-
+    setVersion(null)
+    setDecisionsOnly(false)
+  }
+  const host = hostName?.trim() ?? '',
+    errorKind = classifyWorkBoardError(error, disconnected)
+  const subtitle = [
+    host,
+    t('workBoard.subtitleActive', '{{count}} active', { count: items.length })
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <SafeAreaView style={styles.screen} edges={['top']} testID="mobile-work-board">
       <NavBar
         leading={
-          <NavBarButton
-            icon={ChevronLeft}
-            accessibilityLabel={t('common.back', 'Back')}
-            onPress={onBack}
-          />
+          <View style={styles.statusRow}>
+            <NavBarButton
+              icon={ChevronLeft}
+              accessibilityLabel={t('common.back', 'Back')}
+              onPress={onBack}
+            />
+            <NavBarButton
+              icon={ListChecks}
+              accessibilityLabel={t('workBoard.brief.title', 'Today’s focus')}
+              badge={{ count: focusCount, color: colors.accentBlue }}
+              onPress={() => setAgenda('brief')}
+            />
+          </View>
         }
         title={t('workBoard.title', 'Task Center')}
         subtitle={subtitle}
@@ -174,10 +223,9 @@ export function MobileWorkBoard({
               onPress={() => setCreating(true)}
             />
             <NavBarButton
-              icon={RefreshCw}
-              accessibilityLabel={t('common.refresh', 'Refresh')}
-              onPress={onRefresh}
-              disabled={loading}
+              icon={CalendarDays}
+              accessibilityLabel={t('workBoard.calendar.title', 'Release calendar')}
+              onPress={() => setAgenda('calendar')}
             />
           </>
         }
@@ -229,44 +277,31 @@ export function MobileWorkBoard({
 
       <View style={styles.controls}>
         <MobileWorkBoardFilters
+          tools={
+            <NavBarButton
+              icon={RefreshCw}
+              accessibilityLabel={t('common.refresh', 'Refresh')}
+              onPress={onRefresh}
+              disabled={loading}
+            />
+          }
           showSearch={items.length > 0}
           query={query}
           setQuery={setQuery}
-          decisionLabel={decisionLabel}
-          count={projection.decisionCount}
+          decisionLabel={t('workBoard.decisions', 'Decisions')}
+          count={decisions.length}
           decisionsOnly={decisionsOnly}
           toggle={() => setDecisionsOnly(!decisionsOnly)}
-          counts={projection.counts}
-          selectedStatus={selectedStatus}
-          selectStatus={selectStatus}
+          versions={versions}
+          selectedVersion={version}
+          pickVersion={setVersion}
+          today={today}
         />
-        {showGroups ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            alwaysBounceHorizontal={false}
-            contentContainerStyle={styles.groupStrip}
-          >
-            {[undefined, ...allGroups].map((group) => {
-              const active = selectedGroup === group
-              const label =
-                group === undefined
-                  ? t('workBoard.allGroups', 'All groups')
-                  : formatGroupLabel(group, t)
-              return (
-                <FilterChip
-                  key={JSON.stringify(group) ?? '__all__'}
-                  label={label}
-                  active={active}
-                  onPress={() => {
-                    triggerSelection()
-                    setPickedGroup(active ? undefined : group)
-                  }}
-                />
-              )
-            })}
-          </ScrollView>
-        ) : null}
+        {!!openError && (
+          <Text accessibilityRole="alert" style={styles.formError}>
+            {openError}
+          </Text>
+        )}
       </View>
 
       <View style={styles.body}>
@@ -298,63 +333,54 @@ export function MobileWorkBoard({
               bottomInset={insets.bottom}
             />
           )
-        ) : projection.filteredCount === 0 ? (
+        ) : !entries.length ? (
           <MobileNoMatchState onClear={clearFilters} bottomInset={insets.bottom} />
-        ) : projection.activeItems.length === 0 ? (
-          <MobileStateView
-            icon={Inbox}
-            title={
-              decisionsOnly
-                ? t('workBoard.noDecisions', 'No tasks need a decision')
-                : t('workBoard.emptyStatus', 'No {{status}} tasks', { status: statusLabel })
-            }
-            action={
-              hasFilters
-                ? { label: t('common.noMatch.clearSearch', 'Clear search'), onPress: clearFilters }
-                : null
-            }
-            bottomInset={insets.bottom}
-          >
-            {projection.otherMatches.length > 0 ? (
-              <View style={styles.jumpRow}>
-                {projection.otherMatches.map((match) => (
-                  <Pressable
-                    key={match.status}
-                    onPress={() => selectStatus(match.status)}
-                    accessibilityRole="button"
-                    testID={`work-board-jump-${match.status}`}
-                    style={({ pressed }) => [styles.jumpChip, pressed && pressedStyle]}
-                  >
-                    <View
-                      style={[
-                        styles.dot,
-                        { backgroundColor: statusDotColor(match.status, colors) }
-                      ]}
-                    />
-                    <Text style={styles.jumpText}>
-                      {`${workBoardStatusLabel(match.status, t)} ${match.count}`}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-          </MobileStateView>
         ) : (
           <MobileWorkBoardList
-            entries={listEntries}
+            entries={entries}
+            pins={pins}
+            read={read}
+            prs={prStatuses}
+            open={(item) => void open(item)}
+            details={details}
+            togglePin={togglePin}
             loading={loading}
-            bottomInset={insets.bottom}
-            statusLabel={statusLabel}
-            hasMultipleGroups={projection.groups.length > 1}
-            allClosed={allClosed}
             onRefresh={onRefresh}
-            onToggleGroup={toggleGroup}
-            onToggleAll={toggleAllGroups}
-            onSelectItem={setSelectedItemId}
+            bottomInset={insets.bottom}
+            disabled={Boolean(disconnected || opening || !onOpenCoordinator)}
           />
         )}
       </View>
 
+      {agenda && (
+        <MobileWorkBoardAgenda
+          mode={agenda}
+          close={() => setAgenda(null)}
+          today={today}
+          versions={versions}
+          events={calendar?.events ?? []}
+          decisions={decisions}
+          alerts={alerts}
+          count={scheduleUnreadCount}
+          changes={scheduleChanges}
+          open={(id) => {
+            setAgenda(null)
+            const item = allItems.find((i) => i.id === id)
+            if (item) {
+              if (disconnected || item.status === 'done' || item.status === 'canceled') {
+                details(item)
+              } else {
+                void open(item)
+              }
+            }
+          }}
+          filter={(key) => {
+            clearFilters()
+            setVersion(normalizeVersionKey(key) ?? key)
+            setAgenda(null)
+          }}
+        />
+      )}
       {creating && (
         <MobileWorkBoardCreateSheet
           groups={collectGroups(allItems).filter((g): g is string => g !== null)}
@@ -364,12 +390,14 @@ export function MobileWorkBoard({
           onCreated={(id) => {
             setCreating(false)
             clearFilters()
-            setPickedStatus('todo')
+
             setSelectedItemId(id)
           }}
         />
       )}
       <MobileWorkBoardDetailSheet
+        prStatuses={prStatuses}
+        onRepair={disconnected ? undefined : onRepair}
         workflowActions={disconnected ? undefined : workflowActions}
         onChoices={onChoices}
         onOpenCoordinator={disconnected ? undefined : onOpenCoordinator}

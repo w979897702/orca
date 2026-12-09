@@ -46,6 +46,8 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
     autoPilotUntil: z.string().nullish(),
     deliverySummary: deliverySummary.nullish(),
     liveSummary: z.string().nullish(),
+    directDirectory: z.boolean().optional(),
+    hasPendingQuestions: z.boolean().optional(),
     waiting: z.boolean().optional(),
     todoCount: z.number().int().nonnegative().optional(),
     stageContext: z
@@ -71,7 +73,67 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
 )
 
 export const mobileWorkBoardSnapshot = lazyZodSchema(() =>
-  z.object({ items: z.array(mobileWorkBoardItem) })
+  z.object({
+    items: z.array(mobileWorkBoardItem),
+    calendar: z
+      .object({
+        calendarName: z.string().optional(),
+        lastSyncedAt: z.string().optional(),
+        versions: z.array(
+          z.object({
+            version: z.string(),
+            label: z.string(),
+            source: z.enum(['manual', 'feishu', 'merged']),
+            qaDate: z.string().optional(),
+            freezeDate: z.string().optional(),
+            releaseDate: z.string().optional()
+          })
+        ),
+        events: z
+          .array(
+            z.object({
+              id: z.string(),
+              title: z.string(),
+              startDate: z.string(),
+              endDate: z.string(),
+              version: z.string().optional(),
+              milestone: z.enum(['qa', 'freeze', 'release']).optional(),
+              source: z.enum(['manual', 'feishu'])
+            })
+          )
+          .default([])
+      })
+      .optional(),
+    prStatuses: z
+      .record(
+        z.string(),
+        z.object({
+          url: z.string(),
+          title: z.string().optional(),
+          state: z.enum(['OPEN', 'MERGED', 'CLOSED']),
+          ciState: z.enum(['passing', 'failing', 'pending', 'none']),
+          failedChecks: z.array(z.string()),
+          reviewState: z.enum(['approved', 'changes_requested', 'commented', 'pending']),
+          commentCount: z.number(),
+          needsAttention: z.boolean(),
+          fetchedAt: z.string(),
+          error: z.string().optional()
+        })
+      )
+      .optional(),
+    scheduleUnreadCount: z.number().int().nonnegative().optional(),
+    scheduleChanges: z
+      .array(
+        z.object({
+          key: z.string(),
+          title: z.string(),
+          workItemId: z.string().optional(),
+          version: z.string().optional()
+        })
+      )
+      .optional()
+  })
 )
 
+export type MobileWorkBoardSnapshot = z.infer<typeof mobileWorkBoardSnapshot>
 export type MobileWorkBoardItem = z.infer<typeof mobileWorkBoardItem>

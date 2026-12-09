@@ -180,9 +180,44 @@ export default function HostWorkBoard({
     }
     onOpen(target.worktreeId, makePaneKey(target.sessionId, tab.leafId))
   }
+  async function finishInstruction(result: z.infer<typeof stageResult>, current: () => boolean) {
+    switch (result.outcome) {
+      case 'recorded':
+        await revealCoordinator(result.session, current)
+        return
+      case 'chatRequired':
+        throw new Error(
+          t(
+            'workBoard.stages.chatRequired',
+            'Choose a native chat as the coordinator to run a stage.'
+          )
+        )
+      case 'coordinatorChanged':
+        throw new Error(
+          t('workBoard.stages.coordinatorChanged', 'The coordinator changed. Run the stage again.')
+        )
+      case 'unconfirmed':
+        throw new Error(
+          t(
+            'workBoard.stages.unconfirmed',
+            'Delivery is unconfirmed. Check the coordinator chat before retrying.'
+          )
+        )
+      case 'sendFailed':
+        throw new Error(
+          [t('workBoard.stages.sendFailed', 'The stage instruction was not sent.'), result.reason]
+            .filter(Boolean)
+            .join(' ')
+        )
+    }
+  }
   return (
     <Modal visible animationType="slide" onRequestClose={onBack}>
       <MobileWorkBoard
+        calendar={authFailed ? undefined : board.data?.calendar}
+        prStatuses={authFailed ? undefined : board.data?.prStatuses}
+        scheduleChanges={authFailed ? undefined : board.data?.scheduleChanges}
+        scheduleUnreadCount={authFailed ? undefined : board.data?.scheduleUnreadCount}
         hostName={hostName}
         disconnected={!connected}
         items={authFailed ? [] : (board.data?.items ?? [])}
@@ -226,6 +261,12 @@ export default function HostWorkBoard({
             .parse(opened).session
           await revealCoordinator(target, current)
         }}
+        onRepair={async (item, prUrl, action, current) => {
+          const result = stageResult.parse(
+            await change('mobileRelay.workBoard.stage.run', { id: item.id, prUrl, action })
+          )
+          await finishInstruction(result, current)
+        }}
         workflowActions={{
           update: async (id, ifVersion, patch) =>
             mutationResult.parse(
@@ -251,41 +292,7 @@ export default function HostWorkBoard({
                 ifStageUpdatedAt: item.workflowStages?.[stage]?.updatedAt ?? null
               })
             )
-            switch (result.outcome) {
-              case 'recorded':
-                await revealCoordinator(result.session, current)
-                return
-              case 'chatRequired':
-                throw new Error(
-                  t(
-                    'workBoard.stages.chatRequired',
-                    'Choose a native chat as the coordinator to run a stage.'
-                  )
-                )
-              case 'coordinatorChanged':
-                throw new Error(
-                  t(
-                    'workBoard.stages.coordinatorChanged',
-                    'The coordinator changed. Run the stage again.'
-                  )
-                )
-              case 'unconfirmed':
-                throw new Error(
-                  t(
-                    'workBoard.stages.unconfirmed',
-                    'Delivery is unconfirmed. Check the coordinator chat before retrying.'
-                  )
-                )
-              case 'sendFailed':
-                throw new Error(
-                  [
-                    t('workBoard.stages.sendFailed', 'The stage instruction was not sent.'),
-                    result.reason
-                  ]
-                    .filter(Boolean)
-                    .join(' ')
-                )
-            }
+            await finishInstruction(result, current)
           }
         }}
         onBack={onBack}

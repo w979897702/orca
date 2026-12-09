@@ -1,6 +1,9 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
-import { mobileWorkBoardItem } from '../../../../../shared/work-items/mobile-work-board'
+import {
+  mobileWorkBoardItem,
+  mobileWorkBoardSnapshot
+} from '../../../../../shared/work-items/mobile-work-board'
 import { defineMethod } from '../../core'
 
 import type { RpcContext } from '../../core'
@@ -47,15 +50,65 @@ const displayedBoard = lazyZodSchema(() =>
                 .optional()
             })
             .optional(),
-          display: z.object({ status: mobileWorkBoardItem.shape.status }).optional()
+          display: z
+            .object({
+              status: mobileWorkBoardItem.shape.status,
+              pendingQuestionThreadIds: z.array(z.string()).optional()
+            })
+            .optional()
         })
     )
   })
 )
 
 async function readBoard(_params: unknown, context: RpcContext) {
-  const snapshot = await workBoardCall(context, 'list', { includeStageContext: true })
+  const scheduleChange = z.object({
+    recordId: z.string(),
+    title: z.string(),
+    workItemId: z.string().optional(),
+    version: z.string().optional(),
+    toVersion: z.string().optional()
+  })
+  const [snapshot, calendar, prStatuses, scheduleChanges] = await Promise.all([
+    workBoardCall(context, 'list', { includeStageContext: true }),
+    workBoardCall(context, 'calendar.get')
+      .then((value) => mobileWorkBoardSnapshot.shape.calendar.parse(value))
+      .catch(() => undefined),
+    workBoardCall(context, 'pr.get')
+      .then((value) => mobileWorkBoardSnapshot.shape.prStatuses.parse(value))
+      .catch(() => undefined),
+    workBoardCall(context, 'schedule.get')
+      .then((value) => {
+        const { unreadDiff } = z
+          .object({
+            unreadDiff: z
+              .object({
+                added: z.array(scheduleChange),
+                versionChanged: z.array(scheduleChange),
+                updated: z.array(scheduleChange)
+              })
+              .optional()
+          })
+          .parse(value)
+        if (!unreadDiff) {
+          return []
+        }
+        return (['added', 'versionChanged', 'updated'] as const).flatMap((kind) =>
+          unreadDiff[kind].map((row) => ({
+            key: `${kind}:${row.recordId}`,
+            title: row.title,
+            workItemId: row.workItemId,
+            version: row.toVersion ?? row.version
+          }))
+        )
+      })
+      .catch(() => [])
+  ])
   return {
+    calendar,
+    prStatuses,
+    scheduleChanges,
+    scheduleUnreadCount: scheduleChanges.length,
     items: displayedBoard
       .parse(snapshot)
       .items.map(
@@ -63,6 +116,7 @@ async function readBoard(_params: unknown, context: RpcContext) {
           const repositories = workspaceGitStatus?.repositories ?? []
           return {
             ...item,
+            hasPendingQuestions: Boolean(display?.pendingQuestionThreadIds?.length),
             coordinator: orcaSessions?.find(
               (session) => `orca:${session.kind}:${session.sessionId}` === orcaCoordinator
             ),

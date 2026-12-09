@@ -26,11 +26,15 @@ import {
 
 export function MobileWorkBoardDetailSheet({
   item,
+  prStatuses,
+  onRepair,
   workflowActions,
   onOpenCoordinator,
   onChoices,
   onClose
 }: {
+  prStatuses?: MobileWorkBoardProps['prStatuses']
+  onRepair?: MobileWorkBoardProps['onRepair']
   workflowActions?: MobileWorkBoardProps['workflowActions']
   onChoices: MobileWorkBoardProps['onChoices']
   onOpenCoordinator?: OpenWorkBoardCoordinator
@@ -134,7 +138,13 @@ export function MobileWorkBoardDetailSheet({
             </>
           )}
           {item.workflowPreset && (
-            <MobileWorkBoardWorkflow key={item.id} item={item} actions={workflowActions} />
+            <MobileWorkBoardWorkflow
+              key={item.id}
+              item={item}
+              actions={workflowActions}
+              prStatuses={prStatuses}
+              onRepair={onRepair}
+            />
           )}
         </View>
       ) : null}

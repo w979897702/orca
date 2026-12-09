@@ -62,7 +62,6 @@
       "confirm": "Übergabe bestätigen und abschließen"
     },
     "decisions": "Entscheidungen",
-    "noDecisions": "Keine Entscheidungen ausstehend",
     "panel": {
       "rerun": "Erneut ausführen",
       "prdHint": "Anforderungen, Entwürfe und Abnahmekriterien mit review-prd prüfen.",
@@ -73,6 +72,41 @@
       "noLinks": "Noch keine PRD- oder Figma-Links.",
       "confirmDelivery": "{{identifier}} als erledigt markieren und aus den aktiven Aufgaben entfernen?",
       "simulator": "{{platform}}-Simulator · {{name}}"
+    },
+    "brief": {
+      "prAlerts": "PR-Warnungen",
+      "schedule": "Planänderungen",
+      "title": "Heute im Fokus",
+      "versions": "Anstehende Releases"
+    },
+    "calendar": {
+      "all": "Alle",
+      "freeze": "Code-Freeze",
+      "inDays": "{{milestone}} in {{days}} Tagen",
+      "listView": "Liste",
+      "monthView": "Monat",
+      "nextMonth": "Nächster Monat",
+      "previousMonth": "Vorheriger Monat",
+      "qa": "Testbeginn",
+      "release": "Release",
+      "title": "Release-Kalender",
+      "view": "Im Cockpit ansehen"
+    },
+    "cockpit": {
+      "pin": "Oben anheften",
+      "pinned": "Angeheftet",
+      "unpin": "Loslösen"
+    },
+    "direct": {
+      "label": "Originalordner"
+    },
+    "sentinel": {
+      "ciFailed": "CI fehlgeschlagen",
+      "fixCi": "CI-Reparatur beauftragen",
+      "fixReview": "Review-Korrektur beauftragen",
+      "reviewChanges": "Review erfordert Änderungen",
+      "ciPassing": "CI bestanden",
+      "ciPending": "CI läuft"
     }
   },
   "workspaceCoordinator": {

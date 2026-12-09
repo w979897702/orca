@@ -1,3 +1,4 @@
+import { EMPTY_PR_STATUSES, prStatusLabel, itemPrs } from './mobile-cockpit'
 import { MobileWorkBoardStageSummary } from './MobileWorkBoardStageSummary'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
 import { DeliverySummary } from './MobileWorkBoardDeliverySummary'
@@ -26,20 +27,27 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../theme/themed-styles'
 import { workBoardStylesSheet } from './work-board-styles'
-import type { MobileWorkBoardItem } from './work-board-model'
+import type { MobileWorkBoardProps, MobileWorkBoardItem } from './work-board-model'
 
 type Picker = 'preset' | 'review' | 'pilot' | WorkflowStageId
 
 export function MobileWorkBoardWorkflow({
   item,
-  actions
+  actions,
+  prStatuses = EMPTY_PR_STATUSES,
+  onRepair
 }: {
   item: MobileWorkBoardItem
+  prStatuses?: MobileWorkBoardProps['prStatuses']
+  onRepair?: MobileWorkBoardProps['onRepair']
   actions?: WorkBoardWorkflowActions
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const styles = useThemedStyles(workBoardStylesSheet)
+  const [repair, setRepair] = useState<{ url: string; action: 'fix_ci' | 'address_review' } | null>(
+    null
+  )
   const [picker, setPicker] = useState<Picker | null>(null)
   const [confirmation, setConfirmation] = useState<{ version: number; ids?: string[] }>()
   const [busy, setBusy] = useState(false)
@@ -125,159 +133,207 @@ export function MobileWorkBoardWorkflow({
   const rerun = status === 'done' || status === 'in_progress'
   return (
     <>
-      <SectionHeader title={t('workBoard.stages.label', 'Workflow stages')} count={stages.length} />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator
-        contentContainerStyle={styles.stageStrip}
-      >
-        {stages.map((id, index) => {
-          const status = item.workflowStages?.[id]?.status ?? 'idle'
-          const [Icon, color, statusName] = states[status]
-          return (
-            <Pressable
-              key={id}
-              accessibilityRole="button"
-              disabled={busy}
-              accessibilityState={{ disabled: busy, expanded: selectedStage === id }}
-              accessibilityLabel={`${index + 1}. ${names[id]} · ${statusName}`}
-              style={styles.stageTouch}
-              onPress={() => toggle(id)}
-            >
-              <View style={[styles.stageChip, selectedStage === id && styles.selectedStage]}>
-                {status === 'idle' ? (
-                  <Text style={[styles.stageText, { color: colors.textMuted }]}>{index + 1}</Text>
-                ) : (
-                  <Icon size={13} color={color} />
-                )}
-                <Text
-                  style={[
-                    styles.stageText,
-                    { color: status === 'skipped' ? colors.textMuted : colors.textPrimary },
-                    status === 'skipped' && styles.skippedStage
-                  ]}
+      {!item.directDirectory && (
+        <>
+          <SectionHeader
+            title={t('workBoard.stages.label', 'Workflow stages')}
+            count={stages.length}
+          />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator
+            contentContainerStyle={styles.stageStrip}
+          >
+            {stages.map((id, index) => {
+              const status = item.workflowStages?.[id]?.status ?? 'idle'
+              const [Icon, color, statusName] = states[status]
+              return (
+                <Pressable
+                  key={id}
+                  accessibilityRole="button"
+                  disabled={busy}
+                  accessibilityState={{ disabled: busy, expanded: selectedStage === id }}
+                  accessibilityLabel={`${index + 1}. ${names[id]} · ${statusName}`}
+                  style={styles.stageTouch}
+                  onPress={() => toggle(id)}
                 >
-                  {names[id]}
-                </Text>
+                  <View style={[styles.stageChip, selectedStage === id && styles.selectedStage]}>
+                    {status === 'idle' ? (
+                      <Text style={[styles.stageText, { color: colors.textMuted }]}>
+                        {index + 1}
+                      </Text>
+                    ) : (
+                      <Icon size={13} color={color} />
+                    )}
+                    <Text
+                      style={[
+                        styles.stageText,
+                        { color: status === 'skipped' ? colors.textMuted : colors.textPrimary },
+                        status === 'skipped' && styles.skippedStage
+                      ]}
+                    >
+                      {names[id]}
+                    </Text>
+                  </View>
+                </Pressable>
+              )
+            })}
+          </ScrollView>
+          {selectedStage && (
+            <View style={styles.deliverySurface}>
+              <MobileWorkBoardStageSummary item={item} stage={selectedStage} onError={setNotice} />
+              {!ended && !item.stageContext?.archived && (
+                <>
+                  <SheetPrimaryButton
+                    size="compact"
+                    icon={rerun ? RotateCw : Play}
+                    disabled={disabled}
+                    label={
+                      rerun
+                        ? t('workBoard.panel.rerun', 'Run again')
+                        : t('workBoard.stages.run', 'Run this stage')
+                    }
+                    onPress={() =>
+                      void run((api, current) => api.runStage(item, selectedStage, current))
+                    }
+                  />
+                  <View style={styles.formChips}>
+                    {status !== 'done' && (
+                      <FilterChip
+                        label={t('workBoard.stages.markDone', 'Mark as done')}
+                        disabled={disabled}
+                        onPress={() =>
+                          void run((api) => api.setStage(item, selectedStage, 'done'), false)
+                        }
+                      />
+                    )}
+                    {status !== 'skipped' && (
+                      <FilterChip
+                        label={t('workBoard.stages.skip', 'Skip this stage')}
+                        disabled={disabled}
+                        onPress={() =>
+                          void run((api) => api.setStage(item, selectedStage, 'skipped'), false)
+                        }
+                      />
+                    )}
+                    {status !== 'idle' && (
+                      <FilterChip
+                        label={t('workBoard.stages.reset', 'Reset to not started')}
+                        disabled={disabled}
+                        onPress={() =>
+                          void run((api) => api.setStage(item, selectedStage, 'idle'), false)
+                        }
+                      />
+                    )}
+                  </View>
+                </>
+              )}
+            </View>
+          )}
+          <ListGroup>
+            <ListRow
+              title={t('workBoard.native.workflowPreset', 'Workflow preset')}
+              value={presets[preset]}
+              disabled={disabled}
+              navigates
+              onPress={() => toggle('preset')}
+            />
+            {picker === 'preset' && (
+              <View style={styles.pickerChips}>
+                {workflowPresets.map((value) => (
+                  <FilterChip
+                    key={value}
+                    label={presets[value]}
+                    active={value === preset}
+                    onPress={() => update({ workflowPreset: value })}
+                  />
+                ))}
               </View>
-            </Pressable>
-          )
-        })}
-      </ScrollView>
-      {selectedStage && (
-        <View style={styles.deliverySurface}>
-          <MobileWorkBoardStageSummary item={item} stage={selectedStage} onError={setNotice} />
-          {!ended && !item.stageContext?.archived && (
-            <>
-              <SheetPrimaryButton
-                size="compact"
-                icon={rerun ? RotateCw : Play}
+            )}
+            <ListRow
+              title={t('workBoard.native.crossReviewMode', 'Cross-review')}
+              value={reviews[item.crossReviewMode ?? defaultCrossReviewMode(preset)]}
+              disabled={disabled}
+              navigates
+              onPress={() => toggle('review')}
+            />
+            {picker === 'review' && (
+              <View style={styles.pickerChips}>
+                {crossReviewModes.map((value) => (
+                  <FilterChip
+                    key={value}
+                    label={reviews[value]}
+                    active={value === (item.crossReviewMode ?? defaultCrossReviewMode(preset))}
+                    onPress={() => update({ crossReviewMode: value })}
+                  />
+                ))}
+              </View>
+            )}
+            <ListRow
+              title={t('workBoard.autoPilot', 'Auto-pilot')}
+              value={
+                until
+                  ? t('workBoard.pilot.until', 'Auto to {{stage}}', { stage: names[until] })
+                  : off
+              }
+              disabled={disabled}
+              navigates
+              onPress={() => toggle('pilot')}
+            />
+            {picker === 'pilot' && (
+              <View style={styles.pickerChips}>
+                <FilterChip label={off} active={!until} onPress={() => setPilot(null)} />
+                {stages.map((id) => (
+                  <FilterChip
+                    key={id}
+                    label={names[id]}
+                    active={id === until}
+                    onPress={() => setPilot(id)}
+                  />
+                ))}
+              </View>
+            )}
+          </ListGroup>
+        </>
+      )}
+      <DeliverySummary item={item} onError={setNotice} />
+      {itemPrs(item, prStatuses).map(({ url, pr }) => (
+        <View key={url} style={styles.deliverySurface}>
+          <Text style={styles.deliveryText}>{pr.title || url}</Text>
+          <Text style={styles.summaryLine}>{prStatusLabel(pr, t)}</Text>
+          {pr.needsAttention && !pr.error && (
+            <View style={styles.formChips}>
+              {pr.ciState === 'failing' && (
+                <FilterChip
+                  disabled={disabled || !onRepair}
+                  label={t('workBoard.sentinel.fixCi', 'Dispatch CI fix')}
+                  onPress={() => setRepair({ url, action: 'fix_ci' })}
+                />
+              )}
+              {pr.reviewState === 'changes_requested' && (
+                <FilterChip
+                  disabled={disabled || !onRepair}
+                  label={t('workBoard.sentinel.fixReview', 'Dispatch review fixes')}
+                  onPress={() => setRepair({ url, action: 'address_review' })}
+                />
+              )}
+            </View>
+          )}
+          {repair?.url === url && onRepair && (
+            <View style={styles.formChips}>
+              <FilterChip label={t('common.cancel', 'Cancel')} onPress={() => setRepair(null)} />
+              <FilterChip
                 disabled={disabled}
-                label={
-                  rerun
-                    ? t('workBoard.panel.rerun', 'Run again')
-                    : t('workBoard.stages.run', 'Run this stage')
-                }
-                onPress={() =>
-                  void run((api, current) => api.runStage(item, selectedStage, current))
-                }
+                label={t('common.confirm', 'Confirm')}
+                onPress={() => {
+                  setRepair(null)
+                  void run((_api, current) => onRepair(item, url, repair.action, current))
+                }}
               />
-              <View style={styles.formChips}>
-                {status !== 'done' && (
-                  <FilterChip
-                    label={t('workBoard.stages.markDone', 'Mark as done')}
-                    disabled={disabled}
-                    onPress={() =>
-                      void run((api) => api.setStage(item, selectedStage, 'done'), false)
-                    }
-                  />
-                )}
-                {status !== 'skipped' && (
-                  <FilterChip
-                    label={t('workBoard.stages.skip', 'Skip this stage')}
-                    disabled={disabled}
-                    onPress={() =>
-                      void run((api) => api.setStage(item, selectedStage, 'skipped'), false)
-                    }
-                  />
-                )}
-                {status !== 'idle' && (
-                  <FilterChip
-                    label={t('workBoard.stages.reset', 'Reset to not started')}
-                    disabled={disabled}
-                    onPress={() =>
-                      void run((api) => api.setStage(item, selectedStage, 'idle'), false)
-                    }
-                  />
-                )}
-              </View>
-            </>
+            </View>
           )}
         </View>
-      )}
-      <ListGroup>
-        <ListRow
-          title={t('workBoard.native.workflowPreset', 'Workflow preset')}
-          value={presets[preset]}
-          disabled={disabled}
-          navigates
-          onPress={() => toggle('preset')}
-        />
-        {picker === 'preset' && (
-          <View style={styles.pickerChips}>
-            {workflowPresets.map((value) => (
-              <FilterChip
-                key={value}
-                label={presets[value]}
-                active={value === preset}
-                onPress={() => update({ workflowPreset: value })}
-              />
-            ))}
-          </View>
-        )}
-        <ListRow
-          title={t('workBoard.native.crossReviewMode', 'Cross-review')}
-          value={reviews[item.crossReviewMode ?? defaultCrossReviewMode(preset)]}
-          disabled={disabled}
-          navigates
-          onPress={() => toggle('review')}
-        />
-        {picker === 'review' && (
-          <View style={styles.pickerChips}>
-            {crossReviewModes.map((value) => (
-              <FilterChip
-                key={value}
-                label={reviews[value]}
-                active={value === (item.crossReviewMode ?? defaultCrossReviewMode(preset))}
-                onPress={() => update({ crossReviewMode: value })}
-              />
-            ))}
-          </View>
-        )}
-        <ListRow
-          title={t('workBoard.autoPilot', 'Auto-pilot')}
-          value={
-            until ? t('workBoard.pilot.until', 'Auto to {{stage}}', { stage: names[until] }) : off
-          }
-          disabled={disabled}
-          navigates
-          onPress={() => toggle('pilot')}
-        />
-        {picker === 'pilot' && (
-          <View style={styles.pickerChips}>
-            <FilterChip label={off} active={!until} onPress={() => setPilot(null)} />
-            {stages.map((id) => (
-              <FilterChip
-                key={id}
-                label={names[id]}
-                active={id === until}
-                onPress={() => setPilot(id)}
-              />
-            ))}
-          </View>
-        )}
-      </ListGroup>
-      <DeliverySummary item={item} onError={setNotice} />
+      ))}
       {!ended && !confirmation && (
         <View style={styles.deliveryActions}>
           <FilterChip

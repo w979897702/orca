@@ -62,7 +62,6 @@
       "confirm": "納品を確認して完了"
     },
     "decisions": "判断待ち",
-    "noDecisions": "判断待ちのタスクはありません",
     "panel": {
       "rerun": "再実行",
       "prdHint": "review-prd を使って要件、デザイン、受け入れ条件を確認します。",
@@ -73,6 +72,41 @@
       "noLinks": "PRD または Figma のリンクはまだありません。",
       "confirmDelivery": "{{identifier}} を完了にして進行中の作業から外しますか？",
       "simulator": "{{platform}} シミュレーター · {{name}}"
+    },
+    "brief": {
+      "prAlerts": "PR アラート",
+      "schedule": "日程の変更",
+      "title": "今日の重点",
+      "versions": "リリース予定"
+    },
+    "calendar": {
+      "all": "すべて",
+      "freeze": "コード凍結",
+      "inDays": "{{days}}日後に{{milestone}}",
+      "listView": "リスト",
+      "monthView": "月表示",
+      "nextMonth": "次の月",
+      "previousMonth": "前の月",
+      "qa": "テスト開始",
+      "release": "リリース",
+      "title": "リリースカレンダー",
+      "view": "コックピットで表示"
+    },
+    "cockpit": {
+      "pin": "上部に固定",
+      "pinned": "固定済み",
+      "unpin": "固定を解除"
+    },
+    "direct": {
+      "label": "元のディレクトリ"
+    },
+    "sentinel": {
+      "ciFailed": "CI 失敗",
+      "fixCi": "CI 修正を依頼",
+      "fixReview": "レビュー対応を依頼",
+      "reviewChanges": "レビューで変更要求",
+      "ciPassing": "CI 成功",
+      "ciPending": "CI 実行中"
     }
   },
   "workspaceCoordinator": {

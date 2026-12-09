@@ -62,7 +62,6 @@
       "confirm": "確認交付（標記完成）"
     },
     "decisions": "待決定",
-    "noDecisions": "目前沒有待決定的任務",
     "panel": {
       "rerun": "重新執行",
       "prdHint": "使用 review-prd 核對需求、設計稿與驗收條件。",
@@ -73,7 +72,43 @@
       "noLinks": "尚未關聯 PRD 或 Figma 連結",
       "confirmDelivery": "將 {{identifier}} 標記為已完成並移出進行中的工作項目？",
       "simulator": "{{platform}} 模擬器 · {{name}}"
-    }
+    },
+    "brief": {
+      "prAlerts": "PR 警示",
+      "schedule": "排程異動",
+      "title": "今日焦點",
+      "versions": "近期版本"
+    },
+    "calendar": {
+      "all": "全部",
+      "freeze": "封版",
+      "inDays": "{{days}}天後{{milestone}}",
+      "listView": "清單",
+      "monthView": "月曆",
+      "nextMonth": "下個月",
+      "previousMonth": "上個月",
+      "qa": "提測",
+      "release": "發版",
+      "title": "版本日曆",
+      "view": "在指揮艙檢視"
+    },
+    "cockpit": {
+      "pin": "固定到頂部",
+      "pinned": "已固定",
+      "unpin": "取消固定"
+    },
+    "direct": {
+      "label": "原目錄"
+    },
+    "sentinel": {
+      "ciFailed": "CI 失敗",
+      "fixCi": "派主控修復 CI",
+      "fixReview": "派主控處理 Review",
+      "reviewChanges": "Review 需修改",
+      "ciPassing": "CI 通過",
+      "ciPending": "CI 執行中"
+    },
+    "title": "任務中心"
   },
   "workspaceCoordinator": {
     "create": "新增主對話",

@@ -9004,8 +9004,7 @@
       "return": "打回执行中",
       "confirm": "确认交付（标记完成）"
     },
-    "decisions": "待拍板",
-    "noDecisions": "暂无待拍板的任务",
+    "decisions": "待我拍板",
     "create": "新建 Work",
     "submit": "创建",
     "workTitle": "标题",
@@ -9018,12 +9017,8 @@
     "subtitleActive": "{{count}} 项未结束",
     "loading": "正在加载任务看板…",
     "emptyTitle": "任务中心暂无任务",
-    "emptyStatus": "暂无「{{status}}」任务",
     "searchPlaceholder": "搜索编号、标题、分组或仓库",
-    "allGroups": "全部分组",
     "ungrouped": "未分组",
-    "expandAll": "展开全部",
-    "collapseAll": "收起全部",
     "offlineTitle": "主机已断开连接",
     "refreshFailed": "刷新任务失败",
     "cachedNotice": "当前显示上次同步的数据。",
@@ -9062,6 +9057,41 @@
       "noLinks": "尚未关联 PRD 或 Figma 链接",
       "confirmDelivery": "将 {{identifier}} 标记为已完成并移出进行中的工作项？",
       "simulator": "{{platform}} 模拟器 · {{name}}"
+    },
+    "brief": {
+      "prAlerts": "PR 告警",
+      "schedule": "排期新变动",
+      "title": "今日焦点",
+      "versions": "临近版本"
+    },
+    "calendar": {
+      "all": "全部",
+      "freeze": "封板",
+      "inDays": "{{days}}天后{{milestone}}",
+      "listView": "清单",
+      "monthView": "月历",
+      "nextMonth": "下月",
+      "previousMonth": "上月",
+      "qa": "提测",
+      "release": "发版",
+      "title": "版本日历",
+      "view": "在指挥舱查看"
+    },
+    "cockpit": {
+      "pin": "固定到顶部",
+      "pinned": "已固定",
+      "unpin": "取消固定"
+    },
+    "direct": {
+      "label": "原目录"
+    },
+    "sentinel": {
+      "ciFailed": "CI 失败",
+      "fixCi": "派主控修 CI",
+      "fixReview": "派主控处理 Review",
+      "reviewChanges": "Review 需修改",
+      "ciPassing": "CI 通过",
+      "ciPending": "CI 运行中"
     }
   }
 }

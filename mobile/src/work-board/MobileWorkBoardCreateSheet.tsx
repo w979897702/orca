@@ -54,7 +54,7 @@ export function MobileWorkBoardCreateSheet({
   ])
   const suggestion = hasLinks ? (resourceLabels.get(parsed.title) ?? parsed.title) : ''
   const title = titleOverride.trim() ? titleOverride : suggestion
-  const workflowPreset = presetOverride ?? (hasLinks ? parsed.workflowPreset : 'standard')
+  const workflowPreset = presetOverride ?? (hasLinks ? parsed.workflowPreset : 'quick_fix')
   const crossReviewMode = reviewOverride ?? defaultCrossReviewMode(workflowPreset)
   const [visible, setVisible] = useState(true)
   const createdId = useRef<string | null>(null)

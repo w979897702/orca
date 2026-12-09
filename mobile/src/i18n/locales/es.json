@@ -62,7 +62,6 @@
       "confirm": "Confirmar entrega y completar"
     },
     "decisions": "Decisiones",
-    "noDecisions": "Ninguna tarea requiere una decisión",
     "panel": {
       "rerun": "Volver a ejecutar",
       "prdHint": "Usa review-prd para revisar los requisitos, los diseños y los criterios de aceptación.",
@@ -73,6 +72,41 @@
       "noLinks": "Aún no hay enlaces al PRD ni a Figma.",
       "confirmDelivery": "¿Marcar {{identifier}} como terminado y quitarlo de las tareas activas?",
       "simulator": "Simulador de {{platform}} · {{name}}"
+    },
+    "brief": {
+      "prAlerts": "Alertas de PR",
+      "schedule": "Cambios de calendario",
+      "title": "Prioridades de hoy",
+      "versions": "Próximas versiones"
+    },
+    "calendar": {
+      "all": "Todas",
+      "freeze": "Congelación",
+      "inDays": "{{milestone}} en {{days}} días",
+      "listView": "Lista",
+      "monthView": "Mes",
+      "nextMonth": "Mes siguiente",
+      "previousMonth": "Mes anterior",
+      "qa": "Pruebas",
+      "release": "Lanzamiento",
+      "title": "Calendario de versiones",
+      "view": "Ver en el panel de control"
+    },
+    "cockpit": {
+      "pin": "Fijar arriba",
+      "pinned": "Fijados",
+      "unpin": "Desfijar"
+    },
+    "direct": {
+      "label": "Directorio original"
+    },
+    "sentinel": {
+      "ciFailed": "CI fallida",
+      "fixCi": "Encargar reparación de CI",
+      "fixReview": "Encargar correcciones de revisión",
+      "reviewChanges": "La revisión requiere cambios",
+      "ciPassing": "CI superada",
+      "ciPending": "CI en curso"
     }
   },
   "workspaceCoordinator": {

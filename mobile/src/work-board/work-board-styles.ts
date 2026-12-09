@@ -3,6 +3,39 @@ import { feedback, radii, spacing, typography } from '../theme/mobile-theme'
 import { themedStyleSheet } from '../theme/themed-styles'
 
 export const workBoardStylesSheet = themedStyleSheet((colors) => ({
+  filterTools: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingRight: spacing.lg,
+    gap: spacing.sm
+  },
+  tag: {
+    flexDirection: 'row',
+    gap: 4,
+    alignItems: 'center',
+    borderRadius: radii.pill,
+    paddingHorizontal: 9,
+    paddingVertical: 4
+  },
+  rule: { flex: 1, height: StyleSheet.hairlineWidth },
+  cockpitCard: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    paddingVertical: 0,
+    paddingHorizontal: spacing.sm,
+    gap: 0
+  },
+  cardMain: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm
+  },
+  indicator: { width: 16, alignItems: 'center' },
+  cardActions: { alignItems: 'center', justifyContent: 'center', minWidth: 44 },
+  detailAction: { minHeight: 36, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
   formChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   pickerChips: {
     flexDirection: 'row',

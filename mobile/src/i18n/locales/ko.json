@@ -62,7 +62,6 @@
       "confirm": "납품 확인 및 완료"
     },
     "decisions": "결정 대기",
-    "noDecisions": "결정이 필요한 작업이 없습니다",
     "panel": {
       "rerun": "다시 실행",
       "prdHint": "review-prd로 요구사항, 디자인, 인수 기준을 확인하세요.",
@@ -73,6 +72,41 @@
       "noLinks": "연결된 PRD 또는 Figma 링크가 없습니다.",
       "confirmDelivery": "{{identifier}}을(를) 완료로 표시하고 진행 중인 작업에서 제외할까요?",
       "simulator": "{{platform}} 시뮬레이터 · {{name}}"
+    },
+    "brief": {
+      "prAlerts": "PR 알림",
+      "schedule": "일정 변경",
+      "title": "오늘의 주요 항목",
+      "versions": "예정된 릴리스"
+    },
+    "calendar": {
+      "all": "전체",
+      "freeze": "코드 동결",
+      "inDays": "{{days}}일 후 {{milestone}}",
+      "listView": "목록",
+      "monthView": "월간",
+      "nextMonth": "다음 달",
+      "previousMonth": "이전 달",
+      "qa": "테스트 시작",
+      "release": "릴리스",
+      "title": "릴리스 캘린더",
+      "view": "콕핏에서 보기"
+    },
+    "cockpit": {
+      "pin": "상단에 고정",
+      "pinned": "고정됨",
+      "unpin": "고정 해제"
+    },
+    "direct": {
+      "label": "원래 디렉터리"
+    },
+    "sentinel": {
+      "ciFailed": "CI 실패",
+      "fixCi": "CI 수정 요청",
+      "fixReview": "리뷰 대응 요청",
+      "reviewChanges": "리뷰 수정 필요",
+      "ciPassing": "CI 통과",
+      "ciPending": "CI 실행 중"
     }
   },
   "workspaceCoordinator": {

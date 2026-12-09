@@ -1,3 +1,4 @@
+import { buildPrActionInstruction, workPrStatus } from '../../../../../shared/work-items/pr-status'
 import { randomUUID } from 'node:crypto'
 import { agentSessionRefusalOperationState } from '../../../../../shared/agent-session/failures/agent-session-refusal-retry'
 import * as z from 'zod'
@@ -12,6 +13,7 @@ import {
 import { createStructuredAgentSessionOperationId } from '../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 import {
+  mobileWorkBoardSnapshot,
   mobileWorkBoardItem,
   mobileWorkflowStages
 } from '../../../../../shared/work-items/mobile-work-board'
@@ -38,7 +40,6 @@ const stageItem = lazyZodSchema(() =>
 )
 
 export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, c: RpcContext) {
-  const stage = stageId.parse(p.stage)
   const { key, session } = z
     .object({ key: z.string(), session: mobileWorkBoardItem.shape.coordinator.unwrap() })
     .parse(await openCoordinator({ id: p.id, presentation: 'background' }, c))
@@ -48,6 +49,9 @@ export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, 
   const { item, workspace } = z
     .object({
       item: z.object({
+        identifier: z.string(),
+        status: mobileWorkBoardItem.shape.status,
+        deliverySummary: mobileWorkBoardItem.shape.deliverySummary,
         orcaCoordinator: z.string().nullable(),
         workflowStages: mobileWorkflowStages
       }),
@@ -68,21 +72,49 @@ export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, 
   if (!record || record.location.workspaceId !== session.worktreeId) {
     return { outcome: 'coordinatorChanged' }
   }
-  const started = stageItem.parse(
-    await workBoardCall(c, 'workItems.setStage', p.id, {
-      ...p,
-      stage,
-      status: 'in_progress',
-      incrementRunCount: true
-    })
-  )
+  let instruction: string
+  let rollback: (() => Promise<unknown>) | undefined
+  if ('prUrl' in p) {
+    const statuses = mobileWorkBoardSnapshot.shape.prStatuses
+      .unwrap()
+      .parse(await workBoardCall(c, 'pr.get'))
+    const pr = workPrStatus(p.prUrl, statuses)
+    if (
+      !pr ||
+      pr.error ||
+      !item.deliverySummary?.prUrls?.includes(p.prUrl) ||
+      ['done', 'canceled'].includes(item.status) ||
+      pr.state !== 'OPEN' ||
+      (p.action === 'fix_ci' ? pr.ciState !== 'failing' : pr.reviewState !== 'changes_requested')
+    ) {
+      return { outcome: 'sendFailed', reason: 'PR 状态已变化，请刷新任务中心。' }
+    }
+    instruction = buildPrActionInstruction(item, pr, p.action)
+  } else {
+    const stage = p.stage
+    const started = stageItem.parse(
+      await workBoardCall(c, 'workItems.setStage', p.id, {
+        ...p,
+        stage,
+        status: 'in_progress',
+        incrementRunCount: true
+      })
+    )
+    instruction = workflowStageInstruction(started, stage, workspace)
+    rollback = () =>
+      workBoardCall(c, 'workItems.setStage', p.id, {
+        stage,
+        status: item.workflowStages[stage]?.status ?? 'idle',
+        ifStageUpdatedAt: started.workflowStages[stage].updatedAt
+      })
+  }
   const operation = createStructuredAgentSessionOperationId(randomUUID)
   const mutation = structuredAgentSessionMessageSendMutation({
     sessionId: session.sessionId,
     clientOperationId: operation,
     expectedRuntimeFence: record.currentFence,
     delivery: 'queue-if-active',
-    body: structuredAgentSessionSendBody(workflowStageInstruction(started, stage, workspace), [])
+    body: structuredAgentSessionSendBody(instruction, [])
   })
   let refusal: string
   try {
@@ -105,10 +137,6 @@ export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, 
     }
     refusal = ''
   }
-  await workBoardCall(c, 'workItems.setStage', p.id, {
-    stage,
-    status: item.workflowStages[stage]?.status ?? 'idle',
-    ifStageUpdatedAt: started.workflowStages[stage].updatedAt
-  })
+  await rollback?.()
   return { outcome: 'sendFailed', reason: refusal }
 }
