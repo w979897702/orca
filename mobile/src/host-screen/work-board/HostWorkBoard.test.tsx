@@ -12,9 +12,15 @@ vi.mock('../../i18n/use-mobile-translation', () => ({ useMobileTranslation: () =
 vi.mock('@tanstack/react-query', () => ({
   useQuery: ({ queryKey }: { queryKey: unknown[] }) => ({
     data: queryKey[0] === 'work-board' ? { unreadScopeVersion: 1 } : ['task'],
+    error:
+      queryKey[0] === 'work-board-unread' ? new Error('Promise settlement wait timed out') : null,
     refetch: async () => {}
   }),
-  useQueryClient: () => ({ cancelQueries: async () => {}, setQueryData: () => {} })
+  useQueryClient: () => ({
+    cancelQueries: async () => {},
+    setQueryData: () => {},
+    invalidateQueries: async () => {}
+  })
 }))
 
 it.each([true, false])(
@@ -57,6 +63,7 @@ it.each([true, false])(
     try {
       await act(async () => {
         const board = view.root.findByType(MobileWorkBoard)
+        expect(board.props.error).toBeNull()
         expect(board.props.unreadIds.has('task')).toBe(true)
         await board.props.onOpenCoordinator(
           { id: 'task', coordinator: bound ? { kind: 'chat', worktreeId, sessionId } : undefined },

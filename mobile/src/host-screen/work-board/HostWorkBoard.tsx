@@ -72,7 +72,13 @@ export default function HostWorkBoard({
             : reply.error.message
         )
       }
-      return mobileWorkBoardSnapshot.parse(reply.result)
+      const snapshot = mobileWorkBoardSnapshot.parse(reply.result)
+      if (snapshot.unreadScopeVersion) {
+        void cache.invalidateQueries({
+          queryKey: ['work-board-unread', hostId, snapshot.unreadScopeVersion]
+        })
+      }
+      return snapshot
     },
     enabled: connected && Boolean(client),
     retry: false,
@@ -89,10 +95,8 @@ export default function HostWorkBoard({
       }
       const reply = await client.sendRequest(
         'mobileRelay.workBoard.unread.watch',
-        {
-          after: cache.getQueryData<string[]>(unreadKey)
-        },
-        { signal, failWhenDisconnected: true, timeoutMs: 17000 }
+        {},
+        { signal, failWhenDisconnected: true, timeoutMs: 8000 }
       )
       if (!reply.ok) {
         throw new Error(reply.error.message)
@@ -100,8 +104,9 @@ export default function HostWorkBoard({
       return z.array(z.string()).parse(reply.result)
     },
     retry: false,
-    refetchInterval: (query) =>
-      query.state.fetchStatus === 'fetching' ? false : query.state.status === 'error' ? 3000 : 100
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: 3000
   })
   const unreadIds = useMemo(() => new Set(unread.data), [unread.data])
 
@@ -261,7 +266,7 @@ export default function HostWorkBoard({
       error={
         !connected
           ? t('session.routeHelpers.disconnected', 'Disconnected')
-          : (board.error?.message ?? unread.error?.message ?? null)
+          : (board.error?.message ?? null)
       }
       onRefresh={() => {
         if (connected) {
@@ -301,7 +306,10 @@ export default function HostWorkBoard({
           const receipt =
             unreadScopeVersion && request('mobileRelay.workBoard.read', { id: item.id })
           open(worktreeId, paneKey)
-          await receipt
+          if (receipt) {
+            await receipt
+            void cache.invalidateQueries({ queryKey: unreadKey })
+          }
         })
       }}
       onRepair={async (item, prUrl, action, current) => {

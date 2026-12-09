@@ -15,7 +15,7 @@ export type WorkUnreadTarget = {
 }
 
 export type WorkUnreadRequest =
-  | { kind: 'watch'; items: WorkUnreadTarget[]; after?: string[] }
+  | { kind: 'watch'; items: WorkUnreadTarget[] }
   | { kind: 'read'; item: WorkUnreadTarget }
 
 export type WorkUnreadReply = { requestId: string } & ({ unreadIds: string[] } | { error: string })

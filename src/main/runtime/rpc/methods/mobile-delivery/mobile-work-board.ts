@@ -69,7 +69,7 @@ const displayedBoard = lazyZodSchema(() =>
   })
 )
 
-// 会话绑定由主机决定，手机的长轮询只携带上次看到的未读 ID。
+// 使用主机最近一次任务快照中的会话绑定来计算未读。
 const unreadScopes = new WeakMap<
   RpcContext['runtime'],
   { targets: WorkUnreadTarget[]; version: number }
@@ -216,14 +216,13 @@ export const MOBILE_WORK_BOARD_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkUnreadWatch,
-    handler: async (p, c) => {
+    handler: async (_p, c) => {
       if (!unreadScopes.has(c.runtime)) {
         await readBoard(undefined, c)
       }
       return c.runtime.workBoardUnread({
         kind: 'watch',
-        items: unreadScopes.get(c.runtime)!.targets,
-        after: p.after
+        items: unreadScopes.get(c.runtime)!.targets
       })
     }
   }),
