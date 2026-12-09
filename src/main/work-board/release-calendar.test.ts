@@ -4,12 +4,32 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   collectReleaseEvents,
+  compareReleaseVersions,
+  mergeReleaseVersions,
   normalizeVersionKey,
   releaseCountdown
 } from '../../shared/work-items/release-calendar'
 import { ReleaseCalendarService } from './release-calendar-service.mjs'
 
 describe('版本日历', () => {
+  it('版本号自然倒序排列，合并飞书和手动排期后仍是最新版本在前', () => {
+    const feishu = ['135', '220', '150', '218'].map((version) => ({
+      version,
+      label: version,
+      source: 'feishu' as const
+    }))
+    const manual = ['155', '1000', '140', '215'].map((version) => ({
+      version,
+      label: version,
+      source: 'manual' as const
+    }))
+    const expected = ['1000', '220', '218', '215', '155', '150', '140', '135']
+    expect([...feishu, ...manual].sort(compareReleaseVersions).map((row) => row.version)).toEqual(
+      expected
+    )
+    expect(mergeReleaseVersions(feishu, manual).map((row) => row.version)).toEqual(expected)
+  })
+
   it('历史分组与飞书版本号互通，非版本分组保持独立', () => {
     for (const label of ['215', '2.1.5', 'v2.1.5', 'V215', 'release/215', '2.1.5 提测']) {
       expect(normalizeVersionKey(label)).toBe('215')

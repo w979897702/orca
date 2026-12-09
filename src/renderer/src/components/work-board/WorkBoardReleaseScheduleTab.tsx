@@ -45,7 +45,7 @@ export function WorkBoardReleaseScheduleTab({
   const source = url ?? state?.sourceUrl ?? ''
   const records = state?.records ?? []
   const versions = [...new Set(records.map((r) => r.version).filter(Boolean))].sort((a, b) =>
-    compareReleaseVersions({ version: b }, { version: a })
+    compareReleaseVersions({ version: a }, { version: b })
   )
   const needle = query.trim().toLowerCase()
   const user = state?.currentUser

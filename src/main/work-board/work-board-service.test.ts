@@ -230,7 +230,9 @@ it('任务中心 config.json 的角色覆盖同时用于派工表和新建主控
 })
 
 it('版本摘要合并别名，按实际状态互斥分组并带上全部 PR、风险与日程倒计时', () => {
-  const [row] = boardVersions(releaseWorks, releaseCalendar)
+  const versions = boardVersions(releaseWorks, releaseCalendar)
+  expect(versions.map((row) => row.version)).toEqual(['216', '215'])
+  const row = versions[1]
   expect(row).toMatchObject({
     total: 3,
     done: 1,

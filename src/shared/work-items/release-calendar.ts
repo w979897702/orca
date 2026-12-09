@@ -105,7 +105,7 @@ export function collectReleaseEvents(events: FeishuEvent[]): ReleaseVersionEntry
 
 const versionOrder = new Intl.Collator('en', { numeric: true })
 export function compareReleaseVersions(a: { version: string }, b: { version: string }) {
-  return versionOrder.compare(a.version, b.version)
+  return versionOrder.compare(b.version, a.version)
 }
 
 export function mergeReleaseVersions(
