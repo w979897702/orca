@@ -30,11 +30,16 @@ async function readLark(args) {
     error.lark = decodeFailure(error.stdout) ?? decodeFailure(error.stderr)
     throw error
   }
-  const result = JSON.parse(output.stdout)
-  if (result.ok !== true || !result.data) {
-    throw Object.assign(new Error('飞书日历响应不完整'), { lark: result.error })
+  return parseLarkResponse(output.stdout)
+}
+
+export function parseLarkResponse(stdout) {
+  const result = JSON.parse(stdout)
+  if ((result?.ok === true || result?.code === 0) && result.data) {
+    return result.data
   }
-  return result.data
+  const message = result?.error?.message || result?.msg || '飞书日历响应不完整'
+  throw Object.assign(new Error(message), { lark: result?.error })
 }
 
 function failureHealth(error) {
@@ -110,11 +115,16 @@ async function readVersions(read, id, now) {
       start_time: String(start),
       end_time: String(Math.min(start + 35 * day, end) - 1)
     }
-    const data = await read(['events', 'instance_view', '--params', JSON.stringify(params)])
-    if (!Array.isArray(data.items)) {
+    const { items = [] } = await read([
+      'events',
+      'instance_view',
+      '--params',
+      JSON.stringify(params)
+    ])
+    if (!Array.isArray(items)) {
       throw new Error('飞书响应缺少日程列表')
     }
-    events.push(...data.items)
+    events.push(...items)
   }
   return collectReleaseEvents(events)
 }

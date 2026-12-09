@@ -9,9 +9,53 @@ import {
   normalizeVersionKey,
   releaseCountdown
 } from '../../shared/work-items/release-calendar'
-import { ReleaseCalendarService } from './release-calendar-service.mjs'
+import { parseLarkResponse, ReleaseCalendarService } from './release-calendar-service.mjs'
 
 describe('版本日历', () => {
+  it('从飞书原生响应和 CLI 成功响应中读取日历数据', () => {
+    const data = { calendar_list: [] }
+    expect(parseLarkResponse(JSON.stringify({ code: 0, data, msg: 'success' }))).toEqual(data)
+    expect(parseLarkResponse(JSON.stringify({ ok: true, data }))).toEqual(data)
+  })
+
+  it('失败响应透传飞书错误，缺少数据时提示响应不完整', () => {
+    expect(() => parseLarkResponse('{"code":1,"data":{},"msg":"日历不存在"}')).toThrow('日历不存在')
+    const error = { subtype: 'missing_scope', message: '缺少日历读取权限' }
+    expect(() => parseLarkResponse(JSON.stringify({ ok: false, msg: '请求失败', error }))).toThrow(
+      expect.objectContaining({ message: error.message, lark: error })
+    )
+    expect(() => parseLarkResponse('{"code":0}')).toThrow('飞书日历响应不完整')
+  })
+
+  it('跳过缺少 items 的空时间段，拒绝显式返回的非数组 items', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'release-calendar-'))
+    try {
+      const windows: unknown[] = [
+        {},
+        { items: [{ summary: '215 发版', start_time: { date: '2026-12-10' } }] }
+      ]
+      const service = new ReleaseCalendarService(dir, async (args: string[]) => {
+        if (args[0] === 'calendars') {
+          return {
+            calendar_list: [{ calendar_id: 'release-id', summary: '版本日历', type: 'shared' }]
+          }
+        }
+        return windows.shift() ?? {}
+      })
+      expect(await service.sync()).toMatchObject({
+        health: { status: 'ready' },
+        versions: [{ version: '215', releaseDate: '2026-12-10' }]
+      })
+      windows.push({ items: null })
+      expect((await service.sync()).health).toMatchObject({
+        status: 'error',
+        message: '飞书响应缺少日程列表'
+      })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   it('版本号自然倒序排列，合并飞书和手动排期后仍是最新版本在前', () => {
     const feishu = ['135', '220', '150', '218'].map((version) => ({
       version,
