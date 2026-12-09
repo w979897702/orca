@@ -31166,6 +31166,7 @@
       "remove": "移除手動覆寫"
     },
     "cockpit": {
+      "dropInto": "拖放到「{{status}}」",
       "title": "指揮艙",
       "list": "指揮清單",
       "collapse": "收合指揮清單",
@@ -31247,6 +31248,9 @@
       "verify": "驗證驗收"
     },
     "native": {
+      "inProgress": "執行中",
+      "toDo": "待處理",
+      "onHold": "擱置",
       "chatUnavailable": "無法開啟這個聊天工作階段。",
       "details": "詳情",
       "historyHintDetails": "可在詳情中查看需求和歷史工作階段。",

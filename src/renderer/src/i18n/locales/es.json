@@ -32085,6 +32085,7 @@
       "remove": "Quitar fechas manuales"
     },
     "cockpit": {
+      "dropInto": "Soltar en «{{status}}»",
       "title": "Cabina de mando",
       "list": "Lista de tareas",
       "collapse": "Contraer lista de tareas",
@@ -32166,6 +32167,9 @@
       "verify": "Verificación"
     },
     "native": {
+      "inProgress": "En curso",
+      "toDo": "Por hacer",
+      "onHold": "En pausa",
       "chatUnavailable": "No se pudo abrir este chat.",
       "details": "Detalles",
       "historyHintDetails": "Consulta los requisitos y las sesiones vinculadas en Detalles.",

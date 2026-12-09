@@ -31154,6 +31154,7 @@
       "remove": "手動設定を削除"
     },
     "cockpit": {
+      "dropInto": "「{{status}}」にドロップ",
       "title": "コックピット",
       "list": "タスクリスト",
       "collapse": "タスクリストを折りたたむ",
@@ -31235,6 +31236,9 @@
       "verify": "検証"
     },
     "native": {
+      "inProgress": "進行中",
+      "toDo": "未着手",
+      "onHold": "保留",
       "chatUnavailable": "このチャットを開けませんでした。",
       "details": "詳細",
       "historyHintDetails": "詳細で要件と関連セッションを確認できます。",

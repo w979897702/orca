@@ -31677,6 +31677,7 @@
       "remove": "删除手动覆盖"
     },
     "cockpit": {
+      "dropInto": "拖放到「{{status}}」",
       "title": "指挥舱",
       "list": "指挥流",
       "collapse": "收起指挥流",

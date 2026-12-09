@@ -32505,6 +32505,7 @@
       "remove": "Remover datas manuais"
     },
     "cockpit": {
+      "dropInto": "Soltar em “{{status}}”",
       "title": "Painel de comando",
       "list": "Lista de tarefas",
       "collapse": "Recolher lista de tarefas",
@@ -32586,6 +32587,9 @@
       "verify": "Verificação"
     },
     "native": {
+      "inProgress": "Em andamento",
+      "toDo": "A fazer",
+      "onHold": "Em espera",
       "chatUnavailable": "Não foi possível abrir esta conversa.",
       "details": "Detalhes",
       "historyHintDetails": "Veja os requisitos e as sessões vinculadas em Detalhes.",

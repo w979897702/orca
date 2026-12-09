@@ -31570,6 +31570,7 @@
       "remove": "Manuelle Termine entfernen"
     },
     "cockpit": {
+      "dropInto": "In „{{status}}“ ablegen",
       "title": "Cockpit",
       "list": "Aufgabenliste",
       "collapse": "Aufgabenliste einklappen",
@@ -31651,6 +31652,9 @@
       "verify": "Verifizierung"
     },
     "native": {
+      "inProgress": "In Bearbeitung",
+      "toDo": "Zu erledigen",
+      "onHold": "Zurückgestellt",
       "chatUnavailable": "Dieser Chat konnte nicht geöffnet werden.",
       "details": "Details",
       "historyHintDetails": "Anforderungen und verknüpfte Sitzungen stehen in den Details.",

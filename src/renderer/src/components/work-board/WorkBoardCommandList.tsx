@@ -1,4 +1,16 @@
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { createPortal } from 'react-dom'
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type CollisionDetection,
+  type DragEndEvent
+} from '@dnd-kit/core'
+import { toast } from 'sonner'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
 import {
@@ -11,30 +23,14 @@ import { ChevronRight, ListFilter, PanelLeftClose } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import {
-  needsWorkDecision,
-  workPriorityRank
-} from '../../../../shared/work-items/work-board-decisions'
-import {
-  workflowStageIds,
-  type WorkflowStageId
-} from '../../../../shared/work-items/workflow-stages'
-import { statusColors, useBoardLabels } from './work-board-labels'
-import type { Item } from './work-board-rpc'
-import { currentWorkStage, nextWorkStage, workStageLabels } from './work-stage-labels'
-
-import { Badge } from '@/components/ui/badge'
-import { workPrStatus, type WorkPrStatuses } from '../../../../shared/work-items/pr-status'
-
-function attentionPrs(item: Item, prs: WorkPrStatuses) {
-  if (['done', 'canceled'].includes(item.display?.status ?? item.status)) {
-    return []
-  }
-  return (item.deliverySummary?.prUrls ?? []).flatMap((raw) => {
-    const pr = workPrStatus(raw, prs)
-    return pr?.needsAttention ? [pr] : []
-  })
-}
+import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
+import { useBoardLabels } from './work-board-labels'
+import { boardRpc, type Item } from './work-board-rpc'
+import type { BoardData } from './WorkBoardPage'
+import { detect } from './WorkBoardDragTargets'
+import { resolveCommandListMove, type CommandStatus } from './work-board-drop'
+import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
+import { attentionPrs, CommandSection, CommandRow, CommandRowContent } from './WorkBoardCommandRows'
 
 export function commandNeedsDecision(item: Item, prs: WorkPrStatuses) {
   return needsWorkDecision(item) || attentionPrs(item, prs).length > 0
@@ -96,11 +92,7 @@ export function groupCommandItems(items: Item[], prs: WorkPrStatuses) {
       groups[commandNeedsDecision(item, prs) ? 'in_review' : status].push(item)
     }
   }
-  groups.in_review.sort(
-    (a, b) =>
-      Number(!!b.waiting) - Number(!!a.waiting) ||
-      workPriorityRank[a.priority] - workPriorityRank[b.priority]
-  )
+  groups.in_review.sort((a, b) => Number(!!b.waiting) - Number(!!a.waiting))
   return groups
 }
 
@@ -135,81 +127,34 @@ export function visibleCommandItems(
   return [...groupOrder.flatMap((key) => groups[key]), ...(history ? groups.history : [])]
 }
 
-function CommandRow({
-  item,
-  prs,
-  selected,
-  select
-}: {
-  item: Item
-  prs: WorkPrStatuses
-  selected: boolean
-  select: (id: string) => void
-}) {
-  const t = useTranslate()
-  const { presets, statuses } = useBoardLabels()
-  const status = item.display?.status ?? item.status
-  const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
-  const attention = attentionPrs(item, prs)
-  const activeStage = currentWorkStage(item)
-  const stage =
-    activeStage ??
-    nextWorkStage(item)?.next ??
-    stages.find((id) => (item.workflowStages[id]?.status ?? 'idle') === 'idle')
-  const label =
-    status === 'done' || status === 'canceled'
-      ? statuses[status]
-      : item.autoPilotUntil
-        ? t('workBoard.cockpit.autoPilot', 'Auto-pilot')
-        : stage && (item.workflowPreset === 'standard' || activeStage)
-          ? `${workStageLabels(t, item.workflowPreset)[stage]} · ${stages.indexOf(stage) + 1}/${stages.length}`
-          : presets[item.workflowPreset]
-  return (
-    <div data-current={selected} className="rounded-md data-[current=true]:bg-accent">
-      <Button
-        size="menu"
-        variant={selected ? 'ghost-on-accent-inset' : 'ghost-inset'}
-        data-work-row={item.id}
-        data-current={selected}
-        aria-current={selected || undefined}
-        onClick={() => select(item.id)}
-        className="h-auto w-full text-left"
-      >
-        <span className="grid w-full min-w-0 gap-0.5">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span
-              aria-hidden
-              className={`size-1.5 shrink-0 rounded-full ${item.waiting ? statusColors.in_review : statusColors[status]}`}
-            />
-            <span title={item.title} className="min-w-0 flex-1 truncate text-[13px] font-medium">
-              {item.title}
-            </span>
-            <span className="shrink-0 font-mono text-3xs text-muted-foreground">
-              {item.identifier}
-            </span>
-          </span>
-          {attention.length > 0 && (
-            <span className="flex flex-wrap gap-1 pl-3">
-              {attention.some((pr) => pr.ciState === 'failing') && (
-                <Badge variant="urgent">{t('workBoard.sentinel.ciFailed', 'CI failed')}</Badge>
-              )}
-              {attention.some((pr) => pr.reviewState === 'changes_requested') && (
-                <Badge variant="warning">
-                  {t('workBoard.sentinel.reviewChanges', 'Review changes requested')}
-                </Badge>
-              )}
-            </span>
-          )}
-          <span title={item.liveSummary} className="truncate pl-3 text-2xs text-muted-foreground">
-            {[label, item.liveSummary].filter(Boolean).join(' · ')}
-          </span>
-        </span>
-      </Button>
-    </div>
-  )
+const commandCollisions: CollisionDetection = (args) => {
+  const rect = args.collisionRect
+  const pointer = args.pointerCoordinates ?? {
+    x: rect.left + rect.width / 2,
+    y: rect.top + rect.height / 2
+  }
+  const [hit] = detect({ ...args, pointerCoordinates: pointer })
+  if (!hit) {
+    return []
+  }
+  // 滚出列表的行仍有测量坐标，不能接收落在列表标题或筛选栏上的指针。
+  if (
+    args.pointerCoordinates &&
+    !hit.data?.droppableContainer.node.current?.contains(
+      document.elementFromPoint(pointer.x, pointer.y)
+    )
+  ) {
+    return []
+  }
+  const target = args.droppableRects.get(hit.id)
+  return target
+    ? [{ ...hit, data: { ...hit.data, after: pointer.y > target.top + target.height / 2 } }]
+    : []
 }
 
 export function WorkBoardCommandList({
+  snapshot,
+  refresh,
   groups,
   prs,
   decisionsOnly,
@@ -224,6 +169,8 @@ export function WorkBoardCommandList({
   move,
   collapse
 }: {
+  snapshot: BoardData['snapshot']
+  refresh: () => Promise<void>
   groups: ReturnType<typeof groupCommandItems>
   prs: WorkPrStatuses
   decisionsOnly: boolean
@@ -250,16 +197,41 @@ export function WorkBoardCommandList({
   )
   const decisionLabel = t('workBoard.inbox.title', 'Decision inbox')
   const collapseLabel = t('workBoard.cockpit.collapse', 'Collapse command list')
-  function rows(items: Item[]) {
-    return items.map((item) => (
-      <CommandRow
-        prs={prs}
-        key={item.id}
-        item={item}
-        selected={item.id === selected}
-        select={select}
-      />
-    ))
+  const [dragId, setDragId] = useState<string | null>(null)
+  const dragged = dragId ? snapshot.items.find((item) => item.id === dragId) : undefined
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, {
+      keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter', 'Tab'] }
+    })
+  )
+  async function finishDrag({ active, over, collisions }: DragEndEvent) {
+    setDragId(null)
+    const target = over?.data.current?.target
+    if (!over || !target) {
+      return
+    }
+    const sectionStatus: CommandStatus = target.status
+    const change = resolveCommandListMove(
+      snapshot.items,
+      groupCommandItems(snapshot.items, prs)[sectionStatus],
+      {
+        id: String(active.id),
+        sectionStatus,
+        anchorId: target.kind === 'item' ? String(over.id) : null,
+        after: !!collisions?.[0]?.data?.after,
+        decisionsOnly
+      }
+    )
+    if (!change) {
+      return
+    }
+    try {
+      await boardRpc('move', change)
+    } catch (error) {
+      toast.error(String(error))
+    }
+    await refresh()
   }
   return (
     <nav
@@ -267,6 +239,8 @@ export function WorkBoardCommandList({
       className="flex min-h-0 w-[276px] max-w-[40%] shrink-0 flex-col border-r"
       onKeyDown={(e) => {
         if (
+          dragId ||
+          e.defaultPrevented ||
           e.altKey ||
           e.ctrlKey ||
           e.metaKey ||
@@ -337,30 +311,64 @@ export function WorkBoardCommandList({
           })}
         </div>
       )}
-      <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto p-2">
-        {groupOrder.map(
-          (key) =>
-            (!decisionsOnly || key === 'in_review') &&
-            groups[key].length > 0 && (
-              <section key={key} className="mb-3">
-                <h2 className="flex items-center gap-2 px-2 py-1 text-2xs font-semibold text-muted-foreground">
-                  <span aria-hidden className={`size-1.5 rounded-full ${statusColors[key]}`} />
-                  {key === 'in_review' ? decisionLabel : statuses[key]}
-                </h2>
-                {rows(groups[key])}
-              </section>
-            )
+      <DndContext
+        sensors={sensors}
+        collisionDetection={commandCollisions}
+        onDragStart={({ active }) => setDragId(String(active.id))}
+        onDragCancel={() => setDragId(null)}
+        onDragEnd={finishDrag}
+      >
+        <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto p-2">
+          {groupOrder.map(
+            (key) =>
+              (!decisionsOnly || key === 'in_review') &&
+              (groups[key].length > 0 || !!dragged) && (
+                <CommandSection
+                  key={key}
+                  status={key}
+                  label={key === 'in_review' ? decisionLabel : statuses[key]}
+                  items={groups[key]}
+                  {...{ prs, selected, select }}
+                />
+              )
+          )}
+          {!decisionsOnly && groups.history.length > 0 && (
+            <section className="border-t pt-1">
+              <Button
+                size="xs"
+                variant="ghost-inset"
+                aria-expanded={history}
+                onClick={toggleHistory}
+              >
+                <ChevronRight className={history ? 'rotate-90' : undefined} />{' '}
+                {t('workBoard.native.history', 'History')} ({groups.history.length})
+              </Button>
+              {history &&
+                groups.history.map((item) => (
+                  <CommandRow
+                    key={item.id}
+                    {...{ item, prs, select }}
+                    selected={item.id === selected}
+                  />
+                ))}
+            </section>
+          )}
+        </div>
+        {createPortal(
+          <DragOverlay dropAnimation={null} className="pointer-events-none">
+            {dragged && (
+              <div
+                inert
+                data-work-drag-overlay="item"
+                className="cursor-grabbing rounded-md border bg-popover px-2 py-1 text-popover-foreground shadow-floating"
+              >
+                <CommandRowContent item={dragged} prs={prs} />
+              </div>
+            )}
+          </DragOverlay>,
+          document.body
         )}
-        {!decisionsOnly && groups.history.length > 0 && (
-          <section className="border-t pt-1">
-            <Button size="xs" variant="ghost-inset" aria-expanded={history} onClick={toggleHistory}>
-              <ChevronRight className={history ? 'rotate-90' : undefined} />{' '}
-              {t('workBoard.native.history', 'History')} ({groups.history.length})
-            </Button>
-            {history && rows(groups.history)}
-          </section>
-        )}
-      </div>
+      </DndContext>
     </nav>
   )
 }

@@ -32003,6 +32003,7 @@
       "remove": "Elle girilen tarihleri kaldır"
     },
     "cockpit": {
+      "dropInto": "“{{status}}” bölümüne bırakın",
       "title": "Kokpit",
       "list": "Görev listesi",
       "collapse": "Görev listesini daralt",
@@ -32084,6 +32085,9 @@
       "verify": "Doğrulama"
     },
     "native": {
+      "inProgress": "Devam ediyor",
+      "toDo": "Yapılacaklar",
+      "onHold": "Beklemede",
       "chatUnavailable": "Bu sohbet açılamadı.",
       "details": "Ayrıntılar",
       "historyHintDetails": "Gereksinimleri ve bağlı oturumları Ayrıntılar bölümünde görüntüleyin.",

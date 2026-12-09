@@ -232,6 +232,8 @@ export default function WorkBoardPage({
             <>
               {!listCollapsed && (
                 <WorkBoardCommandList
+                  snapshot={data.snapshot}
+                  refresh={refresh}
                   versions={versions}
                   version={version}
                   setVersion={setVersionFilter}

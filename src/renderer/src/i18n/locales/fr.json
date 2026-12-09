@@ -32071,6 +32071,7 @@
       "remove": "Supprimer les dates manuelles"
     },
     "cockpit": {
+      "dropInto": "Déposer dans « {{status}} »",
       "title": "Poste de pilotage",
       "list": "Liste des tâches",
       "collapse": "Réduire la liste des tâches",
@@ -32152,6 +32153,9 @@
       "verify": "Vérification"
     },
     "native": {
+      "inProgress": "En cours",
+      "toDo": "À faire",
+      "onHold": "En pause",
       "chatUnavailable": "Impossible d’ouvrir cette discussion.",
       "details": "Détails",
       "historyHintDetails": "Consultez les exigences et les sessions liées dans les détails.",

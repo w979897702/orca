@@ -31929,6 +31929,7 @@
       "remove": "직접 입력한 날짜 삭제"
     },
     "cockpit": {
+      "dropInto": "‘{{status}}’에 놓기",
       "title": "지휘실",
       "list": "작업 목록",
       "collapse": "작업 목록 접기",
@@ -32010,6 +32011,9 @@
       "verify": "검증"
     },
     "native": {
+      "inProgress": "진행 중",
+      "toDo": "할 일",
+      "onHold": "보류",
       "chatUnavailable": "이 채팅을 열 수 없습니다.",
       "details": "상세 정보",
       "historyHintDetails": "상세 정보에서 요구사항과 연결된 세션을 확인하세요.",

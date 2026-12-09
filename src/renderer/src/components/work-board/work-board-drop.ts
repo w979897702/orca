@@ -25,6 +25,56 @@ export type DragData = {
   label: string
 }
 
+export type CommandStatus = Exclude<Item['status'], 'done' | 'canceled'>
+
+export function resolveCommandListMove(
+  items: readonly Pick<Item, 'id' | 'version' | 'status'>[],
+  section: readonly Pick<Item, 'id' | 'status'>[],
+  {
+    id,
+    sectionStatus,
+    anchorId,
+    after,
+    decisionsOnly
+  }: {
+    id: string
+    sectionStatus: CommandStatus
+    anchorId: string | null
+    after: boolean
+    decisionsOnly?: boolean
+  }
+) {
+  const sourceIndex = items.findIndex((entry) => entry.id === id)
+  const item = items[sourceIndex]
+  if (
+    !item ||
+    id === anchorId ||
+    item.status === 'done' ||
+    item.status === 'canceled' ||
+    (decisionsOnly && sectionStatus !== 'in_review')
+  ) {
+    return null
+  }
+  const targetStatus = decisionsOnly ? item.status : sectionStatus
+  const peers = section.filter((entry) => entry.id !== item.id)
+  const anchor = peers.findIndex((entry) => entry.id === anchorId)
+  if (anchorId !== null && anchor === -1) {
+    return null
+  }
+  const index = anchorId === null ? peers.length : anchor + Number(after)
+  // 指挥舱混排不同版本及投影状态，只有真实状态相符的卡片能作为持久化锚点。
+  const beforeItemId = peers.slice(index).find((entry) => entry.status === targetStatus)?.id ?? null
+  if (item.status === targetStatus) {
+    const current = section.findIndex((entry) => entry.id === id)
+    const nextStored =
+      items.slice(sourceIndex + 1).find((entry) => entry.status === targetStatus)?.id ?? null
+    if (index === current || beforeItemId === nextStored) {
+      return null
+    }
+  }
+  return { id: item.id, ifVersion: item.version, targetStatus, beforeItemId }
+}
+
 export function columnGroupNames(snapshot: BoardData['snapshot'], status: Item['status']) {
   return mergeWorkGroupNames(
     snapshot.groupOrders[status].names,
