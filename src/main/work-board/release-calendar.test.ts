@@ -6,12 +6,124 @@ import {
   collectReleaseEvents,
   compareReleaseVersions,
   mergeReleaseVersions,
+  normalizeFeishuCalendarEvents,
   normalizeVersionKey,
   releaseCountdown
 } from '../../shared/work-items/release-calendar'
 import { parseLarkResponse, ReleaseCalendarService } from './release-calendar-service.mjs'
+import {
+  buildReleaseMonthGrid,
+  mergeCalendarMonthEvents,
+  shiftMonthKey
+} from '../../shared/work-items/release-calendar-grid'
 
 describe('版本日历', () => {
+  it('把全天与上海时区的定时日程转成闭区间，保留普通阶段并按 ID 去重', () => {
+    const allDay = (summary: string, start: string, end: string) => ({
+      summary,
+      start_time: { date: start },
+      end_time: { date: end }
+    })
+    const timed = (summary: string, start: string, end: string) => ({
+      summary,
+      start_time: { timestamp: Date.parse(start) / 1000 },
+      end_time: { timestamp: Date.parse(end) / 1000 }
+    })
+    const review = {
+      event_id: 'review',
+      ...allDay('12/06 10:30:45 WORK-122 · 2.1.5 需求详评', '2026-12-06', '2026-12-09')
+    }
+    const events = normalizeFeishuCalendarEvents([
+      allDay('版本讨论', '2026-12-06', '2026-12-07'),
+      review,
+      review,
+      timed('220 验收', '2026-12-07T16:00:00Z', '2026-12-09T16:00:00Z'),
+      timed('上线 218', '2026-12-10T15:59:59Z', '2026-12-10T16:00:01Z'),
+      timed('跨年会', '2026-12-31T16:00:00Z', '2026-12-31T16:00:00Z'),
+      allDay('无效日期', '2026-02-30', '2026-03-02'),
+      { summary: '缺少结束日期', start_time: { date: '2026-12-01' } },
+      ...['cancelled', 'canceled'].map((status) => ({ ...review, event_id: status, status }))
+    ])
+    expect(
+      events.map(({ id, startDate, endDate, version, milestone }) => [
+        id,
+        startDate,
+        endDate,
+        version,
+        milestone
+      ])
+    ).toEqual([
+      ['review', '2026-12-06', '2026-12-08', '215', undefined],
+      ['版本讨论::2026-12-06::2026-12-06', '2026-12-06', '2026-12-06', undefined, undefined],
+      ['220 验收::2026-12-08::2026-12-09', '2026-12-08', '2026-12-09', '220', 'qa'],
+      ['上线 218::2026-12-10::2026-12-11', '2026-12-10', '2026-12-11', '218', 'release'],
+      ['跨年会::2027-01-01::2027-01-01', '2027-01-01', '2027-01-01', undefined, undefined]
+    ])
+  })
+
+  it('跨周截断首尾，安排并行版本并复用已空出的泳道', () => {
+    const feishu = normalizeFeishuCalendarEvents([
+      {
+        event_id: 'review',
+        summary: '2.1.5 需求详评',
+        start_time: { date: '2026-12-12' },
+        end_time: { date: '2026-12-16' }
+      },
+      {
+        event_id: 'qa',
+        summary: '2.2.0 验收',
+        start_time: { date: '2026-12-14' },
+        end_time: { date: '2026-12-18' }
+      }
+    ])
+    const events = mergeCalendarMonthEvents(
+      feishu,
+      [
+        {
+          version: '220',
+          label: '2.2.0',
+          source: 'manual',
+          qaDate: '2026-12-14',
+          freezeDate: '2026-12-16'
+        }
+      ],
+      { qa: '提测', freeze: '封板', release: '发版' }
+    )
+    const weeks = buildReleaseMonthGrid('2026-12', events, '2026-12-14')
+    expect(weeks).toHaveLength(5)
+    expect(weeks[0].days[0]).toEqual({
+      date: '2026-11-30',
+      dayNum: 30,
+      inMonth: false,
+      isToday: false
+    })
+    expect(weeks[2].days[0]).toEqual({
+      date: '2026-12-14',
+      dayNum: 14,
+      inMonth: true,
+      isToday: true
+    })
+    expect(
+      weeks.flatMap(({ segments }) =>
+        segments.map(({ event, startCol, endCol, isStart, isEnd, lane }) => [
+          event.id,
+          startCol,
+          endCol,
+          isStart,
+          isEnd,
+          lane
+        ])
+      )
+    ).toEqual([
+      ['review', 6, 7, true, false, 0],
+      ['review', 1, 2, false, true, 0],
+      ['qa', 1, 4, true, true, 1],
+      ['manual:220:freeze:2026-12-16', 3, 3, true, true, 0]
+    ])
+    expect(shiftMonthKey('2026-12', 1)).toBe('2027-01')
+    expect(buildReleaseMonthGrid('2026-08', [], '').length).toBe(6)
+    expect(buildReleaseMonthGrid('2027-02', [], '').length).toBe(5)
+  })
   it('从飞书原生响应和 CLI 成功响应中读取日历数据', () => {
     const data = { calendar_list: [] }
     expect(parseLarkResponse(JSON.stringify({ code: 0, data, msg: 'success' }))).toEqual(data)

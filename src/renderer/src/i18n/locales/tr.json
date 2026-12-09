@@ -31963,6 +31963,16 @@
       "result": "{{count}} talep içe aktarıldı"
     },
     "calendar": {
+      "monthView": "Ay",
+      "listView": "Liste",
+      "previousMonth": "Önceki ay",
+      "nextMonth": "Sonraki ay",
+      "goToToday": "Bugün",
+      "qaLegend": "Test / kabul",
+      "releaseLegend": "Sürüm / yayına alma",
+      "otherStage": "Diğer aşamalar",
+      "untitledEvent": "Adsız etkinlik",
+      "emptyMonth": "Bu ay etkinlik yok.",
       "readiness": "Hazırlık",
       "readinessTitle": "Sürüm hazırlık durumu",
       "copyProgress": "Sürüm ilerlemesini kopyala",

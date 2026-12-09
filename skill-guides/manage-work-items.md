@@ -39,7 +39,9 @@ description: 使用 Orca 读取工作项、准备专属仓库和领取设备。�
 
 创建和更新都支持 `--preset standard|quick_fix` 和 `--cross-review auto|required|off`。新建时默认使用标准需求和按需复核，日常小改默认关闭复核。更新时两个属性独立保存。主控按专属工作区根目录 `AGENTS.md` 中的当前预设和复核规则执行。
 
-派工时从工作区 `AGENTS.md` 的角色表读取 agent、模型、推理档位和任务标题。任务中心数据目录的 `config.json` 可按角色覆盖默认路由，例如 `{"roleRouting":{"code":{"agent":"codex","model":"gpt-6.2-sol","effort":"high"}}}`。修改配置后重新启动 Orca。版本日历中的「封板总览」按版本展示所有 Work 的阶段、PR、复核和风险；「复制发版进度」生成可粘贴到飞书的中文摘要。
+派工时从工作区 `AGENTS.md` 的角色表读取 agent、模型、推理档位和任务标题。任务中心数据目录的 `config.json` 可按角色覆盖默认路由，例如 `{"roleRouting":{"code":{"agent":"codex","model":"gpt-6.2-sol","effort":"high"}}}`。修改配置后重新启动 Orca。
+
+版本日历默认按月展示飞书排期和手动维护的里程碑。点击带版本号的日程可查看完成进度，也可切到「清单」按版本倒序浏览。「封板总览」列出该版本各 Work 的阶段、PR、复核和风险。「复制发版进度」生成可粘贴到飞书的中文摘要。
 
 在工作台点击阶段可查看该阶段的资料和进度，再点一次即可收起。点击面板中的「执行此阶段」或「重新执行」才会向主控发送指令。主控完成指定阶段后，用 `ORCA work stage set WORK-12 tracking_review done` 回写进度。状态可选 `idle`、`in_progress`、`done`、`skipped`。用 `ORCA work get WORK-12 --json` 查看当前预设和 `workflowStages`。标准需求依次使用 `prd_design_review`、`tracking_review`、`tech_design`、`implement`、`ui_acceptance`、`tracking_verify`、`review_deliver`，日常小改使用 `implement`、`verify`、`review_deliver`。
 

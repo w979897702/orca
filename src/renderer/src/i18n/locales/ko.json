@@ -31889,6 +31889,16 @@
       "result": "{{count}}개 가져옴"
     },
     "calendar": {
+      "monthView": "월간",
+      "listView": "목록",
+      "previousMonth": "이전 달",
+      "nextMonth": "다음 달",
+      "goToToday": "오늘",
+      "qaLegend": "테스트 / 검수",
+      "releaseLegend": "릴리스 / 출시",
+      "otherStage": "기타 단계",
+      "untitledEvent": "제목 없는 일정",
+      "emptyMonth": "이번 달에는 일정이 없습니다.",
       "readiness": "릴리스 준비",
       "readinessTitle": "릴리스 준비 현황",
       "copyProgress": "릴리스 진행 상황 복사",

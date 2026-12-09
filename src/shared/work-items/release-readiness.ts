@@ -31,23 +31,30 @@ export type BoardVersion<T extends ReleaseWork = ReleaseWork> = {
   activeWork: boolean
 }
 
+export function emptyBoardVersion<T extends ReleaseWork>(
+  version: string,
+  label: string
+): BoardVersion<T> {
+  return {
+    version,
+    label,
+    items: [],
+    total: 0,
+    done: 0,
+    decisions: 0,
+    reviewed: 0,
+    withPr: 0,
+    withRisks: 0,
+    activeWork: false
+  }
+}
+
 export function boardVersions<T extends ReleaseWork>(items: T[], calendar: ReleaseVersionEntry[]) {
   const versions = new Map<string, BoardVersion<T>>()
   function versionRow(version: string, label: string) {
     let row = versions.get(version)
     if (!row) {
-      row = {
-        version,
-        label,
-        items: [],
-        total: 0,
-        done: 0,
-        decisions: 0,
-        reviewed: 0,
-        withPr: 0,
-        withRisks: 0,
-        activeWork: false
-      }
+      row = emptyBoardVersion<T>(version, label)
       versions.set(version, row)
     }
     return row

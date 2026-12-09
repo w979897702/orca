@@ -32031,6 +32031,16 @@
       "result": "Demandes importées : {{count}}"
     },
     "calendar": {
+      "monthView": "Mois",
+      "listView": "Liste",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "goToToday": "Aujourd’hui",
+      "qaLegend": "Tests / recette",
+      "releaseLegend": "Publication / mise en ligne",
+      "otherStage": "Autres étapes",
+      "untitledEvent": "Événement sans titre",
+      "emptyMonth": "Aucun événement ce mois-ci.",
       "readiness": "État de préparation",
       "readinessTitle": "Préparation de la version",
       "copyProgress": "Copier l’avancement",

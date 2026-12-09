@@ -31637,6 +31637,16 @@
       "result": "已导入 {{count}} 条需求"
     },
     "calendar": {
+      "monthView": "月历",
+      "listView": "清单",
+      "previousMonth": "上月",
+      "nextMonth": "下月",
+      "goToToday": "今天",
+      "qaLegend": "提测 / 验收",
+      "releaseLegend": "发版 / 上线",
+      "otherStage": "其他阶段",
+      "untitledEvent": "未命名日程",
+      "emptyMonth": "本月没有日程。",
       "readiness": "封板总览",
       "readinessTitle": "封板就绪总览",
       "copyProgress": "复制发版进度",

@@ -32045,6 +32045,16 @@
       "result": "Solicitudes importadas: {{count}}"
     },
     "calendar": {
+      "monthView": "Mes",
+      "listView": "Lista",
+      "previousMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "goToToday": "Hoy",
+      "qaLegend": "Pruebas / aceptación",
+      "releaseLegend": "Publicación / lanzamiento",
+      "otherStage": "Otras fases",
+      "untitledEvent": "Evento sin título",
+      "emptyMonth": "No hay eventos este mes.",
       "readiness": "Preparación",
       "readinessTitle": "Preparación de la versión",
       "copyProgress": "Copiar progreso de la versión",

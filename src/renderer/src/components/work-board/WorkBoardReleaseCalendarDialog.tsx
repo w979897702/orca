@@ -11,7 +11,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { useScheduleSentinel } from './work-board-sentinels'
 import { WorkBoardReleaseScheduleTab } from './WorkBoardReleaseScheduleTab'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -23,8 +23,13 @@ import {
 } from '../../../../shared/work-items/release-calendar'
 import { BoardDialog, FieldSelect, Action, withBoardActionCleanup } from './work-board-actions'
 import { boardRpc, type Item } from './work-board-rpc'
-import type { BoardVersion } from '../../../../shared/work-items/release-readiness'
+import {
+  emptyBoardVersion,
+  type BoardVersion
+} from '../../../../shared/work-items/release-readiness'
 import { CountdownBadge, milestoneLabels } from './work-board-release-calendar'
+import { mergeCalendarMonthEvents } from '../../../../shared/work-items/release-calendar-grid'
+import { WorkBoardReleaseMonthView } from './WorkBoardReleaseMonthView'
 import { WorkBoardReleaseReadiness } from './WorkBoardReleaseReadiness'
 
 type CalendarProps = {
@@ -89,16 +94,28 @@ function ReleaseTimeline({ state, error, versions, updated, viewVersion }: Calen
   const [actionError, setActionError] = useState('')
   const [copied, setCopied] = useState(false)
   const [expanded, setExpanded] = useState<string | null>(null)
+  const form = useRef<HTMLFormElement>(null)
+  const [inheritedDates, setInheritedDates] = useState<ReleaseDates>()
+  const monthEvents = mergeCalendarMonthEvents(
+    state?.events ?? [],
+    state?.manualVersions ?? [],
+    labels
+  )
   const version = normalizeVersionKey(label)
   const manual = state?.manualVersions.find((entry) => entry.version === version)
-  function edit(value: string) {
+  function edit(value: string, inherited?: ReleaseDates) {
     setLabel(value)
+    setInheritedDates(inherited)
     const entry = state?.manualVersions.find((v) => v.version === normalizeVersionKey(value))
     setDates({
       qaDate: entry?.qaDate,
       freezeDate: entry?.freezeDate,
       releaseDate: entry?.releaseDate
     })
+  }
+  function editRow(row: BoardVersion<Item>) {
+    edit(row.entry?.label ?? row.label, row.entry)
+    form.current?.scrollIntoView({ block: 'nearest' })
   }
   async function change(run: () => Promise<ReleaseCalendarState>, reset = false) {
     setBusy(true)
@@ -115,6 +132,72 @@ function ReleaseTimeline({ state, error, versions, updated, viewVersion }: Calen
         }
       },
       () => setBusy(false)
+    )
+  }
+  function renderSummary(row: BoardVersion<Item>) {
+    return (
+      <article key={row.version} className="py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="font-mono text-sm font-semibold">{row.entry?.label ?? row.label}</h4>
+              <CountdownBadge entry={row.entry} />
+              <span className="text-xs text-muted-foreground">
+                {t('workBoard.calendar.completed', '{{done}} / {{total}} completed', {
+                  done: row.done,
+                  total: row.total
+                })}
+              </span>
+              {row.decisions > 0 && (
+                <span className="text-xs text-status-warning-text">
+                  {t('workBoard.calendar.decisions', 'Awaiting decision: {{count}}', {
+                    count: row.decisions
+                  })}
+                </span>
+              )}
+            </div>
+            <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              {releaseMilestones.map((key) => (
+                <div key={key} className="flex gap-1">
+                  <dt className="text-muted-foreground">{labels[key]}</dt>
+                  <dd className="tabular-nums">{row.entry?.[`${key}Date`] || '—'}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              size="xs"
+              variant="outline"
+              aria-expanded={expanded === row.version}
+              aria-controls={
+                expanded === row.version ? `release-readiness-${row.version}` : undefined
+              }
+              onClick={() => setExpanded(expanded === row.version ? null : row.version)}
+            >
+              {expanded === row.version ? <ChevronDown /> : <ChevronRight />}
+              {t('workBoard.calendar.readiness', 'Readiness')}
+            </Button>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t('workBoard.calendar.edit', 'Edit {{version}}', {
+                version: row.label
+              })}
+              disabled={busy}
+              onClick={() => editRow(row)}
+            >
+              <Pencil />
+            </Button>
+            <Button size="xs" variant="outline" onClick={() => viewVersion(row.version)}>
+              {t('workBoard.calendar.view', 'View in cockpit')}
+            </Button>
+          </div>
+        </div>
+        {expanded === row.version && (
+          <WorkBoardReleaseReadiness row={row} openWork={(id) => viewVersion(row.version, id)} />
+        )}
+      </article>
     )
   }
   const health = state?.health
@@ -205,92 +288,50 @@ function ReleaseTimeline({ state, error, versions, updated, viewVersion }: Calen
         )}
       </section>
       <section className="border-t pt-3">
-        <h3 className="mb-2 text-sm font-semibold">
-          {t('workBoard.calendar.timeline', 'Release timeline')}
-        </h3>
-        {!versions.length && (
-          <p className="text-xs text-muted-foreground">
-            {t('workBoard.calendar.empty', 'Sync a calendar or add a version below.')}
-          </p>
-        )}
-        <div className="divide-y">
-          {versions.map((row) => (
-            <article key={row.version} className="py-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="font-mono text-sm font-semibold">
-                      {row.entry?.label ?? row.label}
-                    </h4>
-                    <CountdownBadge entry={row.entry} />
-                    <span className="text-xs text-muted-foreground">
-                      {t('workBoard.calendar.completed', '{{done}} / {{total}} completed', {
-                        done: row.done,
-                        total: row.total
-                      })}
-                    </span>
-                    {row.decisions > 0 && (
-                      <span className="text-xs text-status-warning-text">
-                        {t('workBoard.calendar.decisions', 'Awaiting decision: {{count}}', {
-                          count: row.decisions
-                        })}
-                      </span>
-                    )}
-                  </div>
-                  <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                    {releaseMilestones.map((key) => (
-                      <div key={key} className="flex gap-1">
-                        <dt className="text-muted-foreground">{labels[key]}</dt>
-                        <dd className="tabular-nums">{row.entry?.[`${key}Date`] || '—'}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    aria-expanded={expanded === row.version}
-                    aria-controls={
-                      expanded === row.version ? `release-readiness-${row.version}` : undefined
-                    }
-                    onClick={() => setExpanded(expanded === row.version ? null : row.version)}
-                  >
-                    {expanded === row.version ? <ChevronDown /> : <ChevronRight />}
-                    {t('workBoard.calendar.readiness', 'Readiness')}
-                  </Button>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={t('workBoard.calendar.edit', 'Edit {{version}}', {
-                      version: row.label
-                    })}
-                    disabled={busy}
-                    onClick={() => edit(row.entry?.label ?? row.label)}
-                  >
-                    <Pencil />
-                  </Button>
-                  <Button size="xs" variant="outline" onClick={() => viewVersion(row.version)}>
-                    {t('workBoard.calendar.view', 'View in cockpit')}
-                  </Button>
-                </div>
-              </div>
-              {expanded === row.version && (
-                <WorkBoardReleaseReadiness
-                  row={row}
-                  openWork={(id) => viewVersion(row.version, id)}
-                />
-              )}
-            </article>
-          ))}
-        </div>
+        <Tabs defaultValue="month">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">
+              {t('workBoard.calendar.timeline', 'Release timeline')}
+            </h3>
+            <TabsList
+              size="segmented"
+              aria-label={t('workBoard.calendar.timeline', 'Release timeline')}
+            >
+              <TabsTrigger value="month">{t('workBoard.calendar.monthView', 'Month')}</TabsTrigger>
+              <TabsTrigger value="list">{t('workBoard.calendar.listView', 'List')}</TabsTrigger>
+            </TabsList>
+          </div>
+          <TabsContent value="month">
+            <WorkBoardReleaseMonthView
+              events={monthEvents}
+              renderVersion={(key) => {
+                const row =
+                  versions.find((v) => v.version === key) ?? emptyBoardVersion<Item>(key, key)
+                return renderSummary(row)
+              }}
+            />
+          </TabsContent>
+          <TabsContent value="list">
+            {!versions.length && (
+              <p className="text-xs text-muted-foreground">
+                {t('workBoard.calendar.empty', 'Sync a calendar or add a version below.')}
+              </p>
+            )}
+            <div className="divide-y">{versions.map(renderSummary)}</div>
+          </TabsContent>
+        </Tabs>
       </section>
       <form
+        ref={form}
         className="grid gap-2 border-t pt-3"
         onSubmit={(event) => {
           event.preventDefault()
           if (version && !busy) {
-            void change(() => boardRpc('calendar.saveVersion', { version: label, ...dates }), true)
+            const overrides = Object.fromEntries(Object.entries(dates).filter(([, value]) => value))
+            void change(
+              () => boardRpc('calendar.saveVersion', { version: label, ...overrides }),
+              true
+            )
           }
         }}
       >
@@ -312,7 +353,7 @@ function ReleaseTimeline({ state, error, versions, updated, viewVersion }: Calen
                 const key = normalizeVersionKey(next)
                 if (
                   key !== version &&
-                  (manual || state?.manualVersions.some((v) => v.version === key))
+                  (manual || inheritedDates || state?.manualVersions.some((v) => v.version === key))
                 ) {
                   edit(next)
                 } else {
@@ -327,10 +368,8 @@ function ReleaseTimeline({ state, error, versions, updated, viewVersion }: Calen
               <Input
                 type="date"
                 density="compact"
-                value={dates[`${key}Date`] ?? ''}
-                onChange={(e) =>
-                  setDates({ ...dates, [`${key}Date`]: e.target.value || undefined })
-                }
+                value={dates[`${key}Date`] ?? inheritedDates?.[`${key}Date`] ?? ''}
+                onChange={(e) => setDates({ ...dates, [`${key}Date`]: e.target.value })}
               />
             </label>
           ))}

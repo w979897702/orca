@@ -33320,6 +33320,16 @@
       "result": "Imported {{count}}"
     },
     "calendar": {
+      "monthView": "Month",
+      "listView": "List",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "goToToday": "Today",
+      "qaLegend": "QA / acceptance",
+      "releaseLegend": "Release / launch",
+      "otherStage": "Other stages",
+      "untitledEvent": "Untitled event",
+      "emptyMonth": "No events this month.",
       "readiness": "Readiness",
       "readinessTitle": "Release readiness overview",
       "copyProgress": "Copy release progress",

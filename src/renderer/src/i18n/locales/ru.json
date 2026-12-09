@@ -33461,6 +33461,16 @@
       "result": "Импортировано задач: {{count}}"
     },
     "calendar": {
+      "monthView": "Месяц",
+      "listView": "Список",
+      "previousMonth": "Предыдущий месяц",
+      "nextMonth": "Следующий месяц",
+      "goToToday": "Сегодня",
+      "qaLegend": "Тестирование / приёмка",
+      "releaseLegend": "Релиз / запуск",
+      "otherStage": "Другие этапы",
+      "untitledEvent": "Событие без названия",
+      "emptyMonth": "В этом месяце нет событий.",
       "readiness": "Готовность",
       "readinessTitle": "Готовность к выпуску",
       "copyProgress": "Скопировать ход выпуска",

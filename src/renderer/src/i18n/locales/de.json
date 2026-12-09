@@ -31530,6 +31530,16 @@
       "result": "{{count}} importiert"
     },
     "calendar": {
+      "monthView": "Monat",
+      "listView": "Liste",
+      "previousMonth": "Vorheriger Monat",
+      "nextMonth": "Nächster Monat",
+      "goToToday": "Heute",
+      "qaLegend": "QA / Abnahme",
+      "releaseLegend": "Release / Start",
+      "otherStage": "Andere Phasen",
+      "untitledEvent": "Termin ohne Titel",
+      "emptyMonth": "Keine Termine in diesem Monat.",
       "readiness": "Freigabestatus",
       "readinessTitle": "Übersicht zur Release-Freigabe",
       "copyProgress": "Release-Fortschritt kopieren",

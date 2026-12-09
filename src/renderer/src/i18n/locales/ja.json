@@ -31114,6 +31114,16 @@
       "result": "{{count}} 件取り込みました"
     },
     "calendar": {
+      "monthView": "月表示",
+      "listView": "リスト",
+      "previousMonth": "前の月",
+      "nextMonth": "次の月",
+      "goToToday": "今日",
+      "qaLegend": "テスト / 受け入れ",
+      "releaseLegend": "リリース / 公開",
+      "otherStage": "その他の段階",
+      "untitledEvent": "無題の予定",
+      "emptyMonth": "今月の予定はありません。",
       "readiness": "リリース準備",
       "readinessTitle": "リリース準備状況",
       "copyProgress": "リリース進捗をコピー",

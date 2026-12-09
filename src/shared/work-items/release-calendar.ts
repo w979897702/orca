@@ -1,6 +1,15 @@
 export const releaseMilestones = ['qa', 'freeze', 'release'] as const
 export type ReleaseMilestone = (typeof releaseMilestones)[number]
 export type ReleaseDates = Partial<Record<`${ReleaseMilestone}Date`, string>>
+export type ReleaseCalendarEvent = {
+  id: string
+  title: string
+  startDate: string
+  endDate: string
+  version?: string
+  milestone?: ReleaseMilestone
+  source: 'feishu' | 'manual'
+}
 export type ReleaseVersionEntry = ReleaseDates & {
   version: string
   label: string
@@ -21,6 +30,7 @@ export type ReleaseCalendarState = {
   health: ReleaseCalendarHealth
   versions: ReleaseVersionEntry[]
   manualVersions: ReleaseVersionEntry[]
+  events?: ReleaseCalendarEvent[]
 }
 
 const versionPattern = /(?:release\/)?v?(\d+(?:\.\d+)+|\d{2,})(?![\d.])/i
@@ -44,43 +54,122 @@ export function releaseCalendarDay(date = new Date()): string {
   return shanghai.format(date)
 }
 
+type FeishuTime = { date?: string; timestamp?: string | number }
 type FeishuEvent = {
+  event_id?: string
   summary?: string
   status?: string
-  start_time?: { date?: string; timestamp?: string }
+  start_time?: FeishuTime
+  end_time?: FeishuTime
 }
-export function parseReleaseEvent(event: FeishuEvent): ReleaseVersionEntry | null {
-  const title = event.summary ?? ''
+function versionLabel(title: string) {
   // 标题中的日期、时间和 Work 编号不能抢先匹配成版本号。
   const versionText = title.replace(
-    /\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b|\b\d{1,2}:\d{2}\b|\bWORK-\d+\b/gi,
+    /\b(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/]\d{1,2})\b|(?:\d{4}年)?\d{1,2}月\d{1,2}[日号]?|\b\d{1,2}:\d{2}(?::\d{2})?\b|\bWORK-\d+\b/gi,
     ' '
   )
-  const label = versionText.match(eventPattern)?.[1]
-  if (!label || event.status === 'cancelled' || event.status === 'canceled') {
-    return null
-  }
-  const milestone = /封板|封版|(?:^|[^a-z])(?:code[_ -])?freeze(?![a-z])/i.test(title)
+  return versionText.match(eventPattern)?.[1]
+}
+
+function eventMilestone(title: string): ReleaseMilestone | undefined {
+  return /封板|封版|(?:^|[^a-z])(?:code[_ -])?freeze(?![a-z])/i.test(title)
     ? 'freeze'
     : /提测|回归|验收|(?:^|[^a-z])qa(?![a-z])/i.test(title)
       ? 'qa'
       : /发版|发布|上线|(?:^|[^a-z])release(?![a-z/])/i.test(title)
         ? 'release'
-        : null
-  if (!milestone) {
-    return null
+        : undefined
+}
+
+function isCalendarDate(value?: string): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false
   }
-  let date = event.start_time?.date
-  if (!date && event.start_time?.timestamp) {
-    const start = new Date(Number(event.start_time.timestamp) * 1000)
-    if (Number.isFinite(start.getTime())) {
-      date = releaseCalendarDay(start)
-    }
+  const day = new Date(value)
+  return Number.isFinite(day.getTime()) && day.toISOString().startsWith(value)
+}
+
+function timestampDate(seconds?: string | number) {
+  if (seconds === undefined || !/^-?\d+$/.test(String(seconds))) {
+    return undefined
   }
-  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+  const date = new Date(Number(seconds) * 1000)
+  return Number.isFinite(date.getTime()) ? date : undefined
+}
+
+function eventStartDate(time?: FeishuTime) {
+  if (time?.date) {
+    return isCalendarDate(time.date) ? time.date : undefined
+  }
+  const start = timestampDate(time?.timestamp)
+  return start && releaseCalendarDay(start)
+}
+
+function canceled(event: FeishuEvent) {
+  return event.status === 'canceled' || event.status === 'cancelled'
+}
+
+export function parseReleaseEvent(event: FeishuEvent): ReleaseVersionEntry | null {
+  const title = event.summary ?? ''
+  const label = versionLabel(title)
+  const milestone = eventMilestone(title)
+  const date = eventStartDate(event.start_time)
+  if (canceled(event) || !label || !milestone || !date) {
     return null
   }
   return { version: label.replaceAll('.', ''), label, [`${milestone}Date`]: date, source: 'feishu' }
+}
+
+// 同一起始日优先排跨度长的日程，以便跨周条在各周保持稳定的阅读顺序。
+export function compareCalendarEvents(a: ReleaseCalendarEvent, b: ReleaseCalendarEvent) {
+  return (
+    a.startDate.localeCompare(b.startDate) ||
+    b.endDate.localeCompare(a.endDate) ||
+    a.title.localeCompare(b.title)
+  )
+}
+
+export function normalizeFeishuCalendarEvents(rawEvents: FeishuEvent[]): ReleaseCalendarEvent[] {
+  const events = new Map<string, ReleaseCalendarEvent>()
+  for (const raw of rawEvents) {
+    const startDate = eventStartDate(raw.start_time)
+    if (canceled(raw) || !startDate) {
+      continue
+    }
+    let endDate: string
+    if (raw.start_time?.date) {
+      const end = raw.end_time?.date
+      if (!isCalendarDate(end)) {
+        continue
+      }
+      endDate =
+        end <= startDate
+          ? startDate
+          : new Date(Date.parse(end) - 86_400_000).toISOString().slice(0, 10)
+    } else {
+      const end = timestampDate(raw.end_time?.timestamp)
+      if (!end) {
+        continue
+      }
+      // 飞书时间戳精确到秒，开区间的最后一秒只在上海零点改变日期。
+      const startMs = Number(raw.start_time?.timestamp) * 1000
+      endDate = releaseCalendarDay(new Date(Math.max(startMs, end.getTime() - 1000)))
+    }
+    const title = raw.summary?.trim() ?? ''
+    const id = raw.event_id || `${title}::${startDate}::${endDate}`
+    if (!events.has(id)) {
+      events.set(id, {
+        id,
+        title,
+        startDate,
+        endDate,
+        version: versionLabel(title)?.replaceAll('.', ''),
+        milestone: eventMilestone(title),
+        source: 'feishu'
+      })
+    }
+  }
+  return [...events.values()].sort(compareCalendarEvents)
 }
 
 export function collectReleaseEvents(events: FeishuEvent[]): ReleaseVersionEntry[] {

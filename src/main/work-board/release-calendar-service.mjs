@@ -5,6 +5,7 @@ import { writeAtomically } from './atomic-text-file.mjs'
 import {
   collectReleaseEvents,
   mergeReleaseVersions,
+  normalizeFeishuCalendarEvents,
   normalizeVersionKey,
   releaseCalendarDay
 } from '../../shared/work-items/release-calendar.ts'
@@ -126,7 +127,7 @@ async function readVersions(read, id, now) {
     }
     events.push(...items)
   }
-  return collectReleaseEvents(events)
+  return { versions: collectReleaseEvents(events), events: normalizeFeishuCalendarEvents(events) }
 }
 
 export class ReleaseCalendarService {
@@ -151,6 +152,7 @@ export class ReleaseCalendarService {
     return {
       ...stored,
       calendars: stored.calendars ?? [],
+      events: stored.events ?? [],
       versions: mergeReleaseVersions(feishuVersions, stored.manualVersions)
     }
   }
@@ -222,11 +224,12 @@ export class ReleaseCalendarService {
       if (!selected) {
         throw new Error('请选择可读取的飞书版本日历。')
       }
-      const versions = await readVersions(this.read, selected.calendar_id, now)
+      const { versions, events } = await readVersions(this.read, selected.calendar_id, now)
       Object.assign(patch, {
         calendarId: selected.calendar_id,
         calendarName: selected.summary_alias || selected.summary || selected.calendar_id,
         feishuVersions: versions,
+        events,
         lastSyncedAt: now.toISOString(),
         health: { status: 'ready' }
       })
