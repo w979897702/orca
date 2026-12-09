@@ -1,5 +1,5 @@
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native'
-import { Pin, PinOff } from 'lucide-react-native'
+import { ChevronDown, ChevronRight, Pin, PinOff } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../theme/themed-styles'
@@ -12,6 +12,8 @@ export type CockpitGroup = 'pinned' | 'todo' | 'in_progress' | 'in_review' | 'pe
 export type CockpitEntry = { group: CockpitGroup; count: number } | MobileWorkBoardItem
 export function MobileWorkBoardList({
   entries,
+  pinnedCollapsed,
+  togglePinned,
   pins,
   read,
   prs,
@@ -23,6 +25,8 @@ export function MobileWorkBoardList({
   bottomInset,
   disabled
 }: {
+  pinnedCollapsed: boolean
+  togglePinned: () => void
   entries: CockpitEntry[]
   pins: string[]
   read: Record<string, string>
@@ -38,6 +42,7 @@ export function MobileWorkBoardList({
   const t = useMobileTranslation(),
     colors = useMobileColors(),
     s = useThemedStyles(workBoardStylesSheet)
+  const PinChevron = pinnedCollapsed ? ChevronRight : ChevronDown
   const tones = {
     pinned: [colors.bgRaised, colors.textSecondary],
     in_review: [colors.agentQuestionTint, colors.statusAmberText],
@@ -61,14 +66,29 @@ export function MobileWorkBoardList({
               : item.group === 'in_review'
                 ? t('workBoard.decisions', 'Decisions')
                 : workBoardStatusLabel(item.group, t)
+          const title = (
+            <Text style={[s.statusLabel, { color }]}>
+              {label} {item.count}
+            </Text>
+          )
           return (
             <View style={s.groupHeader}>
-              <View style={[s.tag, { backgroundColor }]}>
-                {item.group === 'pinned' && <Pin size={12} color={color} />}
-                <Text style={[s.statusLabel, { color }]}>
-                  {label} {item.count}
-                </Text>
-              </View>
+              {item.group === 'pinned' ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: !pinnedCollapsed }}
+                  aria-expanded={!pinnedCollapsed}
+                  onPress={togglePinned}
+                  hitSlop={4}
+                  style={[s.tag, { backgroundColor }]}
+                >
+                  <Pin size={12} color={color} />
+                  {title}
+                  <PinChevron size={12} color={color} />
+                </Pressable>
+              ) : (
+                <View style={[s.tag, { backgroundColor }]}>{title}</View>
+              )}
               <View style={[s.rule, { backgroundColor: colors.borderSubtle }]} />
             </View>
           )

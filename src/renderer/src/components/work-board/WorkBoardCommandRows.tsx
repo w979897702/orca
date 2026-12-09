@@ -1,4 +1,4 @@
-import { Pin, PinOff } from 'lucide-react'
+import { ChevronDown, ChevronRight, Pin, PinOff } from 'lucide-react'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import {
   ContextMenu,
@@ -176,6 +176,9 @@ function SortableCommandRow({ status, ...props }: RowProps & { status: CommandSt
 
 export function CommandSection({
   status,
+  collapsed = false,
+  dragging = false,
+  togglePinned,
   label,
   onPin,
   items,
@@ -184,6 +187,9 @@ export function CommandSection({
   select
 }: {
   status: CommandStatus | 'pinned'
+  collapsed?: boolean
+  dragging?: boolean
+  togglePinned?: () => void
   onPin: (id: string) => void
   label: string
   items: Item[]
@@ -196,6 +202,8 @@ export function CommandSection({
     id: status,
     data: { target: { kind: 'column', status } }
   })
+  const Chevron = collapsed ? ChevronRight : ChevronDown
+  const visibleItems = collapsed ? [] : items
   const highlighted = over?.data.current?.target.status === status
   return (
     <section
@@ -207,16 +215,23 @@ export function CommandSection({
         className={`flex items-center gap-2 px-2 py-1 text-2xs font-semibold text-muted-foreground ${sectionTint[status]}`}
       >
         {status === 'pinned' ? (
-          <>
+          <Button
+            variant="ghost-inset"
+            size="xs"
+            className="w-full justify-start"
+            aria-expanded={!collapsed}
+            onClick={togglePinned}
+          >
+            <Chevron aria-hidden className="size-3" />
             <Pin aria-hidden className="size-3" />
-            {label}
-          </>
+            {label} ({items.length})
+          </Button>
         ) : (
           <Badge variant={status === 'pending' ? 'secondary' : 'simulator'}>{label}</Badge>
         )}
       </h2>
-      <SortableContext items={items} strategy={verticalListSortingStrategy}>
-        {items.map((item) => (
+      <SortableContext items={visibleItems} strategy={verticalListSortingStrategy}>
+        {visibleItems.map((item) => (
           <SortableCommandRow
             key={item.id}
             pinned={status === 'pinned'}
@@ -225,7 +240,7 @@ export function CommandSection({
           />
         ))}
       </SortableContext>
-      {!items.length && (
+      {(collapsed ? dragging : !items.length) && (
         <div className="mx-1 rounded-md border border-dashed px-2 py-2 text-center text-2xs text-muted-foreground">
           {t('workBoard.cockpit.dropInto', 'Drop into {{status}}', { status: label })}
         </div>

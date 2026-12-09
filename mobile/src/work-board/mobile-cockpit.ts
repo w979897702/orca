@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   compareReleaseVersions,
   normalizeVersionKey,
@@ -108,4 +109,19 @@ export function prStatusLabel(pr: WorkPrStatus, t: Translate) {
     pending: t('workBoard.delivery.pending', 'Pending review')
   }
   return [state[pr.state], ci[pr.ciState], review[pr.reviewState]].join(' · ')
+}
+
+const collapsedPinHosts = new Set<string>()
+
+export function usePinnedCollapse(hostId: string) {
+  const [pinnedCollapsed, setPinnedCollapsed] = useState(() => collapsedPinHosts.has(hostId))
+  function togglePinned() {
+    if (pinnedCollapsed) {
+      collapsedPinHosts.delete(hostId)
+    } else {
+      collapsedPinHosts.add(hostId)
+    }
+    setPinnedCollapsed(!pinnedCollapsed)
+  }
+  return { pinnedCollapsed, togglePinned }
 }

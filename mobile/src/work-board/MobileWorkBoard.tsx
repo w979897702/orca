@@ -1,4 +1,5 @@
 import {
+  usePinnedCollapse,
   readReceipts,
   saveStored,
   EMPTY_PR_STATUSES,
@@ -82,6 +83,7 @@ export function MobileWorkBoard({
   pinnedWorkIds,
   onSetPins,
   disconnected,
+  hostId,
   hostName
 }: MobileWorkBoardProps) {
   const t = useMobileTranslation()
@@ -89,6 +91,7 @@ export function MobileWorkBoard({
   const styles = useThemedStyles(workBoardStylesSheet)
   const insets = useSafeAreaInsets()
 
+  const { pinnedCollapsed, togglePinned } = usePinnedCollapse(hostId)
   const [creating, setCreating] = useState(false)
   const [decisionsOnly, setDecisionsOnly] = useState(false)
   const [query, setQuery] = useState('')
@@ -142,7 +145,10 @@ export function MobileWorkBoard({
               (!decisionsOnly || group === 'in_review')
           )
     if (rows.length) {
-      entries.push({ group, count: rows.length }, ...rows)
+      entries.push({ group, count: rows.length })
+      if (group !== 'pinned' || !pinnedCollapsed) {
+        entries.push(...rows)
+      }
     }
   }
   function markRead(item: MobileWorkBoardItem) {
@@ -325,6 +331,8 @@ export function MobileWorkBoard({
         ) : (
           <MobileWorkBoardList
             entries={entries}
+            pinnedCollapsed={pinnedCollapsed}
+            togglePinned={togglePinned}
             pins={pins}
             read={read}
             prs={prStatuses}

@@ -90,13 +90,15 @@ export function filterCommandItems(
 export function visibleCommandItems(
   groups: ReturnType<typeof filterCommandItems>['groups'],
   decisionsOnly: boolean,
-  history: boolean
+  history: boolean,
+  pinnedCollapsed = false
 ) {
+  const pinned = pinnedCollapsed ? [] : groups.pinned
   if (decisionsOnly) {
-    return [...groups.pinned, ...groups.in_review]
+    return [...pinned, ...groups.in_review]
   }
   return [
-    ...groups.pinned,
+    ...pinned,
     ...groupOrder.flatMap((key) => groups[key]),
     ...(history ? groups.history : [])
   ]

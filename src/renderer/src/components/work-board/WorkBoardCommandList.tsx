@@ -100,6 +100,8 @@ export function WorkBoardCommandList({
   refresh,
   groups,
   decisionCount,
+  pinnedCollapsed,
+  togglePinned,
   placePin,
   removePin,
   prs,
@@ -119,6 +121,8 @@ export function WorkBoardCommandList({
   refresh: () => Promise<void>
   groups: ReturnType<typeof filterCommandItems>['groups']
   decisionCount: number
+  pinnedCollapsed: boolean
+  togglePinned: () => void
   placePin: (id: string, anchor: string | null, after: boolean) => void
   removePin: (id: string) => void
   prs: WorkPrStatuses
@@ -284,6 +288,9 @@ export function WorkBoardCommandList({
             <CommandSection
               status="pinned"
               label={t('workBoard.cockpit.pinned', 'Pinned')}
+              collapsed={pinnedCollapsed}
+              togglePinned={togglePinned}
+              dragging={dragId !== null}
               items={groups.pinned}
               onPin={removePin}
               {...{ prs, selected, select }}

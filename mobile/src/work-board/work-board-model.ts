@@ -48,6 +48,7 @@ export type MobileWorkBoardProps = Partial<
   onSelectItem: (id: string | null) => void
   onSetPins: (ids: string[]) => Promise<void>
   disconnected?: boolean
+  hostId: string
   hostName?: string | null
 }
 

@@ -214,6 +214,8 @@ export default function HostWorkBoard({
   }
   return (
     <MobileWorkBoard
+      key={hostId}
+      hostId={hostId}
       calendar={authFailed ? undefined : board.data?.calendar}
       prStatuses={authFailed ? undefined : board.data?.prStatuses}
       scheduleChanges={authFailed ? undefined : board.data?.scheduleChanges}
@@ -249,6 +251,10 @@ export default function HostWorkBoard({
       onOpenCoordinator={async (item, current, selected) => {
         if (!client) {
           throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
+        }
+        if (!selected && item.coordinator) {
+          await revealCoordinator(item.coordinator, current)
+          return
         }
         const opened = await request('mobileRelay.workBoard.openCoordinator', {
           id: item.id,

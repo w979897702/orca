@@ -14,59 +14,70 @@ vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ cancelQueries: async () => {}, setQueryData: () => {} })
 }))
 
-it('点击工作项直接打开主控，固定与取消固定写回同一主机', async () => {
-  const worktreeId = 'repo/a b'
-  const sessionId = 'fixture-chat'
-  const client = createFakeRpcClient()
-  client.sendRequest = vi.fn(async (method: string, params?: unknown) => ({
-    id: method,
-    ok: true as const,
-    result:
-      method === 'mobileRelay.workBoard.pins.set'
-        ? {
-            pinnedWorkIds: params && typeof params === 'object' && 'ids' in params ? params.ids : []
-          }
-        : method === 'mobileRelay.workBoard.openCoordinator'
-          ? { session: { kind: 'chat', worktreeId, sessionId } }
-          : { ok: true, workspaceId: worktreeId, sessionId, agent: 'codex', readable: true }
-  }))
-  const open = vi.fn()
-  let view!: ReactTestRenderer
-  act(() => {
-    view = create(
-      createElement(HostWorkBoard, {
-        hostId: 'desktop',
-        client,
-        connected: true,
-        hostName: '主机',
-        authFailed: false,
-        reconnect: null,
-        onOpen: open
-      })
-    )
-  })
-  try {
-    await act(async () => {
-      const board = view.root.findByType(MobileWorkBoard)
-      await board.props.onOpenCoordinator({ id: 'task' }, () => true)
-      await board.props.onSetPins(['task'])
-      await board.props.onSetPins([])
+it.each([true, false])(
+  '点击工作项打开主控，固定与取消固定写回同一主机（已绑定 %s）',
+  async (bound) => {
+    const worktreeId = 'repo/a b'
+    const sessionId = 'fixture-chat'
+    const client = createFakeRpcClient()
+    client.sendRequest = vi.fn(async (method: string, params?: unknown) => ({
+      id: method,
+      ok: true as const,
+      result:
+        method === 'mobileRelay.workBoard.pins.set'
+          ? {
+              pinnedWorkIds:
+                params && typeof params === 'object' && 'ids' in params ? params.ids : []
+            }
+          : method === 'mobileRelay.workBoard.openCoordinator'
+            ? { session: { kind: 'chat', worktreeId, sessionId } }
+            : { ok: true, workspaceId: worktreeId, sessionId, agent: 'codex', readable: true }
+    }))
+    const open = vi.fn()
+    let view!: ReactTestRenderer
+    act(() => {
+      view = create(
+        createElement(HostWorkBoard, {
+          hostId: 'desktop',
+          client,
+          connected: true,
+          hostName: '主机',
+          authFailed: false,
+          reconnect: null,
+          onOpen: open
+        })
+      )
     })
-    expect(client.sendRequest).toHaveBeenCalledWith(
-      'mobileRelay.workBoard.pins.set',
-      { ids: ['task'] },
-      { failWhenDisconnected: true }
-    )
-    expect(client.sendRequest).toHaveBeenCalledWith(
-      'mobileRelay.workBoard.pins.set',
-      { ids: [] },
-      { failWhenDisconnected: true }
-    )
-    expect(open.mock.calls).toEqual([[worktreeId, chatPaneKey(sessionId)]])
-    expect(hostSessionHref('desktop', worktreeId, open.mock.calls[0]![1])).toBe(
-      '/h/desktop/session/repo%2Fa%20b?paneKey=' + encodeURIComponent(chatPaneKey(sessionId))
-    )
-  } finally {
-    act(() => view.unmount())
+    try {
+      await act(async () => {
+        const board = view.root.findByType(MobileWorkBoard)
+        await board.props.onOpenCoordinator(
+          { id: 'task', coordinator: bound ? { kind: 'chat', worktreeId, sessionId } : undefined },
+          () => true
+        )
+        await board.props.onSetPins(['task'])
+        await board.props.onSetPins([])
+      })
+      expect(client.sendRequest).toHaveBeenCalledWith(
+        'mobileRelay.workBoard.pins.set',
+        { ids: ['task'] },
+        { failWhenDisconnected: true }
+      )
+      expect(client.sendRequest).toHaveBeenCalledWith(
+        'mobileRelay.workBoard.pins.set',
+        { ids: [] },
+        { failWhenDisconnected: true }
+      )
+      const openRequests = vi
+        .mocked(client.sendRequest)
+        .mock.calls.filter(([method]) => method === 'mobileRelay.workBoard.openCoordinator')
+      expect(openRequests).toHaveLength(bound ? 0 : 1)
+      expect(open.mock.calls).toEqual([[worktreeId, chatPaneKey(sessionId)]])
+      expect(hostSessionHref('desktop', worktreeId, open.mock.calls[0]![1])).toBe(
+        '/h/desktop/session/repo%2Fa%20b?paneKey=' + encodeURIComponent(chatPaneKey(sessionId))
+      )
+    } finally {
+      act(() => view.unmount())
+    }
   }
-})
+)

@@ -14,7 +14,7 @@ import {
   visibleCommandItems
 } from './work-board-command-items'
 import { useCockpitSession } from './use-cockpit-session'
-import { usePinnedWork } from './use-pinned-work'
+import { usePinnedWork, usePinnedCollapse } from './use-pinned-work'
 import { Plus, Zap } from 'lucide-react'
 import { WorkBoardSimulatorSettingsDialog } from './WorkBoardSimulatorSettingsDialog'
 import { useTranslate } from '@/i18n/use-translate'
@@ -51,6 +51,7 @@ export default function WorkBoardPage({
   const [versionFilter, setVersionFilter] = useState<string | null>(null)
   const [decisionsOnly, setDecisionsOnly] = useState(false)
   const { pinnedIds, pinError, receivePins, pinRevision, placePin, removePin } = usePinnedWork()
+  const { pinnedCollapsed, togglePinned } = usePinnedCollapse()
   const [history, setHistory] = useState(false)
   const [listCollapsed, setListCollapsed] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, WorkDescriptionDraft>>({})
@@ -110,8 +111,11 @@ export default function WorkBoardPage({
     data?.prs ?? {},
     pinnedIds
   )
-  const visible = visibleCommandItems(groups, decisionsOnly, history)
-  const item = visible.find((row) => row.id === selectedId) ?? visible[0]
+  const visible = visibleCommandItems(groups, decisionsOnly, history, pinnedCollapsed)
+  const item =
+    groups.pinned.find((row) => row.id === selectedId) ??
+    visible.find((row) => row.id === selectedId) ??
+    visible[0]
   if (cockpit && data && item?.id !== selectedId) {
     select(item?.id)
   }
@@ -158,10 +162,14 @@ export default function WorkBoardPage({
   function move(step: number, fromId?: string) {
     const currentId = fromId ?? item?.id
     const index = visible.findIndex((row) => row.id === currentId)
-    if (index === -1) {
+    if (!visible.length) {
       return undefined
     }
-    const target = visible[(index + step + visible.length) % visible.length]
+    const next =
+      index === -1 && step < 0
+        ? visible.length - 1
+        : (index + step + visible.length) % visible.length
+    const target = visible[next]
     setFocusedChatWorkId(undefined)
     select(target.id)
     return target.id
@@ -237,7 +245,7 @@ export default function WorkBoardPage({
                   setVersion={setVersionFilter}
                   groups={groups}
                   decisionCount={decisions.length}
-                  {...{ placePin, removePin }}
+                  {...{ placePin, removePin, pinnedCollapsed, togglePinned }}
                   prs={data.prs}
                   decisionsOnly={decisionsOnly}
                   toggleDecisions={() => setDecisionsOnly(!decisionsOnly)}

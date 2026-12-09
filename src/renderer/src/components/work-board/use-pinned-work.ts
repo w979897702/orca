@@ -75,3 +75,14 @@ export function usePinnedWork() {
   const removePin = (id: string) => persist(state.current.ids.filter((other) => other !== id))
   return { pinnedIds, pinError, receivePins, pinRevision, placePin, removePin }
 }
+
+export function usePinnedCollapse() {
+  const [pinnedCollapsed, setPinnedCollapsed] = useState(
+    () => localStorage.getItem('workBoard.pinnedCollapsed') === 'true'
+  )
+  function togglePinned() {
+    localStorage.setItem('workBoard.pinnedCollapsed', String(!pinnedCollapsed))
+    setPinnedCollapsed(!pinnedCollapsed)
+  }
+  return { pinnedCollapsed, togglePinned }
+}
