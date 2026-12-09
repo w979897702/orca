@@ -228,7 +228,23 @@ export async function openWorkBoard(userData, host, options) {
         }
       }
       if (matching.length) {
-        const statuses = matching.map((row) => row.sidebarStatus)
+        const statuses = matching.map((row) => {
+          if (!row.agents?.length) {
+            return row.sidebarStatus
+          }
+          if (
+            row.agents.some(
+              (agent) =>
+                !agent.restoredUnconfirmed &&
+                ['working', 'monitoring'].includes(agent.mainAgent?.state ?? agent.state)
+            )
+          ) {
+            return 'working'
+          }
+          return row.unverifiableTerminalCount || row.sidebarStatus === 'unconfirmed'
+            ? 'unconfirmed'
+            : 'inactive'
+        })
         const workspaceRunning = statuses.some((status) =>
           ['working', 'monitoring'].includes(status)
         )
@@ -275,6 +291,7 @@ export async function openWorkBoard(userData, host, options) {
       const liveSummary = latestAgentSummary(agent, relatedAgents)
       decorated.push({
         ...item,
+        orcaWorktreeIds: matching.map((r) => r.worktreeId),
         ...(includeStageContext
           ? {
               stageContext: {

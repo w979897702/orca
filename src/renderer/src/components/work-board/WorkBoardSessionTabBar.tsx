@@ -1,6 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { toast } from 'sonner'
+import { WorkBoardSessionMenu } from './WorkBoardSessionMenu'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
+import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/components/ui/context-menu'
+import {
+  useDismissedSessions,
+  updateDismissedSessions,
+  useRestoreRunningSessions
+} from './work-board-dismissed-sessions'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -10,7 +18,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { resolveTerminalTabActivityStatus } from '@/components/tab-bar/terminal-tabs/terminal-tab-activity-status'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
-import { partitionWorkSessions, type SessionActivity } from './work-board-session-visibility'
+import {
+  partitionWorkSessions,
+  sessionIsRunning,
+  type SessionActivity
+} from './work-board-session-visibility'
 import { ChevronDown, MessageSquare, Plus } from 'lucide-react'
 import * as Tabs from 'radix-ui/tabs'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
@@ -34,7 +46,7 @@ import type { WorkBoardSession } from '../../../../shared/work-items/work-board-
 import type { WorkActivity } from './WorkBoardCoordinator'
 import { Action } from './work-board-actions'
 import type { Choice, Item } from './work-board-rpc'
-import { workChatTab, workSessionKey } from './work-board-session'
+import { closeWorkSession, workChatTab, workSessionKey, workSessionTab } from './work-board-session'
 
 const unboundCoordinator = 'coordinator'
 
@@ -43,15 +55,17 @@ function SessionTrigger({
   active,
   title,
   hint = title,
-  children
+  children,
+  actions
 }: {
+  actions?: ReactNode
   value: string
   active: boolean
   title: string
   hint?: string
   children: ReactNode
 }) {
-  return (
+  const trigger = (
     <span
       data-tab-strip-slot={value}
       data-active-tab-dock={active ? '' : undefined}
@@ -71,6 +85,14 @@ function SessionTrigger({
       </Tabs.Trigger>
     </span>
   )
+  return actions ? (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>{trigger}</ContextMenuTrigger>
+      <ContextMenuContent>{actions}</ContextMenuContent>
+    </ContextMenu>
+  ) : (
+    trigger
+  )
 }
 
 function SessionTab({
@@ -78,11 +100,13 @@ function SessionTab({
   agent,
   active,
   coordinatorLabel,
+  actions,
   menu
 }: {
   session: WorkBoardSession
   agent?: string | null
   active: boolean
+  actions?: ReactNode
   menu?: { description: string; select: () => void }
   coordinatorLabel?: string
 }) {
@@ -134,7 +158,13 @@ function SessionTab({
     )
   }
   return (
-    <SessionTrigger value={workSessionKey(session)} active={active} title={title} hint={hint}>
+    <SessionTrigger
+      value={workSessionKey(session)}
+      active={active}
+      title={title}
+      hint={hint}
+      actions={actions}
+    >
       {icon}
     </SessionTrigger>
   )
@@ -148,6 +178,7 @@ export function WorkBoardSessionTabBar({
   showCoordinatorPlaceholder,
   selectSession,
   createSession,
+  refresh,
   children
 }: {
   item: Item
@@ -156,6 +187,7 @@ export function WorkBoardSessionTabBar({
   activity?: WorkActivity
   showCoordinatorPlaceholder: boolean
   selectSession: (key?: string) => void
+  refresh: () => Promise<void>
   createSession?: () => Promise<void>
   children: ReactNode
 }) {
@@ -163,7 +195,7 @@ export function WorkBoardSessionTabBar({
   const [now, setNow] = useState(Date.now)
   const coordinatorLabel = t('workBoard.native.coordinator', 'Coordinator')
   const selected = session ? workSessionKey(session) : unboundCoordinator
-  const live = new Map<string, SessionActivity>()
+  const dismissed = useDismissedSessions(item.id)
   const sessions = item.orcaSessions
   const statuses = useAppStore(
     useShallow((state) =>
@@ -185,12 +217,14 @@ export function WorkBoardSessionTabBar({
   )
   const times = useAppStore(
     useShallow((state) =>
-      sessions?.map((s) => {
+      sessions?.flatMap((s) => {
         const id = s.kind === 'chat' ? chatPaneAddressTabId(s.sessionId) : s.sessionId
         let at = 0
+        let startedAt = 0
         for (const key of state.agentStatusByPaneKey.keysForTab(id)) {
           const row = state.agentStatusByPaneKey.get(key)
           if (row && !row.connectionId) {
+            startedAt = Math.max(startedAt, row.turnStartedAt ?? row.mainAgent?.stateStartedAt ?? 0)
             const stamp =
               s.kind === 'chat'
                 ? (row.turnEndedAt ?? row.turnStartedAt)
@@ -198,27 +232,37 @@ export function WorkBoardSessionTabBar({
             at = Math.max(at, stamp ?? 0)
           }
         }
-        return at
+        return [at, startedAt]
       })
     )
   )
-  const workers = new Map(activity?.workers.map((w) => [`orca:${w.kind}:${w.sessionId}`, w]))
+  const workers = useMemo(
+    () => new Map(activity?.workers.map((w) => [`orca:${w.kind}:${w.sessionId}`, w])),
+    [activity?.workers]
+  )
   const providers = new Map(agents.map((a) => [a.key, a.agent]))
-  sessions?.forEach((s, i) => {
-    const key = workSessionKey(s)
-    const worker = workers.get(key)
-    live.set(key, {
-      status: statuses?.[i] ?? 'inactive',
-      workerState: worker?.state,
-      updatedAt: Math.max(times?.[i] ?? 0, worker?.updatedAt ?? 0)
+  const live = useMemo(() => {
+    const entries = new Map<string, SessionActivity>()
+    sessions?.forEach((s, i) => {
+      const key = workSessionKey(s)
+      const worker = workers.get(key)
+      entries.set(key, {
+        status: statuses?.[i] ?? 'inactive',
+        workerState: worker?.state,
+        updatedAt: Math.max(times?.[i * 2] ?? 0, worker?.updatedAt ?? 0),
+        runningSince: Math.max(times?.[i * 2 + 1] ?? 0, worker ? Date.parse(worker.createdAt) : 0)
+      })
     })
-  })
+    return entries
+  }, [sessions, statuses, times, workers])
+  useRestoreRunningSessions(item.id, dismissed, live)
   const { visibleSessions, hiddenSessions, hasExpiringSession } = partitionWorkSessions(
     item.orcaSessions ?? [],
     item.orcaCoordinator,
     selected,
     live,
-    now
+    now,
+    dismissed
   )
   useEffect(() => {
     if (!hasExpiringSession) {
@@ -226,6 +270,35 @@ export function WorkBoardSessionTabBar({
     }
     return installWindowVisibilityInterval({ run: () => setNow(Date.now()), intervalMs: 60_000 })
   }, [hasExpiringSession])
+  const closable = visibleSessions.filter(
+    (s) =>
+      workSessionKey(s) !== item.orcaCoordinator &&
+      !workSessionTab(useAppStore.getState(), s)?.isPinned
+  )
+  function dismiss(targets: WorkBoardSession[]) {
+    for (const target of targets) {
+      const key = workSessionKey(target)
+      const at = sessionIsRunning(live.get(key)) ? Date.now() : 0
+      void closeWorkSession(item, target, () => {
+        updateDismissedSessions(item.id, { [key]: at })
+      }).catch((error) => toast.error(String(error)))
+    }
+  }
+  function actions(session?: WorkBoardSession) {
+    const close = session && closable.includes(session) ? () => dismiss([session]) : undefined
+    const others =
+      closable.length > (close ? 1 : 0)
+        ? () => dismiss(closable.filter((s) => s !== session))
+        : undefined
+    return (
+      <WorkBoardSessionMenu
+        refresh={refresh}
+        session={session}
+        close={close}
+        closeOthers={others}
+      />
+    )
+  }
   if (!item.orcaSessions?.length) {
     return children
   }
@@ -242,7 +315,12 @@ export function WorkBoardSessionTabBar({
           className="scrollbar-none flex h-full min-w-0 items-center gap-tab-strip-gap overflow-x-auto overflow-y-hidden px-tab-strip-inset"
         >
           {showCoordinatorPlaceholder && (
-            <SessionTrigger value={unboundCoordinator} active={!session} title={coordinatorLabel}>
+            <SessionTrigger
+              value={unboundCoordinator}
+              active={!session}
+              title={coordinatorLabel}
+              actions={actions()}
+            >
               <MessageSquare className="mr-1 size-3 shrink-0" />
             </SessionTrigger>
           )}
@@ -255,6 +333,7 @@ export function WorkBoardSessionTabBar({
                 session={s}
                 agent={agent}
                 active={key === selected}
+                actions={actions(s)}
                 coordinatorLabel={key === item.orcaCoordinator ? coordinatorLabel : undefined}
               />
             )

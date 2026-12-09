@@ -15,14 +15,28 @@ const keepVisible = new Set([
 ])
 const recentWindow = 30 * 60 * 1000
 
-export type SessionActivity = { status: string; workerState?: string; updatedAt: number }
+export type SessionActivity = {
+  status: string
+  workerState?: string
+  updatedAt: number
+  runningSince?: number
+}
+
+export function sessionIsRunning(entry?: SessionActivity) {
+  return (
+    entry?.status === 'working' ||
+    entry?.status === 'monitoring' ||
+    entry?.workerState === 'working'
+  )
+}
 
 export function partitionWorkSessions(
   sessions: readonly WorkBoardSession[],
   coordinator: string | undefined,
   selected: string,
   activity: ReadonlyMap<string, SessionActivity>,
-  now: number
+  now: number,
+  dismissed: Readonly<Record<string, number>> = {}
 ) {
   const visibleSessions: WorkBoardSession[] = []
   const hiddenSessions: { session: WorkBoardSession; updatedAt: number }[] = []
@@ -33,6 +47,8 @@ export function partitionWorkSessions(
     const updatedAt = Math.max(Date.parse(session.updatedAt ?? '') || 0, live?.updatedAt ?? 0)
     if (key === coordinator) {
       visibleSessions.unshift(session)
+    } else if (key in dismissed) {
+      hiddenSessions.push({ session, updatedAt })
     } else if (
       key === selected ||
       (live && (keepVisible.has(live.status) || keepVisible.has(live.workerState ?? '')))

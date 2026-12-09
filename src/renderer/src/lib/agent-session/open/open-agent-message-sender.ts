@@ -1,5 +1,6 @@
 // Open the sender through chat or terminal-handle routes; choose feedback from the answering host’s evidence, never the sender’s address shape.
 
+import * as workBoard from './work-board-party-navigation'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { isRuntimeCompatBlockError } from '@/runtime/rpc/compatibility/runtime-protocol-compat'
@@ -125,6 +126,9 @@ async function openSender(
   const messageIds = mail
     .filter((message) => message.from === party.address)
     .map((message) => message.messageId)
+  if (await workBoard.openWorkParty(host, party.address, messageIds, false)) {
+    return
+  }
   const state = useAppStore.getState()
   const root = party.orcaSessionId
   const known = root
@@ -161,6 +165,7 @@ async function openSender(
       return
     }
     await focusTerminal(result.handle, terminalEnvironmentId(host, result), {
+      openWorkTerminal: workBoard.openWorkTerminal,
       lookupFailure: (failure) => showLookupFailure(failure, name)
     })
   }
@@ -251,6 +256,9 @@ export async function openOrchestrationCrewAgent(
   const terminalFeedback = {
     gone: terminalExited,
     lookupFailure: (failure: LookupFailure) => showLookupFailure(failure, row.label, feedback)
+  }
+  if (await workBoard.openCrewTargetInWork(host, target)) {
+    return
   }
   if (target?.kind === 'dispatch') {
     await openOrchestrationDispatch(target.address, row.label, host, {

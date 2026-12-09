@@ -13,6 +13,22 @@ export function attentionPrs(item: Item, prs: WorkPrStatuses) {
   })
 }
 
+export function commandIndicator(item: Item, prs: WorkPrStatuses, unread: boolean) {
+  const status = item.display?.status ?? item.status
+  if (status === 'done' || status === 'canceled') {
+    return null
+  }
+  if (
+    unread ||
+    item.waiting ||
+    item.display?.pendingQuestionThreadIds?.length ||
+    attentionPrs(item, prs).length
+  ) {
+    return 'attention'
+  }
+  return status === 'in_progress' ? 'working' : null
+}
+
 export function commandNeedsDecision(item: Item, prs: WorkPrStatuses) {
   return needsWorkDecision(item) || attentionPrs(item, prs).length > 0
 }

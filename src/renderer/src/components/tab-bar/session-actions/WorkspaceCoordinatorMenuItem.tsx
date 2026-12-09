@@ -47,12 +47,14 @@ export function WorkspaceCoordinatorMenuItem({
   kind,
   entityId,
   providerSessionId,
+  onChanged,
   menu
 }: {
   worktreeId: string
   host?: ExecutionHostId
   kind: 'chat' | 'terminal'
   entityId: string
+  onChanged?: () => void
   providerSessionId?: string
   menu: 'tab' | 'sidebar'
 }) {
@@ -73,9 +75,9 @@ export function WorkspaceCoordinatorMenuItem({
   return (
     <Item
       onSelect={() =>
-        void bind(worktreeId, active ? null : workspaceCoordinatorKey(kind, entityId), host).catch(
-          (error: unknown) => toast.error(String(error))
-        )
+        void bind(worktreeId, active ? null : workspaceCoordinatorKey(kind, entityId), host)
+          .then(onChanged)
+          .catch((error: unknown) => toast.error(String(error)))
       }
     >
       <MessageSquare className="size-3.5" />

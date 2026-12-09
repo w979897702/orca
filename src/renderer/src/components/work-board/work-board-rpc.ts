@@ -36,6 +36,7 @@ export type Item = Pick<
   contextSyncWarning?: string
   workspaceBinding: string
   orcaCoordinator?: string
+  orcaWorktreeIds?: string[]
   orcaSessions?: WorkBoardSession[]
   todoTotal: number
   todoCount: number

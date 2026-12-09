@@ -22,6 +22,7 @@ import { WorkItemSimulators } from './WorkItemSimulators'
 import { WorkEnvironment } from './WorkBoardEnvironment'
 
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
+import { useReadWorkUnread } from './work-board-unread'
 import { openWorkBoardSession, workSessionKey } from './work-board-session'
 import { WorkBoardWorkbenchHeader } from './WorkBoardWorkbenchHeader'
 import { WorkBoardConversationEmpty } from './WorkBoardConversationEmpty'
@@ -62,6 +63,7 @@ export function WorkBoardWorkbench({
   setDraft: (draft: WorkDescriptionDraft | null) => void
   refresh: () => Promise<void>
 }) {
+  useReadWorkUnread(item, session)
   const t = useTranslate(),
     locale = useIntlLocale()
   const workspace = data.spaces.find((s) => s.id === item.workspaceId)
@@ -167,6 +169,7 @@ export function WorkBoardWorkbench({
             activity={activity}
             showCoordinatorPlaceholder={!item.directDirectory && !item.orcaCoordinator && !finished}
             selectSession={selectSession}
+            refresh={refresh}
             createSession={canCreate ? linked : undefined}
           >
             {session?.kind === 'chat' ? (

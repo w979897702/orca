@@ -1,6 +1,7 @@
 // Open a located sender: its chat, its pane through the sidebar's path when this window holds the
 // tab, else that same pane through its host. Never whatever the card's saved address names now.
 
+import { workBoardNavigation } from './work-board-session-navigation'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store/index'
@@ -49,6 +50,20 @@ export function openLocatedAgentMessageSender(
   name: string | undefined,
   click: Click
 ): Promise<void> {
+  const navigate = location.host === 'local' && workBoardNavigation()
+  if (navigate) {
+    const sessionId = location.sessionId ?? parsePaneKey(location.paneKey)?.tabId
+    if (
+      sessionId &&
+      navigate({
+        worktreeId: location.worktreeId,
+        kind: location.sessionId ? 'chat' : 'terminal',
+        sessionId
+      })
+    ) {
+      return Promise.resolve()
+    }
+  }
   if (location.sessionId) {
     return openLocatedChat(location, location.sessionId, name)
   }
@@ -153,9 +168,16 @@ async function openUnheldTerminal(
 export async function focusTerminal(
   handle: string,
   environmentId: string | null,
-  feedback: { gone?: () => void; lookupFailure: (failure: LookupFailure) => void }
+  feedback: {
+    gone?: () => void
+    lookupFailure: (failure: LookupFailure) => void
+    openWorkTerminal?: (handle: string) => boolean
+  }
 ): Promise<void> {
-  if (focusRendererTerminalHandle(handle, environmentId)) {
+  if (
+    (!environmentId && feedback.openWorkTerminal?.(handle)) ||
+    focusRendererTerminalHandle(handle, environmentId)
+  ) {
     return
   }
   try {

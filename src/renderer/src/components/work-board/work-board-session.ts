@@ -1,3 +1,5 @@
+import { createWorkspaceTabCloseCommands } from '@/lib/workspace/tabs/close/workspace-tab-close-commands'
+import { closeTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-actions'
 import { boardRpc } from './work-board-rpc'
 import { useAppStore } from '@/store'
 import { findStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
@@ -38,12 +40,7 @@ export async function openWorkBoardSession(session: WorkBoardSession): Promise<v
     return
   }
   const state = useAppStore.getState()
-  const tab = state.unifiedTabsByWorktree[worktreeId]?.find(
-    (row) =>
-      row.contentType === 'terminal' &&
-      row.entityId === sessionId &&
-      (!row.executionHostId || row.executionHostId === 'local')
-  )
+  const tab = workSessionTab(state, session)
   if (!tab && session.dispatchId) {
     openOrchestrationWorker(
       { dispatchId: session.dispatchId, worktreeId, title: session.title, chatSessionId: null },
@@ -70,6 +67,56 @@ export function workChatTab(
     sessionId: session.sessionId,
     target: localChatTarget
   })
+}
+
+export function workSessionTab(
+  state: ReturnType<typeof useAppStore.getState>,
+  session: WorkBoardSession
+) {
+  if (session.kind === 'chat') {
+    return workChatTab(state, session)
+  }
+  return state.unifiedTabsByWorktree[session.worktreeId]?.find(
+    (row) =>
+      row.contentType === 'terminal' &&
+      row.entityId === session.sessionId &&
+      (!row.executionHostId || row.executionHostId === 'local')
+  )
+}
+
+export async function closeWorkSession(
+  item: { id: string; directDirectory?: boolean },
+  session: WorkBoardSession,
+  onClosed: () => void
+) {
+  const { worktreeId, kind, sessionId, title } = session
+  const tab = workSessionTab(useAppStore.getState(), session)
+  if (!tab) {
+    onClosed()
+    return
+  }
+  if (tab.isPinned) {
+    return
+  }
+  // 原目录可继承尚未关联的终端，原生关闭前先保留 Work 的历史入口。
+  if (item.directDirectory) {
+    await boardRpc('sessions.link', { id: item.id, worktreeId, kind, sessionId, title })
+  }
+  const current = workSessionTab(useAppStore.getState(), session)
+  if (!current) {
+    onClosed()
+    return
+  }
+  if (current.id !== tab.id || current.isPinned) {
+    return
+  }
+  if (kind === 'terminal') {
+    closeTerminalTab(sessionId, { reason: 'user', preserveWorktreeSelection: true, onClosed })
+  } else {
+    createWorkspaceTabCloseCommands({ worktreeId, groupTabs: [current] }).closeItem(current.id, {
+      whenEmptied: onClosed
+    })
+  }
 }
 
 export async function prepareWorkChat(session: WorkBoardSession, signal: AbortSignal) {

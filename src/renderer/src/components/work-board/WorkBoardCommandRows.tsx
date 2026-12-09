@@ -13,7 +13,7 @@ import { useDroppable } from '@dnd-kit/core'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
-import { statusColors, useBoardLabels } from './work-board-labels'
+import { useBoardLabels } from './work-board-labels'
 import type { CommandStatus } from './work-board-drop'
 import type { Item } from './work-board-rpc'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -23,6 +23,14 @@ import {
 } from '../../../../shared/work-items/workflow-stages'
 import { currentWorkStage, nextWorkStage, workStageLabels } from './work-stage-labels'
 import { Badge } from '@/components/ui/badge'
+
+const sectionTint = {
+  in_review: '[--hue:70]',
+  in_progress: '[--hue:150]',
+  todo: '[--hue:295]',
+  pinned: '',
+  pending: ''
+}
 
 type RowProps = {
   item: Item
@@ -195,13 +203,17 @@ export function CommandSection({
       data-work-status={status}
       className={`mb-3 ${status === 'pinned' ? 'border-b pb-2' : ''} rounded-md ${highlighted ? 'ring-1 ring-inset ring-ring' : ''}`}
     >
-      <h2 className="flex items-center gap-2 px-2 py-1 text-2xs font-semibold text-muted-foreground">
+      <h2
+        className={`flex items-center gap-2 px-2 py-1 text-2xs font-semibold text-muted-foreground ${sectionTint[status]}`}
+      >
         {status === 'pinned' ? (
-          <Pin aria-hidden className="size-3" />
+          <>
+            <Pin aria-hidden className="size-3" />
+            {label}
+          </>
         ) : (
-          <span aria-hidden className={`size-1.5 rounded-full ${statusColors[status]}`} />
+          <Badge variant={status === 'pending' ? 'secondary' : 'simulator'}>{label}</Badge>
         )}
-        {label}
       </h2>
       <SortableContext items={items} strategy={verticalListSortingStrategy}>
         {items.map((item) => (

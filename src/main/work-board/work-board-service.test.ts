@@ -377,6 +377,28 @@ it('搁置的 Work 在专属工作区恢复执行后进入待确认，仅查看�
   }
 })
 
+it('子会话的残留聚合状态不覆盖主智能体状态', async () => {
+  const { board, item, rows, launch } = await coordinatorBoard()
+  try {
+    const { session } = await board.openCoordinator(item.id, undefined, launch)
+    const row = rows.get(session.worktreeId)!
+    row.sidebarStatus = 'working'
+    const mainAgent = { state: 'done' as const, stateStartedAt: 1_000 }
+    row.agents = [{ agentType: 'codex', state: 'working', mainAgent }]
+    expect((await board.list()).items[0].display).toMatchObject({
+      status: 'in_review',
+      runningCount: 0
+    })
+    row.agents[0].mainAgent = { ...mainAgent, state: 'working' }
+    expect((await board.list()).items[0].display).toMatchObject({
+      status: 'in_progress',
+      runningCount: 1
+    })
+  } finally {
+    board.store.close()
+  }
+})
+
 it('迁移旧主控，工作区改绑后看板、详情和租约回收立即认新主控', async () => {
   const { board, item, rows, launch, launches } = await coordinatorBoard()
   try {

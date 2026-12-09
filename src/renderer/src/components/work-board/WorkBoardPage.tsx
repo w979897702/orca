@@ -13,6 +13,7 @@ import {
   filterCommandItems,
   visibleCommandItems
 } from './work-board-command-items'
+import { useCockpitSession } from './use-cockpit-session'
 import { usePinnedWork } from './use-pinned-work'
 import { Plus, Zap } from 'lucide-react'
 import { WorkBoardSimulatorSettingsDialog } from './WorkBoardSimulatorSettingsDialog'
@@ -26,7 +27,6 @@ import { WorkBoardQuickIntakeDialog } from './WorkBoardQuickIntakeDialog'
 import { WorkBoardImportWorkspaceDialog } from './WorkBoardImportWorkspaceDialog'
 import { WorkBoardCreateDialog } from './WorkBoardCreateDialog'
 import { WorkBoardEmbeddedChat } from './WorkBoardEmbeddedChat'
-import { workSessionKey } from './work-board-session'
 import { WorkBoardWorkbench, type WorkDescriptionDraft } from './WorkBoardWorkbench'
 import { WorkBoardRepositoriesView } from './WorkBoardRepositoriesView'
 import { WorkBoardWorkspacesView } from './WorkBoardEnvironment'
@@ -43,7 +43,6 @@ export default function WorkBoardPage({
   const [view, setView] = useState('cockpit'),
     [query, setQuery] = useState(''),
     [selectedId, select] = useState<string>(),
-    [sessionKeys, setSessionKeys] = useState<Record<string, string | undefined>>({}),
     [create, setCreate] = useState<{ group: string | null; status: Item['status'] }>()
   const calendar = useReleaseCalendar(active)
   const schedule = useScheduleSentinel(active)
@@ -116,12 +115,6 @@ export default function WorkBoardPage({
   if (cockpit && data && item?.id !== selectedId) {
     select(item?.id)
   }
-  const session =
-    item?.orcaSessions?.find((s) => workSessionKey(s) === sessionKeys[item.id]) ??
-    item?.orcaSessions?.find((s) => workSessionKey(s) === item.orcaCoordinator) ??
-    (item?.directDirectory
-      ? (item.orcaSessions?.find((s) => s.kind === 'chat') ?? item.orcaSessions?.[0])
-      : undefined)
   function openFromBoard(workId: string) {
     const target = items.find((row) => row.id === workId)
     if (target && ['done', 'canceled'].includes(target.display?.status ?? target.status)) {
@@ -132,6 +125,13 @@ export default function WorkBoardPage({
     select(workId)
     setView('cockpit')
   }
+  const { session, selectSession } = useCockpitSession(cockpit, items, item, (id) => {
+    if (id !== item?.id) {
+      setQuery('')
+      openFromBoard(id)
+    }
+    setFocusedChatWorkId(id)
+  })
   async function openImported(created: Item[], pin: boolean) {
     await refresh()
     if (pin) {
@@ -277,12 +277,7 @@ export default function WorkBoardPage({
                   }}
                   openSimulatorSettings={() => setSimulatorSettingsOpen(true)}
                   session={session}
-                  selectSession={(key, focusChat) => {
-                    if (focusChat) {
-                      setFocusedChatWorkId(item.id)
-                    }
-                    setSessionKeys((current) => ({ ...current, [item.id]: key }))
-                  }}
+                  selectSession={selectSession}
                   mountChat={mountChat}
                   refresh={refresh}
                 />
