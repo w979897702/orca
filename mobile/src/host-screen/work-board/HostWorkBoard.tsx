@@ -7,7 +7,8 @@ import {
   structuredOpenTabs,
   structuredOpenReveal
 } from '../../session/native-chat/agent-session/mobile-structured-session-open-rpc'
-import { Modal } from 'react-native'
+import { Modal, Platform } from 'react-native'
+import { useWorkBoardDismiss } from './use-work-board-dismiss'
 import { useQuery } from '@tanstack/react-query'
 import {
   mobileWorkBoardItem,
@@ -51,8 +52,9 @@ export default function HostWorkBoard({
   onBack: () => void
 }) {
   const t = useMobileTranslation()
+  const { visible, dismiss, onDismiss } = useWorkBoardDismiss(onBack)
   useBackClaim(() => {
-    onBack()
+    dismiss()
     return true
   })
   const board = useQuery({
@@ -152,7 +154,7 @@ export default function HostWorkBoard({
           )
         )
       }
-      onOpen(result.workspaceId, chatPaneKey(result.sessionId))
+      dismiss(() => onOpen(result.workspaceId, chatPaneKey(result.sessionId)))
       return
     }
     const reply = await structuredOpenTabs.request(
@@ -178,7 +180,8 @@ export default function HostWorkBoard({
         t('workBoard.detail.coordinatorClosed', 'The coordinator tab is no longer open.')
       )
     }
-    onOpen(target.worktreeId, makePaneKey(target.sessionId, tab.leafId))
+    const paneKey = makePaneKey(target.sessionId, tab.leafId)
+    dismiss(() => onOpen(target.worktreeId, paneKey))
   }
   async function finishInstruction(result: z.infer<typeof stageResult>, current: () => boolean) {
     switch (result.outcome) {
@@ -212,7 +215,12 @@ export default function HostWorkBoard({
     }
   }
   return (
-    <Modal visible animationType="slide" onRequestClose={onBack}>
+    <Modal
+      visible={visible}
+      animationType={visible || Platform.OS === 'ios' ? 'slide' : 'none'}
+      onRequestClose={() => dismiss()}
+      onDismiss={onDismiss}
+    >
       <MobileWorkBoard
         calendar={authFailed ? undefined : board.data?.calendar}
         prStatuses={authFailed ? undefined : board.data?.prStatuses}
@@ -295,7 +303,7 @@ export default function HostWorkBoard({
             await finishInstruction(result, current)
           }
         }}
-        onBack={onBack}
+        onBack={() => dismiss()}
       />
     </Modal>
   )

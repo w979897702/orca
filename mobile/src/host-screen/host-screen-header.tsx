@@ -1,5 +1,5 @@
 import HostWorkBoard from './work-board/HostWorkBoard'
-import { useOpenMobileSession } from '../session/use-open-mobile-session'
+import { hostSessionHref } from './workspace-actions/host-session-href'
 import { useRef, useState } from 'react'
 import { Pressable, Text, type HostInstance } from 'react-native'
 import {
@@ -149,7 +149,6 @@ export function HostScreenHeader({
   } = controller
   const moreRef = useRef<HostInstance>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const openSession = useOpenMobileSession()
   const [boardOpen, setBoardOpen] = useState(false)
   const [sharedLinksOpen, setSharedLinksOpen] = useState(false)
   // The computer's own bot links, once it lists bots; a server's live under that server's account.
@@ -287,7 +286,7 @@ export function HostScreenHeader({
           reconnect={controller.reconnect}
           onOpen={(worktreeId, paneKey) => {
             setBoardOpen(false)
-            openSession({ hostId, worktreeId, paneKey })
+            actions.navigateFromHostList(hostSessionHref(hostId, worktreeId, paneKey), true)
           }}
           onBack={() => setBoardOpen(false)}
         />

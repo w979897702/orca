@@ -1,4 +1,3 @@
-import { getMobileUiLocale } from '../i18n/mobile-i18n'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ChevronLeft, ChevronRight } from 'lucide-react-native'
@@ -7,7 +6,7 @@ import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { FilterChip } from '../components/nav-bar/FilterChip'
 import { ListGroup, ListRow, SectionHeader } from '../components/list/ListGroup'
-import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../theme/themed-styles'
 import { workBoardStylesSheet } from './work-board-styles'
@@ -48,6 +47,7 @@ export function MobileWorkBoardAgenda({
   open: (id: string) => void
   filter: (version: string) => void
 }) {
+  const locale = useMobileUiLocale()
   const t = useMobileTranslation(),
     c = useMobileColors(),
     s = useThemedStyles(workBoardStylesSheet)
@@ -175,7 +175,7 @@ export function MobileWorkBoardAgenda({
                     key={day.date}
                     style={[s.summaryLine, { flex: 1, textAlign: 'center', paddingVertical: 4 }]}
                   >
-                    {new Intl.DateTimeFormat(getMobileUiLocale(), {
+                    {new Intl.DateTimeFormat(locale, {
                       weekday: 'narrow',
                       timeZone: 'UTC'
                     }).format(new Date(day.date))}
