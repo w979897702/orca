@@ -12,7 +12,7 @@ export function WorkBoardCommandStatus({ item, prs }: { item: Item; prs: WorkPrS
     return <span className="size-1.5 shrink-0 rounded-full bg-unread" />
   }
   if (indicator === 'working') {
-    return <AgentWorkingSpinner className="size-2.5 shrink-0" />
+    return <AgentWorkingSpinner size={10} />
   }
   return null
 }

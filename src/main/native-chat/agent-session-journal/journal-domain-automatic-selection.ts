@@ -26,6 +26,7 @@ export function selectJournalAutomaticSubmission(
     ),
     selection.mailJoinsTurn,
     selection,
-    selection.picks
+    selection.picks,
+    selection.takesSendNow === true
   )
 }

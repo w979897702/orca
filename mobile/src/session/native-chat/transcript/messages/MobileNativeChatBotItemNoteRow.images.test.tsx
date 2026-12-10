@@ -14,6 +14,7 @@ import {
 } from '../viewport/mobile-native-chat-row-visibility'
 import { MobileNativeChatBotItemNoteRow } from './MobileNativeChatBotItemNoteRow'
 
+vi.mock('../../visual/chat-image-store', () => ({ chatImageStore: () => null }))
 vi.mock('react-native', () => ({
   Image: 'Image',
   Pressable: 'Pressable',

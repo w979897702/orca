@@ -34,7 +34,7 @@ type JournalDomainQueueSelection = {
   now: number
   controls?: Pick<
     JournalAutomaticSelection,
-    'steering' | 'ignoreCardOptionsBefore' | 'cardPicksApply'
+    'steering' | 'provider' | 'providerSwitchedAtFence' | 'cardPicksApply'
   >
   steer: boolean
   /** Manual sends pass edit holds; automatic delivery waits behind them. */
@@ -231,9 +231,13 @@ export function selectJournalDomainSubmissionCard(
 
 export function effectiveQueuedCardOptions(
   card: QueuedMessageRow,
-  selection: Pick<JournalAutomaticSelection, 'ignoreCardOptionsBefore' | 'cardPicksApply'>
+  selection: Pick<
+    JournalAutomaticSelection,
+    'provider' | 'providerSwitchedAtFence' | 'cardPicksApply'
+  >
 ) {
   return queuedCardTurnOptions(card, selection.cardPicksApply === true, {
-    providerSwitchedAt: selection.ignoreCardOptionsBefore
+    provider: selection.provider,
+    providerSwitchedAtFence: selection.providerSwitchedAtFence
   })
 }

@@ -11,7 +11,7 @@ import { useAppStore } from '../../../store/index'
 import { getPaneKeyTabId } from './terminal-notification-liveness'
 import { resolveExplicitTerminalTitleAgentType as resolveCommittedTitleAgentType } from '../../../../../shared/agent-status/title/terminal-title-agent-type'
 import { buildAgentNotificationId } from '../../../../../shared/agent-status/presentation/agent-notification-id'
-import { agentMainAgentVerdict } from '../../../../../shared/agent-status/lifecycle/agent-main-agent-verdict'
+import { agentTurnNotificationFields } from '../../../../../shared/notifications/agent-turn-notification-fields'
 import { shareCompatibleTitleIdentityGroup } from '../../../../../shared/agent-status/title/agent-title-owner'
 import { isFreshNonDoneAgentStatus } from '../../../../../shared/agent-status/contracts/agent-status-freshness'
 import type { AgentStatusEntry } from '../../../../../shared/agent-status/contracts/agent-status-types'
@@ -199,16 +199,11 @@ export function dispatchTerminalNotification(
   // Desktop settings are applied in main after independent mobile delivery.
 
   // Reused pane keys must not expose a prior turn’s prompt without a fresh current snapshot.
-  const agentSnapshot = agentStatus
-    ? {
-        agentType: agentStatus.agentType,
-        agentPrompt: agentStatus.prompt,
-        agentToolName: agentStatus.toolName,
-        agentToolInput: agentStatus.toolInput,
-        agentLastAssistantMessage: agentStatus.lastAssistantMessage,
-        agentTurnOutcome: agentMainAgentVerdict(agentStatus) ?? undefined
-      }
-    : {}
+  // Main classifies needs-input vs finished from these, so they follow the state the attention decision used.
+  const agentSnapshot =
+    event.source === 'agent-task-complete'
+      ? agentTurnNotificationFields(agentStatus, turnState, explicitTitleAgentType)
+      : {}
   const notificationId =
     event.source === 'agent-task-complete'
       ? buildAgentNotificationId({
@@ -237,7 +232,6 @@ export function dispatchTerminalNotification(
         notificationSourceId: notificationSourceForOwner(owner, state),
         terminalTitle: event.terminalTitle,
         isActiveWorktree: request.workspaceIsActive,
-        agentState: turnState,
         ...agentSnapshot
       }
     })

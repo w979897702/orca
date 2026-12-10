@@ -1,9 +1,10 @@
+import { defineMethod } from '../../core'
 import http from 'node:http'
 import https from 'node:https'
 import type { z } from 'zod'
 import {
   MAX_LOOPBACK_RESOURCE_BYTES,
-  type FetchLoopbackResource,
+  FetchLoopbackResource,
   type LoopbackResourceReply
 } from '../../../../../shared/rpc-contract/browser/browser-loopback-resource'
 import {
@@ -154,3 +155,11 @@ async function readSlice(
   }
   return { bytes: Buffer.concat(chunks), received, ended: true }
 }
+
+export const FETCH_LOOPBACK_RESOURCE_METHOD = defineMethod({
+  name: 'browser.fetchLoopbackResource',
+  permission: 'workspace',
+  share: 'not-shared',
+  params: FetchLoopbackResource,
+  handler: (params, { signal }) => fetchLoopbackResource(params, signal)
+})

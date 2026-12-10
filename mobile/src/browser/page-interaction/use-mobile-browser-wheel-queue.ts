@@ -2,10 +2,11 @@ import { useCallback, useLayoutEffect, useRef, type Dispatch, type SetStateActio
 import { hostConnectionEpoch } from '../../query/host-status-query'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { BrowserScreencastFrameMetadata } from '../screencast/browser-screencast-protocol'
+import { shouldSurfaceBrowserError } from '../screencast/mobile-browser-frame-state'
 import { browserPointerMove, browserPointerWheel } from './mobile-browser-command-operations'
 import type { BrowserPageParams } from './use-mobile-browser-request'
 import {
-  browserWheelDeltaFromScreen,
+  accumulateBrowserWheelDelta,
   computeBrowserFrameGeometry,
   type BrowserPoint,
   type BrowserTouchLayout,
@@ -50,16 +51,26 @@ export function useMobileBrowserWheelQueue(args: BrowserWheelQueueArgs) {
   const wheelCommandInFlightRef = useRef(false)
   const commandGenerationRef = useRef(0)
   const commandsMountedRef = useRef(false)
+  const lastWarnedGestureIdRef = useRef<number | null>(null)
+  const wheelRemainderRef = useRef<{ page: string; gestureId: number; dx: number; dy: number }>({
+    page: '',
+    gestureId: -1,
+    dx: 0,
+    dy: 0
+  })
 
   useLayoutEffect(() => {
     commandsMountedRef.current = true
     lastMoveRef.current = null
+    lastWarnedGestureIdRef.current = null
+    wheelRemainderRef.current = { page: '', gestureId: -1, dx: 0, dy: 0 }
     return () => {
       commandsMountedRef.current = false
       commandGenerationRef.current += 1
       pendingWheelCommandRef.current = null
       lastMoveRef.current = null
       wheelCommandInFlightRef.current = false
+      wheelRemainderRef.current = { page: '', gestureId: -1, dx: 0, dy: 0 }
     }
   }, [client, pageParams])
 
@@ -121,8 +132,17 @@ export function useMobileBrowserWheelQueue(args: BrowserWheelQueueArgs) {
         if (generation === commandGenerationRef.current) {
           setError(null)
         }
-      } catch {
-        // Scroll bursts race navigation; keep usable stream instead of replacing it with transient selector errors.
+      } catch (error) {
+        // Scroll bursts race navigation; keep the live stream, but log non-transient failures for diagnostics.
+        const message = error instanceof Error ? error.message : String(error)
+        if (
+          generation === commandGenerationRef.current &&
+          shouldSurfaceBrowserError(message) &&
+          lastWarnedGestureIdRef.current !== pending.gestureId
+        ) {
+          lastWarnedGestureIdRef.current = pending.gestureId
+          console.warn('[mobile-browser] mouseWheel failed:', message)
+        }
       } finally {
         if (generation === commandGenerationRef.current) {
           wheelCommandInFlightRef.current = false
@@ -139,8 +159,17 @@ export function useMobileBrowserWheelQueue(args: BrowserWheelQueueArgs) {
         return
       }
       const geometry = computeBrowserFrameGeometry(layoutRef.current, frameMetadataRef.current)
-      const delta = browserWheelDeltaFromScreen(screenDx, screenDy, geometry, zoomRef.current.scale)
-      if (Math.abs(delta.dx) < 1 && Math.abs(delta.dy) < 1) {
+      const prev = wheelRemainderRef.current
+      const sameBurst = prev.page === base.page && prev.gestureId === gestureId
+      const { delta, remainder } = accumulateBrowserWheelDelta(
+        screenDx,
+        screenDy,
+        sameBurst ? prev : { dx: 0, dy: 0 },
+        geometry,
+        zoomRef.current.scale
+      )
+      wheelRemainderRef.current = { page: base.page, gestureId, ...remainder }
+      if (delta.dx === 0 && delta.dy === 0) {
         return
       }
       const pending = pendingWheelCommandRef.current

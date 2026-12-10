@@ -22,12 +22,17 @@ const NODE_RUNTIME_INCLUDE = [
   'src/main/host/pinned-address-fetch.test.ts',
   // Node ws honors options.agent (matching Electron main and orcad); Bun's built-in ws ignores agent.
   'src/shared/network/websocket/env-proxy-websocket-agent.test.ts',
+  // Node https.request honors custom Agent.createConnection and tls.setDefaultCACertificates (matching orcad); Bun's does not.
+  'src/main/network/node-env-proxy-fetch.test.ts',
+  'src/main/network/node-env-proxy-fetch.performance.test.ts',
   // Electron main's spawn finds a bare name in the cwd through an empty PATH entry; Bun's skips it.
   'src/main/agent-launch/preflight/agent-cli-version-probe.test.ts',
   // Exercises the packaged Node transport and a blocked Node fs stream close.
   'src/main/managed-server/install/orcad-local-host-transport.test.ts',
   'src/main/managed-server/install/orcad-local-install.test.ts',
   'src/main/managed-server/install/orcad-local-install-reservation.test.ts',
+  // 停服时通过同一个 Node transport 等待探测脚本和子进程退出。
+  'src/main/orcad/updates/orcad-remote-updater.test.ts',
   'src/cli/**/*.test.ts',
   'src/main/persistence/**/*.test.ts',
   'src/main/persistence*.test.ts',

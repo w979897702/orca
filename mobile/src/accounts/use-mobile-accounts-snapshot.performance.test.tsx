@@ -39,6 +39,7 @@ async function mountAccounts(count: number, settingsEventsSupported: boolean) {
       hostId: 'host-1',
       client,
       connState: 'connected',
+      now: Date.now(),
       lastConnectedAt: connectedAt
     })
     orderedCount = orderedAccounts.claude.length

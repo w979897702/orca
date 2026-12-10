@@ -7,6 +7,7 @@ import { mobileNativeChatDisplayCopyText } from '../messages/mobile-native-chat-
 import { TextAttachmentActions } from '../message-actions/MobileNativeChatTextAttachmentActions'
 import { Prose, userProseText } from './MobileNativeChatProse'
 
+vi.mock('../../visual/chat-image-store', () => ({ chatImageStore: () => null }))
 vi.mock('react-native', () => ({
   Image: 'Image',
   Pressable: 'Pressable',

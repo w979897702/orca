@@ -9,12 +9,16 @@ import type { MobileNativeChatItemJump } from './use-mobile-native-chat-item-nav
 export function useMobileNativeChatPageItemJump({
   itemJump,
   scroller,
-  notePlace,
+  forgetPlace,
+  first,
+  keepDrawn,
   write
 }: {
   itemJump?: MobileNativeChatItemJump
   scroller: () => MobileNativeChatScrollNode | null
-  notePlace: (scroller: MobileNativeChatScrollNode) => void
+  forgetPlace: () => void
+  first: number
+  keepDrawn: (first: number) => void
   write: (node: MobileNativeChatScrollNode, offset: number) => void
 }) {
   useLayoutEffect(() => {
@@ -33,11 +37,12 @@ export function useMobileNativeChatPageItemJump({
     if (box.bottom <= box.top) {
       return
     }
+    forgetPlace()
     if (box.top < view.top + spacing.lg || box.bottom > view.bottom) {
       itemJump.beforeScroll()
       write(s, s.scrollTop + box.top - view.top - spacing.lg)
     }
-    notePlace(s)
+    keepDrawn(first)
     itemJump.complete()
-  }, [itemJump, notePlace, scroller, write])
+  }, [first, itemJump, keepDrawn, forgetPlace, scroller, write])
 }

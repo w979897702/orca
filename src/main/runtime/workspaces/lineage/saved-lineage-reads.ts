@@ -1,4 +1,7 @@
-import { worktreeWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import {
+  parseWorkspaceKey,
+  worktreeWorkspaceKey
+} from '../../../../shared/workspace/identity/workspace-scope'
 import {
   getRepoExecutionHostId,
   type ExecutionHostId
@@ -46,4 +49,10 @@ export function currentParentWorkspaceKey(store: RuntimeStore, worktreeId: strin
   }
   const parent = store.getWorktreeLineage?.(worktreeId)?.parentWorktreeId
   return parent ? worktreeWorkspaceKey(parent) : null
+}
+
+/** `folder:<id>` or `id:folder:<id>` names a multi-repo folder workspace parent. */
+export function folderParentKey(selector: string): string | undefined {
+  const raw = selector.startsWith('id:') ? selector.slice(3) : selector
+  return parseWorkspaceKey(raw)?.type === 'folder' ? raw : undefined
 }

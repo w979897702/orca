@@ -1,3 +1,4 @@
+import type { FolderWorkspaceUpdate } from './folder-workspace-update'
 import { FOLDER_WORKSPACE_REMOVAL_DOMAINS, type ProfileSaveDomains } from '../profile-save-domains'
 import { randomUUID } from 'node:crypto'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
@@ -14,13 +15,11 @@ import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace
 import { retireAtRestCommandContext } from '../../native-chat/agent-session-wire/options/at-rest-command-context'
 import { removeWorkspaceSessionOwnerEverywhere } from './session-owner-removal'
 import { findRepoRowForHostScopedWrite } from '../tracking-repos/repo-update-operations'
-import type { WorkspaceAttachmentMutation } from '../../../shared/workspace-attachments/workspace-attachment-mutation'
 import { normalizeWorkspaceAttachmentUpdate } from '../../../shared/workspace-attachments/workspace-attachments'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../shared/sidebar-list/feed/sidebar-inputs-switch'
 import { folderWorkspaceWriteOptions } from './folder-workspace-write-options'
 import type { StateWriteOptions } from '../loading-store/profile-writing/write-scheduling'
 import { findFolderWorkspace } from './folder-workspace-index'
-import type { DiffCommentBaseMutation } from '../../../shared/file-review/diff-comment-mutation'
 import { applyDiffCommentWrite } from '../../../shared/file-review/diff-comment-mutation'
 
 export type FolderWorkspaceMutationOperations = {
@@ -116,38 +115,7 @@ export class FolderWorkspacePersistenceOperations {
     return workspace
   }
 
-  updateFolderWorkspace(
-    id: string,
-    updates: Partial<
-      Pick<
-        FolderWorkspace,
-        | 'name'
-        | 'folderPath'
-        | 'linkedTask'
-        | 'linkedItems'
-        | 'linkedTaskSourceContext'
-        | 'coordinatorKey'
-        | 'comment'
-        | 'isArchived'
-        | 'isUnread'
-        | 'isPinned'
-        | 'sortOrder'
-        | 'manualOrder'
-        | 'workspaceStatus'
-        | 'createdWithAgent'
-        | 'pendingFirstAgentMessageRename'
-        | 'firstAgentMessageRenameError'
-        | 'lastActivityAt'
-        | 'smartTier'
-        | 'smartAt'
-        | 'lastTerminalUseAt'
-        | 'diffComments'
-        | 'externalConversations'
-      >
-    > &
-      WorkspaceAttachmentMutation &
-      DiffCommentBaseMutation
-  ): FolderWorkspace | null {
+  updateFolderWorkspace(id: string, updates: FolderWorkspaceUpdate): FolderWorkspace | null {
     const workspace = this.getFolderWorkspace(id)
     if (!workspace) {
       return null
@@ -261,6 +229,9 @@ export class FolderWorkspacePersistenceOperations {
     }
     if (updates.externalConversations !== undefined) {
       workspace.externalConversations = updates.externalConversations
+    }
+    if ('botOwner' in updates) {
+      workspace.botOwner = updates.botOwner
     }
     workspace.updatedAt = Date.now()
     this.operations.scheduleSave(

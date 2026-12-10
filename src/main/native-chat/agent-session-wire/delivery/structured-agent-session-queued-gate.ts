@@ -56,7 +56,6 @@ export function canSteerStructuredQueuedMessage(
   const effectiveOptions = queuedCardTurnOptions(card, undefined, input.record ?? undefined)
   return Boolean(
     input.record &&
-    !input.record.pendingProviderSwitch &&
     input.work &&
     input.child &&
     structuredAgentSessionChildAcceptsInput({ ...input, current: true }) &&
@@ -99,8 +98,7 @@ export function structuredQueueSendGate(
           selection?.child?.ready &&
           !selection.child.closing &&
           !selection.child.stopping &&
-          selection.authority.child?.fence === selection.child.fence &&
-          !host.store.getRecord(sessionId)?.pendingProviderSwitch
+          selection.authority.child?.fence === selection.child.fence
         ),
         now: now(),
         facts: {
@@ -108,7 +106,8 @@ export function structuredQueueSendGate(
           controls: selection && {
             steering: selection.steering,
             cardPicksApply: selection.cardPicksApply,
-            ignoreCardOptionsBefore: selection.ignoreCardOptionsBefore
+            provider: selection.provider,
+            providerSwitchedAtFence: selection.providerSwitchedAtFence
           },
           mailJoinsTurn: selection?.mailJoinsTurn
         }

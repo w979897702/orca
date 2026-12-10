@@ -1,15 +1,12 @@
+import { readWorkspaceCoordinatorInstructions } from './read-workspace-coordinator-instructions'
 import {
   workspaceCoordinatorRoleKey,
-  workspaceCoordinatorInstructions,
   coordinatorTurnUpdate
 } from '../launch/workspace-coordinator-instructions'
 import { BoundedMap } from '../../../../shared/collections/bounded-map'
-import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
-import { readWorkspaceRecord } from '../../workspaces/metadata/workspace-activity-records'
 import {
   readStructuredAgentSessionRecord,
-  resolveStructuredWorkerIdentityForRoot,
-  resolveStructuredWorkerIdentityForSession
+  resolveStructuredWorkerIdentityForRoot
 } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
 import { crewChatStatusChange } from '../../orchestration/crew/crew-changes'
 import { resolveHostStructuredAgentLaunchEnvironment } from '../launch/structured-agent-launch-support'
@@ -33,6 +30,7 @@ import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-p
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { chatWorkerTurnStopReporter } from '../../orchestration/workers/turn-stops/chat-worker-turn-stops'
 import {
+  isStructuredWorkerChat,
   structuredWorkerOpenTaskTitle,
   structuredWorkerOwesWork
 } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-custody'
@@ -137,6 +135,10 @@ export type RuntimeStructuredAgentSessionHostBootstrapContext = {
   reconcileStructuredPromptAttention: StructuredAttentionDeps['reconcile']
   workerTurnStopReportDeps: Omit<TurnStopReporterDeps, 'openExistingDb'>
   backfillBotBackgroundChats: () => Promise<void>
+  /** One bounded pass at host start to close finished task and quiet side chats. */
+  closeFinishedBotChatsOnStart?: () => void
+  /** Piggybacked on the existing idle-sweep tick; runs at most once per day. */
+  onIdleSweepTick?: (now: number) => Promise<void> | void
   /** Mail restored before chats could be resolved; run once per install. */
   redriveRestoredStructuredMail: () => void
 }
@@ -166,6 +168,8 @@ export async function ensureRuntimeStructuredAgentSessionHost(
             ),
           workerTaskTitle: (record) =>
             structuredWorkerOpenTaskTitle(context.getOrchestrationDbIfAvailable(), record),
+          isWorkerChat: (record) =>
+            isStructuredWorkerChat(context.getOrchestrationDbIfAvailable(), record),
           retitleOpenTab: (workspaceId, sessionId) =>
             context.refreshStructuredConversationTabTitle(workspaceId, sessionId)
         },
@@ -174,26 +178,11 @@ export async function ensureRuntimeStructuredAgentSessionHost(
     )
     const bot = context.botStructuredSessionHostDeps(() => context.requireStore())
     const coordinatorLaunches = new BoundedMap<string, boolean>({ maxEntries: 256 })
-    const coordinator = (
-      record: Pick<AgentSessionRecord, 'location' | 'sessionId' | 'providerHandleChain'>
-    ) => {
-      const meta = readWorkspaceRecord<{ coordinatorKey?: string | null }>(context.requireStore(), {
-        worktreeId: record.location.workspaceId,
-        sshHostId: record.location.executionHostId
-      })
-      return workspaceCoordinatorInstructions(
-        record,
-        meta?.coordinatorKey,
-        () =>
-          !!resolveStructuredWorkerIdentityForSession(
-            record.sessionId,
-            context.getExistingOrchestrationDb()
-          )
-      )
-    }
     const turnUpdate = (sessionId: string, held?: string | null) => {
       const record = readStructuredAgentSessionRecord(sessionId)
-      return record ? coordinatorTurnUpdate(coordinator(record), held) : null
+      return record
+        ? coordinatorTurnUpdate(readWorkspaceCoordinatorInstructions(context, record), held)
+        : null
     }
     return {
       legacySessionTabIds: context.legacySessionTabIds,
@@ -210,7 +199,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
         if (own || !['antigravity', 'codex', 'claude'].includes(record.provider)) {
           return own
         }
-        const text = coordinator(record)
+        const text = readWorkspaceCoordinatorInstructions(context, record)
         if (text) {
           coordinatorLaunches.set(record.sessionId, eachStart === true)
         }
@@ -232,7 +221,10 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       },
       claudeCliFlags: claudeCliFlagSupport,
       usageLimitAutoContinue: context.usageLimitAutoContinueHostDeps(),
-      idleSweep: { idleMs: () => nativeChatIdleStopMs(context.requireStore().getSettings()) },
+      idleSweep: {
+        idleMs: () => nativeChatIdleStopMs(context.requireStore().getSettings()),
+        onTick: context.onIdleSweepTick
+      },
       idleCompaction: {
         enabled: () => context.requireStore().getSettings().nativeChatIdleCompaction !== false
       },
@@ -300,10 +292,13 @@ export async function ensureRuntimeStructuredAgentSessionHost(
         null,
       autoVersionFallback: acpAutoVersionFallbackAllowed
     }
-  }, request).then(() => {
+  }, request).then(async () => {
     if (installs) {
       context.redriveRestoredStructuredMail()
     }
-    return context.backfillBotBackgroundChats()
+    await context.backfillBotBackgroundChats()
+    if (installs) {
+      context.closeFinishedBotChatsOnStart?.()
+    }
   })
 }

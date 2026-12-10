@@ -220,6 +220,8 @@ function holdUnsent(
       }
       if (body && !existingCard) {
         const hasTargetOpts = Object.keys(submission.targetSelection?.options ?? {}).length > 0
+        const h = attempt.admission.providerHandle
+        const optsAgent = h ? (h.kind === 'opaque' ? h.agent : h.kind) : undefined
         const card = {
           messageId: submission.clientMessageId,
           body,
@@ -235,26 +237,22 @@ function holdUnsent(
             hold.cause === 'turnOptionsChanged' ? ('steer' as const) : ('queue' as const),
           unattended: !attempt.admittedPersonal,
           ...(!hasTargetOpts && attempt.admission.options
-            ? { options: attempt.admission.options }
+            ? {
+                options: attempt.admission.options,
+                ...(optsAgent ? { optionsAgent: optsAgent } : {})
+              }
             : {}),
           ...(submission.targetSelection ? { targetSelection: submission.targetSelection } : {})
         }
         insertJournalDomainQueueRow(db, target, card)
         const sequence = step.cursor.sequence + 1
         const change = { items: [], submissions: [], cards: [card.messageId] }
-        appendJournalSqlEvent(db, target, sequence, savedAt, change, {
-          fence: operation.fence,
-          observedAt: savedAt
-        })
+        const meta = { fence: operation.fence, observedAt: savedAt }
+        appendJournalSqlEvent(db, target, sequence, savedAt, change, meta)
         step.cursor = { epoch: target.epoch, sequence }
         step.cards.push(card)
         step.inputChanged = true
-        step.coordinates.push({
-          kind: 'queue',
-          cursor: step.cursor,
-          fence: operation.fence,
-          observedAt: savedAt
-        })
+        step.coordinates.push({ kind: 'queue', cursor: step.cursor, ...meta })
       }
       const commit = applyJournalDomainDispatch(
         db,

@@ -1,4 +1,3 @@
-import { MobileNativeChatScrollMotion } from './mobile-native-chat-scroll-motion'
 import { createElement, useState } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, expect, it } from 'vitest'
@@ -31,7 +30,7 @@ function createScroller(drawnKeys: readonly string[]): MobileNativeChatScrollNod
     children
   }
   return {
-    scrollTop: 4000,
+    scrollTop: -300,
     scrollHeight: drawnKeys.length * rowHeight,
     clientHeight: 780,
     getBoundingClientRect: () => ({ top: 0, bottom: 780 }),
@@ -84,7 +83,6 @@ function mountKeeper(args: {
       }
     }
   }
-  const motion = new MobileNativeChatScrollMotion(4000, false)
   function Harness() {
     const [drawn, setDrawn] = useState<MobileNativeChatDrawn>(
       args.initialDrawn ?? { scope: args.scope, firstKey: null, count: 0 }
@@ -92,13 +90,13 @@ function mountKeeper(args: {
     const { notePlace, keepPlace } = useMobileNativeChatPlaceKeeper({
       latest,
       isFollowing: args.following,
-      mayCorrect: () => true,
+      resting: () => true,
       write: () => {},
       setDrawn,
       onEndDistance: () => {},
       onPlaceRestored: () => {}
     })
-    state = { drawn, setDrawn, notePlace, keepPlace: (scroller) => keepPlace(scroller, motion) }
+    state = { drawn, setDrawn, notePlace, keepPlace }
     return null
   }
   act(() => {

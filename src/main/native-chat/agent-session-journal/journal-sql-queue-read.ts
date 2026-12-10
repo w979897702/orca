@@ -33,7 +33,7 @@ import type { JournalSqlScope } from './journal-sql-scope'
 export type JournalSqlQueueFacts = {
   controls?: Pick<
     JournalAutomaticSelection,
-    'steering' | 'ignoreCardOptionsBefore' | 'cardPicksApply'
+    'steering' | 'provider' | 'providerSwitchedAtFence' | 'cardPicksApply'
   >
   mailJoinsTurn?: boolean
   reopenFloor: AgentJournalCursor | null
