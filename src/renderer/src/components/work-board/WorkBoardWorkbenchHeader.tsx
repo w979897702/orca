@@ -1,5 +1,6 @@
 import { ArrowRight, ArrowUpRight, MoreHorizontal, PanelRight } from 'lucide-react'
 import { toast } from 'sonner'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -40,6 +41,7 @@ export function WorkBoardWorkbenchHeader({
 }) {
   const t = useTranslate()
   const { statuses } = useBoardLabels()
+  const groupName = item.groupName?.trim()
   const status = item.display?.status ?? item.status
   const detailsLabel = t('workBoard.native.details', 'Details')
   const workspaceLabel = t('workBoard.native.openInWorkspace', 'Open in workspace')
@@ -55,6 +57,11 @@ export function WorkBoardWorkbenchHeader({
         >
           {item.identifier}
         </span>
+        {groupName && (
+          <Badge variant="compactOutline" title={groupName} className="max-w-36">
+            <span className="truncate">{groupName}</span>
+          </Badge>
+        )}
         <h1 className="min-w-0 text-sm font-semibold" title={item.title}>
           <span className="block truncate">{item.title}</span>
         </h1>

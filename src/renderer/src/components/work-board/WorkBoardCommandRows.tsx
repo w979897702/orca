@@ -44,6 +44,7 @@ type RowProps = {
 export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>) {
   const t = useTranslate()
   const { presets, statuses } = useBoardLabels()
+  const groupName = item.groupName?.trim()
   const status = item.display?.status ?? item.status
   const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
   const attention = attentionPrs(item, prs)
@@ -84,8 +85,18 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
           )}
         </span>
       )}
-      <span title={item.liveSummary} className="truncate pl-4.5 text-2xs text-muted-foreground">
-        {[label, item.liveSummary].filter(Boolean).join(' · ')}
+      <span className="flex min-w-0 items-center gap-1.5 pl-4.5">
+        {groupName && (
+          <Badge variant="referenceLabel" title={groupName} className="max-w-24">
+            <span className="truncate">{groupName}</span>
+          </Badge>
+        )}
+        <span
+          title={item.liveSummary}
+          className="min-w-0 flex-1 truncate text-2xs text-muted-foreground"
+        >
+          {[label, item.liveSummary].filter(Boolean).join(' · ')}
+        </span>
       </span>
     </span>
   )
