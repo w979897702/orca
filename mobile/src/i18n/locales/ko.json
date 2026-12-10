@@ -90,6 +90,7 @@
       "startReview": "분석 시작",
       "observed": "확인 완료",
       "runFactAudit": "FACT 점검",
+      "preReviewRegression": "심사 제출 전 회귀 테스트",
       "listView": "목록",
       "monthView": "월간",
       "nextMonth": "다음 달",

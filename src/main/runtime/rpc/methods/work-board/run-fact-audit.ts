@@ -11,6 +11,10 @@ export function runFactAudit(input: { version: string }, c: RpcContext) {
   return runInstruction('runFactAudit', input, c)
 }
 
+export function runPreReviewRegression(input: { version: string }, c: RpcContext) {
+  return runInstruction('runPreReviewRegression', input, c)
+}
+
 export function runDataReview(
   input: { version?: string; window?: 't3' | 't7'; workId?: string },
   c: RpcContext
@@ -19,7 +23,7 @@ export function runDataReview(
 }
 
 function runInstruction(
-  operation: 'runFactAudit' | 'runDataReview',
+  operation: 'runFactAudit' | 'runDataReview' | 'runPreReviewRegression',
   input: Parameters<typeof runDataReview>[0],
   c: RpcContext
 ) {

@@ -7,6 +7,7 @@ export type VersionReviewAction = (
 ) => Promise<void>
 type ReviewMethod =
   | 'mobileRelay.workBoard.runFactAudit'
+  | 'mobileRelay.workBoard.release.runPreReviewRegression'
   | 'mobileRelay.workBoard.runDataReview'
   | 'mobileRelay.workBoard.ackDataReview'
 export function versionReviewActions(
@@ -21,13 +22,14 @@ export function versionReviewActions(
     method: Exclude<ReviewMethod, 'mobileRelay.workBoard.ackDataReview'>
   ): VersionReviewAction {
     return async (version, current, close, window) => {
-      const result = await request(method, { version, window })
+      const result = await request(method, window ? { version, window } : { version })
       await refresh()
       await reveal(result, current, close)
     }
   }
   return {
     onRunFactAudit: run('mobileRelay.workBoard.runFactAudit'),
+    onRunPreReviewRegression: run('mobileRelay.workBoard.release.runPreReviewRegression'),
     onRunDataReview: run('mobileRelay.workBoard.runDataReview'),
     async onAckDataReview(version: string, window: ReviewWindow) {
       await request('mobileRelay.workBoard.ackDataReview', { version, window })
@@ -35,3 +37,5 @@ export function versionReviewActions(
     }
   }
 }
+
+export type VersionReviewActions = Partial<ReturnType<typeof versionReviewActions>>

@@ -90,6 +90,7 @@
       "startReview": "Начать анализ",
       "observed": "Отметить просмотренным",
       "runFactAudit": "Проверить FACT",
+      "preReviewRegression": "Регрессия перед отправкой",
       "listView": "Список",
       "monthView": "Месяц",
       "nextMonth": "Следующий месяц",

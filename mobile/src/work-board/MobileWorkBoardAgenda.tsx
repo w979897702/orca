@@ -26,11 +26,10 @@ import {
 } from '../../../src/shared/work-items/release-calendar'
 import { milestoneLabels, versionLabel } from './mobile-cockpit'
 import type { MobileWorkBoardItem, MobileWorkBoardProps } from './work-board-model'
+import type { VersionReviewActions } from './version-review-actions'
 export function MobileWorkBoardAgenda({
-  runFactAudit,
   dataReviews,
-  runDataReview,
-  ackDataReview,
+  reviewActions,
   mode,
   close,
   today,
@@ -43,10 +42,8 @@ export function MobileWorkBoardAgenda({
   open,
   filter
 }: {
+  reviewActions?: VersionReviewActions
   dataReviews: ReturnType<typeof pendingDataReviews>
-  runDataReview?: MobileWorkBoardProps['onRunDataReview']
-  ackDataReview?: MobileWorkBoardProps['onAckDataReview']
-  runFactAudit?: MobileWorkBoardProps['onRunFactAudit']
   mode: 'brief' | 'calendar'
   close: () => void
   today: string
@@ -59,6 +56,8 @@ export function MobileWorkBoardAgenda({
   open: (id: string) => void
   filter: (version: string) => void
 }) {
+  const { onRunFactAudit, onRunPreReviewRegression, onRunDataReview, onAckDataReview } =
+    reviewActions ?? {}
   const locale = useMobileUiLocale()
   const t = useMobileTranslation(),
     c = useMobileColors(),
@@ -116,12 +115,17 @@ export function MobileWorkBoardAgenda({
       <View style={s.formChips}>
         {actionButton(
           t('workBoard.calendar.runFactAudit', 'FACT audit'),
-          runFactAudit && ((current) => runFactAudit(version, current, close)),
+          onRunFactAudit && ((current) => onRunFactAudit(version, current, close)),
           !released
         )}
         {actionButton(
+          t('workBoard.calendar.preReviewRegression', 'Pre-submission regression'),
+          onRunPreReviewRegression &&
+            ((current) => onRunPreReviewRegression(version, current, close))
+        )}
+        {actionButton(
           t('workBoard.calendar.dataReview', 'Data review'),
-          runDataReview && ((current) => runDataReview(version, current, close)),
+          onRunDataReview && ((current) => onRunDataReview(version, current, close)),
           released
         )}
       </View>
@@ -134,6 +138,11 @@ export function MobileWorkBoardAgenda({
     mergeCalendarMonthEvents(events, versions, labels),
     today
   )
+  function moveMonth(offset: number) {
+    setMonth(shiftMonthKey(month, offset))
+    select(null)
+  }
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' })
   const selected = versions.find((v) => v.version === selection?.version)
   const workRows = (rows: MobileWorkBoardItem[]) =>
     rows.map((item) => (
@@ -186,13 +195,13 @@ export function MobileWorkBoardAgenda({
                     <View style={s.formChips}>
                       {actionButton(
                         t('workBoard.calendar.startReview', 'Start review'),
-                        runDataReview &&
-                          ((current) => runDataReview(v.label, current, close, v.window)),
+                        onRunDataReview &&
+                          ((current) => onRunDataReview(v.label, current, close, v.window)),
                         true
                       )}
                       {actionButton(
                         t('workBoard.calendar.observed', 'Mark observed'),
-                        ackDataReview && (() => ackDataReview(v.version, v.window))
+                        onAckDataReview && (() => onAckDataReview(v.version, v.window))
                       )}
                     </View>
                   </View>
@@ -271,19 +280,13 @@ export function MobileWorkBoardAgenda({
                 <NavBarButton
                   icon={ChevronLeft}
                   accessibilityLabel={t('workBoard.calendar.previousMonth', 'Previous month')}
-                  onPress={() => {
-                    setMonth(shiftMonthKey(month, -1))
-                    select(null)
-                  }}
+                  onPress={() => moveMonth(-1)}
                 />
                 <Text style={s.cardTitle}>{month}</Text>
                 <NavBarButton
                   icon={ChevronRight}
                   accessibilityLabel={t('workBoard.calendar.nextMonth', 'Next month')}
-                  onPress={() => {
-                    setMonth(shiftMonthKey(month, 1))
-                    select(null)
-                  }}
+                  onPress={() => moveMonth(1)}
                 />
               </View>
               <View style={{ flexDirection: 'row' }}>
@@ -292,10 +295,7 @@ export function MobileWorkBoardAgenda({
                     key={day.date}
                     style={[s.summaryLine, { flex: 1, textAlign: 'center', paddingVertical: 4 }]}
                   >
-                    {new Intl.DateTimeFormat(locale, {
-                      weekday: 'narrow',
-                      timeZone: 'UTC'
-                    }).format(new Date(day.date))}
+                    {weekday.format(new Date(day.date))}
                   </Text>
                 ))}
               </View>

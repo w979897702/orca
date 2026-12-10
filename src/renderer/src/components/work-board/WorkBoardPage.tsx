@@ -47,6 +47,7 @@ export default function WorkBoardPage(props: {
     [create, setCreate] = useState<{ group: string | null; status: Item['status'] }>()
   const calendar = useReleaseCalendar(active)
   const schedule = useScheduleSentinel(active)
+  const [releaseOpen, setReleaseOpen] = useState(false)
   const [calendarTab, setCalendarTab] = useState<'timeline' | 'schedule'>('timeline')
   const [selectedVersion, setSelectedVersion] = useState<string>()
   const [directory, setDirectory] = useState<'repositories' | 'workspaces'>()
@@ -152,6 +153,7 @@ export default function WorkBoardPage(props: {
     setHistory(['done', 'canceled'].includes(created[0].status))
   }
   function viewVersion(key: string | null, workId?: string) {
+    setReleaseOpen(false)
     setBriefOpen(false)
     select((current) => workId ?? current)
     setQuery('')
@@ -161,13 +163,10 @@ export default function WorkBoardPage(props: {
     setListCollapsed(false)
     setView('cockpit')
   }
-  const { runDataReview, runFactAudit, ackDataReview } = versionReviewActions(
-    refresh,
-    (workId, session) => {
-      viewVersion(null, workId)
-      focusSession(workId, workSessionKey(session))
-    }
-  )
+  const reviewActions = versionReviewActions(refresh, (workId, session) => {
+    viewVersion(null, workId)
+    focusSession(workId, workSessionKey(session))
+  })
   function move(step: number, fromId?: string) {
     const currentId = fromId ?? item?.id
     const index = visible.findIndex((row) => row.id === currentId)
@@ -183,7 +182,7 @@ export default function WorkBoardPage(props: {
     select(target.id)
     return target.id
   }
-  useCockpitShortcuts(cockpit, move)
+  useCockpitShortcuts(cockpit && !releaseOpen, move)
   if (!active) {
     return devices.dialog
   }
@@ -204,6 +203,10 @@ export default function WorkBoardPage(props: {
         onExpandSidebar={() => (sidebarExpandedByUser.current = true)}
         loaded={!!data}
         focusCount={brief.totalFocusCount}
+        openReleases={() => {
+          setCalendarTab('timeline')
+          setReleaseOpen(true)
+        }}
         openBrief={() => setBriefOpen(true)}
         openDirectory={setDirectory}
         deviceCount={devices.onlineCount}
@@ -221,9 +224,7 @@ export default function WorkBoardPage(props: {
         className={
           view === 'cockpit'
             ? 'flex min-h-0 min-w-0 flex-1 overflow-hidden'
-            : view === 'board'
-              ? 'flex min-h-0 flex-1 flex-col overflow-hidden px-5 py-4'
-              : 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
+            : 'flex min-h-0 flex-1 flex-col overflow-hidden px-5 py-4'
         }
       >
         {data ? (
@@ -235,17 +236,17 @@ export default function WorkBoardPage(props: {
               visible={matching}
               open={openFromBoard}
             />
-          ) : view === 'cockpit' ? (
+          ) : (
             <>
               {!listCollapsed && (
                 <WorkBoardCommandList
                   snapshot={data.snapshot}
-                  {...{ refresh, versions, version, runFactAudit }}
+                  {...{ refresh, versions, version }}
+                  {...reviewActions}
                   openReadiness={(key) => {
-                    setQuery('')
                     setSelectedVersion(key)
                     setCalendarTab('timeline')
-                    setView('releases')
+                    setReleaseOpen(true)
                   }}
                   setVersion={setVersionFilter}
                   decisionCount={groups.in_review.length}
@@ -317,34 +318,36 @@ export default function WorkBoardPage(props: {
                 </div>
               )}
             </>
-          ) : (
-            <WorkBoardReleasesView
-              state={calendar.state}
-              error={calendar.error}
-              updated={calendar.updated}
-              {...{ versions, schedule, refresh, viewVersion, runFactAudit, runDataReview }}
-              tab={calendarTab}
-              setTab={setCalendarTab}
-              selectedVersion={selectedVersion}
-              selectVersion={setSelectedVersion}
-              query={query}
-            />
           )
         ) : (
           !error && t('workBoard.native.loadingTaskCenter', 'Loading Task Center…')
         )}
       </div>
+      {releaseOpen && data && (
+        <WorkBoardReleasesView
+          close={() => setReleaseOpen(false)}
+          state={calendar.state}
+          error={calendar.error}
+          updated={calendar.updated}
+          {...{ versions, schedule, refresh, viewVersion }}
+          {...reviewActions}
+          tab={calendarTab}
+          setTab={setCalendarTab}
+          selectedVersion={selectedVersion}
+          selectVersion={setSelectedVersion}
+        />
+      )}
       {briefOpen && (
         <WorkBoardDailyBriefDialog
-          {...{ brief, runDataReview, ackDataReview }}
+          brief={brief}
+          {...reviewActions}
           close={() => setBriefOpen(false)}
           viewVersion={viewVersion}
           openWork={(id) => viewVersion(null, id)}
           openSchedule={() => {
             setBriefOpen(false)
-            setQuery('')
             setCalendarTab('schedule')
-            setView('releases')
+            setReleaseOpen(true)
           }}
         />
       )}

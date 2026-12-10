@@ -1,6 +1,7 @@
 import { defineMethod } from '../../core'
 import { workBoardCall } from './host-work-board'
 import {
+  PreReviewRegressionRun,
   DataReviewRun,
   DataReviewAck,
   ReleaseCalendarVersion
@@ -21,6 +22,13 @@ export const WORK_BOARD_REVIEW_METHODS = [
     share: 'not-shared',
     params: DataReviewRun,
     handler: async (p, c) => (await import('../work-board/run-fact-audit')).runDataReview(p, c)
+  }),
+  defineMethod({
+    name: 'workBoard.release.runPreReviewRegression',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: PreReviewRegressionRun,
+    handler: async (p, c) => (await import('./run-fact-audit')).runPreReviewRegression(p, c)
   }),
   defineMethod({
     name: 'workBoard.runFactAudit',
@@ -49,6 +57,13 @@ export const MOBILE_WORK_BOARD_REVIEW_METHODS = [
     share: 'not-shared',
     params: DataReviewRun,
     handler: async (p, c) => (await import('../work-board/run-fact-audit')).runDataReview(p, c)
+  }),
+  defineMethod({
+    name: 'mobileRelay.workBoard.release.runPreReviewRegression',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: PreReviewRegressionRun,
+    handler: async (p, c) => (await import('./run-fact-audit')).runPreReviewRegression(p, c)
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.runFactAudit',

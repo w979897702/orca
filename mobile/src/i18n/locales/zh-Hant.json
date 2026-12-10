@@ -90,6 +90,7 @@
       "startReview": "開始複盤",
       "observed": "已觀察",
       "runFactAudit": "Fact 核對",
+      "preReviewRegression": "提審前回歸",
       "listView": "清單",
       "monthView": "月曆",
       "nextMonth": "下個月",

@@ -90,6 +90,7 @@
       "startReview": "Iniciar análise",
       "observed": "Marcar como observado",
       "runFactAudit": "Auditar FACT",
+      "preReviewRegression": "Regressão pré-submissão",
       "listView": "Lista",
       "monthView": "Mês",
       "nextMonth": "Próximo mês",

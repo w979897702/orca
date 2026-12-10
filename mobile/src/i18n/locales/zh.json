@@ -9100,6 +9100,7 @@
       "startReview": "发起复盘",
       "observed": "已观察",
       "runFactAudit": "Fact 核对",
+      "preReviewRegression": "提审前回归",
       "listView": "清单",
       "monthView": "月历",
       "nextMonth": "下月",

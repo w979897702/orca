@@ -1098,5 +1098,10 @@
       "minutes_one": "{{count}}m",
       "minutes_other": "{{count}}m"
     }
+  },
+  "workBoard": {
+    "calendar": {
+      "preReviewRegression": "Pre-submission regression"
+    }
   }
 }

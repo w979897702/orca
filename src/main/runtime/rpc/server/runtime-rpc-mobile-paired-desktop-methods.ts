@@ -51,6 +51,7 @@ export const PAIRED_DESKTOP_METHODS = [
   'mobileRelay.workBoard.ackDataReview',
   'mobileRelay.workBoard.runDataReview',
   'mobileRelay.workBoard.runFactAudit',
+  'mobileRelay.workBoard.release.runPreReviewRegression',
 
   'speech.dictation.cancel',
   'speech.dictation.chunk',

@@ -77,9 +77,6 @@ export function MobileWorkBoard({
   onChoices,
   onCreate,
   workflowActions,
-  onRunFactAudit,
-  onRunDataReview,
-  onAckDataReview,
   dataReviewAcks,
   onOpenCoordinator,
   selectedItemId,
@@ -89,7 +86,8 @@ export function MobileWorkBoard({
   disconnected,
   mobilePinnedCollapsed,
   onSetPinnedCollapsed,
-  hostName
+  hostName,
+  ...reviewActions
 }: MobileWorkBoardProps) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -351,9 +349,7 @@ export function MobileWorkBoard({
         <MobileWorkBoardAgenda
           mode={agenda}
           dataReviews={dataReviews}
-          runDataReview={disconnected ? undefined : onRunDataReview}
-          ackDataReview={disconnected ? undefined : onAckDataReview}
-          runFactAudit={disconnected ? undefined : onRunFactAudit}
+          reviewActions={disconnected ? undefined : reviewActions}
           close={() => setAgenda(null)}
           today={today}
           versions={versions}

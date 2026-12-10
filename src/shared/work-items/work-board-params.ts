@@ -253,6 +253,7 @@ export const DataReviewRun = lazyZodSchema(() =>
   z.union([DataReviewAck.partial({ window: true }).strict(), z.object({ workId: id }).strict()])
 )
 export const ReleaseCalendarVersion = lazyZodSchema(() => z.object({ version: releaseVersion }))
+export const PreReviewRegressionRun = lazyZodSchema(() => ReleaseCalendarVersion.strict())
 export const ReleaseCalendarSaveVersion = lazyZodSchema(() =>
   ReleaseCalendarVersion.extend({
     qaDate: z.iso.date().optional(),

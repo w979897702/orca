@@ -1,5 +1,4 @@
-import type { ReviewWindow } from '../../../src/shared/work-items/data-review'
-import type { VersionReviewAction } from './version-review-actions'
+import type { VersionReviewActions } from './version-review-actions'
 import {
   needsWorkDecision,
   workPriorityRank
@@ -29,35 +28,36 @@ export type OpenWorkBoardCoordinator = (
 export type CoordinatorChoice = { key: string; title: string; agent: string }
 export type CreateWork = (input: RpcParams<'mobileRelay.workBoard.create'>) => Promise<string>
 
-export type MobileWorkBoardProps = Partial<
-  Omit<import('../../../src/shared/work-items/mobile-work-board').MobileWorkBoardSnapshot, 'items'>
-> & {
-  onRepair?: (
-    item: MobileWorkBoardItem,
-    url: string,
-    action: 'fix_ci' | 'address_review',
-    current: () => boolean
-  ) => Promise<void>
-  items: readonly MobileWorkBoardItem[]
-  loading: boolean
-  error: string | null
-  onRefresh: () => void
-  workflowActions?: WorkBoardWorkflowActions
-  onCreate: CreateWork
-  onChoices: (id: string) => Promise<CoordinatorChoice[]>
-  onRunFactAudit?: VersionReviewAction
-  onRunDataReview?: VersionReviewAction
-  onAckDataReview?: (version: string, window: ReviewWindow) => Promise<void>
-  onOpenCoordinator?: OpenWorkBoardCoordinator
-  selectedItemId: string | null
-  onSelectItem: (id: string | null) => void
-  onSetPinnedCollapsed: (collapsed: boolean) => Promise<void>
-  unreadIds?: ReadonlySet<string>
-  onSetPins: (ids: string[]) => Promise<void>
-  disconnected?: boolean
-  hostId: string
-  hostName?: string | null
-}
+export type MobileWorkBoardProps = VersionReviewActions &
+  Partial<
+    Omit<
+      import('../../../src/shared/work-items/mobile-work-board').MobileWorkBoardSnapshot,
+      'items'
+    >
+  > & {
+    onRepair?: (
+      item: MobileWorkBoardItem,
+      url: string,
+      action: 'fix_ci' | 'address_review',
+      current: () => boolean
+    ) => Promise<void>
+    items: readonly MobileWorkBoardItem[]
+    loading: boolean
+    error: string | null
+    onRefresh: () => void
+    workflowActions?: WorkBoardWorkflowActions
+    onCreate: CreateWork
+    onChoices: (id: string) => Promise<CoordinatorChoice[]>
+    onOpenCoordinator?: OpenWorkBoardCoordinator
+    selectedItemId: string | null
+    onSelectItem: (id: string | null) => void
+    onSetPinnedCollapsed: (collapsed: boolean) => Promise<void>
+    unreadIds?: ReadonlySet<string>
+    onSetPins: (ids: string[]) => Promise<void>
+    disconnected?: boolean
+    hostId: string
+    hostName?: string | null
+  }
 
 export type WorkBoardCounts = Record<MobileWorkBoardStatus, number>
 export type WorkBoardErrorKind = 'disconnected' | 'error'

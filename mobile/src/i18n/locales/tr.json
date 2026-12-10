@@ -90,6 +90,7 @@
       "startReview": "İncelemeyi başlat",
       "observed": "İncelendi olarak işaretle",
       "runFactAudit": "FACT denetimi",
+      "preReviewRegression": "Gönderim öncesi regresyon testi",
       "listView": "Liste",
       "monthView": "Ay",
       "nextMonth": "Sonraki ay",

@@ -94,7 +94,11 @@ parentPort.on('message', (request) => {
     })
     const board = await opening
     const { operation, args } = request
-    if (operation === 'runFactAudit' || operation === 'runDataReview') {
+    if (
+      operation === 'runPreReviewRegression' ||
+      operation === 'runFactAudit' ||
+      operation === 'runDataReview'
+    ) {
       return board[operation](...args, (id, instruction) =>
         callWorkBoardPort(request.reply, 'dispatch', [id, instruction])
       )

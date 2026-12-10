@@ -1,5 +1,11 @@
 import type { ReleaseVersionEntry } from './release-calendar'
 
+export const DATA_REVIEW_TITLE_SUFFIX = ' 版本上线数据复盘'
+
+export function isPostReleaseDataReviewWork(item: { title?: string | null }): boolean {
+  return item.title?.endsWith(DATA_REVIEW_TITLE_SUFFIX) ?? false
+}
+
 export type ReviewWindow = 't3' | 't7'
 export type DataReviewAcks = Record<string, Partial<Record<ReviewWindow, string>>>
 

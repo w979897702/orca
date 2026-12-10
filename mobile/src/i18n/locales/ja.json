@@ -90,6 +90,7 @@
       "startReview": "分析を開始",
       "observed": "確認済みにする",
       "runFactAudit": "FACT 照合",
+      "preReviewRegression": "審査提出前の回帰テスト",
       "listView": "リスト",
       "monthView": "月表示",
       "nextMonth": "次の月",

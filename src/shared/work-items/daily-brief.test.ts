@@ -54,7 +54,8 @@ it('按节点和阻塞优先级汇总，排除已结束事项与 CI 失败的收
         deliverySummary: { prUrls: [ci.url] }
       }),
       work(7, { status: 'canceled' }),
-      work(8, { status: 'done' })
+      work(8, { status: 'done' }),
+      work(9, { groupName: '218', title: '2.1.8 版本上线数据复盘', status: 'in_progress' })
     ],
     calendar: {
       versions: [

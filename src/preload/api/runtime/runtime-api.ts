@@ -49,7 +49,10 @@ export type RuntimeApi = {
     getStatus: () => Promise<RuntimeStatus>
     call: <M extends string>(args: {
       method: M
-      params?: M extends Extract<RpcMethodName, `workBoard.devices.${string}`>
+      params?: M extends Extract<
+        RpcMethodName,
+        `workBoard.devices.${string}` | 'workBoard.release.runPreReviewRegression'
+      >
         ? RpcParams<M>
         : unknown
       /** An orchestration mutation's contract and idempotency key, as the CLI sends them. */

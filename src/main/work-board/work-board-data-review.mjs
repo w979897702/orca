@@ -1,12 +1,19 @@
-import { prepareFactAudit } from './work-board-fact-audit.mjs'
+import {
+  prepareFactAudit,
+  preparePreReviewRegression,
+  regressionSuffix
+} from './work-board-fact-audit.mjs'
 import {
   normalizeVersionKey,
   releaseCalendarDay,
   releaseVersionLabel
 } from '../../shared/work-items/release-calendar.ts'
-import { daysSinceRelease, pendingDataReviews } from '../../shared/work-items/data-review.ts'
+import {
+  DATA_REVIEW_TITLE_SUFFIX,
+  daysSinceRelease,
+  pendingDataReviews
+} from '../../shared/work-items/data-review.ts'
 
-const suffix = ' 版本上线数据复盘'
 const skill =
   '先读取并遵循 release-data-review Skill，按需联动 analysis-skill、query-skill 和 omini-ab。'
 
@@ -51,7 +58,10 @@ export function prepareVersionDataReview(
       (item) => item.status !== 'canceled' && normalizeVersionKey(item.groupName ?? '') === key
     )
   let review = related.find((item) => {
-    if (item.title !== item.groupName + suffix || item.workflowPreset !== 'quick_fix') {
+    if (
+      item.title !== item.groupName + DATA_REVIEW_TITLE_SUFFIX ||
+      item.workflowPreset !== 'quick_fix'
+    ) {
       return false
     }
     if (!item.workspaceId) {
@@ -67,7 +77,7 @@ export function prepareVersionDataReview(
   if (!review) {
     review = workItems.createItem(
       {
-        title: label + suffix,
+        title: label + DATA_REVIEW_TITLE_SUFFIX,
         groupName: label,
         workflowPreset: 'quick_fix',
         status: 'in_progress'
@@ -82,7 +92,10 @@ export function prepareVersionDataReview(
     )
   }
   const works = related.filter(
-    (item) => item.id !== review.id && item.title !== `${item.groupName} 版本 Fact 核对`
+    (item) =>
+      item.id !== review.id &&
+      item.title !== item.groupName + regressionSuffix &&
+      item.title !== `${item.groupName} 版本 Fact 核对`
   )
   return {
     workId: review.id,
@@ -157,6 +170,14 @@ export function workBoardReviewActions({ workItems, store, calendar, prefs }) {
         dispatch,
         window && (() => prefs.setDataReviewAck(input.version, window))
       )
+    },
+    async runPreReviewRegression({ version }, actor, dispatch) {
+      const { workId, instruction } = preparePreReviewRegression(
+        { workItems, store },
+        version,
+        actor
+      )
+      return send(['regression', workId], workId, instruction, dispatch)
     },
     async runFactAudit({ version }, actor, dispatch) {
       const { workId, instruction } = prepareFactAudit({ workItems, store }, version, actor)

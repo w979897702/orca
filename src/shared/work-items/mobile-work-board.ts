@@ -72,6 +72,13 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
   })
 )
 
+export const mobileWorkBoardReviewResult = lazyZodSchema(() =>
+  z.object({
+    workId: z.string().min(1),
+    session: mobileWorkBoardItem.shape.coordinator.unwrap()
+  })
+)
+
 export const workUnreadTarget = lazyZodSchema(() =>
   z.object({
     id: z.string(),

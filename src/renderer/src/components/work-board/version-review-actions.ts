@@ -13,6 +13,8 @@ export function versionReviewActions(
   }
   return {
     runFactAudit: (version: string) => open(boardRpc('runFactAudit', { version })),
+    runPreReviewRegression: (version: string) =>
+      open(boardRpc('release.runPreReviewRegression', { version })),
     runDataReview: (version: string, window?: ReviewWindow) =>
       open(boardRpc('runDataReview', { version, window })),
     async ackDataReview(version: string, window: ReviewWindow) {

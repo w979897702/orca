@@ -64,7 +64,8 @@ export function nativeChatExplicitFileDestination(
 }
 
 function createNativeChatExplicitFileOpener(
-  context: NativeChatFileLinkContext
+  context: NativeChatFileLinkContext,
+  workBoard: boolean
 ): NativeChatFileOpener {
   return {
     worktreeId: context.worktreeId,
@@ -81,16 +82,21 @@ function createNativeChatExplicitFileOpener(
         : 'editor'
     },
     open: (href, { destination }) =>
-      openNativeChatFileHref(href, context, { explicitDestination: destination })
+      openNativeChatFileHref(
+        href,
+        context,
+        workBoard ? { openWithSystemDefault: 'required' } : { explicitDestination: destination }
+      )
   }
 }
 
 export function useNativeChatExplicitFileOpener(
   context: NativeChatFileLinkContext | null
 ): NativeChatFileOpener | undefined {
+  const workBoard = useContext(NativeChatWorkBoardContext)
   return useMemo(
-    () => (context ? createNativeChatExplicitFileOpener(context) : undefined),
-    [context]
+    () => (context ? createNativeChatExplicitFileOpener(context, workBoard) : undefined),
+    [context, workBoard]
   )
 }
 

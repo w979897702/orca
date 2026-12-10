@@ -178,6 +178,19 @@ it('版本摘要合并别名，按实际状态互斥分组并带上全部 PR、�
   - 未解决风险：依赖升级`)
 })
 
+it('发版后只剩复盘进行中时，保留 Work 列表且发版完成率为 100%', () => {
+  const done = releaseWorks[0]
+  const review = {
+    ...done,
+    identifier: 'WORK-5',
+    title: '2.1.5 版本上线数据复盘',
+    status: 'in_progress'
+  } as const
+  const [row] = boardVersions([done, review], releaseCalendar)
+  expect(row).toMatchObject({ items: [done, review], done: 1, total: 1, activeWork: false })
+  expect(releaseProgressSummary(row, '2026-12-12')).toContain('整体完成率** 100%（1/1）')
+})
+
 it('阶段更新保留其他阶段、累计运行次数，并拒绝非法或过期的变更', async () => {
   const { board, item } = await coordinatorBoard()
   try {

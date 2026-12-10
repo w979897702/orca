@@ -4452,6 +4452,9 @@
       "toDevice": "Send to device",
       "unbound": "No linked Work",
       "unlock": "Wake and unlock"
+    },
+    "calendar": {
+      "preReviewRegression": "Pre-submission regression"
     }
   },
   "workspace": {

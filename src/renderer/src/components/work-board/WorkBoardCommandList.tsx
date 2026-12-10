@@ -112,6 +112,7 @@ export function WorkBoardCommandList({
   version,
   setVersion,
   runFactAudit,
+  runPreReviewRegression,
   openReadiness,
   history,
   toggleHistory,
@@ -133,6 +134,7 @@ export function WorkBoardCommandList({
   versions: ReturnType<typeof boardVersions>
   version: string | null
   runFactAudit: (version: string) => Promise<void>
+  runPreReviewRegression: (version: string) => Promise<void>
   openReadiness: (version: string) => void
   setVersion: (key: string | null) => void
   toggleDecisions: () => void
@@ -290,12 +292,19 @@ export function WorkBoardCommandList({
         </div>
       )}
       {selectedVersion && (
-        <div className="flex items-center gap-1 border-b bg-muted/40 px-2.5 py-1.5">
-          <span className="mr-auto truncate text-xs" title={versionContext}>
+        <div className="flex flex-wrap items-center gap-1 border-b bg-muted/40 px-2.5 py-1.5">
+          <span className="w-full truncate text-xs" title={versionContext}>
             {versionContext}
           </span>
           <Action size="xs" variant="ghost" run={() => runFactAudit(selectedVersion.label)}>
             {t('workBoard.calendar.fact', 'FACT audit')}
+          </Action>
+          <Action
+            size="xs"
+            variant="ghost"
+            run={() => runPreReviewRegression(selectedVersion.label)}
+          >
+            {t('workBoard.calendar.preReviewRegression', 'Pre-submission regression')}
           </Action>
           <Button
             size="xs"

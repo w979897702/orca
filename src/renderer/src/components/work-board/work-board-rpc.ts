@@ -172,6 +172,7 @@ type BoardResults = {
   coordinatorChoices: Choice[]
   runDataReview: { workId: string; session: WorkBoardSession }
   runFactAudit: { workId: string; session: WorkBoardSession }
+  'release.runPreReviewRegression': { workId: string; session: WorkBoardSession }
   openCoordinator: { key: string; session?: WorkBoardSession }
   'cleanup.preview': Preview
   'cleanup.execute': { job: Job }

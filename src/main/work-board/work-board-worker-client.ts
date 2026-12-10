@@ -146,7 +146,7 @@ export function callWorkBoardWorker(
 export function auditWithWorkBoardWorker(
   runtime: Runtime,
   userData: string,
-  operation: 'runFactAudit' | 'runDataReview',
+  operation: 'runFactAudit' | 'runDataReview' | 'runPreReviewRegression',
   input: { version?: string; window?: 't3' | 't7'; workId?: string },
   actor: { actorType: string; threadId?: string },
   dispatch: (id: string, instruction: string) => Promise<WorkBoardSession>

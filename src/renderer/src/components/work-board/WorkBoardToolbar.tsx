@@ -1,4 +1,5 @@
 import {
+  Calendar,
   FolderInput,
   ChevronDown,
   Folder,
@@ -37,6 +38,7 @@ export function WorkBoardToolbar({
   scheduleCount,
   focusCount,
   deviceCount,
+  openReleases,
   openBrief,
   listCollapsed,
   restoreList,
@@ -57,6 +59,7 @@ export function WorkBoardToolbar({
   scheduleCount: number
   deviceCount: number
   focusCount: number
+  openReleases: () => void
   openBrief: () => void
   listCollapsed: boolean
   restoreList: () => void
@@ -98,26 +101,14 @@ export function WorkBoardToolbar({
         </TooltipTrigger>
         <TooltipContent>{sidebarLabel}</TooltipContent>
       </Tooltip>
-      <Tabs
-        value={view}
-        onValueChange={(v) => {
-          if (!(['board', 'cockpit'].includes(v) && ['board', 'cockpit'].includes(view))) {
-            setQuery('')
-          }
-          setView(v)
-        }}
-      >
+      <Tabs value={view} onValueChange={setView}>
         <TabsList size="segmented">
           {Object.entries({
             cockpit: t('workBoard.cockpit.title', 'Cockpit'),
-            releases: t('workBoard.toolbar.releases', 'Releases'),
             board: t('workBoard.native.board', 'Board')
           }).map(([v, label]) => (
             <TabsTrigger key={v} value={v}>
               {label}
-              {v === 'releases' && scheduleCount > 0 && (
-                <Badge variant="warning">{scheduleCount}</Badge>
-              )}
               {v === 'cockpit' && decisionCount > 0 && (
                 <Badge variant="warning">{decisionCount}</Badge>
               )}
@@ -170,6 +161,17 @@ export function WorkBoardToolbar({
       >
         <Smartphone />
         <span>{deviceCount}</span>
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={!loaded}
+        onClick={openReleases}
+        title={t('workBoard.toolbar.releases', 'Releases')}
+        aria-label={t('workBoard.toolbar.releases', 'Releases')}
+      >
+        <Calendar />
+        {scheduleCount > 0 && <Badge variant="warning">{scheduleCount}</Badge>}
       </Button>
       <Button size="sm" variant="ghost" disabled={!loaded} onClick={openBrief}>
         <Sparkles />

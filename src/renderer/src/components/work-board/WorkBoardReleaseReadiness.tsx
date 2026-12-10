@@ -1,15 +1,11 @@
 import { daysSinceRelease } from '../../../../shared/work-items/data-review'
-import { BarChart3, Copy, ExternalLink, Pencil, ShieldCheck } from 'lucide-react'
-import { toast } from 'sonner'
+import { BarChart3, ListChecks, ExternalLink, Pencil, ShieldCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { releaseCalendarDay } from '../../../../shared/work-items/release-calendar'
-import {
-  releaseProgressSummary,
-  type BoardVersion
-} from '../../../../shared/work-items/release-readiness'
+import type { BoardVersion } from '../../../../shared/work-items/release-readiness'
 import { workflowStageIds } from '../../../../shared/work-items/workflow-stages'
 import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
 import { Action } from './work-board-actions'
@@ -26,11 +22,13 @@ export function WorkBoardReleaseReadiness({
   toggleEdit,
   editor,
   runDataReview,
-  runFactAudit
+  runFactAudit,
+  runPreReviewRegression
 }: {
   row: BoardVersion<Item>
   runDataReview: (version: string) => Promise<void>
   runFactAudit: (version: string) => Promise<void>
+  runPreReviewRegression: (version: string) => Promise<void>
   viewVersion: () => void
   editing: boolean
   toggleEdit: () => void
@@ -68,6 +66,10 @@ export function WorkBoardReleaseReadiness({
             <ShieldCheck />
             {t('workBoard.calendar.runFactAudit', 'Version FACT audit')}
           </Action>
+          <Action size="xs" run={() => runPreReviewRegression(row.label || row.version)}>
+            <ListChecks />
+            {t('workBoard.calendar.preReviewRegression', 'Pre-submission regression')}
+          </Action>
           <Action
             size="xs"
             variant={isPostRelease ? 'default' : 'outline'}
@@ -75,18 +77,6 @@ export function WorkBoardReleaseReadiness({
           >
             <BarChart3 />
             {t('workBoard.calendar.dataReview', 'Post-release data review')}
-          </Action>
-          <Action
-            size="xs"
-            run={async () => {
-              await window.api.ui.writeClipboardText(
-                releaseProgressSummary(row, releaseCalendarDay())
-              )
-              toast.success(t('workBoard.calendar.progressCopied', 'Release progress copied'))
-            }}
-          >
-            <Copy />
-            {t('workBoard.calendar.copyProgress', 'Copy release progress')}
           </Action>
           <Button size="xs" variant="outline" onClick={viewVersion}>
             {t('workBoard.calendar.view', 'View in cockpit')}
@@ -108,7 +98,7 @@ export function WorkBoardReleaseReadiness({
           </Badge>
         ))}
       </div>
-      {!row.total ? (
+      {!row.items.length ? (
         <p className="text-xs text-muted-foreground">
           {t('workBoard.calendar.noWork', 'No work items in this version.')}
         </p>

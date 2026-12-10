@@ -9394,6 +9394,7 @@
       "startReview": "Start review",
       "observed": "Mark observed",
       "runFactAudit": "FACT audit",
+      "preReviewRegression": "Pre-submission regression",
       "listView": "List",
       "monthView": "Month",
       "nextMonth": "Next month",

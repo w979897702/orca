@@ -12,6 +12,7 @@ import { useMemo, useState } from 'react'
 import { useWorkBoardRefresh } from './use-work-board-refresh'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  mobileWorkBoardReviewResult,
   mobileWorkBoardItem,
   mobileWorkBoardSnapshot
 } from '../../../../src/shared/work-items/mobile-work-board'
@@ -123,6 +124,7 @@ export default function HostWorkBoard({
       | 'mobileRelay.workBoard.runDataReview'
       | 'mobileRelay.workBoard.ackDataReview'
       | 'mobileRelay.workBoard.runFactAudit'
+      | 'mobileRelay.workBoard.release.runPreReviewRegression'
       | 'mobileRelay.workBoard.read'
       | 'mobileRelay.workBoard.pins.set'
       | 'mobileRelay.workBoard.create'
@@ -263,7 +265,7 @@ export default function HostWorkBoard({
   }
   const canReview = !authFailed && client
   async function showReview(response: unknown, current: () => boolean, close: () => void) {
-    const { session } = z.object({ session: coordinator }).parse(response)
+    const { session } = mobileWorkBoardReviewResult.parse(response)
     await revealCoordinator(session, current, (id, pane) => {
       close()
       open(id, pane)

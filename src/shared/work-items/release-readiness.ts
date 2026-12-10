@@ -1,3 +1,4 @@
+import { isPostReleaseDataReviewWork } from './data-review'
 import type { MobileWorkBoardItem } from './mobile-work-board'
 import {
   compareReleaseVersions,
@@ -68,10 +69,13 @@ export function boardVersions<T extends ReleaseWork>(items: T[], calendar: Relea
       continue
     }
     const row = versionRow(version, item.groupName!)
-    if (!row.total || item.groupName === version) {
+    if (!row.items.length || item.groupName === version) {
       row.label = item.groupName!
     }
     row.items.push(item)
+    if (isPostReleaseDataReviewWork(item)) {
+      continue
+    }
     row.total++
     const status = item.display?.status ?? item.status
     row.activeWork ||= status !== 'done' && status !== 'canceled'
