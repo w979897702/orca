@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { resolveCommandListMove } from './work-board-drop'
 
 import {
+  commandOverview,
   filterCommandItems,
   placePinnedWork,
   visibleCommandItems
@@ -98,7 +99,9 @@ describe('指挥舱固定顺序', () => {
       'e'
     ])
     expect(visibleCommandItems(groups, true, false).map((i) => i.id)).toEqual(['c', 'a', 'b', 'd'])
-    expect(decisions.map((i) => i.id)).toEqual(['b', 'd'])
+    expect(decisions.map((i) => i.id)).toEqual(['d'])
+    expect(commandOverview(items, pins, {}).decisionCount).toBe(1)
+    expect(commandOverview(items, [], {}).decisionCount).toBe(2)
     expect(groups.in_review).toHaveLength(1)
     expect(filterCommandItems(items, '', '216', {}, pins).groups.in_review).toHaveLength(0)
     const search = filterCommandItems(items, '支付', '217', {}, pins)

@@ -41,9 +41,9 @@ export function WorkBoardReleaseDates({
     try {
       updated(await run())
       close()
+      setBusy(false)
     } catch (cause) {
       setError(String(cause))
-    } finally {
       setBusy(false)
     }
   }

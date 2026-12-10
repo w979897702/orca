@@ -12,7 +12,7 @@ import { scheduleDiffCount } from '../../../../shared/work-items/release-schedul
 import { usePrPoll, useScheduleSentinel } from './work-board-sentinels'
 import { WorkBoardCommandList, useCockpitShortcuts } from './WorkBoardCommandList'
 import {
-  commandNeedsDecision,
+  commandOverview,
   filterCommandItems,
   visibleCommandItems
 } from './work-board-command-items'
@@ -95,9 +95,10 @@ export default function WorkBoardPage({
     })
   }, [cockpit])
   const items = data?.snapshot.items ?? []
+  const { unpinnedItems, decisionCount } = commandOverview(items, pinnedIds, data?.prs ?? {})
   const today = releaseCalendarDay()
   const brief = buildDailyBrief({
-    items,
+    items: unpinnedItems,
     calendar: calendar.state,
     prStatuses: data?.prs ?? {},
     schedule: schedule.state,
@@ -186,7 +187,6 @@ export default function WorkBoardPage({
   }
   const decisionIndex = decisions.findIndex((row) => row.id === item?.id)
   const otherDecisions = decisions.length - Number(decisionIndex !== -1)
-  const decisionCount = items.filter((row) => commandNeedsDecision(row, data?.prs ?? {})).length
   return (
     <section
       aria-label={t('workBoard.native.taskCenter', 'Task Center')}

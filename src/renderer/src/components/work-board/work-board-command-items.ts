@@ -36,6 +36,13 @@ export function commandNeedsDecision(item: Item, prs: WorkPrStatuses) {
   return needsWorkDecision(item) || attentionPrs(item, prs).length > 0
 }
 
+export function commandOverview(items: Item[], pinnedIds: readonly string[], prs: WorkPrStatuses) {
+  const pinnedSet = new Set(pinnedIds)
+  const unpinnedItems = items.filter((row) => !pinnedSet.has(row.id))
+  const decisionCount = unpinnedItems.filter((row) => commandNeedsDecision(row, prs)).length
+  return { unpinnedItems, decisionCount }
+}
+
 export const groupOrder = ['in_review', 'in_progress', 'todo', 'pending'] as const
 
 export function groupCommandItems(items: Item[], prs: WorkPrStatuses) {
@@ -80,11 +87,7 @@ export function filterCommandItems(
       !pinnedSet.has(item.id) && (!version || normalizeVersionKey(item.groupName ?? '') === version)
   )
   const groups = { pinned, ...groupCommandItems(regular, prs) }
-  const decisions = [
-    ...pinned.filter((item) => commandNeedsDecision(item, prs)),
-    ...groups.in_review
-  ]
-  return { needle, matching, groups, decisions }
+  return { needle, matching, groups, decisions: groups.in_review }
 }
 
 export function visibleCommandItems(

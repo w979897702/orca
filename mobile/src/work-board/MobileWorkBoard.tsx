@@ -121,8 +121,9 @@ export function MobileWorkBoard({
   const selectedItem = allItems.find((i) => i.id === selectedItemId) ?? null
   const today = releaseCalendarDay(),
     versions = boardVersions(items, calendar?.versions ?? [])
-  const decisions = items.filter((i) => needsDecision(i, prStatuses)),
-    alerts = items.filter((i) => itemPrs(i, prStatuses).some(({ pr }) => pr.needsAttention))
+  const unpinnedItems = items.filter((i) => !pins.includes(i.id))
+  const decisions = unpinnedItems.filter((i) => needsDecision(i, prStatuses)),
+    alerts = unpinnedItems.filter((i) => itemPrs(i, prStatuses).some(({ pr }) => pr.needsAttention))
   const focusCount =
     decisions.length +
     alerts.length +

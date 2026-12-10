@@ -1,7 +1,9 @@
-import { createElement } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { expect, it, vi } from 'vitest'
 import { MobileWorkBoard, type MobileWorkBoardProps } from './MobileWorkBoard'
+import { NavBarButton } from '../components/nav-bar/NavBarButton'
+import { MobileWorkBoardAgenda } from './MobileWorkBoardAgenda'
 import { MobileWorkBoardFilters } from './MobileWorkBoardFilters'
 import { MobileWorkBoardList, type CockpitEntry } from './MobileWorkBoardList'
 
@@ -11,11 +13,17 @@ vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ b
 vi.mock('../i18n/use-mobile-translation', () => ({
   useMobileTranslation: () => (_key: string, fallback: string) => fallback
 }))
-vi.mock('./MobileWorkBoardFilters', () => ({ MobileWorkBoardFilters: () => null }))
+vi.mock('../components/nav-bar/NavBarButton', () => ({ NavBarButton: () => null }))
+vi.mock('./MobileWorkBoardFilters', () => ({
+  MobileWorkBoardFilters: ({ tools }: { tools: ReactNode }) => tools
+}))
 vi.mock('./MobileWorkBoardList', () => ({ MobileWorkBoardList: () => null }))
 vi.mock('./MobileWorkBoardDetailSheet', () => ({ MobileWorkBoardDetailSheet: () => null }))
 vi.mock('./MobileWorkBoardCreateSheet', () => ({ MobileWorkBoardCreateSheet: () => null }))
 vi.mock('./MobileWorkBoardAgenda', () => ({ MobileWorkBoardAgenda: () => null }))
+
+const { MobileWorkBoardList: List } =
+  await vi.importActual<typeof import('./MobileWorkBoardList')>('./MobileWorkBoardList')
 
 const props: MobileWorkBoardProps = {
   items: ['固定项', '修复支付', '修复登录'].map((title, i) => ({
@@ -53,6 +61,12 @@ it('待拍板筛选数随固定、版本和搜索变化，与普通分组一致'
     expect(filters().count).toBe(count)
   }
   try {
+    const focus = () => view.root.findAllByType(NavBarButton).find((button) => button.props.badge)!
+    expect(focus().props.badge.count).toBe(2)
+    act(() => focus().props.onPress())
+    expect(view.root.findByType(MobileWorkBoardAgenda).props.decisions).toEqual(
+      props.items.slice(1)
+    )
     expectCount(2)
     act(() => filters().pickVersion('217'))
     expectCount(1)
@@ -60,6 +74,7 @@ it('待拍板筛选数随固定、版本和搜索变化，与普通分组一致'
     expectCount(0)
     act(() => view.update(createElement(MobileWorkBoard, { ...props, pinnedWorkIds: [] })))
     expectCount(1)
+    expect(focus().props.badge.count).toBe(3)
   } finally {
     act(() => view.unmount())
   }
@@ -100,8 +115,6 @@ it('折叠立即生效，较早的快照不能撤销手机的操作', async () =
 })
 
 it('卡片随主机未读标记亮点和消点，运行中仍显示转圈', async () => {
-  const { MobileWorkBoardList: List } =
-    await vi.importActual<typeof import('./MobileWorkBoardList')>('./MobileWorkBoardList')
   const { ActivityIndicator, View } = await import('react-native')
   const { workBoardStylesSheet } = await import('./work-board-styles')
   const { getMobileColorScheme } = await import('../theme/mobile-theme')
