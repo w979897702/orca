@@ -31118,7 +31118,6 @@
       "truncated": "先頭の 3 ページを表示しています。他の項目を見るには Feishu のビューを絞り込んでください。",
       "allVersions": "すべてのバージョン",
       "mine": "自分の担当のみ",
-      "search": "タイトルまたはステータスで検索",
       "minimal": "簡易要件",
       "links": "資料リンク {{count}} 件",
       "imported": "取り込み済み · {{id}}",
@@ -31149,7 +31148,6 @@
       "withPr": "PR あり",
       "withRisk": "リスクあり",
       "noWork": "このバージョンには作業項目がありません。",
-      "title": "リリースカレンダー",
       "all": "すべて",
       "qa": "テスト開始",
       "freeze": "コード凍結",
@@ -31160,23 +31158,23 @@
       "inDays": "{{days}}日後に{{milestone}}",
       "feishu": "Feishu カレンダー",
       "syncedAt": "最終同期 {{time}}",
-      "neverSynced": "まだ同期されていません",
       "sync": "Feishu と同期",
       "missingScope": "Feishu カレンダーの読み取り権限がありません。ターミナルで次のコマンドを実行してから、再度同期してください。",
       "needsAuth": "ターミナルで Feishu にログインしてから、再度同期してください。",
       "unavailable": "同期するには lark-cli をインストールして設定してください。日付は手動でも入力できます。",
       "copied": "コピー済み",
       "copy": "コマンドをコピー",
-      "timeline": "リリース予定",
       "empty": "カレンダーを同期するか、下でバージョンを追加してください。",
       "completed": "完了 {{done}} / {{total}}",
       "decisions": "判断待ち {{count}} 件",
-      "edit": "{{version}} を編集",
       "view": "コックピットで表示",
       "manual": "日付の手動設定",
       "inherit": "空欄の日付には Feishu の予定を使用します。",
       "version": "バージョン",
-      "remove": "手動設定を削除"
+      "remove": "手動設定を削除",
+      "overview": "リリース概要",
+      "editDates": "日付を編集",
+      "fact": "FACT 確認"
     },
     "cockpit": {
       "pinned": "固定済み",
@@ -31189,12 +31187,9 @@
       "expand": "タスクリストを展開",
       "autoPilot": "自動進行",
       "nextDecision": "次の判断待ち ({{count}})",
-      "nextStage": "「{{previous}}」完了 → 次の段階：{{next}}",
-      "viewStage": "表示",
-      "runStage": "実行",
-      "hideSuggestion": "段階の提案を閉じる",
       "empty": "最初の Work を作成して始めましょう。",
-      "historyOnly": "履歴を展開して終了した Work を表示します。"
+      "historyOnly": "履歴を展開して終了した Work を表示します。",
+      "run": "実行：{{stage}}"
     },
     "intake": {
       "longName": "ホスト名が長すぎるリンク（{{name}}）を削除してください。",
@@ -31290,13 +31285,12 @@
       "addRepository": "リポジトリを追加",
       "bindSimulator": "シミュレーターを関連付け",
       "undo": "元に戻す",
-      "taskCenter": "タスクセンター",
-      "workspaces": "ワークスペース"
+      "taskCenter": "タスクセンター"
     },
     "panel": {
       "rerun": "再実行",
       "noLinks": "PRD または Figma のリンクはまだありません。",
-      "addLinks": "環境でリンクを追加",
+      "addLinks": "概要でリンクを追加",
       "prdHint": "review-prd を使って要件、デザイン、受け入れ条件を確認します。",
       "trackingHint": "イベント名、フィールド、発火タイミング、重複送信と送信漏れを確認します。",
       "overview": "概要を表示",
@@ -31309,6 +31303,13 @@
       "simulator": "{{platform}} シミュレーター · {{name}}",
       "codexSession": "Codex セッション · {{title}}"
     },
-    "title": "タスクセンター"
+    "title": "タスクセンター",
+    "toolbar": {
+      "importWorkspaces": "Orca ワークスペースをインポート",
+      "simulators": "シミュレータのデバイス一覧",
+      "new": "新規",
+      "settings": "設定",
+      "releases": "リリース"
+    }
   }
 }

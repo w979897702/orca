@@ -22,8 +22,6 @@ export function WorkBoardWorkbenchHeader({
   details,
   toggleDetails,
   openWorkspace,
-  canCreate,
-  linked,
   confirmDone,
   onDelete,
   nextDecision,
@@ -35,8 +33,6 @@ export function WorkBoardWorkbenchHeader({
   details: boolean
   toggleDetails: () => void
   openWorkspace: () => Promise<void>
-  canCreate: boolean
-  linked: () => Promise<void>
   confirmDone: () => Promise<void>
   onDelete: () => void
   nextDecision: () => void
@@ -45,7 +41,6 @@ export function WorkBoardWorkbenchHeader({
   const t = useTranslate()
   const { statuses } = useBoardLabels()
   const status = item.display?.status ?? item.status
-  const newSessionLabel = t('workBoard.native.newLinkedSession', 'New linked session')
   const detailsLabel = t('workBoard.native.details', 'Details')
   const workspaceLabel = t('workBoard.native.openInWorkspace', 'Open in workspace')
   return (
@@ -111,14 +106,6 @@ export function WorkBoardWorkbenchHeader({
                   {t('workBoard.native.confirmDone', 'Confirm completion')}
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem
-                disabled={!canCreate}
-                onSelect={() => {
-                  void linked().catch((e) => toast.error(String(e)))
-                }}
-              >
-                {newSessionLabel}
-              </DropdownMenuItem>
               <DropdownMenuItem variant="destructive" onSelect={() => onDelete()}>
                 {t('workBoard.native.deleteWork', 'Delete Work')}
               </DropdownMenuItem>

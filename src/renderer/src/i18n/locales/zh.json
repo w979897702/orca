@@ -31586,12 +31586,12 @@
       "empty": "没有可导入的本地工作区。"
     },
     "brief": {
-      "title": "今日焦点",
+      "title": "今日关注",
       "versions": "临近版本",
       "blockers": "高优阻塞",
-      "schedule": "排期新变动",
+      "schedule": "排期变更",
       "ready": "今日收口候选",
-      "empty": "今日焦点已清空，暂无紧急阻塞",
+      "empty": "今日关注已清空，暂无紧急阻塞",
       "copy": "复制今日简报",
       "copied": "今日简报已复制",
       "diff": "新增 {{added}} · 移期 {{moved}} · 更新 {{updated}}",
@@ -31641,7 +31641,6 @@
       "truncated": "已读取前 3 页。若要查看其他需求，可粘贴范围更小的飞书视图链接。",
       "allVersions": "全部版本",
       "mine": "只看我负责的",
-      "search": "搜索标题或状态",
       "minimal": "极简需求",
       "links": "{{count}} 个资料链接",
       "imported": "已导入 · {{id}}",
@@ -31652,7 +31651,7 @@
     },
     "calendar": {
       "monthView": "月历",
-      "runFactAudit": "版本 Fact 核对",
+      "runFactAudit": "版本 FACT 核对",
       "listView": "清单",
       "previousMonth": "上月",
       "nextMonth": "下月",
@@ -31672,7 +31671,6 @@
       "withPr": "有 PR",
       "withRisk": "有风险项",
       "noWork": "此版本还没有工作项。",
-      "title": "版本日历",
       "all": "全部",
       "qa": "提测",
       "freeze": "封板",
@@ -31683,23 +31681,23 @@
       "inDays": "{{days}}天后{{milestone}}",
       "feishu": "飞书日历",
       "syncedAt": "上次同步 {{time}}",
-      "neverSynced": "尚未同步成功",
       "sync": "同步飞书",
       "missingScope": "缺少飞书日历读取权限。在终端运行下方命令，完成授权后重新同步。",
       "needsAuth": "请在终端登录飞书，完成后重新同步。",
       "unavailable": "安装并配置 lark-cli 后即可同步，也可以手动填写日期。",
       "copied": "已复制",
       "copy": "复制命令",
-      "timeline": "版本时间轴",
       "empty": "同步飞书日历，或在下方添加版本。",
       "completed": "已完成 {{done}} / {{total}}",
       "decisions": "待拍板 {{count}} 项",
-      "edit": "编辑 {{version}}",
       "view": "在指挥舱查看",
       "manual": "手动维护日期",
       "inherit": "留空的节点沿用飞书日期。",
       "version": "版本号",
-      "remove": "删除手动覆盖"
+      "remove": "删除手动覆盖",
+      "overview": "发版总览",
+      "editDates": "编辑日期",
+      "fact": "FACT 核对"
     },
     "cockpit": {
       "pinned": "已固定",
@@ -31712,12 +31710,9 @@
       "expand": "展开指挥流",
       "autoPilot": "自动推进",
       "nextDecision": "下一条待拍板 ({{count}})",
-      "nextStage": "已完成「{{previous}}」→ 下一步：{{next}}",
-      "viewStage": "查看",
-      "runStage": "执行",
-      "hideSuggestion": "关闭阶段建议",
       "empty": "创建第一项 Work，开始工作。",
-      "historyOnly": "展开历史任务，查看已完成或已取消的 Work。"
+      "historyOnly": "展开历史任务，查看已完成或已取消的 Work。",
+      "run": "运行：{{stage}}"
     },
     "intake": {
       "longName": "请移除域名过长的资料链接（{{name}}）。",
@@ -31935,7 +31930,6 @@
       "sessions": "会话",
       "sharedBindings": "修改会影响共用此环境的所有工作项。",
       "simulatorSettings": "模拟器配置",
-      "simulators": "模拟器",
       "skippedEntries": "已跳过项（{{count}} 个，含无关联 Workspace 或已清理）",
       "source": "来源",
       "startCoordinator": "启动主控",
@@ -31962,8 +31956,7 @@
       "workflowPreset": "场景预设",
       "workspaceCleanupPreview": "环境清理预览",
       "workspaceCount": "活跃 {{active}} 个 · 已归档 {{archived}} 个",
-      "workspaceDirectory": "工作区管理",
-      "workspaces": "工作区"
+      "workspaceDirectory": "工作区管理"
     },
     "stages": {
       "chatRequired": "运行阶段需要将原生聊天设为主控。",
@@ -31992,7 +31985,7 @@
     "panel": {
       "rerun": "重新执行",
       "noLinks": "尚未关联 PRD 或 Figma 链接",
-      "addLinks": "去环境添链接",
+      "addLinks": "在概览中补充链接",
       "prdHint": "使用 review-prd 核对需求、设计稿和验收条件。",
       "trackingHint": "核对事件名、字段和触发时机，检查是否重复上报或漏报。",
       "overview": "查看概览",
@@ -32004,6 +31997,13 @@
       "collapse": "收起阶段面板",
       "simulator": "{{platform}} 模拟器 · {{name}}",
       "codexSession": "Codex 会话 · {{title}}"
+    },
+    "toolbar": {
+      "importWorkspaces": "导入 Orca 工作区",
+      "simulators": "模拟器设备列表",
+      "new": "新建",
+      "settings": "设置",
+      "releases": "版本"
     }
   }
 }

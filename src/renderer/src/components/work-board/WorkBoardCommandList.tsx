@@ -29,6 +29,7 @@ import type { BoardData } from './WorkBoardPage'
 import { detect } from './WorkBoardDragTargets'
 import { resolveCommandListMove, type CommandStatus } from './work-board-drop'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
+import { Action } from './work-board-actions'
 import { Cleanup } from './WorkBoardCleanup'
 import { CommandSection, CommandRow, CommandRowContent } from './WorkBoardCommandRows'
 
@@ -110,6 +111,8 @@ export function WorkBoardCommandList({
   versions,
   version,
   setVersion,
+  runFactAudit,
+  openReadiness,
   history,
   toggleHistory,
   selected,
@@ -129,6 +132,8 @@ export function WorkBoardCommandList({
   decisionsOnly: boolean
   versions: ReturnType<typeof boardVersions>
   version: string | null
+  runFactAudit: (version: string) => Promise<void>
+  openReadiness: (version: string) => void
   setVersion: (key: string | null) => void
   toggleDecisions: () => void
   history: boolean
@@ -148,6 +153,14 @@ export function WorkBoardCommandList({
       !row.entry?.releaseDate ||
       row.entry.releaseDate >= today
   )
+  const selectedVersion = versions.find((row) => row.version === version)
+  const countdown = selectedVersion?.entry && releaseCountdown(selectedVersion.entry, today)
+  const versionContext = [
+    selectedVersion?.entry?.label ?? selectedVersion?.label,
+    countdown && countdownLabel(t, countdown)
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const decisionLabel = t('workBoard.inbox.title', 'Decision inbox')
   const collapseLabel = t('workBoard.cockpit.collapse', 'Collapse command list')
   const [dragId, setDragId] = useState<string | null>(null)
@@ -270,10 +283,27 @@ export function WorkBoardCommandList({
                   <span aria-hidden className="size-1.5 rounded-full bg-status-warning-text" />
                 )}
                 {row.label}
-                {countdown && ` · ${countdownLabel(t, countdown)}`}
+                {version !== row.version && countdown && ` · ${countdownLabel(t, countdown)}`}
               </Button>
             )
           })}
+        </div>
+      )}
+      {selectedVersion && (
+        <div className="flex items-center gap-1 border-b bg-muted/40 px-2.5 py-1.5">
+          <span className="mr-auto truncate text-xs" title={versionContext}>
+            {versionContext}
+          </span>
+          <Action size="xs" variant="ghost" run={() => runFactAudit(selectedVersion.label)}>
+            {t('workBoard.calendar.fact', 'FACT audit')}
+          </Action>
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => openReadiness(selectedVersion.version)}
+          >
+            {t('workBoard.calendar.readiness', 'Readiness')}
+          </Button>
         </div>
       )}
       <DndContext

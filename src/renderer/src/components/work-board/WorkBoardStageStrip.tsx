@@ -6,7 +6,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { Check, Loader2, Play, X, Zap } from 'lucide-react'
+import { Check, Loader2, Play, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -127,11 +127,7 @@ export function WorkBoardStageStrip({
   const readOnly = !!workspace?.archivedAt || item.status === 'done' || item.status === 'canceled'
   const disabled = readOnly || !!pending
   const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
-  const [dismissedSuggestion, setDismissedSuggestion] = useState<string | null>(null)
   const suggested = nextWorkStage(item)
-  const suggestion =
-    suggested &&
-    `${suggested.previous}:${item.workflowStages[suggested.previous]?.updatedAt}:${suggested.next}`
   async function change(stage: WorkflowStageId, status?: WorkflowStageStatus) {
     if (disabled) {
       return
@@ -251,40 +247,8 @@ export function WorkBoardStageStrip({
             </ContextMenu>
           )
         })}
-        <Select
-          disabled={disabled || savingPilot}
-          value={item.autoPilotUntil ?? 'off'}
-          onValueChange={(value) => void setPilot(value)}
-        >
-          <SelectTrigger size="xs" aria-label={pilotLabel} className="ml-auto shrink-0">
-            <Zap className="size-3" />
-            <SelectValue>{pilotLabel}</SelectValue>
-          </SelectTrigger>
-          <SelectContent position="popper" align="end">
-            <SelectItem value="off">{t('workBoard.native.crossReviewOff', 'Off')}</SelectItem>
-            {stages.map((id) => (
-              <SelectItem key={id} value={id}>
-                {labels[id]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      {!selectedStage &&
-        item.status !== 'done' &&
-        item.status !== 'canceled' &&
-        suggested &&
-        suggestion !== dismissedSuggestion && (
-          <div className="flex h-8 min-w-0 shrink-0 items-center gap-1.5 border-b bg-muted/40 px-4 text-xs">
-            <span className="min-w-0 truncate">
-              {t('workBoard.cockpit.nextStage', 'Completed “{{previous}}” → Next: {{next}}', {
-                previous: labels[suggested.previous],
-                next: labels[suggested.next]
-              })}
-            </span>
-            <Button size="xs" variant="ghost" onClick={() => setSelectedStage(suggested.next)}>
-              {t('workBoard.cockpit.viewStage', 'View')}
-            </Button>
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          {!selectedStage && !readOnly && suggested && (
             <Button
               size="xs"
               variant="outline"
@@ -292,19 +256,29 @@ export function WorkBoardStageStrip({
               onClick={() => void change(suggested.next)}
             >
               <Play />
-              {t('workBoard.cockpit.runStage', 'Run')}
+              {t('workBoard.cockpit.run', 'Run: {{stage}}', { stage: labels[suggested.next] })}
             </Button>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              className="ml-auto"
-              aria-label={t('workBoard.cockpit.hideSuggestion', 'Dismiss stage suggestion')}
-              onClick={() => setDismissedSuggestion(suggestion || null)}
-            >
-              <X />
-            </Button>
-          </div>
-        )}
+          )}
+          <Select
+            disabled={disabled || savingPilot}
+            value={item.autoPilotUntil ?? 'off'}
+            onValueChange={(value) => void setPilot(value)}
+          >
+            <SelectTrigger size="xs" aria-label={pilotLabel} className="ml-auto shrink-0">
+              <Zap className="size-3" />
+              <SelectValue>{pilotLabel}</SelectValue>
+            </SelectTrigger>
+            <SelectContent position="popper" align="end">
+              <SelectItem value="off">{t('workBoard.native.crossReviewOff', 'Off')}</SelectItem>
+              {stages.map((id) => (
+                <SelectItem key={id} value={id}>
+                  {labels[id]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
       {selectedStage && stages.includes(selectedStage) && (
         <WorkBoardStagePanel
           item={item}

@@ -31075,12 +31075,12 @@
       "empty": "沒有可匯入的本機工作區。"
     },
     "brief": {
-      "title": "今日焦點",
+      "title": "今日關注",
       "versions": "近期版本",
       "blockers": "高優先阻礙",
-      "schedule": "排程異動",
+      "schedule": "排期變更",
       "ready": "今日可結案項目",
-      "empty": "今日焦點已清空，目前沒有緊急阻礙",
+      "empty": "今日關注已清空，目前沒有緊急阻礙",
       "copy": "複製今日簡報",
       "copied": "已複製今日簡報",
       "diff": "新增 {{added}} · 改期 {{moved}} · 更新 {{updated}}",
@@ -31130,7 +31130,6 @@
       "truncated": "已讀取前 3 頁。若要查看其他需求，請貼上範圍較小的飛書檢視連結。",
       "allVersions": "所有版本",
       "mine": "只看我負責的",
-      "search": "搜尋標題或狀態",
       "minimal": "極簡需求",
       "links": "{{count}} 個資料連結",
       "imported": "已匯入 · {{id}}",
@@ -31141,7 +31140,7 @@
     },
     "calendar": {
       "monthView": "月曆",
-      "runFactAudit": "版本 Fact 核對",
+      "runFactAudit": "版本 FACT 核對",
       "listView": "清單",
       "previousMonth": "上個月",
       "nextMonth": "下個月",
@@ -31161,7 +31160,6 @@
       "withPr": "有 PR",
       "withRisk": "有風險項目",
       "noWork": "此版本尚無工作項目。",
-      "title": "版本日曆",
       "all": "全部",
       "qa": "提測",
       "freeze": "封版",
@@ -31172,23 +31170,23 @@
       "inDays": "{{days}}天後{{milestone}}",
       "feishu": "飛書日曆",
       "syncedAt": "上次同步 {{time}}",
-      "neverSynced": "尚未同步成功",
       "sync": "同步飛書",
       "missingScope": "缺少飛書日曆讀取權限。請在終端機執行下方指令，授權後重新同步。",
       "needsAuth": "請在終端機登入飛書，完成後重新同步。",
       "unavailable": "安裝並設定 lark-cli 後即可同步，也可手動填寫日期。",
       "copied": "已複製",
       "copy": "複製指令",
-      "timeline": "版本時間軸",
       "empty": "同步飛書日曆，或在下方新增版本。",
       "completed": "已完成 {{done}} / {{total}}",
       "decisions": "待決定 {{count}} 項",
-      "edit": "編輯 {{version}}",
       "view": "在指揮艙檢視",
       "manual": "手動維護日期",
       "inherit": "留空的節點沿用飛書日期。",
       "version": "版本號",
-      "remove": "移除手動覆寫"
+      "remove": "移除手動覆寫",
+      "overview": "發版總覽",
+      "editDates": "編輯日期",
+      "fact": "FACT 核對"
     },
     "cockpit": {
       "pinned": "已固定",
@@ -31201,12 +31199,9 @@
       "expand": "展開指揮清單",
       "autoPilot": "自動推進",
       "nextDecision": "下一項待決定 ({{count}})",
-      "nextStage": "已完成「{{previous}}」→ 下一步：{{next}}",
-      "viewStage": "查看",
-      "runStage": "執行",
-      "hideSuggestion": "關閉階段建議",
       "empty": "建立第一項 Work，開始工作。",
-      "historyOnly": "展開歷史任務，查看已完成或已取消的 Work。"
+      "historyOnly": "展開歷史任務，查看已完成或已取消的 Work。",
+      "run": "執行：{{stage}}"
     },
     "intake": {
       "longName": "請移除網域名稱過長的資料連結（{{name}}）。",
@@ -31302,15 +31297,14 @@
       "addRepository": "新增儲存庫",
       "bindSimulator": "綁定模擬器",
       "undo": "復原",
-      "taskCenter": "任務中心",
-      "workspaces": "工作區"
+      "taskCenter": "任務中心"
     },
     "projectUnavailable": "Work 專案暫時無法使用",
     "title": "任務中心",
     "panel": {
       "rerun": "重新執行",
       "noLinks": "尚未關聯 PRD 或 Figma 連結",
-      "addLinks": "到環境新增連結",
+      "addLinks": "在概覽中補上連結",
       "prdHint": "使用 review-prd 核對需求、設計稿與驗收條件。",
       "trackingHint": "核對事件名稱、欄位與觸發時機，檢查是否重複回報或漏報。",
       "overview": "查看概覽",
@@ -31322,6 +31316,13 @@
       "collapse": "收合階段面板",
       "simulator": "{{platform}} 模擬器 · {{name}}",
       "codexSession": "Codex 工作階段 · {{title}}"
+    },
+    "toolbar": {
+      "importWorkspaces": "匯入 Orca 工作區",
+      "simulators": "模擬器裝置清單",
+      "new": "新增",
+      "settings": "設定",
+      "releases": "版本"
     }
   }
 }

@@ -3,14 +3,33 @@ import { Badge } from '@/components/ui/badge'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import {
+  compareReleaseVersions,
+  releaseVersionLabel,
   releaseCalendarDay,
   releaseCountdown,
   type ReleaseCalendarState,
   type ReleaseVersionEntry,
   type ReleaseMilestone
 } from '../../../../shared/work-items/release-calendar'
-export { boardVersions } from '../../../../shared/work-items/release-readiness'
-import { boardRpc } from './work-board-rpc'
+import {
+  boardVersions as groupBoardVersions,
+  emptyBoardVersion
+} from '../../../../shared/work-items/release-readiness'
+import { boardRpc, type Item } from './work-board-rpc'
+
+export function boardVersions(items: Item[], calendar?: ReleaseCalendarState) {
+  const rows = groupBoardVersions(items, calendar?.versions ?? [])
+  const known = new Set(rows.map((row) => row.version))
+  for (const event of calendar?.events ?? []) {
+    if (event.version && !known.has(event.version)) {
+      known.add(event.version)
+      rows.push(
+        emptyBoardVersion<Item>(event.version, releaseVersionLabel(event.title) ?? event.version)
+      )
+    }
+  }
+  return rows.sort(compareReleaseVersions)
+}
 
 export function useReleaseCalendar(active: boolean) {
   const [state, setState] = useState<ReleaseCalendarState>()

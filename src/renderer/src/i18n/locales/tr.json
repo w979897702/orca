@@ -31967,7 +31967,6 @@
       "truncated": "İlk üç sayfa gösteriliyor. Diğer kayıtlar için daha dar kapsamlı bir Feishu görünümü seçin.",
       "allVersions": "Tüm sürümler",
       "mine": "Bana atananlar",
-      "search": "Başlık veya durum ara",
       "minimal": "Basit talep",
       "links": "{{count}} kaynak bağlantısı",
       "imported": "İçe aktarıldı · {{id}}",
@@ -31998,7 +31997,6 @@
       "withPr": "PR içeren",
       "withRisk": "Risk içeren",
       "noWork": "Bu sürümde iş öğesi yok.",
-      "title": "Sürüm takvimi",
       "all": "Tümü",
       "qa": "Test başlangıcı",
       "freeze": "Kod dondurma",
@@ -32009,23 +32007,23 @@
       "inDays": "{{days}} gün sonra {{milestone}}",
       "feishu": "Feishu takvimi",
       "syncedAt": "Son eşitleme: {{time}}",
-      "neverSynced": "Henüz eşitlenmedi",
       "sync": "Feishu ile eşitle",
       "missingScope": "Feishu takvimini okuma izni eksik. Terminalde bu komutu çalıştırıp tekrar eşitleyin.",
       "needsAuth": "Terminalde Feishu hesabınıza giriş yapıp tekrar eşitleyin.",
       "unavailable": "Eşitlemek için lark-cli yükleyip yapılandırın veya tarihleri elle girin.",
       "copied": "Kopyalandı",
       "copy": "Komutu kopyala",
-      "timeline": "Sürüm zaman çizelgesi",
       "empty": "Bir takvimi eşitleyin veya aşağıdan sürüm ekleyin.",
       "completed": "Tamamlanan: {{done}} / {{total}}",
       "decisions": "Karar bekleyen: {{count}}",
-      "edit": "{{version}} sürümünü düzenle",
       "view": "Kokpitte görüntüle",
       "manual": "Elle girilen tarihler",
       "inherit": "Feishu tarihini kullanmak için tarihi boş bırakın.",
       "version": "Sürüm",
-      "remove": "Elle girilen tarihleri kaldır"
+      "remove": "Elle girilen tarihleri kaldır",
+      "overview": "Sürümlere genel bakış",
+      "editDates": "Tarihleri düzenle",
+      "fact": "FACT denetimi"
     },
     "cockpit": {
       "pinned": "Sabitlenenler",
@@ -32038,12 +32036,9 @@
       "expand": "Görev listesini genişlet",
       "autoPilot": "Otomatik ilerleme",
       "nextDecision": "Sıradaki karar ({{count}})",
-      "nextStage": "“{{previous}}” tamamlandı → Sıradaki aşama: {{next}}",
-      "viewStage": "Görüntüle",
-      "runStage": "Çalıştır",
-      "hideSuggestion": "Aşama önerisini kapat",
       "empty": "Başlamak için ilk görevinizi oluşturun.",
-      "historyOnly": "Tamamlanan görevleri görmek için geçmişi genişletin."
+      "historyOnly": "Tamamlanan görevleri görmek için geçmişi genişletin.",
+      "run": "Çalıştır: {{stage}}"
     },
     "intake": {
       "longName": "Ana makine adı çok uzun olan bağlantıyı kaldırın ({{name}}).",
@@ -32139,13 +32134,12 @@
       "addRepository": "Depo ekle",
       "bindSimulator": "Simülatör bağla",
       "undo": "Geri al",
-      "taskCenter": "Görev merkezi",
-      "workspaces": "Çalışma alanları"
+      "taskCenter": "Görev merkezi"
     },
     "panel": {
       "rerun": "Yeniden çalıştır",
       "noLinks": "Henüz PRD veya Figma bağlantısı yok.",
-      "addLinks": "Ortam sekmesine bağlantı ekle",
+      "addLinks": "Genel bakışta bağlantı ekle",
       "prdHint": "Gereksinimleri, tasarımları ve kabul ölçütlerini review-prd ile doğrulayın.",
       "trackingHint": "Olay adlarını, alanları, tetiklenme zamanlarını, yinelenen ve eksik olayları kontrol edin.",
       "overview": "Genel bakışı aç",
@@ -32158,6 +32152,13 @@
       "simulator": "{{platform}} simülatörü · {{name}}",
       "codexSession": "Codex oturumu · {{title}}"
     },
-    "title": "Görev merkezi"
+    "title": "Görev merkezi",
+    "toolbar": {
+      "importWorkspaces": "Orca çalışma alanlarını içe aktar",
+      "simulators": "Simülatör cihazları",
+      "new": "Yeni",
+      "settings": "Ayarlar",
+      "releases": "Sürümler"
+    }
   }
 }

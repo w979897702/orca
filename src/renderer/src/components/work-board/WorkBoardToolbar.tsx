@@ -1,6 +1,9 @@
 import {
   FolderInput,
-  Calendar,
+  ChevronDown,
+  Folder,
+  Layers,
+  Settings,
   Sparkles,
   PanelLeftClose,
   PanelLeftOpen,
@@ -10,6 +13,12 @@ import {
   RefreshCw,
   Smartphone
 } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem
+} from '@/components/ui/dropdown-menu'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
@@ -33,7 +42,7 @@ export function WorkBoardToolbar({
   onExpandSidebar,
   loaded,
   refresh,
-  openCalendar,
+  openDirectory,
   openSettings,
   openIntake,
   openImport,
@@ -52,7 +61,7 @@ export function WorkBoardToolbar({
   onExpandSidebar: () => void
   loaded: boolean
   refresh: () => Promise<void>
-  openCalendar: () => void
+  openDirectory: (kind: 'repositories' | 'workspaces') => void
   openSettings: () => void
   openIntake: () => void
   openImport: () => void
@@ -99,12 +108,14 @@ export function WorkBoardToolbar({
         <TabsList size="segmented">
           {Object.entries({
             cockpit: t('workBoard.cockpit.title', 'Cockpit'),
-            board: t('workBoard.native.board', 'Board'),
-            repositories: t('workBoard.native.repositories', 'Repositories'),
-            workspaces: t('workBoard.native.workspaces', 'Workspaces')
+            releases: t('workBoard.toolbar.releases', 'Releases'),
+            board: t('workBoard.native.board', 'Board')
           }).map(([v, label]) => (
             <TabsTrigger key={v} value={v}>
               {label}
+              {v === 'releases' && scheduleCount > 0 && (
+                <Badge variant="warning">{scheduleCount}</Badge>
+              )}
               {v === 'cockpit' && decisionCount > 0 && (
                 <Badge variant="warning">{decisionCount}</Badge>
               )}
@@ -139,20 +150,6 @@ export function WorkBoardToolbar({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <Button size="sm" variant="ghost" disabled={!loaded} onClick={openSettings}>
-        <Smartphone />
-        {t('workBoard.native.simulators', 'Simulators')}
-      </Button>
-      <Button size="sm" variant="ghost" disabled={!loaded} onClick={openBrief}>
-        <Sparkles />
-        {t('workBoard.brief.title', 'Today’s focus')}
-        {focusCount > 0 && <Badge variant="warning">{focusCount}</Badge>}
-      </Button>
-      <Button size="sm" variant="ghost" disabled={!loaded} onClick={openCalendar}>
-        <Calendar />
-        {t('workBoard.calendar.title', 'Release calendar')}
-        {scheduleCount > 0 && <Badge variant="warning">{scheduleCount}</Badge>}
-      </Button>
       <Action
         run={refresh}
         size="icon-sm"
@@ -161,18 +158,70 @@ export function WorkBoardToolbar({
       >
         <RefreshCw />
       </Action>
-      <Button size="toolbar" variant="outline" disabled={!loaded} onClick={openIntake}>
-        <Zap />
-        {t('workBoard.intake.title', 'Quick intake')}
+      <Button size="sm" variant="ghost" disabled={!loaded} onClick={openBrief}>
+        <Sparkles />
+        {t('workBoard.brief.title', 'Today’s focus')}
+        {focusCount > 0 && <Badge variant="warning">{focusCount}</Badge>}
       </Button>
-      <Button size="toolbar" variant="outline" disabled={!loaded} onClick={openImport}>
-        <FolderInput />
-        {t('workBoard.direct.import', 'Import workspaces')}
-      </Button>
-      <Button size="toolbar" onClick={openCreate}>
-        <Plus />
-        {t('workBoard.native.newWork', 'New Work')}
-      </Button>
+      <div className="flex shrink-0 items-stretch rounded-md border border-border bg-background shadow-xs">
+        <Button size="toolbar" disabled={!loaded} variant="menu-launch" onClick={openIntake}>
+          <Plus />
+          {t('workBoard.toolbar.new', 'New')}
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="icon-sm"
+              disabled={!loaded}
+              variant="menu-segment"
+              aria-label={t('workBoard.toolbar.new', 'New')}
+            >
+              <ChevronDown />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={openIntake}>
+              <Zap />
+              {t('workBoard.intake.title', 'Quick intake')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={openCreate}>
+              <Plus />
+              {t('workBoard.native.newWork', 'New Work')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={openImport}>
+              <FolderInput />
+              {t('workBoard.toolbar.importWorkspaces', 'Import Orca workspaces')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            disabled={!loaded}
+            title={t('workBoard.toolbar.settings', 'Settings')}
+            aria-label={t('workBoard.toolbar.settings', 'Settings')}
+          >
+            <Settings />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => openDirectory('repositories')}>
+            <Folder />
+            {t('workBoard.native.repoDirectory', 'Repository directory')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => openDirectory('workspaces')}>
+            <Layers />
+            {t('workBoard.native.workspaceDirectory', 'Workspace management')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={openSettings}>
+            <Smartphone />
+            {t('workBoard.toolbar.simulators', 'Simulator devices')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </header>
   )
 }

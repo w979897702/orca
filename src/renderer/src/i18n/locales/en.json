@@ -33324,7 +33324,6 @@
       "truncated": "Showing the first three pages. Select a narrower Feishu view to see other records.",
       "allVersions": "All versions",
       "mine": "Assigned to me",
-      "search": "Search title or status",
       "minimal": "Minimal request",
       "links": "{{count}} resource links",
       "imported": "Imported · {{id}}",
@@ -33355,7 +33354,6 @@
       "withPr": "With PRs",
       "withRisk": "With risks",
       "noWork": "No work items in this version.",
-      "title": "Release calendar",
       "all": "All",
       "qa": "QA",
       "freeze": "Code freeze",
@@ -33366,23 +33364,23 @@
       "inDays": "{{milestone}} in {{days}} days",
       "feishu": "Feishu calendar",
       "syncedAt": "Last synced {{time}}",
-      "neverSynced": "No successful sync yet",
       "sync": "Sync Feishu",
       "missingScope": "Feishu calendar read permission is missing. Run this command in a terminal, then sync again.",
       "needsAuth": "Sign in to Feishu in a terminal, then sync again.",
       "unavailable": "Install and configure lark-cli to sync, or enter dates manually.",
       "copied": "Copied",
       "copy": "Copy command",
-      "timeline": "Release timeline",
       "empty": "Sync a calendar or add a version below.",
       "completed": "{{done}} / {{total}} completed",
       "decisions": "Awaiting decision: {{count}}",
-      "edit": "Edit {{version}}",
       "view": "View in cockpit",
       "manual": "Manual dates",
       "inherit": "Leave a date blank to use the Feishu date.",
       "version": "Version",
-      "remove": "Remove override"
+      "remove": "Remove override",
+      "overview": "Release overview",
+      "editDates": "Edit dates",
+      "fact": "FACT audit"
     },
     "cockpit": {
       "pinned": "Pinned",
@@ -33395,12 +33393,9 @@
       "expand": "Expand command list",
       "autoPilot": "Auto-pilot",
       "nextDecision": "Next decision ({{count}})",
-      "nextStage": "Completed “{{previous}}” → Next: {{next}}",
-      "viewStage": "View",
-      "runStage": "Run",
-      "hideSuggestion": "Dismiss stage suggestion",
       "empty": "Create your first Work to get started.",
-      "historyOnly": "Expand History to view finished work."
+      "historyOnly": "Expand History to view finished work.",
+      "run": "Run: {{stage}}"
     },
     "intake": {
       "longName": "Remove the link with the oversized hostname: {{name}}",
@@ -33640,7 +33635,6 @@
       "sessions": "Sessions",
       "sharedBindings": "Changes apply to all work items linked to this workspace.",
       "simulatorSettings": "Simulator settings",
-      "simulators": "Simulators",
       "skippedEntries": "Skipped ({{count}}, including missing or cleaned workspaces)",
       "source": "Source",
       "startCoordinator": "Start coordinator",
@@ -33667,15 +33661,14 @@
       "workflowPreset": "Workflow preset",
       "workspaceCleanupPreview": "Workspace cleanup preview",
       "workspaceCount": "{{active}} active · {{archived}} archived",
-      "workspaceDirectory": "Workspace management",
-      "workspaces": "Workspaces"
+      "workspaceDirectory": "Workspace management"
     },
     "projectUnavailable": "Work project is unavailable",
     "title": "Task Center",
     "panel": {
       "rerun": "Run again",
       "noLinks": "No PRD or Figma links yet.",
-      "addLinks": "Add links in Environment",
+      "addLinks": "Add links in Overview",
       "prdHint": "Use review-prd to check requirements, designs and acceptance criteria.",
       "trackingHint": "Check event names, fields, timing, duplicates and missing events.",
       "overview": "View overview",
@@ -33687,6 +33680,13 @@
       "collapse": "Collapse stage panel",
       "simulator": "{{platform}} simulator · {{name}}",
       "codexSession": "Codex session · {{title}}"
+    },
+    "toolbar": {
+      "importWorkspaces": "Import Orca workspaces",
+      "simulators": "Simulator devices",
+      "new": "New",
+      "settings": "Settings",
+      "releases": "Releases"
     }
   }
 }

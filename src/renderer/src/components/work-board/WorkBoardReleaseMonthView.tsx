@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -22,15 +22,23 @@ const stageStyles = {
 
 export function WorkBoardReleaseMonthView({
   events,
-  renderVersion
+  selectedVersion,
+  selectVersion
 }: {
   events: ReleaseCalendarEvent[]
-  renderVersion: (version: string) => ReactNode
+  selectedVersion?: string
+  selectVersion: (version: string) => void
 }) {
   const t = useTranslate()
   const locale = useIntlLocale()
   const today = releaseCalendarDay()
-  const [month, setMonth] = useState(() => today.slice(0, 7))
+  const [month, setMonth] = useState(
+    () =>
+      (
+        events.find((e) => e.version === selectedVersion && e.endDate >= today) ??
+        events.find((e) => e.version === selectedVersion)
+      )?.startDate.slice(0, 7) ?? today.slice(0, 7)
+  )
   const [selectedId, setSelectedId] = useState<string>()
   const weeks = useMemo(() => buildReleaseMonthGrid(month, events, today), [month, events, today])
   const selected = events.find((event) => event.id === selectedId)
@@ -134,8 +142,15 @@ export function WorkBoardReleaseMonthView({
                     key={event.id}
                     type="button"
                     title={event.title || untitled}
-                    aria-pressed={selectedId === event.id}
-                    onClick={() => setSelectedId(event.id)}
+                    aria-pressed={
+                      event.version ? selectedVersion === event.version : selectedId === event.id
+                    }
+                    onClick={() => {
+                      setSelectedId(event.id)
+                      if (event.version) {
+                        selectVersion(event.version)
+                      }
+                    }}
                     style={{ gridColumn: `${startCol} / ${endCol + 1}`, gridRow: lane + 1 }}
                     className={cn(
                       'min-w-0 cursor-pointer truncate border px-1.5 py-0.5 text-left text-xs leading-4 hover:brightness-95 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-ring',
@@ -168,7 +183,6 @@ export function WorkBoardReleaseMonthView({
               {selected.endDate !== selected.startDate && ` – ${selected.endDate}`}
             </span>
           </div>
-          {selected.version && renderVersion(selected.version)}
         </section>
       )}
     </div>

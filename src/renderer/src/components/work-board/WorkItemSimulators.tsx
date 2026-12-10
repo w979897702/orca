@@ -11,17 +11,20 @@ export function WorkItemSimulators({
   space,
   item,
   settings,
+  open,
+  setOpen,
   openSettings,
   refresh
 }: {
   space?: Workspace
   item: Item
   settings: BoardData['settings']
+  open: boolean
+  setOpen: (open: boolean) => void
   openSettings: () => void
   refresh: () => Promise<void>
 }) {
   const t = useTranslate()
-  const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const bound = !!(space?.androidSimulator || space?.iosSimulator)

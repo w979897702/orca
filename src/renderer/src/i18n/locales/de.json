@@ -31534,7 +31534,6 @@
       "truncated": "Die ersten drei Seiten werden angezeigt. Wähle für weitere Einträge eine enger gefilterte Feishu-Ansicht.",
       "allVersions": "Alle Versionen",
       "mine": "Mir zugewiesen",
-      "search": "Titel oder Status suchen",
       "minimal": "Kleine Anforderung",
       "links": "{{count}} Ressourcenlinks",
       "imported": "Importiert · {{id}}",
@@ -31565,7 +31564,6 @@
       "withPr": "Mit PR",
       "withRisk": "Mit Risiken",
       "noWork": "Keine Aufgaben in dieser Version.",
-      "title": "Release-Kalender",
       "all": "Alle",
       "qa": "Testbeginn",
       "freeze": "Code-Freeze",
@@ -31576,23 +31574,23 @@
       "inDays": "{{milestone}} in {{days}} Tagen",
       "feishu": "Feishu-Kalender",
       "syncedAt": "Zuletzt synchronisiert: {{time}}",
-      "neverSynced": "Noch keine erfolgreiche Synchronisierung",
       "sync": "Feishu synchronisieren",
       "missingScope": "Die Leseberechtigung für den Feishu-Kalender fehlt. Führe diesen Befehl im Terminal aus und synchronisiere erneut.",
       "needsAuth": "Melde dich im Terminal bei Feishu an und synchronisiere erneut.",
       "unavailable": "Installiere und konfiguriere lark-cli für die Synchronisierung oder trage Termine manuell ein.",
       "copied": "Kopiert",
       "copy": "Befehl kopieren",
-      "timeline": "Release-Zeitplan",
       "empty": "Synchronisiere einen Kalender oder füge unten eine Version hinzu.",
       "completed": "{{done}} / {{total}} abgeschlossen",
       "decisions": "Entscheidung ausstehend: {{count}}",
-      "edit": "{{version}} bearbeiten",
       "view": "Im Cockpit ansehen",
       "manual": "Manuelle Termine",
       "inherit": "Lasse ein Datum leer, um den Feishu-Termin zu übernehmen.",
       "version": "Version",
-      "remove": "Manuelle Termine entfernen"
+      "remove": "Manuelle Termine entfernen",
+      "overview": "Release-Übersicht",
+      "editDates": "Termine bearbeiten",
+      "fact": "FACT-Prüfung"
     },
     "cockpit": {
       "pinned": "Angeheftet",
@@ -31605,12 +31603,9 @@
       "expand": "Aufgabenliste ausklappen",
       "autoPilot": "Autopilot",
       "nextDecision": "Nächste Entscheidung ({{count}})",
-      "nextStage": "„{{previous}}“ abgeschlossen → Weiter mit {{next}}",
-      "viewStage": "Ansehen",
-      "runStage": "Starten",
-      "hideSuggestion": "Phasenvorschlag ausblenden",
       "empty": "Erstelle deine erste Aufgabe, um loszulegen.",
-      "historyOnly": "Klappe den Verlauf aus, um beendete Aufgaben anzusehen."
+      "historyOnly": "Klappe den Verlauf aus, um beendete Aufgaben anzusehen.",
+      "run": "Starten: {{stage}}"
     },
     "intake": {
       "longName": "Entferne den Link mit dem zu langen Hostnamen ({{name}}).",
@@ -31706,13 +31701,12 @@
       "addRepository": "Repository hinzufügen",
       "bindSimulator": "Simulator verknüpfen",
       "undo": "Rückgängig",
-      "taskCenter": "Aufgabenzentrale",
-      "workspaces": "Arbeitsbereiche"
+      "taskCenter": "Aufgabenzentrale"
     },
     "panel": {
       "rerun": "Erneut ausführen",
       "noLinks": "Noch keine PRD- oder Figma-Links.",
-      "addLinks": "Links unter Umgebung hinzufügen",
+      "addLinks": "Links in der Übersicht ergänzen",
       "prdHint": "Anforderungen, Entwürfe und Abnahmekriterien mit review-prd prüfen.",
       "trackingHint": "Ereignisnamen, Felder, Auslösezeitpunkte, Duplikate und fehlende Ereignisse prüfen.",
       "overview": "Übersicht öffnen",
@@ -31725,6 +31719,13 @@
       "simulator": "{{platform}}-Simulator · {{name}}",
       "codexSession": "Codex-Sitzung · {{title}}"
     },
-    "title": "Aufgabenzentrale"
+    "title": "Aufgabenzentrale",
+    "toolbar": {
+      "importWorkspaces": "Orca-Arbeitsbereiche importieren",
+      "simulators": "Simulatorgeräte",
+      "new": "Neu",
+      "settings": "Einstellungen",
+      "releases": "Releases"
+    }
   }
 }

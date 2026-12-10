@@ -25,8 +25,10 @@ import { useBoardLabels } from './work-board-labels'
 export function WorkBoardReleaseScheduleTab({
   refresh,
   schedule,
+  query,
   openWork
 }: {
+  query: string
   schedule: ReturnType<typeof useScheduleSentinel>
   refresh: () => Promise<void>
   openWork: (workId: string) => void
@@ -38,7 +40,6 @@ export function WorkBoardReleaseScheduleTab({
   const [url, setUrl] = useState<string>()
   const [version, setVersion] = useState('')
   const [mine, setMine] = useState(false)
-  const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(new Set<string>())
   const [busy, setBusy] = useState<'sync' | 'import'>()
   const [error, setError] = useState('')
@@ -268,20 +269,8 @@ export function WorkBoardReleaseScheduleTab({
           />
           {t('workBoard.schedule.mine', 'Assigned to me')}
         </label>
-        <Input
-          className="min-w-36 flex-1"
-          density="compact"
-          type="search"
-          aria-label={t('workBoard.schedule.search', 'Search title or status')}
-          placeholder={t('workBoard.schedule.search', 'Search title or status')}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value)
-            setSelected(new Set())
-          }}
-        />
       </div>
-      <ul className="scrollbar-sleek max-h-[42dvh] divide-y overflow-auto rounded-md border">
+      <ul className="divide-y rounded-md border">
         {visible.map((r) => {
           const workId = state?.importedByRecordId[r.recordId]
           return (

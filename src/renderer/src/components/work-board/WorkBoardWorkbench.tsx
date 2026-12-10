@@ -74,6 +74,7 @@ export function WorkBoardWorkbench({
     !item.directDirectory && (finished || !item.orcaCoordinator)
   )
   const [deleting, setDeleting] = useState(false)
+  const [simulatorsOpen, setSimulatorsOpen] = useState(false)
   const [tab, setTab] = useState('overview')
   async function openWorkspace() {
     if (!session) {
@@ -86,6 +87,15 @@ export function WorkBoardWorkbench({
   }
   async function save(patch: WorkPatch) {
     await updateBoardItem(item, patch, t, refresh)
+  }
+  function editDescription() {
+    if (!draft) {
+      setDraft({
+        title: item.title,
+        description: item.description,
+        original: { title: item.title, description: item.description }
+      })
+    }
   }
   async function saveDraft() {
     if (!draft) {
@@ -127,8 +137,6 @@ export function WorkBoardWorkbench({
         details={details}
         toggleDetails={() => setDetails(!details)}
         openWorkspace={openWorkspace}
-        canCreate={canCreate}
-        linked={linked}
         confirmDone={() => save({ status: 'done' })}
         onDelete={() => setDeleting(true)}
         nextDecision={nextDecision}
@@ -147,7 +155,14 @@ export function WorkBoardWorkbench({
               activity?.workers.find((w) => w.sessionId === s.sessionId && w.kind === s.kind)?.agent
             return key !== item.orcaCoordinator && agent === 'codex'
           })}
-          openDetails={(nextTab) => {
+          openDetails={(nextTab, action) => {
+            if (action === 'simulators') {
+              setSimulatorsOpen(true)
+            }
+            if (action === 'description') {
+              editDescription()
+            }
+
             setTab(nextTab)
             setDetails(true)
           }}
@@ -222,6 +237,8 @@ export function WorkBoardWorkbench({
                 <WorkItemSimulators
                   item={item}
                   space={workspace}
+                  open={simulatorsOpen}
+                  setOpen={setSimulatorsOpen}
                   settings={data.settings}
                   openSettings={openSimulatorSettings}
                   refresh={refresh}
@@ -282,17 +299,7 @@ export function WorkBoardWorkbench({
                       </div>
                     ) : (
                       !finished && (
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          onClick={() =>
-                            setDraft({
-                              title: item.title,
-                              description: item.description,
-                              original: { title: item.title, description: item.description }
-                            })
-                          }
-                        >
+                        <Button size="xs" variant="ghost" onClick={editDescription}>
                           {t('workBoard.native.editDescription', 'Edit description')}
                         </Button>
                       )

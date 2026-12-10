@@ -1,4 +1,4 @@
-import { Copy, ExternalLink, ShieldCheck } from 'lucide-react'
+import { Copy, ExternalLink, Pencil, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -20,10 +20,18 @@ import { currentWorkStage, workStageLabels } from './work-stage-labels'
 export function WorkBoardReleaseReadiness({
   row,
   openWork,
+  viewVersion,
+  editing,
+  toggleEdit,
+  editor,
   runFactAudit
 }: {
   row: BoardVersion<Item>
   runFactAudit: (version: string) => Promise<void>
+  viewVersion: () => void
+  editing: boolean
+  toggleEdit: () => void
+  editor: React.ReactNode
   openWork: (id: string) => void
 }) {
   const t = useTranslate()
@@ -41,16 +49,14 @@ export function WorkBoardReleaseReadiness({
     [riskLabel, row.withRisks]
   ] as const
   return (
-    <section
-      id={`release-readiness-${row.version}`}
-      className="mt-2 grid gap-2 rounded-md border bg-card p-3 text-card-foreground"
-    >
+    <section id={`release-readiness-${row.version}`} className="grid gap-3">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h5 className="text-sm font-semibold">
+          {row.entry?.label ?? row.label} ·{' '}
           {t('workBoard.calendar.readinessTitle', 'Release readiness overview')}
         </h5>
         <div className="flex flex-wrap gap-1">
-          <Action size="xs" run={() => runFactAudit(row.label || row.version)}>
+          <Action size="xs" variant="default" run={() => runFactAudit(row.label || row.version)}>
             <ShieldCheck />
             {t('workBoard.calendar.runFactAudit', 'Version FACT audit')}
           </Action>
@@ -66,8 +72,16 @@ export function WorkBoardReleaseReadiness({
             <Copy />
             {t('workBoard.calendar.copyProgress', 'Copy release progress')}
           </Action>
+          <Button size="xs" variant="outline" onClick={viewVersion}>
+            {t('workBoard.calendar.view', 'View in cockpit')}
+          </Button>
+          <Button size="xs" variant="ghost" aria-expanded={editing} onClick={toggleEdit}>
+            <Pencil />
+            {t('workBoard.calendar.editDates', 'Edit dates')}
+          </Button>
         </div>
       </header>
+      {editor}
       <div className="flex flex-wrap gap-1.5">
         {counts.map(([label, count]) => (
           <Badge

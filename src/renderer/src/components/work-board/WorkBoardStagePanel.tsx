@@ -28,7 +28,10 @@ export type StagePanelContext = {
   workspace?: Workspace
   codexSessions: WorkBoardSession[]
   selectChat: (key: string) => void
-  openDetails: (tab: 'overview' | 'environment' | 'delivery') => void
+  openDetails: (
+    tab: 'overview' | 'environment' | 'delivery',
+    action?: 'description' | 'simulators'
+  ) => void
 }
 
 function ResourceLink({ url, label, primary }: { url: string; label: string; primary?: boolean }) {
@@ -55,8 +58,9 @@ function StageContent({
   workspace,
   codexSessions,
   selectChat,
+  readOnly,
   openDetails
-}: StagePanelContext & { item: Item; stage: WorkflowStageId }) {
+}: StagePanelContext & { item: Item; stage: WorkflowStageId; readOnly: boolean }) {
   const t = useTranslate()
   const { reviews } = useBoardLabels()
   const summary = item.deliverySummary
@@ -88,8 +92,13 @@ function StageContent({
             ) : (
               <>
                 <span>{t('workBoard.panel.noLinks', 'No PRD or Figma links yet.')}</span>
-                <Button size="xs" variant="outline" onClick={() => openDetails('environment')}>
-                  {t('workBoard.panel.addLinks', 'Add links in Environment')}
+                <Button
+                  size="xs"
+                  variant="outline"
+                  disabled={readOnly}
+                  onClick={() => openDetails('overview', 'description')}
+                >
+                  {t('workBoard.panel.addLinks', 'Add links in Overview')}
                 </Button>
               </>
             )}
@@ -192,7 +201,12 @@ function StageContent({
           ) : (
             <div className="flex flex-wrap items-center gap-2">
               <span>{t('workBoard.panel.noDevices', 'No simulator linked yet.')}</span>
-              <Button size="xs" variant="outline" onClick={() => openDetails('overview')}>
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={readOnly}
+                onClick={() => openDetails('overview', 'simulators')}
+              >
                 {t('workBoard.native.bindSimulator', 'Bind simulator')}
               </Button>
             </div>
@@ -296,7 +310,7 @@ export function WorkBoardStagePanel({
         </Button>
       </header>
       <div className="scrollbar-sleek grid min-h-0 gap-1.5 overflow-y-auto [overflow-wrap:anywhere]">
-        <StageContent item={item} stage={stage} {...context} />
+        <StageContent readOnly={readOnly} item={item} stage={stage} {...context} />
       </div>
       {!readOnly && (
         <footer className="flex shrink-0 flex-wrap items-center gap-1.5">

@@ -1,7 +1,10 @@
 import { WorkBoardDailyBriefDialog } from './WorkBoardDailyBriefDialog'
 import { releaseCalendarDay } from '../../../../shared/work-items/release-calendar'
 import { buildDailyBrief } from '../../../../shared/work-items/daily-brief'
-import { WorkBoardReleaseCalendarDialog } from './WorkBoardReleaseCalendarDialog'
+import { WorkBoardReleasesView } from './WorkBoardReleasesView'
+import { WorkBoardDirectoryDialog } from './WorkBoardDirectoryDialog'
+import { workSessionKey } from './work-board-session'
+import { boardRpc } from './work-board-rpc'
 import { boardVersions, useReleaseCalendar } from './work-board-release-calendar'
 import { WorkBoardToolbar } from './WorkBoardToolbar'
 import { useAppStore } from '@/store'
@@ -28,8 +31,6 @@ import { WorkBoardImportWorkspaceDialog } from './WorkBoardImportWorkspaceDialog
 import { WorkBoardCreateDialog } from './WorkBoardCreateDialog'
 import { WorkBoardEmbeddedChat } from './WorkBoardEmbeddedChat'
 import { WorkBoardWorkbench, type WorkDescriptionDraft } from './WorkBoardWorkbench'
-import { WorkBoardRepositoriesView } from './WorkBoardRepositoriesView'
-import { WorkBoardWorkspacesView } from './WorkBoardEnvironment'
 
 export type { BoardData } from './use-work-board-data'
 export default function WorkBoardPage({
@@ -46,7 +47,9 @@ export default function WorkBoardPage({
     [create, setCreate] = useState<{ group: string | null; status: Item['status'] }>()
   const calendar = useReleaseCalendar(active)
   const schedule = useScheduleSentinel(active)
-  const [calendarTab, setCalendarTab] = useState<'timeline' | 'schedule'>()
+  const [calendarTab, setCalendarTab] = useState<'timeline' | 'schedule'>('timeline')
+  const [selectedVersion, setSelectedVersion] = useState<string>()
+  const [directory, setDirectory] = useState<'repositories' | 'workspaces'>()
   const [briefOpen, setBriefOpen] = useState(false)
   const [versionFilter, setVersionFilter] = useState<string | null>(null)
   const [decisionsOnly, setDecisionsOnly] = useState(false)
@@ -100,7 +103,7 @@ export default function WorkBoardPage({
     schedule: schedule.state,
     today
   })
-  const versions = boardVersions(items, calendar.state?.versions ?? [])
+  const versions = boardVersions(items, calendar.state)
   const version = versions.some((v) => v.version === versionFilter) ? versionFilter : null
   const { needle, matching, groups, decisions } = filterCommandItems(
     items,
@@ -147,7 +150,6 @@ export default function WorkBoardPage({
     setHistory(['done', 'canceled'].includes(created[0].status))
   }
   function viewVersion(key: string | null, workId?: string) {
-    setCalendarTab(undefined)
     setBriefOpen(false)
     select((current) => workId ?? current)
     setQuery('')
@@ -156,6 +158,12 @@ export default function WorkBoardPage({
     setHistory(true)
     setListCollapsed(false)
     setView('cockpit')
+  }
+  async function runFactAudit(version: string) {
+    const { workId, session: auditSession } = await boardRpc('runFactAudit', { version })
+    await refresh()
+    viewVersion(null, workId)
+    focusSession(workId, workSessionKey(auditSession))
   }
   function move(step: number, fromId?: string) {
     const currentId = fromId ?? item?.id
@@ -188,20 +196,14 @@ export default function WorkBoardPage({
       className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
     >
       <WorkBoardToolbar
-        view={view}
-        setView={setView}
-        query={query}
-        setQuery={setQuery}
-        decisionCount={decisionCount}
+        {...{ view, setView, query, setQuery, decisionCount, listCollapsed, refresh }}
         scheduleCount={scheduleDiffCount(schedule.state?.unreadDiff)}
-        listCollapsed={listCollapsed}
         restoreList={() => setListCollapsed(false)}
         onExpandSidebar={() => (sidebarExpandedByUser.current = true)}
         loaded={!!data}
-        refresh={refresh}
         focusCount={brief.totalFocusCount}
         openBrief={() => setBriefOpen(true)}
-        openCalendar={() => setCalendarTab('timeline')}
+        openDirectory={setDirectory}
         openSettings={() => setSimulatorSettingsOpen(true)}
         openIntake={() => setIntake(true)}
         openImport={() => setImportOpen(true)}
@@ -218,49 +220,45 @@ export default function WorkBoardPage({
             ? 'flex min-h-0 min-w-0 flex-1 overflow-hidden'
             : view === 'board'
               ? 'flex min-h-0 flex-1 flex-col overflow-hidden px-5 py-4'
-              : 'scrollbar-sleek min-h-0 flex-1 overflow-auto p-4'
+              : 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
         }
       >
         {data ? (
           view === 'board' ? (
             <WorkBoardKanban
               create={(group, status) => setCreate({ group, status })}
-              data={data}
-              query={query}
+              {...{ data, query, refresh }}
               calendar={calendar.state?.versions ?? []}
               visible={matching}
               open={openFromBoard}
-              refresh={refresh}
             />
           ) : view === 'cockpit' ? (
             <>
               {!listCollapsed && (
                 <WorkBoardCommandList
                   snapshot={data.snapshot}
-                  refresh={refresh}
-                  versions={versions}
-                  version={version}
+                  {...{ refresh, versions, version, runFactAudit }}
+                  openReadiness={(key) => {
+                    setQuery('')
+                    setSelectedVersion(key)
+                    setCalendarTab('timeline')
+                    setView('releases')
+                  }}
                   setVersion={setVersionFilter}
-                  groups={groups}
                   decisionCount={groups.in_review.length}
                   {...{ placePin, removePin, pinnedCollapsed, togglePinned }}
                   prs={data.prs}
-                  decisionsOnly={decisionsOnly}
                   toggleDecisions={() => setDecisionsOnly(!decisionsOnly)}
-                  history={history}
                   toggleHistory={() => setHistory(!history)}
                   selected={item?.id}
-                  select={select}
-                  move={move}
+                  {...{ select, move, groups, decisionsOnly, history }}
                   collapse={() => setListCollapsed(true)}
                 />
               )}
               {item ? (
                 <WorkBoardWorkbench
                   key={item.id}
-                  data={data}
-                  item={item}
-                  otherDecisions={otherDecisions}
+                  {...{ data, item, otherDecisions }}
                   nextDecision={() => select(decisions[(decisionIndex + 1) % decisions.length].id)}
                   draft={drafts[item.id]}
                   setDraft={(draft) =>
@@ -282,10 +280,7 @@ export default function WorkBoardPage({
                     return true
                   }}
                   openSimulatorSettings={() => setSimulatorSettingsOpen(true)}
-                  session={session}
-                  selectSession={selectSession}
-                  mountChat={mountChat}
-                  refresh={refresh}
+                  {...{ session, selectSession, mountChat, refresh }}
                 />
               ) : (
                 <div className="m-auto flex flex-col items-center gap-3">
@@ -319,10 +314,18 @@ export default function WorkBoardPage({
                 </div>
               )}
             </>
-          ) : view === 'repositories' ? (
-            <WorkBoardRepositoriesView repos={data.repos} query={query} refresh={refresh} />
           ) : (
-            <WorkBoardWorkspacesView data={data} query={query} refresh={refresh} />
+            <WorkBoardReleasesView
+              state={calendar.state}
+              error={calendar.error}
+              updated={calendar.updated}
+              {...{ versions, schedule, refresh, viewVersion, runFactAudit }}
+              tab={calendarTab}
+              setTab={setCalendarTab}
+              selectedVersion={selectedVersion}
+              selectVersion={setSelectedVersion}
+              query={query}
+            />
           )
         ) : (
           !error && t('workBoard.native.loadingTaskCenter', 'Loading Task Center…')
@@ -336,22 +339,16 @@ export default function WorkBoardPage({
           openWork={(id) => viewVersion(null, id)}
           openSchedule={() => {
             setBriefOpen(false)
+            setQuery('')
             setCalendarTab('schedule')
+            setView('releases')
           }}
         />
       )}
-      {calendarTab && (
-        <WorkBoardReleaseCalendarDialog
-          state={calendar.state}
-          schedule={schedule}
-          error={calendar.error}
-          versions={versions}
-          updated={calendar.updated}
-          refresh={refresh}
-          focusSession={focusSession}
-          initialTab={calendarTab}
-          close={() => setCalendarTab(undefined)}
-          viewVersion={viewVersion}
+      {directory && data && (
+        <WorkBoardDirectoryDialog
+          {...{ directory, data, refresh }}
+          close={() => setDirectory(undefined)}
         />
       )}
       {data && intake && (

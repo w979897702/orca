@@ -31893,7 +31893,6 @@
       "truncated": "처음 세 페이지를 표시합니다. 다른 항목을 보려면 Feishu 보기의 범위를 좁히세요.",
       "allVersions": "모든 버전",
       "mine": "내 담당 항목만",
-      "search": "제목 또는 상태 검색",
       "minimal": "간단한 요구 사항",
       "links": "자료 링크 {{count}}개",
       "imported": "가져옴 · {{id}}",
@@ -31924,7 +31923,6 @@
       "withPr": "PR 있음",
       "withRisk": "위험 있음",
       "noWork": "이 버전에 작업 항목이 없습니다.",
-      "title": "릴리스 캘린더",
       "all": "전체",
       "qa": "테스트 시작",
       "freeze": "코드 동결",
@@ -31935,23 +31933,23 @@
       "inDays": "{{days}}일 후 {{milestone}}",
       "feishu": "Feishu 캘린더",
       "syncedAt": "마지막 동기화 {{time}}",
-      "neverSynced": "아직 동기화되지 않음",
       "sync": "Feishu 동기화",
       "missingScope": "Feishu 캘린더 읽기 권한이 없습니다. 터미널에서 아래 명령을 실행한 뒤 다시 동기화하세요.",
       "needsAuth": "터미널에서 Feishu에 로그인한 뒤 다시 동기화하세요.",
       "unavailable": "동기화하려면 lark-cli를 설치하고 설정하세요. 날짜를 직접 입력할 수도 있습니다.",
       "copied": "복사됨",
       "copy": "명령 복사",
-      "timeline": "릴리스 일정",
       "empty": "캘린더를 동기화하거나 아래에서 버전을 추가하세요.",
       "completed": "완료 {{done}} / {{total}}",
       "decisions": "결정 대기 {{count}}건",
-      "edit": "{{version}} 편집",
       "view": "콕핏에서 보기",
       "manual": "날짜 직접 입력",
       "inherit": "비워 둔 날짜에는 Feishu 일정을 사용합니다.",
       "version": "버전",
-      "remove": "직접 입력한 날짜 삭제"
+      "remove": "직접 입력한 날짜 삭제",
+      "overview": "릴리스 개요",
+      "editDates": "날짜 편집",
+      "fact": "FACT 점검"
     },
     "cockpit": {
       "pinned": "고정됨",
@@ -31964,12 +31962,9 @@
       "expand": "작업 목록 펼치기",
       "autoPilot": "자동 진행",
       "nextDecision": "다음 결정 대기 작업 ({{count}})",
-      "nextStage": "«{{previous}}» 완료 → 다음 단계: {{next}}",
-      "viewStage": "보기",
-      "runStage": "실행",
-      "hideSuggestion": "단계 제안 닫기",
       "empty": "첫 작업을 만들어 시작하세요.",
-      "historyOnly": "기록을 펼쳐 종료된 작업을 확인하세요."
+      "historyOnly": "기록을 펼쳐 종료된 작업을 확인하세요.",
+      "run": "실행: {{stage}}"
     },
     "intake": {
       "longName": "호스트 이름이 너무 긴 링크({{name}})를 삭제하세요.",
@@ -32065,13 +32060,12 @@
       "addRepository": "저장소 추가",
       "bindSimulator": "시뮬레이터 연결",
       "undo": "실행 취소",
-      "taskCenter": "작업 센터",
-      "workspaces": "워크스페이스"
+      "taskCenter": "작업 센터"
     },
     "panel": {
       "rerun": "다시 실행",
       "noLinks": "연결된 PRD 또는 Figma 링크가 없습니다.",
-      "addLinks": "환경에서 링크 추가",
+      "addLinks": "개요에서 링크 추가",
       "prdHint": "review-prd로 요구사항, 디자인, 인수 기준을 확인하세요.",
       "trackingHint": "이벤트 이름, 필드, 발생 시점과 중복 또는 누락 여부를 확인하세요.",
       "overview": "개요 보기",
@@ -32084,6 +32078,13 @@
       "simulator": "{{platform}} 시뮬레이터 · {{name}}",
       "codexSession": "Codex 세션 · {{title}}"
     },
-    "title": "작업 센터"
+    "title": "작업 센터",
+    "toolbar": {
+      "importWorkspaces": "Orca 작업 공간 가져오기",
+      "simulators": "시뮬레이터 기기 목록",
+      "new": "새로 만들기",
+      "settings": "설정",
+      "releases": "릴리스"
+    }
   }
 }

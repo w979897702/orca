@@ -32049,7 +32049,6 @@
       "truncated": "Se muestran las tres primeras páginas. Selecciona una vista de Feishu más específica para ver otros registros.",
       "allVersions": "Todas las versiones",
       "mine": "Asignadas a mí",
-      "search": "Buscar por título o estado",
       "minimal": "Solicitud mínima",
       "links": "{{count}} enlaces a recursos",
       "imported": "Importada · {{id}}",
@@ -32080,7 +32079,6 @@
       "withPr": "Con PR",
       "withRisk": "Con riesgos",
       "noWork": "Esta versión no tiene tareas.",
-      "title": "Calendario de versiones",
       "all": "Todas",
       "qa": "Pruebas",
       "freeze": "Congelación",
@@ -32091,23 +32089,23 @@
       "inDays": "{{milestone}} en {{days}} días",
       "feishu": "Calendario de Feishu",
       "syncedAt": "Última sincronización: {{time}}",
-      "neverSynced": "Aún no se ha sincronizado",
       "sync": "Sincronizar Feishu",
       "missingScope": "Falta el permiso de lectura del calendario de Feishu. Ejecuta este comando en un terminal y vuelve a sincronizar.",
       "needsAuth": "Inicia sesión en Feishu desde un terminal y vuelve a sincronizar.",
       "unavailable": "Instala y configura lark-cli para sincronizar o introduce las fechas manualmente.",
       "copied": "Copiado",
       "copy": "Copiar comando",
-      "timeline": "Cronograma de versiones",
       "empty": "Sincroniza un calendario o añade una versión abajo.",
       "completed": "Completados: {{done}} / {{total}}",
       "decisions": "Pendientes de decisión: {{count}}",
-      "edit": "Editar {{version}}",
       "view": "Ver en el panel de control",
       "manual": "Fechas manuales",
       "inherit": "Deja la fecha en blanco para usar la de Feishu.",
       "version": "Versión",
-      "remove": "Quitar fechas manuales"
+      "remove": "Quitar fechas manuales",
+      "overview": "Resumen de versiones",
+      "editDates": "Editar fechas",
+      "fact": "Auditoría FACT"
     },
     "cockpit": {
       "pinned": "Fijados",
@@ -32120,12 +32118,9 @@
       "expand": "Expandir lista de tareas",
       "autoPilot": "Piloto automático",
       "nextDecision": "Siguiente decisión ({{count}})",
-      "nextStage": "«{{previous}}» completada → Siguiente: {{next}}",
-      "viewStage": "Ver",
-      "runStage": "Ejecutar",
-      "hideSuggestion": "Ocultar sugerencia de etapa",
       "empty": "Crea tu primera tarea para empezar.",
-      "historyOnly": "Abre el historial para ver las tareas finalizadas."
+      "historyOnly": "Abre el historial para ver las tareas finalizadas.",
+      "run": "Ejecutar: {{stage}}"
     },
     "intake": {
       "longName": "Quita el enlace cuyo nombre de host es demasiado largo ({{name}}).",
@@ -32221,13 +32216,12 @@
       "addRepository": "Añadir repositorio",
       "bindSimulator": "Vincular simulador",
       "undo": "Deshacer",
-      "taskCenter": "Centro de tareas",
-      "workspaces": "Espacios de trabajo"
+      "taskCenter": "Centro de tareas"
     },
     "panel": {
       "rerun": "Volver a ejecutar",
       "noLinks": "Aún no hay enlaces al PRD ni a Figma.",
-      "addLinks": "Añadir enlaces en Entorno",
+      "addLinks": "Añadir enlaces en el resumen",
       "prdHint": "Usa review-prd para revisar los requisitos, los diseños y los criterios de aceptación.",
       "trackingHint": "Revisa los nombres, campos y momentos de activación de los eventos, así como duplicados y omisiones.",
       "overview": "Ver resumen",
@@ -32240,6 +32234,13 @@
       "simulator": "Simulador de {{platform}} · {{name}}",
       "codexSession": "Sesión de Codex · {{title}}"
     },
-    "title": "Centro de tareas"
+    "title": "Centro de tareas",
+    "toolbar": {
+      "importWorkspaces": "Importar espacios de trabajo de Orca",
+      "simulators": "Dispositivos simulados",
+      "new": "Nuevo",
+      "settings": "Configuración",
+      "releases": "Versiones"
+    }
   }
 }
