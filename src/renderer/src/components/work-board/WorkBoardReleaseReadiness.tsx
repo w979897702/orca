@@ -115,7 +115,11 @@ export function WorkBoardReleaseReadiness({
                   t('workBoard.delivery.review', 'Cross-review'),
                   t('workBoard.delivery.risks', 'Risks')
                 ].map((label) => (
-                  <th key={label} scope="col" className="py-1.5 pr-3 font-medium last:pr-0">
+                  <th
+                    key={label}
+                    scope="col"
+                    className="py-1.5 pr-3 font-medium whitespace-nowrap last:pr-0"
+                  >
                     {label}
                   </th>
                 ))}
@@ -151,10 +155,10 @@ export function WorkBoardReleaseReadiness({
                         </span>
                       </Button>
                     </td>
-                    <td className="pr-3">
+                    <td className="pr-3 whitespace-nowrap">
                       {needsWorkDecision(item) ? decision : statuses[status]}
                     </td>
-                    <td className="pr-3">
+                    <td className="pr-3 whitespace-nowrap">
                       {active && (
                         <span className="block">
                           {workStageLabels(t, item.workflowPreset)[active]}
@@ -164,7 +168,7 @@ export function WorkBoardReleaseReadiness({
                         {progressed}/{stages.length}
                       </span>
                     </td>
-                    <td className="pr-3">
+                    <td className="pr-3 whitespace-nowrap">
                       {delivery?.prUrls?.length
                         ? delivery.prUrls.map((url) => {
                             const number = url.match(/\/pull\/(\d+)\/?(?:[?#].*)?$/)?.[1]
@@ -197,8 +201,8 @@ export function WorkBoardReleaseReadiness({
                     <td
                       className={
                         risks.length
-                          ? 'font-semibold text-status-warning-text'
-                          : 'text-muted-foreground'
+                          ? 'font-semibold whitespace-nowrap text-status-warning-text'
+                          : 'whitespace-nowrap text-muted-foreground'
                       }
                     >
                       {risks.length}

@@ -120,7 +120,7 @@ export function BoardDialog({
         surface={security ? 'security' : undefined}
         size="flush"
         data-board-width={width}
-        className="flex max-h-[calc(100dvh-3rem)] flex-col overflow-hidden sm:data-[board-width=evidence]:max-w-6xl sm:data-[board-width=calendar]:max-w-4xl data-[board-width=releases]:h-[82vh] data-[board-width=releases]:w-[92vw] sm:data-[board-width=releases]:max-w-[1160px] sm:data-[board-width=cleanup]:max-w-2xl sm:data-[board-width=repo]:max-w-[560px] sm:data-[board-width=simulators]:max-w-[560px] sm:data-[board-width=create]:max-w-[640px] sm:data-[board-width=environment]:max-w-[620px]"
+        className="flex max-h-[calc(100dvh-3rem)] flex-col overflow-hidden sm:data-[board-width=evidence]:max-w-6xl sm:data-[board-width=calendar]:max-w-4xl data-[board-width=releases]:h-[84vh] data-[board-width=releases]:w-[90vw] data-[board-width=releases]:max-w-[90vw] sm:data-[board-width=releases]:max-w-[90vw] sm:data-[board-width=cleanup]:max-w-2xl sm:data-[board-width=repo]:max-w-[560px] sm:data-[board-width=simulators]:max-w-[560px] sm:data-[board-width=create]:max-w-[640px] sm:data-[board-width=environment]:max-w-[620px]"
       >
         <div className="shrink-0 border-b px-6 py-4 pr-12">
           <DialogHeader>
