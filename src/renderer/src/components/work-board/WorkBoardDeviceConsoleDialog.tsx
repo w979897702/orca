@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { toast } from 'sonner'
 import { boardRpc } from './work-board-rpc'
-import { Cpu, RefreshCw, Smartphone, Usb } from 'lucide-react'
+import { Cpu, RefreshCw, Search, Settings2, Smartphone, Usb } from 'lucide-react'
 import { isMacUserAgent } from '@/app-shell/platform/user-agent-platform'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import type { DeviceInventory } from '../../../../shared/work-items/device-console'
 import type { BoardData } from './use-work-board-data'
-import { BoardDialog, withBoardActionCleanup } from './work-board-actions'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import { withBoardActionCleanup } from './work-board-actions'
 import { DeviceDetails } from './WorkBoardDeviceDetails'
 import { WorkBoardDeviceRegistration } from './WorkBoardSimulatorSettingsDialog'
 import { useDeviceText, useDeviceInventory, deviceTarget } from './work-board-device-actions'
@@ -166,7 +169,7 @@ export function WorkBoardDeviceConsoleDialog({
     if (
       event.key === 'Enter' &&
       event.target instanceof Element &&
-      event.target.closest('button:not([data-device-row]), [role="combobox"]')
+      event.target.closest('form, button:not([data-device-row]), [role="combobox"]')
     ) {
       return
     }
@@ -187,28 +190,32 @@ export function WorkBoardDeviceConsoleDialog({
     }
   }
   return (
-    <BoardDialog
-      width="calendar"
-      title={deviceText('title')}
-      flush
-      close={close}
-      onOpenAutoFocus={(e) => {
-        e.preventDefault()
-        search.current?.focus()
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          close()
+        }
       }}
-      onKeyDownCapture={onKeyDown}
     >
-      <div className="grid h-[75vh] min-h-0 grid-cols-[minmax(12rem,1fr)_minmax(0,1.8fr)]">
-        <aside className="flex min-h-0 flex-col gap-3 border-r p-3">
-          <div className="flex gap-1">
-            <Input
-              ref={search}
-              density="compact"
-              value={query}
-              aria-label={deviceText('search')}
-              placeholder={deviceText('search')}
-              onChange={(e) => setQuery(e.target.value)}
-            />
+      <DialogContent
+        size="flush"
+        surface="panel"
+        className="flex h-[600px] max-h-[82vh] flex-col overflow-hidden sm:max-w-[780px] [&>[data-slot=dialog-close]]:top-3.5"
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          search.current?.focus()
+        }}
+        onKeyDownCapture={onKeyDown}
+      >
+        <header className="flex h-11 shrink-0 items-center gap-2 border-b px-4 pr-12">
+          <DialogTitle size="compact">{deviceText('title')}</DialogTitle>
+          {isMacUserAgent() && (
+            <span className="font-mono opacity-60">
+              <ShortcutKeyCombo size="compact" keys={['⌘⇧S']} />
+            </span>
+          )}
+          <div className="ml-auto flex items-center gap-0.5">
             <Button
               size="icon-sm"
               variant="ghost"
@@ -218,114 +225,154 @@ export function WorkBoardDeviceConsoleDialog({
             >
               <RefreshCw />
             </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon-sm"
+                  variant={register ? 'secondary' : 'ghost'}
+                  disabled={!settings}
+                  aria-pressed={register}
+                  aria-label={translate(
+                    'workBoard.native.configureDevices',
+                    'Configure device list'
+                  )}
+                  onClick={() => setRegister(!register)}
+                >
+                  <Settings2 />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {translate('workBoard.native.configureDevices', 'Configure device list')}
+              </TooltipContent>
+            </Tooltip>
           </div>
-          <div className="flex gap-1">
-            {['all', 'ios', 'android'].map((k) => (
-              <Button
-                key={k}
-                variant={platform === k ? 'secondary' : 'ghost'}
-                size="xs"
-                aria-pressed={platform === k}
-                onClick={() => setPlatform(k)}
-              >
-                {k === 'all'
-                  ? deviceText(k)
-                  : k === 'ios'
-                    ? translate('workBoard.native.iosPlatform', 'iOS')
-                    : translate('workBoard.native.androidPlatform', 'Android')}
-              </Button>
-            ))}
-          </div>
-          <div className="min-h-0 space-y-4 scrollbar-sleek overflow-y-auto">
-            {groups.map(({ name: k, rows: group }) => {
-              return (
-                group.length > 0 && (
-                  <section key={k}>
-                    <h3 className="mb-1 px-2 text-xs font-medium text-muted-foreground">
-                      {deviceText(k)} · {group.length}
-                    </h3>
-                    {group.map((d) => {
-                      const shortcut = devices.indexOf(d) + 1
-                      const Icon = d.kind === 'usb' ? Usb : d.kind === 'avd' ? Cpu : Smartphone
-                      return (
-                        <button
-                          key={d.key}
-                          data-device-row=""
-                          ref={(node) => {
-                            if (node) {
-                              rows.current.set(d.key, node)
-                            } else {
-                              rows.current.delete(d.key)
-                            }
-                          }}
-                          aria-pressed={selected?.key === d.key}
-                          onClick={() => {
-                            setRegister(false)
-                            setKey(d.key)
-                          }}
-                          className="flex w-full items-start gap-2 rounded-md px-2 py-2 text-left hover:bg-accent aria-pressed:bg-accent"
-                        >
-                          <Icon className="mt-0.5 size-4 shrink-0" />
-                          <span className="grid min-w-0 flex-1 gap-1">
-                            <strong className="truncate text-sm">{d.alias || d.name}</strong>
-                            <span className="truncate text-xs text-muted-foreground">
-                              {[d.platform === 'ios' ? 'iOS' : 'Android', d.model, d.version]
-                                .filter(Boolean)
-                                .join(' · ')}
+        </header>
+        <div className="flex min-h-0 flex-1">
+          <aside className="flex w-[34%] shrink-0 flex-col gap-2 border-r bg-muted/30 p-3 sm:w-[268px]">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                variant="sidebarSearch"
+                inset="leadingIcon"
+                surface="background"
+                focusFeedback="border"
+                ref={search}
+                density="compact"
+                value={query}
+                aria-label={deviceText('search')}
+                placeholder={deviceText('search')}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+            <Tabs value={platform} onValueChange={setPlatform}>
+              <TabsList size="segmented" className="w-full">
+                {['all', 'ios', 'android'].map((k) => (
+                  <TabsTrigger key={k} value={k}>
+                    {k === 'all'
+                      ? deviceText(k)
+                      : k === 'ios'
+                        ? translate('workBoard.native.iosPlatform', 'iOS')
+                        : translate('workBoard.native.androidPlatform', 'Android')}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+            <div className="min-h-0 flex-1 space-y-1 scrollbar-sleek overflow-y-auto p-0.5">
+              {groups.map(({ name: k, rows: group }) => {
+                return (
+                  group.length > 0 && (
+                    <section key={k}>
+                      <h3 className="px-2 pt-2.5 pb-1 text-2xs font-medium text-muted-foreground">
+                        {deviceText(k)} · {group.length}
+                      </h3>
+                      {group.map((d) => {
+                        const shortcut = devices.indexOf(d) + 1
+                        const Icon = d.kind === 'usb' ? Usb : d.kind === 'avd' ? Cpu : Smartphone
+                        return (
+                          <button
+                            key={d.key}
+                            data-device-row=""
+                            ref={(node) => {
+                              if (node) {
+                                rows.current.set(d.key, node)
+                              } else {
+                                rows.current.delete(d.key)
+                              }
+                            }}
+                            aria-pressed={selected?.key === d.key}
+                            onClick={() => {
+                              setRegister(false)
+                              setKey(d.key)
+                            }}
+                            className="group flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left hover:bg-accent/60 aria-pressed:bg-background aria-pressed:shadow-xs aria-pressed:ring-1 aria-pressed:ring-border/70"
+                          >
+                            <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                            <span className="grid min-w-0 flex-1 gap-1">
+                              <strong className="truncate text-sm font-medium">
+                                {d.alias || d.name}
+                              </strong>
+                              <span className="truncate text-xs text-muted-foreground">
+                                {[d.platform === 'ios' ? 'iOS' : 'Android', d.model, d.version]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </span>
+                              <span className="flex flex-wrap gap-1 empty:hidden">
+                                {d.works.map((w) => (
+                                  <Badge variant="secondary" key={w.identifier}>
+                                    {w.identifier}
+                                  </Badge>
+                                ))}
+                                {d.lease && <Badge variant="warning">{deviceText('leased')}</Badge>}
+                              </span>
                             </span>
-                            <span className="flex flex-wrap gap-1">
-                              {d.works.map((w) => (
-                                <Badge variant="secondary" key={w.identifier}>
-                                  {w.identifier}
-                                </Badge>
-                              ))}
-                              {d.lease && <Badge variant="warning">{deviceText('leased')}</Badge>}
-                            </span>
-                          </span>
-                          {isMacUserAgent() && shortcut <= 9 && (
-                            <ShortcutKeyCombo size="compact" keys={['⌘', String(shortcut)]} />
-                          )}
-                          <span
-                            aria-label={deviceText(d.online ? 'online' : 'stopped')}
-                            className={`mt-2 size-2 shrink-0 rounded-full ${
-                              d.online ? 'bg-primary' : 'bg-muted-foreground/40'
-                            }`}
-                          />
-                        </button>
-                      )
-                    })}
-                  </section>
+                            {isMacUserAgent() && shortcut <= 9 && (
+                              <span
+                                className={
+                                  d.online
+                                    ? 'font-mono opacity-70'
+                                    : 'font-mono opacity-0 group-hover:opacity-70 group-aria-pressed:opacity-70'
+                                }
+                              >
+                                <ShortcutKeyCombo size="compact" keys={[`⌘${shortcut}`]} />
+                              </span>
+                            )}
+                            <span
+                              aria-label={deviceText(d.online ? 'online' : 'stopped')}
+                              className={`mt-1.5 shrink-0 rounded-full ${
+                                d.online
+                                  ? 'size-2 bg-status-success'
+                                  : 'size-1.5 bg-muted-foreground/30'
+                              }`}
+                            />
+                          </button>
+                        )
+                      })}
+                    </section>
+                  )
                 )
-              )
-            })}
-            {inventory.warnings.map((w) => (
-              <p className="break-words text-xs text-muted-foreground" key={w}>
-                {w}
-              </p>
-            ))}
+              })}
+              {inventory.warnings.map((w) => (
+                <p className="break-words text-xs text-muted-foreground" key={w}>
+                  {w}
+                </p>
+              ))}
+            </div>
+          </aside>
+          <div className="flex min-w-0 flex-1 flex-col bg-background">
+            {register && settings ? (
+              <WorkBoardDeviceRegistration
+                settings={settings}
+                close={() => setRegister(false)}
+                refresh={refresh}
+              />
+            ) : selected ? (
+              <DeviceDetails key={selected.key} d={selected} refresh={refresh} />
+            ) : (
+              <p className="p-4 text-sm text-muted-foreground">{deviceText('none')}</p>
+            )}
           </div>
-          <Button
-            disabled={!settings}
-            className="mt-auto"
-            size="xs"
-            variant="ghost"
-            onClick={() => setRegister(true)}
-          >
-            {translate('workBoard.native.configureDevices', 'Configure device list')}
-          </Button>
-        </aside>
-        {register && settings ? (
-          <WorkBoardDeviceRegistration
-            settings={settings}
-            close={() => setRegister(false)}
-            refresh={refresh}
-          />
-        ) : selected ? (
-          <DeviceDetails key={selected.key} d={selected} refresh={refresh} />
-        ) : (
-          <p className="p-4 text-sm text-muted-foreground">{deviceText('none')}</p>
-        )}
-      </div>
-    </BoardDialog>
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }

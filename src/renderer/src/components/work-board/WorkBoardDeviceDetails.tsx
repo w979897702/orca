@@ -1,11 +1,21 @@
 import { withBoardActionCleanup } from './work-board-actions'
 import { DeviceColors } from './WorkBoardSimulatorSettingsDialog'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Copy, RefreshCw, Star } from 'lucide-react'
+import {
+  Copy,
+  RefreshCw,
+  Star,
+  Cpu,
+  Smartphone,
+  Usb,
+  Pencil,
+  RotateCcw,
+  Bug,
+  Network
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { useIntlLocale } from '@/i18n/use-translate'
 import type { ConsoleDevice, DeviceIdentity } from '../../../../shared/work-items/device-console'
@@ -19,46 +29,62 @@ import {
   useDeviceText
 } from './work-board-device-actions'
 
-function Section({ name, children }: { name: string; children: ReactNode }) {
+function Section({
+  name,
+  action,
+  children
+}: {
+  name: string
+  action?: ReactNode
+  children: ReactNode
+}) {
   return (
-    <section className="space-y-2 rounded-lg border p-3">
-      <h3 className="text-sm font-semibold">{name}</h3>
-      {children}
+    <section>
+      <div className="mb-1 flex h-5 items-center justify-between px-0.5">
+        <h3 className="text-xs font-medium text-muted-foreground">{name}</h3>
+        {action}
+      </div>
+      <div className="space-y-2 rounded-xl border border-border/70 bg-muted/20 p-3">{children}</div>
     </section>
   )
 }
-function CopyButton({ text }: { text: string }) {
+function CopyValue({ text, label }: { text?: string; label?: string }) {
   const deviceText = useDeviceText()
   return (
     <Button
-      size="icon-sm"
-      variant="ghost"
-      aria-label={deviceText('copy')}
-      title={deviceText('copy')}
+      size={label ? 'xs' : 'xs-compact'}
+      variant={label ? 'outline' : 'ghost-muted'}
+      disabled={!text}
+      className="min-w-0 max-w-full justify-start"
+      title={text}
+      aria-label={`${deviceText('copy')} ${label ?? ''} ${text ?? ''}`}
       onClick={() =>
+        text &&
         void window.api.ui.writeClipboardText(text).then(
           () => toast.success(deviceText('copied')),
           (e) => toast.error(String(e))
         )
       }
     >
-      <Copy />
+      {label && <span className="text-muted-foreground">{label}</span>}
+      <span className="truncate font-mono">{text || '—'}</span>
+      <Copy className="ml-auto size-3 shrink-0 opacity-60" />
     </Button>
   )
 }
-
 export function DeviceDetails({ d, refresh }: { d: ConsoleDevice; refresh: () => Promise<void> }) {
   const deviceText = useDeviceText()
   const locale = useIntlLocale()
   const [identity, setIdentity] = useState<DeviceIdentity | null>(null)
-  const [error, setError] = useState('')
+  const [failed, setFailed] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [alias, setAlias] = useState(d.alias)
   const [saving, setSaving] = useState(false)
   const [reading, setReading] = useState(0)
   useEffect(() => {
     let active = true
     setIdentity(null)
-    setError('')
+    setFailed(false)
     if (d.online) {
       void boardRpc('devices.identity', { key: d.key, transport: d.transport }).then(
         (result) => {
@@ -66,9 +92,9 @@ export function DeviceDetails({ d, refresh }: { d: ConsoleDevice; refresh: () =>
             setIdentity(result)
           }
         },
-        (e) => {
+        () => {
           if (active) {
-            setError(String(e))
+            setFailed(true)
           }
         }
       )
@@ -91,55 +117,96 @@ export function DeviceDetails({ d, refresh }: { d: ConsoleDevice; refresh: () =>
       async () => {
         await boardRpc('devices.configure', { ...target, patch })
         await refresh()
+        if (patch.alias !== undefined) {
+          setEditing(false)
+        }
       },
       () => setSaving(false)
     ).catch((e) => toast.error(String(e)))
   }
   const identifier = d.serial ?? d.id
   const caps = identity?.capabilities
+  const PlatformIcon = d.kind === 'usb' ? Usb : d.kind === 'avd' ? Cpu : Smartphone
   return (
-    <article className="min-w-0 space-y-3 scrollbar-sleek overflow-y-auto p-4">
-      <div className="flex items-center gap-2">
-        <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{d.alias || d.name}</h2>
-        <Badge variant="secondary">{deviceText(d.online ? 'online' : 'stopped')}</Badge>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label={deviceText('favorite')}
-          aria-pressed={d.favorite}
-          disabled={saving}
-          onClick={() => void configure({ favorite: !d.favorite })}
-        >
-          <Star className={d.favorite ? 'fill-current' : ''} />
-        </Button>
-      </div>
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <span className="break-all font-mono">{identifier}</span>
-        <CopyButton text={identifier} />
-      </div>
-      {d.kind === 'usb' && (
-        <form
-          className="flex items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void configure({ alias })
-          }}
-        >
-          <Input
-            density="compact"
-            aria-label={deviceText('alias')}
-            placeholder={deviceText('alias')}
-            value={alias}
-            maxLength={160}
-            onChange={(e) => setAlias(e.target.value)}
-          />
-          <Button size="xs" disabled={saving || alias === d.alias}>
-            {deviceText('save')}
+    <article className="min-h-0 min-w-0 space-y-2.5 scrollbar-sleek overflow-y-auto px-4 py-3">
+      <div className="flex items-start gap-2.5 border-b pb-3">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border bg-muted/60">
+          <PlatformIcon className="size-5 text-muted-foreground" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {editing ? (
+              <form
+                className="flex min-w-0 flex-1 items-center gap-1"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void configure({ alias })
+                }}
+              >
+                <Input
+                  autoFocus
+                  density="compact"
+                  aria-label={deviceText('alias')}
+                  value={alias}
+                  maxLength={160}
+                  onChange={(e) => setAlias(e.target.value)}
+                />
+                <Button size="xs" disabled={saving}>
+                  {deviceText('save')}
+                </Button>
+              </form>
+            ) : (
+              <h2 className="min-w-0 max-w-full truncate text-base font-semibold tracking-tight">
+                {d.kind === 'usb' ? (
+                  <button
+                    className="inline-flex max-w-full items-center gap-1"
+                    title={deviceText('alias')}
+                    onClick={() => {
+                      setAlias(d.alias)
+                      setEditing(true)
+                    }}
+                  >
+                    <span className="truncate">{d.alias || d.name}</span>
+                    <Pencil className="size-3 shrink-0 text-muted-foreground" />
+                  </button>
+                ) : (
+                  d.alias || d.name
+                )}
+              </h2>
+            )}
+            <span
+              className={`shrink-0 rounded-full border px-1.5 text-2xs ${d.online ? 'border-status-success-border bg-status-success-background text-status-success' : 'border-transparent bg-muted text-muted-foreground'}`}
+            >
+              {deviceText(d.online ? 'onlineShort' : 'stoppedShort')}
+            </span>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-2xs text-muted-foreground">
+            <span>
+              {[
+                d.model,
+                [d.platform === 'ios' ? 'iOS' : 'Android', d.version].filter(Boolean).join(' ')
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+            <CopyValue text={identifier} />
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={deviceText('favorite')}
+            aria-pressed={d.favorite}
+            disabled={saving}
+            onClick={() => void configure({ favorite: !d.favorite })}
+          >
+            <Star
+              className={d.favorite ? 'fill-current text-status-warning' : 'text-muted-foreground'}
+            />
           </Button>
-        </form>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <DeviceControls d={d} refresh={refresh} />
+          <DeviceControls d={d} refresh={refresh} hero />
+        </div>
       </div>
       <Section name={deviceText('ownership')}>
         <div className="space-y-1 text-xs">
@@ -150,7 +217,10 @@ export function DeviceDetails({ d, refresh }: { d: ConsoleDevice; refresh: () =>
               </p>
             ))
           ) : (
-            <p>{deviceText('unbound')}</p>
+            <p className="text-muted-foreground">
+              {deviceText('unbound')}
+              {!d.lease && ` · ${deviceText('idle')}`}
+            </p>
           )}
           {d.lease && (
             <div className="space-y-1 break-all text-muted-foreground">
@@ -165,18 +235,12 @@ export function DeviceDetails({ d, refresh }: { d: ConsoleDevice; refresh: () =>
           )}
         </div>
       </Section>
-      <Section name={deviceText('identity')}>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {(['uid', 'did'] as const).map((k) => (
-            <div key={k} className="flex items-center gap-1">
-              <strong>{k.toUpperCase()}</strong>
-              <span className="font-mono">{identity?.[k] || '—'}</span>
-              {identity?.[k] && <CopyButton text={identity[k]} />}
-            </div>
-          ))}
+      <Section
+        name={deviceText('identity')}
+        action={
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon-xs"
             disabled={!d.online}
             title={deviceText('refresh')}
             aria-label={deviceText('refresh')}
@@ -184,17 +248,26 @@ export function DeviceDetails({ d, refresh }: { d: ConsoleDevice; refresh: () =>
           >
             <RefreshCw />
           </Button>
+        }
+      >
+        <div className="grid grid-cols-2 gap-2">
+          {(['uid', 'did'] as const).map((key) => (
+            <CopyValue key={key} label={key.toUpperCase()} text={identity?.[key] || undefined} />
+          ))}
         </div>
-        {error && (
-          <p role="status" className="break-words text-xs text-muted-foreground">
-            {error}
+        {failed && (
+          <p role="status" className="text-xs text-muted-foreground">
+            {deviceText(d.kind === 'ios' ? 'identityUnavailable' : 'paradoorUnavailable')}
           </p>
         )}
         {d.kind !== 'ios' && (
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-3 gap-1.5">
             {(['resetDid', 'openDebugPanel', 'openNetworkConfig'] as const).map((action) => (
               <DeviceAction
                 key={action}
+                icon={
+                  { resetDid: RotateCcw, openDebugPanel: Bug, openNetworkConfig: Network }[action]
+                }
                 label={deviceText(action)}
                 disabled={
                   !d.online ||
@@ -215,27 +288,27 @@ export function DeviceDetails({ d, refresh }: { d: ConsoleDevice; refresh: () =>
         )}
       </Section>
       <Section name={deviceText('clipboard')}>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <ClipboardActions d={d} />
         </div>
       </Section>
       <Section name={deviceText('settings')}>
-        <div className="flex flex-wrap gap-4">
+        <div className="grid gap-2">
           {(
             ['registered', 'pool', ...(d.kind === 'avd' ? ['disableVulkan' as const] : [])] as const
           ).map((k) => (
-            <label key={k} className="flex items-center gap-2 text-xs">
+            <label key={k} className="flex items-center justify-between gap-2 text-xs">
+              {deviceText(k)}
               <Switch
                 size="compact"
                 disabled={saving}
                 checked={d[k]}
                 onCheckedChange={(on) => void configure({ [k]: on })}
               />
-              {deviceText(k)}
             </label>
           ))}
         </div>
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex items-center justify-between border-t border-border/60 pt-1 text-xs">
           {deviceText('color')}
           <DeviceColors
             value={d.hue}

@@ -56,7 +56,7 @@ export function DeviceColors({
             onClick={() => change(hue)}
           >
             <span
-              className={`size-3 rounded-full border bg-muted ${value === hue ? 'ring-1 ring-foreground ring-offset-2 ring-offset-background' : ''}`}
+              className={`size-3 rounded-full border bg-muted ${value === hue ? 'ring-2 ring-foreground/60 ring-offset-2 ring-offset-background ring-offset-background' : ''}`}
               style={hue === undefined ? undefined : { backgroundColor: `oklch(0.73 0.16 ${hue})` }}
             />
           </Button>

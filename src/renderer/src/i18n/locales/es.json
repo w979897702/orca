@@ -32197,7 +32197,12 @@
       "all": "Todos",
       "leased": "Reservado",
       "none": "No hay dispositivos coincidentes",
-      "rebind": "Cambiar vínculo"
+      "rebind": "Cambiar vínculo",
+      "onlineShort": "En línea",
+      "stoppedShort": "Sin conexión",
+      "idle": "Libre",
+      "identityUnavailable": "Identidad de la app no disponible.",
+      "paradoorUnavailable": "La versión interna de Paradoor no está disponible."
     },
     "direct": {
       "import": "Importar espacios de trabajo",

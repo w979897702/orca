@@ -32188,7 +32188,12 @@
       "all": "Tous",
       "leased": "Réservé",
       "none": "Aucun appareil correspondant",
-      "rebind": "Modifier le lien"
+      "rebind": "Modifier le lien",
+      "onlineShort": "En ligne",
+      "stoppedShort": "Hors ligne",
+      "idle": "Libre",
+      "identityUnavailable": "Identité de l’application indisponible.",
+      "paradoorUnavailable": "La version interne de Paradoor est indisponible."
     },
     "direct": {
       "import": "Importer des espaces de travail",

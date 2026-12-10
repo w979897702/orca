@@ -32113,7 +32113,12 @@
       "all": "Tümü",
       "leased": "Kiralandı",
       "none": "Eşleşen cihaz yok",
-      "rebind": "Bağlantıyı değiştir"
+      "rebind": "Bağlantıyı değiştir",
+      "onlineShort": "Çevrimiçi",
+      "stoppedShort": "Çevrimdışı",
+      "idle": "Boş",
+      "identityUnavailable": "Uygulama kimliği okunamadı.",
+      "paradoorUnavailable": "Paradoor dahili sürümü kullanılamıyor."
     },
     "direct": {
       "import": "Çalışma alanlarını içe aktar",

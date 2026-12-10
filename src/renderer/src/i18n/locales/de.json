@@ -31680,7 +31680,12 @@
       "all": "Alle",
       "leased": "Reserviert",
       "none": "Keine passenden Geräte",
-      "rebind": "Zuordnung ändern"
+      "rebind": "Zuordnung ändern",
+      "onlineShort": "Online",
+      "stoppedShort": "Offline",
+      "idle": "Frei",
+      "identityUnavailable": "App-Identität nicht verfügbar.",
+      "paradoorUnavailable": "Interner Paradoor-Build nicht verfügbar."
     },
     "direct": {
       "import": "Arbeitsbereiche importieren",

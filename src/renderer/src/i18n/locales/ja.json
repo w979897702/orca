@@ -31257,7 +31257,12 @@
       "all": "すべて",
       "leased": "使用中",
       "none": "一致する端末がありません",
-      "rebind": "割り当てを変更"
+      "rebind": "割り当てを変更",
+      "onlineShort": "オンライン",
+      "stoppedShort": "オフライン",
+      "idle": "空き",
+      "identityUnavailable": "アプリの識別情報を取得できません。",
+      "paradoorUnavailable": "Paradoor の内部ビルドを利用できません。"
     },
     "direct": {
       "import": "ワークスペースをインポート",

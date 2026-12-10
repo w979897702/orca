@@ -1,5 +1,14 @@
 import { withBoardActionCleanup } from './work-board-actions'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  AppWindow,
+  Play,
+  Square,
+  Sun,
+  type LucideIcon
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -48,10 +57,16 @@ export function deviceTarget(d: ConsoleDevice) {
 }
 export function DeviceAction({
   label,
+  icon: Icon,
+  variant = 'outline',
+  danger,
   run,
   disabled = false
 }: {
   label: string
+  icon?: LucideIcon
+  variant?: 'outline' | 'default'
+  danger?: boolean
   run: () => Promise<unknown>
   disabled?: boolean
 }) {
@@ -60,7 +75,8 @@ export function DeviceAction({
   return (
     <Button
       size="xs"
-      variant="outline"
+      variant={variant}
+      className={danger ? 'group' : undefined}
       disabled={busy || disabled}
       onClick={async () => {
         setBusy(true)
@@ -73,20 +89,38 @@ export function DeviceAction({
         ).catch((e) => toast.error(String(e)))
       }}
     >
-      {label}
+      {Icon && (
+        <Icon
+          className={danger ? 'size-3 shrink-0 group-hover:text-destructive' : 'size-3 shrink-0'}
+        />
+      )}
+      <span className={danger ? 'truncate group-hover:text-destructive' : 'truncate'}>{label}</span>
     </Button>
   )
 }
 
-export function DeviceControls({ d, refresh }: { d: ConsoleDevice; refresh: () => Promise<void> }) {
+export function DeviceControls({
+  d,
+  refresh,
+  hero = false
+}: {
+  d: ConsoleDevice
+  refresh: () => Promise<void>
+  hero?: boolean
+}) {
   const deviceText = useDeviceText()
   const actions: ('start' | 'stop' | 'unlock' | 'focus')[] =
-    d.kind === 'usb' ? ['unlock'] : d.online ? ['stop', 'focus'] : ['start']
+    d.kind === 'usb' ? ['unlock'] : d.online ? ['focus', 'stop'] : ['start']
   return (
     <>
       {actions.map((action) => (
         <DeviceAction
           key={action}
+          icon={
+            hero ? { start: Play, stop: Square, unlock: Sun, focus: AppWindow }[action] : undefined
+          }
+          variant={hero && (action === 'start' || action === 'focus') ? 'default' : 'outline'}
+          danger={hero && action === 'stop'}
           disabled={d.missing || (d.kind === 'usb' && !d.online)}
           label={deviceText(action)}
           run={async () => {
@@ -106,6 +140,7 @@ export function ClipboardActions({ d }: { d: ConsoleDevice }) {
       {(['toDevice', 'fromDevice'] as const).map((direction) => (
         <DeviceAction
           key={direction}
+          icon={direction === 'toDevice' ? ArrowUpFromLine : ArrowDownToLine}
           disabled={!d.online}
           label={deviceText(direction)}
           run={async () => {

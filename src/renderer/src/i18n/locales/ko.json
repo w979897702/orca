@@ -32036,7 +32036,12 @@
       "all": "전체",
       "leased": "임대 중",
       "none": "일치하는 기기 없음",
-      "rebind": "연결 변경"
+      "rebind": "연결 변경",
+      "onlineShort": "온라인",
+      "stoppedShort": "오프라인",
+      "idle": "사용 가능",
+      "identityUnavailable": "앱 식별 정보를 읽을 수 없습니다.",
+      "paradoorUnavailable": "Paradoor 내부 빌드를 사용할 수 없습니다."
     },
     "direct": {
       "import": "작업 공간 가져오기",
