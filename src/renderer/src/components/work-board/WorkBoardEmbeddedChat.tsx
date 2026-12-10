@@ -6,6 +6,7 @@ import { NativeChatComposerEditorOwner } from '@/components/native-chat/composer
 import { NativeChatHostOutageOwner } from '@/components/native-chat/host-access/native-chat-host-outage-owner'
 import { NativeChatPaneLifetime } from '@/components/native-chat/pane/ownership/native-chat-pane-lifetime'
 import { NativeChatViewTabContext } from '@/components/native-chat/pane/ownership/native-chat-view-memory'
+import { NativeChatWorkBoardContext } from '@/components/native-chat/links/actions/native-chat-link-click-context'
 import { ActivityPortalContainer } from '@/components/ui/activity-portal-container'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -89,21 +90,24 @@ function ChatSlot({
                 <Suspense fallback={<LoadingChat />}>
                   {readOnly ? (
                     <WorkBoardHistoryChat
+                      tabId={tab.id}
                       sessionId={sessionId}
                       agent={tab.agentSessionAgent}
                       visible={visible}
                     />
                   ) : (
-                    <NativeChatView
-                      mode="structured"
-                      tabId={tab.id}
-                      groupId={tab.groupId}
-                      sessionId={sessionId}
-                      agent={tab.agentSessionAgent}
-                      target={localChatTarget}
-                      isVisible={visible}
-                      isFocusedGroup={visible && focused}
-                    />
+                    <NativeChatWorkBoardContext value={true}>
+                      <NativeChatView
+                        mode="structured"
+                        tabId={tab.id}
+                        groupId={tab.groupId}
+                        sessionId={sessionId}
+                        agent={tab.agentSessionAgent}
+                        target={localChatTarget}
+                        isVisible={visible}
+                        isFocusedGroup={visible && focused}
+                      />
+                    </NativeChatWorkBoardContext>
                   )}
                 </Suspense>
               </Activity>

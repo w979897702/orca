@@ -1,7 +1,6 @@
 import {
   downloadAndOpenRemoteTerminalFile,
-  downloadRemoteTerminalFile,
-  downloadRemoteTerminalFolder
+  openOrDownloadTerminalPath
 } from './terminal-remote-file-download-open'
 import { isMissingRuntimePathError } from '@/runtime/files/metadata/runtime-file-metadata-client'
 import { useAppStore } from '@/store/index'
@@ -49,7 +48,7 @@ export function openDetectedFilePath(
   deps: TerminalFileOpenDeps
 ): void {
   const { runtimeEnvironmentId } = deps
-  const openWithSystemDefault = deps.openWithSystemDefault === true || deps.downloadOnly === true
+  const openWithSystemDefault = Boolean(deps.openWithSystemDefault || deps.downloadOnly)
   let { worktreeId, worktreePath } = deps
   let mappedFilePath = mapTerminalFilePath(
     filePath,
@@ -170,11 +169,15 @@ export function openDetectedFilePath(
       refuseExplicitNonEditorRoute()
       return
     }
-    // Why: download-only never opens or reveals the path, even one that turned out to be on this computer.
-    if (deps.downloadOnly) {
-      await (statResult.isDirectory
-        ? downloadRemoteTerminalFolder(fileContext, mappedFilePath)
-        : downloadRemoteTerminalFile(fileContext, mappedFilePath, hostGrant))
+    if (deps.downloadOnly || deps.openWithSystemDefault === 'required') {
+      await openOrDownloadTerminalPath(fileContext, mappedFilePath, {
+        downloadOnly: deps.downloadOnly,
+        isDirectory: statResult.isDirectory,
+        canOpenWithSystemDefault,
+        location: line === null ? undefined : { line, column: column ?? undefined },
+        grant: hostGrant,
+        isCurrent: isCurrentRequest
+      })
       return
     }
     // Remote hints promise Orca before resolution; explicit group requests must reach HTML branch to be refused.

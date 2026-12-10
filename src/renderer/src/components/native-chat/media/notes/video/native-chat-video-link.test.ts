@@ -45,9 +45,18 @@ it('opens notes only for a video whose workspace is known to be on this computer
   expect(nativeChatVideoLinkRoute(STATE, link('/work/demo.mp4'), false)).toBe('not-local')
 })
 
+it('任务中心已匹配的本机会话可补足缺失的工作区记录，但不能覆盖远端归属', () => {
+  const video = { ...link('/work/demo.mp4'), knownLocalSession: true }
+  owner.host = null
+  expect(nativeChatVideoLinkRoute(STATE, video, false)).toBe('notes')
+  owner.host = 'ssh:box'
+  expect(nativeChatVideoLinkRoute(STATE, video, false)).toBe('not-local')
+})
+
 it('an attached video opens as any attached file does, whatever the click', () => {
   const attached = '/data/agent-session-attachments/0a1b2c3d-0a1b-0a1b-0a1b-0a1b2c3d4e5f/clip.mp4'
   expect(nativeChatVideoLinkRoute(STATE, link(attached), false)).toBe('attached')
+  const openFallback = vi.fn()
   const openInEditor = vi.fn()
   const root = document.createElement('div')
   root.dataset.nativeChatRoot = 'true'
@@ -61,10 +70,12 @@ it('an attached video opens as any attached file does, whatever the click', () =
       absolutePath: attached,
       root,
       anchor,
-      openInEditor
+      openInEditor,
+      openFallback
     })
   })
-  expect(openInEditor).toHaveBeenCalledTimes(1)
+  expect(openFallback).toHaveBeenCalledTimes(1)
+  expect(openInEditor).not.toHaveBeenCalled()
   expect(notes.result.current).toBeNull()
 })
 

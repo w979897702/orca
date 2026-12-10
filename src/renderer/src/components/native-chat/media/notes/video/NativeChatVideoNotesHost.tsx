@@ -37,7 +37,8 @@ export function NativeChatVideoNotesHost({
   useEffect(() => {
     if (request && folder) {
       closeNativeChatVideoNotes(request)
-      request.openInEditor()
+      const openFolder = request.openFallback ?? request.openInEditor
+      openFolder()
     }
   }, [request, folder])
   // Shown once the path is known not to be a folder, so one named like a video never flashes the

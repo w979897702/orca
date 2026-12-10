@@ -11,6 +11,7 @@ export type NativeChatVideoNotesRequest = {
   opener: HTMLElement
   /** The editor tab the link would have opened. */
   openInEditor: () => void
+  openFallback?: () => void
 }
 
 let current: NativeChatVideoNotesRequest | null = null

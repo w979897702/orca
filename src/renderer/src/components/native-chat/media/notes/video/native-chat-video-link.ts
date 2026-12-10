@@ -8,15 +8,17 @@ import { filePreviewForPath } from '../../../../../../../shared/file-preview/fil
 import { isChatAttachmentStorePath } from '../../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import { openNativeChatVideoNotes } from './native-chat-video-notes-request'
 
-/** How a chat link to a video opens: in the notes viewer when the file is provably on this
- *  computer; otherwise as before (the editor), with the reason said once: 'web' in the web client,
- *  'not-local' for a workspace elsewhere, 'attached' for a video in the chat's attachment store.
- *  Not a video: null. */
+/** 本机视频在聊天中预览，其余视频由当前聊天的文件打开策略处理。 */
 export type NativeChatVideoLinkRoute = 'notes' | NativeChatVideoNotesUnavailable | null
 
 export function nativeChatVideoLinkRoute(
   state: WorktreeRuntimeOwnerState,
-  link: { absolutePath: string; worktreeId: string; runtimeEnvironmentId: string | null },
+  link: {
+    absolutePath: string
+    worktreeId: string
+    runtimeEnvironmentId: string | null
+    knownLocalSession?: boolean
+  },
   webClient: boolean = isWebClientLocation()
 ): NativeChatVideoLinkRoute {
   if (!isNativeChatVideoPath(link.absolutePath)) {
@@ -30,11 +32,11 @@ export function nativeChatVideoLinkRoute(
   if (isChatAttachmentStorePath(link.absolutePath)) {
     return 'attached'
   }
-  // Only a workspace whose owner is known to be this computer: an SSH host, a paired server, or an
-  // owner not yet known keeps the editor route, which knows how to reach the file there.
+  // 工作区记录尚未加载时，仅已匹配的本机会话可补足主机归属。
+  const owner = getKnownExecutionHostIdForWorktree(state, link.worktreeId)
   const local =
     link.runtimeEnvironmentId === null &&
-    getKnownExecutionHostIdForWorktree(state, link.worktreeId) === 'local'
+    (owner === 'local' || (owner === null && link.knownLocalSession))
   return local ? 'notes' : 'not-local'
 }
 
@@ -117,6 +119,7 @@ export function openNativeChatVideoLink(args: {
   root: HTMLElement | null
   anchor: HTMLElement
   openInEditor: () => void
+  openFallback?: () => void
 }): boolean {
   const { root } = args
   if (args.route === 'notes' && root) {
@@ -125,6 +128,7 @@ export function openNativeChatVideoLink(args: {
       title: basename(args.absolutePath),
       root,
       opener: args.anchor,
+      openFallback: args.openFallback,
       openInEditor: args.openInEditor
     })
     return true
@@ -132,7 +136,8 @@ export function openNativeChatVideoLink(args: {
   if (args.route === null) {
     return false
   }
-  args.openInEditor()
+  const fallback = args.openFallback ?? args.openInEditor
+  fallback()
   if (args.route !== 'notes') {
     explainNativeChatVideoNotesUnavailable(args.route)
   }

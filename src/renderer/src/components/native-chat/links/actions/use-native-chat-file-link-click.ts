@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type RefObject } from 'react'
+import { useCallback, useContext, useMemo, type RefObject } from 'react'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import type { LinkActionRequest } from '@/components/link-actions/link-action-request'
 import { openDetectedFilePath } from '@/components/terminal-pane/links/files/terminal-file-open-routing'
@@ -14,6 +14,8 @@ import type { AppState } from '@/store/types'
 import { isTerminalLinkActionActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
 import { useAppStore } from '../../../../store/index'
 import { routeNativeChatHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
+import { translate } from '@/i18n/i18n'
+import { NativeChatWorkBoardContext } from './native-chat-link-click-context'
 import { resolveNativeChatFileLink } from './native-chat-file-link'
 import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
@@ -92,10 +94,13 @@ export function useNativeChatExplicitFileOpener(
   )
 }
 
-function openNativeChatFileHref(
+export function openNativeChatFileHref(
   href: string | undefined,
   context: NativeChatFileLinkContext,
-  options: { openWithSystemDefault?: boolean; explicitDestination?: ExplicitFileOpenDestination }
+  options: {
+    openWithSystemDefault?: boolean | 'required'
+    explicitDestination?: ExplicitFileOpenDestination
+  }
 ): void {
   const route = routeNativeChatHref(href)
   if (route.kind !== 'file') {
@@ -124,6 +129,7 @@ export function useNativeChatFileLinkClick(
   request?: (request: LinkActionRequest) => void,
   rootRef?: RefObject<HTMLElement | null>
 ): CommentMarkdownLinkClickHandler | undefined {
+  const workBoard = useContext(NativeChatWorkBoardContext)
   const openFileLink = useCallback<CommentMarkdownLinkClickHandler>(
     (event, href) => {
       if (!context) {
@@ -144,8 +150,12 @@ export function useNativeChatFileLinkClick(
       }
       const anchor = event.currentTarget
       const chatRoot = nativeChatLinkRoot(anchor)
+      const openDefault = (): void =>
+        openNativeChatFileHref(href, context, {
+          openWithSystemDefault: workBoard ? 'required' : event.shiftKey
+        })
       const openInEditor = (): void =>
-        openNativeChatFileHref(href, context, { openWithSystemDefault: event.shiftKey })
+        openNativeChatFileHref(href, context, { explicitDestination: 'editor' })
       const resolved = resolveNativeChatFileLink(href, context)
       // The path on this computer, as the editor route maps it (a WSL worktree's POSIX path).
       const videoPath = !resolved
@@ -161,6 +171,7 @@ export function useNativeChatFileLinkClick(
           ? nativeChatVideoLinkRoute(state, {
               absolutePath: videoPath,
               worktreeId: context.worktreeId,
+              knownLocalSession: workBoard,
               runtimeEnvironmentId: context.runtimeEnvironmentId
             })
           : null
@@ -171,11 +182,12 @@ export function useNativeChatFileLinkClick(
           absolutePath: videoPath,
           root: chatRoot,
           anchor,
-          openInEditor
+          openInEditor: workBoard ? openInEditor : openDefault,
+          openFallback: openDefault
         })
       if (behavior === 'open' || !request) {
         if (!openVideo()) {
-          openInEditor()
+          openDefault()
         }
         return
       }
@@ -186,15 +198,43 @@ export function useNativeChatFileLinkClick(
       }
       // A keyboard-activated link has no pointer position; anchor under the link instead.
       const keyboardAnchor = event.detail === 0 ? anchor.getBoundingClientRect() : null
+      const actions = nativeChatFileLinkActions(target, context)
+      if (workBoard) {
+        const systemAction = {
+          label: translate(
+            'auto.components.terminal.pane.TerminalLinkActionPopover.openWithDefaultApp',
+            'Open with default app'
+          ),
+          run: openDefault
+        }
+        actions.primary = {
+          label:
+            videoRoute === 'notes'
+              ? translate(
+                  'auto.components.terminal.pane.TerminalLinkActionPopover.openFile',
+                  'Open file'
+                )
+              : systemAction.label,
+          run: openDefault
+        }
+        actions.alternate = videoRoute === 'notes' ? systemAction : undefined
+        actions.secondaryActions = [
+          {
+            label: translate('components.native-chat.notes.openInEditor', 'Open in editor'),
+            run: openInEditor
+          },
+          ...(actions.secondaryActions ?? [])
+        ]
+      }
       request({
         anchorX: keyboardAnchor?.left ?? event.clientX,
         anchorY: keyboardAnchor?.bottom ?? event.clientY,
         restoreFocus: () =>
           (anchor.isConnected ? anchor : rootRef?.current)?.focus({ preventScroll: true }),
-        ...withVideoPrimary(nativeChatFileLinkActions(target, context), videoRoute, openVideo)
+        ...withVideoPrimary(actions, videoRoute, openVideo)
       })
     },
-    [context, request, rootRef]
+    [context, request, rootRef, workBoard]
   )
   return context ? openFileLink : undefined
 }

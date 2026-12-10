@@ -2,6 +2,9 @@ import { createContext, useContext } from 'react'
 import type { NativeChatFileOpener } from './use-native-chat-file-link-click'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 
+// 任务中心的聊天标签已经按本机会话匹配。
+export const NativeChatWorkBoardContext = createContext(false)
+
 /** The chat's one link handler, provided by its session view; undefined where the chat cannot open links. */
 export const NativeChatLinkClickContext = createContext<
   CommentMarkdownLinkClickHandler | undefined

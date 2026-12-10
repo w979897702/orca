@@ -7,8 +7,8 @@ export type TerminalFileOpenDeps = {
   worktreePath: string
   runtimeEnvironmentId?: string | null
   wslDistro?: string | null
-  /** Shift+modifier: the OS default app, or the other link-routing browser for a local HTML file. */
-  openWithSystemDefault?: boolean
+  /** true 沿用修饰键的打开策略；required 仅交给系统应用，失败时保留当前视图。 */
+  openWithSystemDefault?: boolean | 'required'
   /** Routes like openWithSystemDefault, but only saves a copy of the file or folder; never opens it. */
   downloadOnly?: boolean
   /** Where a local HTML file opens, chosen from its popover; otherwise link routing decides. */

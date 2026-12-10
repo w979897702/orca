@@ -1,3 +1,5 @@
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
+import type { RuntimeFileOpenPosition } from '../../../../../../shared/file-access/runtime-editor-file-open'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
@@ -149,4 +151,40 @@ export function downloadRemoteTerminalFolder(
       { value0: name }
     )
   )
+}
+
+/** 显式下载或交给系统应用，失败时保留当前页面。 */
+export async function openOrDownloadTerminalPath(
+  fileContext: RuntimeFileOperationArgs,
+  filePath: string,
+  options: {
+    downloadOnly?: boolean
+    isDirectory: boolean
+    canOpenWithSystemDefault: boolean
+    location?: RuntimeFileOpenPosition
+    grant: TerminalFileGrant
+    isCurrent: () => boolean
+  }
+): Promise<void> {
+  if (options.downloadOnly) {
+    await (options.isDirectory
+      ? downloadRemoteTerminalFolder(fileContext, filePath)
+      : downloadRemoteTerminalFile(fileContext, filePath, options.grant))
+    return
+  }
+  const opened = options.canOpenWithSystemDefault
+    ? await window.api.shell
+        .openFilePath(filePath, LOCAL_EXECUTION_HOST_ID, options.location)
+        .catch(() => false)
+    : !options.isDirectory &&
+      (await downloadAndOpenRemoteTerminalFile(fileContext, filePath, options))
+  if (!opened && options.isCurrent()) {
+    toast.error(
+      translate(
+        'auto.components.terminal.pane.TerminalLinkActionPopover.openFailed',
+        "Failed to open '{{value0}}'.",
+        { value0: linkName(filePath) }
+      )
+    )
+  }
 }
