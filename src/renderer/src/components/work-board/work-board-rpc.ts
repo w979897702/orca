@@ -1,3 +1,4 @@
+import type { DataReviewAcks } from '../../../../shared/work-items/data-review'
 import type {
   ReleaseScheduleState,
   ScheduleImportResult
@@ -150,6 +151,7 @@ type BoardResults = {
   get: { item: Item; workspace: Workspace | null; sessionAgents: Choice[] }
   'pins.set': { pinnedWorkIds: string[] }
   list: {
+    dataReviewAcks: DataReviewAcks
     pinnedWorkIds: string[]
     items: Item[]
     groupOrders: Record<Item['status'], { names: (string | null)[]; version: number }>
@@ -164,6 +166,7 @@ type BoardResults = {
   }
   'todos.list': { todos: Todo[]; pendingCreations: { requestId: string }[] }
   coordinatorChoices: Choice[]
+  runDataReview: { workId: string; session: WorkBoardSession }
   runFactAudit: { workId: string; session: WorkBoardSession }
   openCoordinator: { key: string; session?: WorkBoardSession }
   'cleanup.preview': Preview

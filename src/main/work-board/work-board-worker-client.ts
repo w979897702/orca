@@ -141,16 +141,12 @@ export function callWorkBoardWorker(
 export function auditWithWorkBoardWorker(
   runtime: Runtime,
   userData: string,
-  version: string,
+  operation: 'runFactAudit' | 'runDataReview',
+  input: { version?: string; window?: 't3' | 't7'; workId?: string },
   actor: { actorType: string; threadId?: string },
   dispatch: (id: string, instruction: string) => Promise<WorkBoardSession>
 ): Promise<unknown> {
-  return callWorkBoardPort(
-    workerFor(runtime, userData),
-    'runFactAudit',
-    [{ version }, actor],
-    dispatch
-  )
+  return callWorkBoardPort(workerFor(runtime, userData), operation, [input, actor], dispatch)
 }
 
 export function launchWithWorkBoardWorker(
@@ -158,7 +154,13 @@ export function launchWithWorkBoardWorker(
   userData: string,
   id: string,
   selected: string | undefined,
-  launch: (worktree: string, route: RoleRoute) => Promise<unknown>
+  launch: (worktree: string, route: RoleRoute) => Promise<unknown>,
+  reviewCompletedWork = false
 ): Promise<unknown> {
-  return callWorkBoardPort(workerFor(runtime, userData), 'openCoordinator', [id, selected], launch)
+  return callWorkBoardPort(
+    workerFor(runtime, userData),
+    'openCoordinator',
+    [id, selected, reviewCompletedWork],
+    launch
+  )
 }

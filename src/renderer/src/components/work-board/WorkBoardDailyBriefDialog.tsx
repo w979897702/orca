@@ -1,4 +1,6 @@
+import type { ReviewWindow } from '../../../../shared/work-items/data-review'
 import {
+  BarChart3,
   CalendarClock,
   ChevronRight,
   CircleCheck,
@@ -44,11 +46,15 @@ function BriefSection({
 
 export function WorkBoardDailyBriefDialog({
   brief,
+  runDataReview,
+  ackDataReview,
   close,
   viewVersion,
   openWork,
   openSchedule
 }: {
+  runDataReview: (version: string, window: ReviewWindow) => Promise<void>
+  ackDataReview: (version: string, window: ReviewWindow) => Promise<void>
   brief: DailyBrief
   close: () => void
   viewVersion: (version: string) => void
@@ -105,6 +111,45 @@ export function WorkBoardDailyBriefDialog({
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
+          {brief.dataReviews.length > 0 && (
+            <BriefSection
+              icon={<BarChart3 className="size-4" />}
+              title={t('workBoard.calendar.observations', 'Post-release observations')}
+              count={brief.dataReviews.length}
+            >
+              <ul className="divide-y">
+                {brief.dataReviews.map((v) => (
+                  <li key={v.version} className="flex flex-wrap items-center gap-2 py-1.5">
+                    <span className="text-sm font-medium">{v.label}</span>
+                    <Badge variant="compactMuted">
+                      {t('workBoard.calendar.reviewWindow', 'Day {{day}} review', {
+                        day: v.window.slice(1)
+                      })}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">
+                      {t('workBoard.calendar.daysLive', '{{days}} days since release', {
+                        days: v.days
+                      })}
+                    </span>
+                    <Action
+                      size="xs"
+                      variant="default"
+                      run={() => runDataReview(v.label, v.window)}
+                    >
+                      {t('workBoard.calendar.startReview', 'Start review')}
+                    </Action>
+                    <Action
+                      size="xs"
+                      variant="outline"
+                      run={() => ackDataReview(v.version, v.window)}
+                    >
+                      {t('workBoard.calendar.observed', 'Mark observed')}
+                    </Action>
+                  </li>
+                ))}
+              </ul>
+            </BriefSection>
+          )}
           <BriefSection
             icon={<CalendarClock className="size-4" />}
             title={t('workBoard.brief.versions', 'Upcoming releases')}

@@ -31140,6 +31140,13 @@
     },
     "calendar": {
       "monthView": "月曆",
+      "dataReview": "上線後資料複盤",
+      "observations": "上線後資料觀察",
+      "reviewWindow": "上線 T+{{day}}",
+      "daysLive": "已上線 {{days}} 天",
+      "startReview": "開始複盤",
+      "observed": "已觀察",
+      "workData": "查看上線資料",
       "runFactAudit": "版本 FACT 核對",
       "listView": "清單",
       "previousMonth": "上個月",

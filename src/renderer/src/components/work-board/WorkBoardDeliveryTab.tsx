@@ -91,12 +91,14 @@ export function WorkRepositoryStatusList({
 }
 
 export function WorkBoardDeliveryTab({
+  runDataReview,
   item,
   workspace,
   prs,
   refresh
 }: {
   item: Item
+  runDataReview: () => Promise<void>
   workspace?: Workspace
   prs: WorkPrStatuses
   refresh: () => Promise<void>
@@ -126,18 +128,23 @@ export function WorkBoardDeliveryTab({
       <section className="pb-3">
         <div className="mb-2 flex items-center justify-between">
           <h3 className="font-semibold">{t('workBoard.delivery.stages', 'Stage checklist')}</h3>
-          <Action
-            size="xs"
-            variant="ghost"
-            disabled={!summary?.prUrls?.some(parseGitHubPrUrl)}
-            run={async () => {
-              await boardRpc('pr.refresh', { workId: item.id })
-              await refresh()
-            }}
-          >
-            <RefreshCw />
-            {t('workBoard.sentinel.refreshPr', 'Refresh PR status')}
-          </Action>
+          <div className="flex flex-wrap gap-1">
+            <Action size="xs" variant="outline" run={runDataReview}>
+              {t('workBoard.calendar.workData', 'View release data')}
+            </Action>
+            <Action
+              size="xs"
+              variant="ghost"
+              disabled={!summary?.prUrls?.some(parseGitHubPrUrl)}
+              run={async () => {
+                await boardRpc('pr.refresh', { workId: item.id })
+                await refresh()
+              }}
+            >
+              <RefreshCw />
+              {t('workBoard.sentinel.refreshPr', 'Refresh PR status')}
+            </Action>
+          </div>
         </div>
         <ul className="grid grid-cols-2 gap-x-2 gap-y-1.5">
           {stages.map((stage) => {

@@ -1,3 +1,7 @@
+import {
+  daysSinceRelease,
+  type pendingDataReviews
+} from '../../../src/shared/work-items/data-review'
 import { useState, useRef, useEffect } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ChevronLeft, ChevronRight } from 'lucide-react-native'
@@ -24,6 +28,9 @@ import { milestoneLabels, versionLabel } from './mobile-cockpit'
 import type { MobileWorkBoardItem, MobileWorkBoardProps } from './work-board-model'
 export function MobileWorkBoardAgenda({
   runFactAudit,
+  dataReviews,
+  runDataReview,
+  ackDataReview,
   mode,
   close,
   today,
@@ -36,6 +43,9 @@ export function MobileWorkBoardAgenda({
   open,
   filter
 }: {
+  dataReviews: ReturnType<typeof pendingDataReviews>
+  runDataReview?: MobileWorkBoardProps['onRunDataReview']
+  ackDataReview?: MobileWorkBoardProps['onAckDataReview']
   runFactAudit?: MobileWorkBoardProps['onRunFactAudit']
   mode: 'brief' | 'calendar'
   close: () => void
@@ -65,14 +75,18 @@ export function MobileWorkBoardAgenda({
     },
     []
   )
-  function auditButton(version: string) {
+  function actionButton(
+    label: string,
+    action?: (current: () => boolean) => Promise<void>,
+    active = false
+  ) {
     return (
       <FilterChip
-        variant="answer"
-        label={t('workBoard.calendar.runFactAudit', 'FACT audit')}
-        disabled={!runFactAudit || busy}
+        active={active}
+        label={label}
+        disabled={!action || busy}
         onPress={async () => {
-          if (!runFactAudit || request.current) {
+          if (!action || request.current) {
             return
           }
           const token = Symbol()
@@ -81,7 +95,7 @@ export function MobileWorkBoardAgenda({
           setBusy(true)
           setError('')
           try {
-            await runFactAudit(version, current, close)
+            await action(current)
           } catch (cause) {
             if (current()) {
               setError(cause instanceof Error ? cause.message : String(cause))
@@ -94,6 +108,23 @@ export function MobileWorkBoardAgenda({
           }
         }}
       />
+    )
+  }
+  function versionActions(version: string, releaseDate?: string) {
+    const released = daysSinceRelease(releaseDate, today) >= 1
+    return (
+      <View style={s.formChips}>
+        {actionButton(
+          t('workBoard.calendar.runFactAudit', 'FACT audit'),
+          runFactAudit && ((current) => runFactAudit(version, current, close)),
+          !released
+        )}
+        {actionButton(
+          t('workBoard.calendar.dataReview', 'Data review'),
+          runDataReview && ((current) => runDataReview(version, current, close)),
+          released
+        )}
+      </View>
     )
   }
   const labels = milestoneLabels(t),
@@ -132,6 +163,43 @@ export function MobileWorkBoardAgenda({
       )}
       {mode === 'brief' ? (
         <>
+          {dataReviews.length > 0 && (
+            <>
+              <SectionHeader
+                title={t('workBoard.calendar.observations', 'Post-release observations')}
+                count={dataReviews.length}
+              />
+              <ListGroup>
+                {dataReviews.map((v) => (
+                  <View key={v.version}>
+                    <ListRow
+                      title={[
+                        v.label,
+                        t('workBoard.calendar.reviewWindow', 'Day {{day}} review', {
+                          day: v.window.slice(1)
+                        })
+                      ].join(' · ')}
+                      subtitle={t('workBoard.calendar.daysLive', '{{days}} days since release', {
+                        days: v.days
+                      })}
+                    />
+                    <View style={s.formChips}>
+                      {actionButton(
+                        t('workBoard.calendar.startReview', 'Start review'),
+                        runDataReview &&
+                          ((current) => runDataReview(v.label, current, close, v.window)),
+                        true
+                      )}
+                      {actionButton(
+                        t('workBoard.calendar.observed', 'Mark observed'),
+                        ackDataReview && (() => ackDataReview(v.version, v.window))
+                      )}
+                    </View>
+                  </View>
+                ))}
+              </ListGroup>
+            </>
+          )}
           <SectionHeader title={t('workBoard.decisions', 'Decisions')} count={decisions.length} />
           <ListGroup>{workRows(decisions)}</ListGroup>
           <SectionHeader title={t('workBoard.brief.prAlerts', 'PR alerts')} count={alerts.length} />
@@ -193,7 +261,7 @@ export function MobileWorkBoardAgenda({
                     navigates
                     onPress={() => filter(v.version)}
                   />
-                  {auditButton(v.label || v.version)}
+                  {versionActions(v.label || v.version, v.releaseDate)}
                 </View>
               ))}
             </ListGroup>
@@ -311,7 +379,8 @@ export function MobileWorkBoardAgenda({
                         .join(' · ')}
                     </Text>
                   )}
-                  {selection.version && auditButton(selected?.label || selection.version)}
+                  {selection.version &&
+                    versionActions(selected?.label || selection.version, selected?.releaseDate)}
                   {selection.version && (
                     <FilterChip
                       label={t('workBoard.calendar.view', 'View in cockpit')}

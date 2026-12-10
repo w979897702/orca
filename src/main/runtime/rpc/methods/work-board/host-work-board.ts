@@ -33,7 +33,10 @@ export async function createWork(p: z.infer<typeof WorkCreate>, context: RpcCont
     workActor(context)
   )
 }
-export async function openCoordinator(p: z.infer<typeof WorkCoordinator>, context: RpcContext) {
+export async function openCoordinator(
+  p: z.infer<typeof WorkCoordinator> & { reviewCompletedWork?: boolean },
+  context: RpcContext
+) {
   return launchWithWorkBoardWorker(
     context.runtime,
     getCanonicalUserDataPath(),
@@ -65,6 +68,7 @@ export async function openCoordinator(p: z.infer<typeof WorkCoordinator>, contex
         },
         context
       )
-    }
+    },
+    p.reviewCompletedWork
   )
 }

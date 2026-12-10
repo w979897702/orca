@@ -31903,6 +31903,13 @@
     },
     "calendar": {
       "monthView": "월간",
+      "dataReview": "출시 후 데이터 분석",
+      "observations": "출시 후 관찰",
+      "reviewWindow": "출시 {{day}}일차",
+      "daysLive": "출시 후 {{days}}일",
+      "startReview": "분석 시작",
+      "observed": "확인 완료",
+      "workData": "출시 데이터 보기",
       "runFactAudit": "버전 FACT 점검",
       "listView": "목록",
       "previousMonth": "이전 달",

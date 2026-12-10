@@ -7,11 +7,27 @@ import { requireInstalledStructuredHost } from '../structured-sessions/creation/
 import { openCoordinator, workActor, workBoardCall } from './host-work-board'
 import { sendWorkInstruction } from './send-work-instruction'
 
-export async function runFactAudit({ version }: { version: string }, c: RpcContext) {
+export function runFactAudit(input: { version: string }, c: RpcContext) {
+  return runInstruction('runFactAudit', input, c)
+}
+
+export function runDataReview(
+  input: { version?: string; window?: 't3' | 't7'; workId?: string },
+  c: RpcContext
+) {
+  return runInstruction('runDataReview', input, c)
+}
+
+function runInstruction(
+  operation: 'runFactAudit' | 'runDataReview',
+  input: Parameters<typeof runDataReview>[0],
+  c: RpcContext
+) {
   return auditWithWorkBoardWorker(
     c.runtime,
     getCanonicalUserDataPath(),
-    version,
+    operation,
+    input,
     workActor(c),
     async (id, instruction) => {
       const { key, session } = z
@@ -19,9 +35,18 @@ export async function runFactAudit({ version }: { version: string }, c: RpcConte
           key: z.string(),
           session: mobileWorkBoardItem.shape.coordinator.unwrap().extend({ title: z.string() })
         })
-        .parse(await openCoordinator({ id, presentation: 'background' }, c))
+        .parse(
+          await openCoordinator(
+            {
+              id,
+              presentation: 'background',
+              reviewCompletedWork: operation === 'runDataReview' && !!input.workId
+            },
+            c
+          )
+        )
       if (session.kind !== 'chat') {
-        throw new Error('请为体检 Work 选择原生聊天主控')
+        throw new Error('请为此 Work 选择原生聊天主控')
       }
       const { item } = z
         .object({ item: z.object({ orcaCoordinator: z.string().nullable() }) })
@@ -35,7 +60,7 @@ export async function runFactAudit({ version }: { version: string }, c: RpcConte
         !record ||
         record.location.workspaceId !== session.worktreeId
       ) {
-        throw new Error('体检 Work 主控已变化，请刷新任务中心')
+        throw new Error('此 Work 主控已变化，请刷新任务中心')
       }
       const result = await sendWorkInstruction(
         c,
@@ -45,10 +70,10 @@ export async function runFactAudit({ version }: { version: string }, c: RpcConte
         instruction
       )
       if (result.outcome === 'unconfirmed') {
-        throw new Error('指令投递结果未知，请先查看体检 Work 的主控对话')
+        throw new Error('指令投递结果未知，请先查看此 Work 的主控对话')
       }
       if (result.outcome === 'sendFailed') {
-        throw new Error(result.reason || '版本 FACT 核对指令发送失败')
+        throw new Error(result.reason || 'Work 指令发送失败')
       }
       return session
     }

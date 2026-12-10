@@ -31544,6 +31544,13 @@
     },
     "calendar": {
       "monthView": "Monat",
+      "dataReview": "Datenanalyse nach Release",
+      "observations": "Beobachtungen nach Release",
+      "reviewWindow": "Analyse an Tag {{day}}",
+      "daysLive": "Seit {{days}} Tagen veröffentlicht",
+      "startReview": "Analyse starten",
+      "observed": "Als geprüft markieren",
+      "workData": "Release-Daten ansehen",
       "runFactAudit": "Versions-FACT prüfen",
       "listView": "Liste",
       "previousMonth": "Vorheriger Monat",

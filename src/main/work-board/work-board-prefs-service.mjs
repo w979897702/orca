@@ -1,3 +1,4 @@
+import { normalizeVersionKey } from '../../shared/work-items/release-calendar.ts'
 import path from 'node:path'
 import { readFileSync } from 'node:fs'
 import { writeAtomically } from './atomic-text-file.mjs'
@@ -26,8 +27,22 @@ export function workBoardPrefs(directory, workItems) {
       return normalizePins(read().pinnedWorkIds, rows)
     },
     getBoardPreferences(rows = workItems.getSnapshot().items) {
-      const { pinnedWorkIds, mobilePinnedCollapsed = false } = read()
-      return { pinnedWorkIds: normalizePins(pinnedWorkIds, rows), mobilePinnedCollapsed }
+      const { pinnedWorkIds, dataReviewAcks = {}, mobilePinnedCollapsed = false } = read()
+      return {
+        dataReviewAcks,
+        pinnedWorkIds: normalizePins(pinnedWorkIds, rows),
+        mobilePinnedCollapsed
+      }
+    },
+    setDataReviewAck(version, window) {
+      const key = normalizeVersionKey(version)
+      if (!key || !['t3', 't7'].includes(window)) {
+        throw new Error('版本或观察窗口无效')
+      }
+      const { dataReviewAcks = {} } = read()
+      dataReviewAcks[key] = { ...dataReviewAcks[key], [window]: new Date().toISOString() }
+      update({ dataReviewAcks })
+      return dataReviewAcks
     },
     setPinnedWorkIds(ids) {
       const pinnedWorkIds = normalizePins(ids, workItems.getSnapshot().items)

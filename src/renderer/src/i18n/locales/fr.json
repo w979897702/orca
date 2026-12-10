@@ -32045,6 +32045,13 @@
     },
     "calendar": {
       "monthView": "Mois",
+      "dataReview": "Bilan des données après publication",
+      "observations": "Suivi après publication",
+      "reviewWindow": "Bilan à J+{{day}}",
+      "daysLive": "En ligne depuis {{days}} jours",
+      "startReview": "Lancer le bilan",
+      "observed": "Marquer comme examiné",
+      "workData": "Voir les données de publication",
       "runFactAudit": "Vérifier les FACT de la version",
       "listView": "Liste",
       "previousMonth": "Mois précédent",

@@ -1,3 +1,4 @@
+import { pendingDataReviews } from '../../../src/shared/work-items/data-review'
 import {
   usePinnedCollapse,
   EMPTY_PR_STATUSES,
@@ -77,6 +78,9 @@ export function MobileWorkBoard({
   onCreate,
   workflowActions,
   onRunFactAudit,
+  onRunDataReview,
+  onAckDataReview,
+  dataReviewAcks,
   onOpenCoordinator,
   selectedItemId,
   onSelectItem: setSelectedItemId,
@@ -124,7 +128,9 @@ export function MobileWorkBoard({
   const unpinnedItems = items.filter((i) => !pins.includes(i.id))
   const decisions = unpinnedItems.filter((i) => needsDecision(i, prStatuses)),
     alerts = unpinnedItems.filter((i) => itemPrs(i, prStatuses).some(({ pr }) => pr.needsAttention))
+  const dataReviews = pendingDataReviews(calendar?.versions ?? [], dataReviewAcks ?? {}, today)
   const focusCount =
+    dataReviews.length +
     decisions.length +
     alerts.length +
     scheduleUnreadCount +
@@ -344,6 +350,9 @@ export function MobileWorkBoard({
       {agenda && (
         <MobileWorkBoardAgenda
           mode={agenda}
+          dataReviews={dataReviews}
+          runDataReview={disconnected ? undefined : onRunDataReview}
+          ackDataReview={disconnected ? undefined : onAckDataReview}
           runFactAudit={disconnected ? undefined : onRunFactAudit}
           close={() => setAgenda(null)}
           today={today}

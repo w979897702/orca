@@ -1,3 +1,4 @@
+import { WORK_BOARD_REVIEW_METHODS } from '../work-board/work-board-review-methods'
 import { WORK_BOARD_DELIVERY_METHODS } from './work-board-delivery-methods'
 import { WORK_BOARD_PR_METHODS } from './work-board-pr-methods'
 import { WORK_BOARD_SCHEDULE_METHODS } from './work-board-schedule-methods'
@@ -200,16 +201,7 @@ export const WORK_BOARD_METHODS = [
     params: WorkId,
     handler: async (p, c) => workBoardCall(c, 'coordinatorChoices', p.id)
   }),
-  defineMethod({
-    name: 'workBoard.runFactAudit',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: ReleaseCalendarVersion,
-    handler: async (p, c) => {
-      const { runFactAudit } = await import('../work-board/run-fact-audit')
-      return runFactAudit(p, c)
-    }
-  }),
+  ...WORK_BOARD_REVIEW_METHODS,
   defineMethod({
     name: 'workBoard.openCoordinator',
     permission: 'workspace',

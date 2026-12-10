@@ -1,3 +1,4 @@
+import { MOBILE_WORK_BOARD_REVIEW_METHODS } from '../work-board/work-board-review-methods'
 import { isDeepStrictEqual } from 'node:util'
 import type { WorkUnreadTarget } from '../../../../../shared/work-items/work-board-session'
 import * as z from 'zod'
@@ -17,7 +18,6 @@ import {
   workActor
 } from '../work-board/host-work-board'
 import {
-  ReleaseCalendarVersion,
   WorkUnreadWatch,
   WorkCreate,
   MobileWorkPins,
@@ -31,6 +31,7 @@ import {
 const displayedBoard = lazyZodSchema(() =>
   z.object({
     mobilePinnedCollapsed: mobileWorkBoardSnapshot.shape.mobilePinnedCollapsed,
+    dataReviewAcks: mobileWorkBoardSnapshot.shape.dataReviewAcks,
     pinnedWorkIds: mobileWorkBoardSnapshot.shape.pinnedWorkIds,
     items: z.array(
       mobileWorkBoardItem
@@ -138,6 +139,7 @@ async function readBoard(_params: unknown, context: RpcContext) {
   return {
     unreadScopeVersion: targets.length ? scope.version : undefined,
     mobilePinnedCollapsed: board.mobilePinnedCollapsed,
+    dataReviewAcks: board.dataReviewAcks,
     pinnedWorkIds: board.pinnedWorkIds,
     calendar,
     prStatuses,
@@ -285,16 +287,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
     params: WorkId,
     handler: async (p, c) => workBoardCall(c, 'coordinatorChoices', p.id)
   }),
-  defineMethod({
-    name: 'mobileRelay.workBoard.runFactAudit',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: ReleaseCalendarVersion,
-    handler: async (p, c) => {
-      const { runFactAudit } = await import('../work-board/run-fact-audit')
-      return runFactAudit(p, c)
-    }
-  }),
+  ...MOBILE_WORK_BOARD_REVIEW_METHODS,
   defineMethod({
     name: 'mobileRelay.workBoard.openCoordinator',
     permission: 'workspace',

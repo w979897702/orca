@@ -31128,6 +31128,13 @@
     },
     "calendar": {
       "monthView": "月表示",
+      "dataReview": "リリース後のデータ分析",
+      "observations": "リリース後の観測",
+      "reviewWindow": "リリース {{day}} 日後",
+      "daysLive": "リリースから {{days}} 日",
+      "startReview": "分析を開始",
+      "observed": "確認済みにする",
+      "workData": "リリース後のデータを確認",
       "runFactAudit": "バージョンの FACT 照合",
       "listView": "リスト",
       "previousMonth": "前の月",

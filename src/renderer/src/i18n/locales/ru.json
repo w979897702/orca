@@ -33475,6 +33475,13 @@
     },
     "calendar": {
       "monthView": "Месяц",
+      "dataReview": "Анализ данных после выпуска",
+      "observations": "Наблюдения после выпуска",
+      "reviewWindow": "Анализ на день {{day}}",
+      "daysLive": "Дней после выпуска: {{days}}",
+      "startReview": "Начать анализ",
+      "observed": "Отметить просмотренным",
+      "workData": "Данные после выпуска",
       "runFactAudit": "Проверить FACT версии",
       "listView": "Список",
       "previousMonth": "Предыдущий месяц",

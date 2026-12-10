@@ -1,3 +1,5 @@
+import type { ReviewWindow } from '../../../src/shared/work-items/data-review'
+import type { VersionReviewAction } from './version-review-actions'
 import {
   needsWorkDecision,
   workPriorityRank
@@ -43,7 +45,9 @@ export type MobileWorkBoardProps = Partial<
   workflowActions?: WorkBoardWorkflowActions
   onCreate: CreateWork
   onChoices: (id: string) => Promise<CoordinatorChoice[]>
-  onRunFactAudit?: (version: string, current: () => boolean, close: () => void) => Promise<void>
+  onRunFactAudit?: VersionReviewAction
+  onRunDataReview?: VersionReviewAction
+  onAckDataReview?: (version: string, window: ReviewWindow) => Promise<void>
   onOpenCoordinator?: OpenWorkBoardCoordinator
   selectedItemId: string | null
   onSelectItem: (id: string | null) => void

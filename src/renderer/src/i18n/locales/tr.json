@@ -31977,6 +31977,13 @@
     },
     "calendar": {
       "monthView": "Ay",
+      "dataReview": "Sürüm sonrası veri incelemesi",
+      "observations": "Sürüm sonrası gözlemler",
+      "reviewWindow": "{{day}}. gün incelemesi",
+      "daysLive": "Sürümden bu yana {{days}} gün",
+      "startReview": "İncelemeyi başlat",
+      "observed": "İncelendi olarak işaretle",
+      "workData": "Sürüm verilerini gör",
       "runFactAudit": "Sürüm FACT denetimi",
       "listView": "Liste",
       "previousMonth": "Önceki ay",

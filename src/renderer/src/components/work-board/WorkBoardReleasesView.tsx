@@ -33,6 +33,7 @@ type Props = {
   query: string
   schedule: ReturnType<typeof useScheduleSentinel>
   refresh: () => Promise<void>
+  runDataReview: (version: string) => Promise<void>
   runFactAudit: (version: string) => Promise<void>
   viewVersion: (version: string | null, workId?: string) => void
 }
@@ -48,6 +49,7 @@ export function WorkBoardReleasesView({
   query,
   schedule,
   refresh,
+  runDataReview,
   runFactAudit,
   viewVersion
 }: Props) {
@@ -235,7 +237,7 @@ export function WorkBoardReleasesView({
               {row ? (
                 <WorkBoardReleaseReadiness
                   row={row}
-                  runFactAudit={runFactAudit}
+                  {...{ runFactAudit, runDataReview }}
                   openWork={(id) => viewVersion(row.version, id)}
                   viewVersion={() => viewVersion(row.version)}
                   editing={editing}

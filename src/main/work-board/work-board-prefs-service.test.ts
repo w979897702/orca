@@ -13,7 +13,13 @@ it('主机重开后保留固定顺序，过滤重复、无效及已删除工作�
   try {
     first = board.workItems.createItem({ title: '首页' })
     second = board.workItems.createItem({ title: '登录' })
-    expect(board.getBoardPreferences()).toEqual({ pinnedWorkIds: [], mobilePinnedCollapsed: false })
+    expect(board.getBoardPreferences()).toEqual({
+      dataReviewAcks: {},
+      pinnedWorkIds: [],
+      mobilePinnedCollapsed: false
+    })
+    board.setDataReviewAck('2.1.5', 't3')
+    board.setDataReviewAck('215', 't7')
     board.setMobilePinnedCollapsed(true)
     expect(board.setPinnedWorkIds([second.id, 42, first.id, first.id, 'missing'])).toEqual([
       second.id,
@@ -29,6 +35,9 @@ it('主机重开后保留固定顺序，过滤重复、无效及已删除工作�
   )
   try {
     expect((await reopened.list()).pinnedWorkIds).toEqual([second.id, first.id])
+    expect((await reopened.list()).dataReviewAcks).toEqual({
+      215: { t3: expect.any(String), t7: expect.any(String) }
+    })
     expect((await reopened.list()).mobilePinnedCollapsed).toBe(true)
     reopened.setMobilePinnedCollapsed(false)
     reopened.deleteItem(second.id, { ifVersion: second.version })

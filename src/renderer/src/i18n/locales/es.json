@@ -32059,6 +32059,13 @@
     },
     "calendar": {
       "monthView": "Mes",
+      "dataReview": "Análisis de datos tras el lanzamiento",
+      "observations": "Observaciones tras el lanzamiento",
+      "reviewWindow": "Análisis del día {{day}}",
+      "daysLive": "{{days}} días desde el lanzamiento",
+      "startReview": "Iniciar análisis",
+      "observed": "Marcar como observado",
+      "workData": "Ver datos del lanzamiento",
       "runFactAudit": "Auditar FACT de la versión",
       "listView": "Lista",
       "previousMonth": "Mes anterior",

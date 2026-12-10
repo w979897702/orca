@@ -1,4 +1,4 @@
-import { prepareFactAudit } from './work-board-fact-audit.mjs'
+import { workBoardReviewActions } from './work-board-data-review.mjs'
 import { agentFor, addSessionTimes, latestAgentSummary } from './work-board-session-activity.mjs'
 import { directPath, isDirectWorkspace } from './direct-workspace.mjs'
 import { isWorkspaceDirectory } from './workspace-directory.mjs'
@@ -55,7 +55,7 @@ export async function openWorkBoard(userData, host, options) {
     }
   })
   const prefs = workBoardPrefs(path.dirname(store.databasePath), workItems)
-  const factAudits = new Map()
+  const calendar = new ReleaseCalendarService(path.dirname(store.databasePath))
   const locks = new Map()
   const source = createHash('sha256').update(path.resolve(store.databasePath)).digest('hex')
   async function withItem(id, fn) {
@@ -70,14 +70,15 @@ export async function openWorkBoard(userData, host, options) {
       }
     }
   }
-  async function context(id) {
+  async function context(id, reviewCompletedWork = false) {
     let ctx = environments.getContext(id)
     if (ctx.workspace?.status === 'creating' && workspaces.jobs.has(ctx.workspace.id)) {
       await workspaces.jobs.get(ctx.workspace.id)
       ctx = environments.getContext(id)
     }
     if (
-      ['done', 'canceled'].includes(ctx.item.status) ||
+      ctx.item.status === 'canceled' ||
+      (ctx.item.status === 'done' && !reviewCompletedWork) ||
       ctx.item.blockedBy.some((dep) => dep.unavailable || dep.status !== 'done')
     ) {
       throw new Error('工作项、依赖或专属环境尚未就绪')
@@ -342,20 +343,7 @@ export async function openWorkBoard(userData, host, options) {
     })
   }
   return {
-    async runFactAudit({ version }, actor, dispatch) {
-      const { workId, instruction } = prepareFactAudit({ workItems, store }, version, actor)
-      const pending = factAudits.get(workId)
-      if (pending) {
-        return pending
-      }
-      const result = dispatch(workId, instruction).then((session) => ({ workId, session }))
-      factAudits.set(workId, result)
-      try {
-        return await result
-      } finally {
-        factAudits.delete(workId)
-      }
-    },
+    ...workBoardReviewActions({ workItems, store, calendar, prefs }),
     createDirectWork,
     importDirectWorks({ items: entries, status }, actor) {
       return items.transaction(() =>
@@ -416,7 +404,7 @@ export async function openWorkBoard(userData, host, options) {
       return readRegisteredDeliveryImage(workItems.getItem(id).item.deliverySummary, filePath)
     },
     schedule: new ReleaseScheduleService(path.dirname(store.databasePath), workItems, environments),
-    calendar: new ReleaseCalendarService(path.dirname(store.databasePath)),
+    calendar,
     store,
     workItems,
     workspaces,
@@ -453,9 +441,9 @@ export async function openWorkBoard(userData, host, options) {
         )
       })
     },
-    openCoordinator(id, selected, launch) {
+    openCoordinator(id, selected, launch, reviewCompletedWork = false) {
       return withItem(id, async (id) => {
-        const ctx = await context(id)
+        const ctx = await context(id, reviewCompletedWork)
         const workspace = ctx.workspace
         const rows = await localRows(host)
         const directory = workspace.workspacePath

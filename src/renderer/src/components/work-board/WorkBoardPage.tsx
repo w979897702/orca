@@ -1,10 +1,10 @@
+import { versionReviewActions } from './version-review-actions'
 import { WorkBoardDailyBriefDialog } from './WorkBoardDailyBriefDialog'
 import { releaseCalendarDay } from '../../../../shared/work-items/release-calendar'
 import { buildDailyBrief } from '../../../../shared/work-items/daily-brief'
 import { WorkBoardReleasesView } from './WorkBoardReleasesView'
 import { WorkBoardDirectoryDialog } from './WorkBoardDirectoryDialog'
 import { workSessionKey } from './work-board-session'
-import { boardRpc } from './work-board-rpc'
 import { boardVersions, useReleaseCalendar } from './work-board-release-calendar'
 import { WorkBoardToolbar } from './WorkBoardToolbar'
 import { useAppStore } from '@/store'
@@ -100,6 +100,7 @@ export default function WorkBoardPage({
   const brief = buildDailyBrief({
     items: unpinnedItems,
     calendar: calendar.state,
+    dataReviewAcks: data?.snapshot.dataReviewAcks,
     prStatuses: data?.prs ?? {},
     schedule: schedule.state,
     today
@@ -160,12 +161,13 @@ export default function WorkBoardPage({
     setListCollapsed(false)
     setView('cockpit')
   }
-  async function runFactAudit(version: string) {
-    const { workId, session: auditSession } = await boardRpc('runFactAudit', { version })
-    await refresh()
-    viewVersion(null, workId)
-    focusSession(workId, workSessionKey(auditSession))
-  }
+  const { runDataReview, runFactAudit, ackDataReview } = versionReviewActions(
+    refresh,
+    (workId, session) => {
+      viewVersion(null, workId)
+      focusSession(workId, workSessionKey(session))
+    }
+  )
   function move(step: number, fromId?: string) {
     const currentId = fromId ?? item?.id
     const index = visible.findIndex((row) => row.id === currentId)
@@ -319,7 +321,7 @@ export default function WorkBoardPage({
               state={calendar.state}
               error={calendar.error}
               updated={calendar.updated}
-              {...{ versions, schedule, refresh, viewVersion, runFactAudit }}
+              {...{ versions, schedule, refresh, viewVersion, runFactAudit, runDataReview }}
               tab={calendarTab}
               setTab={setCalendarTab}
               selectedVersion={selectedVersion}
@@ -333,7 +335,7 @@ export default function WorkBoardPage({
       </div>
       {briefOpen && (
         <WorkBoardDailyBriefDialog
-          brief={brief}
+          {...{ brief, runDataReview, ackDataReview }}
           close={() => setBriefOpen(false)}
           viewVersion={viewVersion}
           openWork={(id) => viewVersion(null, id)}

@@ -1,3 +1,4 @@
+import { daysSinceRelease } from './data-review'
 import { expect, it } from 'vitest'
 import { buildDailyBrief, formatDailyBriefMarkdown } from './daily-brief'
 import type { WorkPrStatus } from './pr-status'
@@ -92,7 +93,7 @@ it('按节点和阻塞优先级汇总，排除已结束事项与 CI 失败的收
   ])
   expect(brief.readyToFinish.map((item) => item.id)).toEqual(['5', '4'])
   expect(brief.scheduleChanges).toEqual({ count: 2, added: 1, moved: 1, updated: 0 })
-  expect(brief.totalFocusCount).toBe(9)
+  expect(brief.totalFocusCount).toBe(10)
   expect(formatDailyBriefMarkdown(brief)).toEqual(
     [
       '## 今日焦点 · 2026-12-09',
@@ -111,7 +112,33 @@ it('按节点和阻塞优先级汇总，排除已结束事项与 CI 失败的收
       '',
       '### 今日收口候选',
       '- WORK-5 任务 5',
-      '- WORK-4 任务 4'
+      '- WORK-4 任务 4',
+      '',
+      '### 上线后数据观察',
+      '- 2.1.8 · T+7 · 已上线 8 天'
     ].join('\n')
   )
+})
+
+it('按自然日切换复盘主操作与提醒，只展示最近三十天的最高未观察窗口', () => {
+  const releaseDate = '2026-12-01'
+  const versions = [{ version: '215', label: '2.1.5', source: 'manual' as const, releaseDate }]
+  const check = (date: string, ack = {}) => {
+    const brief = buildDailyBrief({
+      items: [],
+      calendar: { versions },
+      prStatuses: {},
+      today: date,
+      dataReviewAcks: { 215: ack }
+    })
+    return [daysSinceRelease(releaseDate, date) >= 1, brief.dataReviews.map((v) => v.window)]
+  }
+  expect(check('2026-11-30')).toEqual([false, []])
+  expect(check(releaseDate)).toEqual([false, []])
+  expect(check('2026-12-02')).toEqual([true, []])
+  expect(check('2026-12-04')).toEqual([true, ['t3']])
+  expect(check('2026-12-07', { t3: 'ack' })).toEqual([true, []])
+  expect(check('2026-12-08', { t3: 'ack' })).toEqual([true, ['t7']])
+  expect(check('2026-12-08', { t7: 'ack' })).toEqual([true, []])
+  expect(check('2027-01-01')).toEqual([true, []])
 })

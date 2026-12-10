@@ -1,3 +1,4 @@
+import { pendingDataReviews, type DataReviewAcks } from './data-review'
 import { workPrStatus, type WorkPrStatuses } from './pr-status'
 import { releaseCountdown, type ReleaseCalendarState } from './release-calendar'
 import { boardVersions, type ReleaseWork } from './release-readiness'
@@ -21,14 +22,17 @@ export function buildDailyBrief({
   calendar,
   prStatuses,
   schedule,
+  dataReviewAcks = {},
   today
 }: {
   items: BriefWork[]
   calendar?: Pick<ReleaseCalendarState, 'versions'>
   prStatuses: WorkPrStatuses
+  dataReviewAcks?: DataReviewAcks
   schedule?: Pick<ReleaseScheduleState, 'unreadDiff'>
   today: string
 }) {
+  const dataReviews = pendingDataReviews(calendar?.versions ?? [], dataReviewAcks, today)
   const urgentVersions = boardVersions(items, calendar?.versions ?? [])
     .flatMap((row) => {
       const entry = row.entry
@@ -103,12 +107,17 @@ export function buildDailyBrief({
   }
   return {
     today,
+    dataReviews,
     urgentVersions,
     blockers,
     readyToFinish,
     scheduleChanges,
     totalFocusCount:
-      urgentVersions.length + blockers.length + readyToFinish.length + scheduleChanges.count
+      dataReviews.length +
+      urgentVersions.length +
+      blockers.length +
+      readyToFinish.length +
+      scheduleChanges.count
   }
 }
 export type DailyBrief = ReturnType<typeof buildDailyBrief>
@@ -150,6 +159,10 @@ export function formatDailyBriefMarkdown(brief: DailyBrief) {
   section(
     '今日收口候选',
     brief.readyToFinish.map((item) => `${item.identifier} ${item.title}`)
+  )
+  section(
+    '上线后数据观察',
+    brief.dataReviews.map((v) => `${v.label} · T+${v.window.slice(1)} · 已上线 ${v.days} 天`)
   )
   return lines.join('\n')
 }

@@ -26,6 +26,7 @@ const operations = new Set([
   'importDirectWorks',
   'listImportableWorkspaces',
   'list',
+  'setDataReviewAck',
   'setPinnedWorkIds',
   'setMobilePinnedCollapsed',
   'simulator',
@@ -84,14 +85,18 @@ parentPort.on('message', (request) => {
     })
     const board = await opening
     const { operation, args } = request
-    if (operation === 'runFactAudit') {
-      return board.runFactAudit(...args, (id, instruction) =>
+    if (operation === 'runFactAudit' || operation === 'runDataReview') {
+      return board[operation](...args, (id, instruction) =>
         callWorkBoardPort(request.reply, 'dispatch', [id, instruction])
       )
     }
     if (operation === 'openCoordinator') {
-      return board.openCoordinator(...args, (worktree, route) =>
-        callWorkBoardPort(request.reply, 'launch', [worktree, route])
+      const [id, selected, reviewCompletedWork] = args
+      return board.openCoordinator(
+        id,
+        selected,
+        (worktree, route) => callWorkBoardPort(request.reply, 'launch', [worktree, route]),
+        reviewCompletedWork
       )
     }
     if (operation === 'move') {

@@ -31651,6 +31651,13 @@
     },
     "calendar": {
       "monthView": "月历",
+      "dataReview": "上线后数据复盘",
+      "observations": "上线后数据观察",
+      "reviewWindow": "上线 T+{{day}}",
+      "daysLive": "已上线 {{days}} 天",
+      "startReview": "发起复盘",
+      "observed": "已观察",
+      "workData": "查上线数据",
       "runFactAudit": "版本 FACT 核对",
       "listView": "清单",
       "previousMonth": "上月",

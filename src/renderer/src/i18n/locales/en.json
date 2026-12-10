@@ -33334,6 +33334,13 @@
     },
     "calendar": {
       "monthView": "Month",
+      "dataReview": "Post-release data review",
+      "observations": "Post-release observations",
+      "reviewWindow": "Day {{day}} review",
+      "daysLive": "{{days}} days since release",
+      "startReview": "Start review",
+      "observed": "Mark observed",
+      "workData": "View release data",
       "runFactAudit": "Version FACT audit",
       "listView": "List",
       "previousMonth": "Previous month",

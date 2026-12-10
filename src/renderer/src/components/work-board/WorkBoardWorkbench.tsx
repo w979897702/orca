@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import type { Item } from './work-board-rpc'
+import { boardRpc, type Item } from './work-board-rpc'
 import { WorkItemProperties, type WorkPatch } from './WorkItemProperties'
 import { WorkDescriptionView } from './WorkDescriptionView'
 import { WorkBoardDeleteDialog } from './WorkBoardDeleteDialog'
@@ -341,6 +341,12 @@ export function WorkBoardWorkbench({
             </TabsContent>
             <TabsContent value="delivery">
               <WorkBoardDeliveryTab
+                runDataReview={async () => {
+                  const { session } = await boardRpc('runDataReview', { workId: item.id })
+                  await refresh()
+                  setDetails(false)
+                  selectSession(workSessionKey(session), true)
+                }}
                 prs={data.prs}
                 item={item}
                 workspace={workspace}

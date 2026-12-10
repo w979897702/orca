@@ -1,3 +1,4 @@
+import { versionReviewActions } from '../../work-board/version-review-actions'
 import * as z from 'zod'
 import { mobileStructuredSessionOpenMessage } from '../../session/native-chat/agent-session/mobile-structured-session-open-message'
 import { structuredSessionOpenFailure } from '../../../../src/shared/agent-session/view/open-structured-agent-session'
@@ -119,6 +120,8 @@ export default function HostWorkBoard({
 
   async function request(
     method:
+      | 'mobileRelay.workBoard.runDataReview'
+      | 'mobileRelay.workBoard.ackDataReview'
       | 'mobileRelay.workBoard.runFactAudit'
       | 'mobileRelay.workBoard.read'
       | 'mobileRelay.workBoard.pins.set'
@@ -258,6 +261,14 @@ export default function HostWorkBoard({
         )
     }
   }
+  const canReview = !authFailed && client
+  async function showReview(response: unknown, current: () => boolean, close: () => void) {
+    const { session } = z.object({ session: coordinator }).parse(response)
+    await revealCoordinator(session, current, (id, pane) => {
+      close()
+      open(id, pane)
+    })
+  }
   return (
     <MobileWorkBoard
       key={hostId}
@@ -295,20 +306,8 @@ export default function HostWorkBoard({
           .array(z.object({ key: z.string(), title: z.string(), agent: z.string() }))
           .parse(await request('mobileRelay.workBoard.coordinatorChoices', { id }))
       }
-      onRunFactAudit={
-        authFailed || !client
-          ? undefined
-          : async (version, current, close) => {
-              const { session } = z
-                .object({ session: coordinator })
-                .parse(await request('mobileRelay.workBoard.runFactAudit', { version }))
-              await board.refetch()
-              await revealCoordinator(session, current, (worktreeId, paneKey) => {
-                close()
-                open(worktreeId, paneKey)
-              })
-            }
-      }
+      {...(canReview ? versionReviewActions(request, board.refetch, showReview) : {})}
+      dataReviewAcks={authFailed ? undefined : board.data?.dataReviewAcks}
       onOpenCoordinator={async (item, current, selected) => {
         if (!client) {
           throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))

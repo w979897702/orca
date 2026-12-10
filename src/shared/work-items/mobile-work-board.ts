@@ -85,6 +85,9 @@ export const mobileWorkBoardSnapshot = lazyZodSchema(() =>
   z.object({
     unreadScopeVersion: z.number().optional(),
     mobilePinnedCollapsed: z.boolean().optional(),
+    dataReviewAcks: z
+      .record(z.string(), z.object({ t3: z.string().optional(), t7: z.string().optional() }))
+      .optional(),
     pinnedWorkIds: z.array(z.string()).optional(),
     items: z.array(mobileWorkBoardItem),
     calendar: z

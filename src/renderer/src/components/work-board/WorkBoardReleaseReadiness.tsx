@@ -1,4 +1,5 @@
-import { Copy, ExternalLink, Pencil, ShieldCheck } from 'lucide-react'
+import { daysSinceRelease } from '../../../../shared/work-items/data-review'
+import { BarChart3, Copy, ExternalLink, Pencil, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -24,9 +25,11 @@ export function WorkBoardReleaseReadiness({
   editing,
   toggleEdit,
   editor,
+  runDataReview,
   runFactAudit
 }: {
   row: BoardVersion<Item>
+  runDataReview: (version: string) => Promise<void>
   runFactAudit: (version: string) => Promise<void>
   viewVersion: () => void
   editing: boolean
@@ -36,6 +39,7 @@ export function WorkBoardReleaseReadiness({
 }) {
   const t = useTranslate()
   const { statuses } = useBoardLabels()
+  const isPostRelease = daysSinceRelease(row.entry?.releaseDate, releaseCalendarDay()) >= 1
   const verdicts = reviewStatuses(t)
   const decision = t('workBoard.calendar.awaitingDecision', 'Awaiting decision')
   const pullRequests = t('workBoard.delivery.pr', 'Pull requests')
@@ -56,9 +60,21 @@ export function WorkBoardReleaseReadiness({
           {t('workBoard.calendar.readinessTitle', 'Release readiness overview')}
         </h5>
         <div className="flex flex-wrap gap-1">
-          <Action size="xs" variant="default" run={() => runFactAudit(row.label || row.version)}>
+          <Action
+            size="xs"
+            variant={isPostRelease ? 'outline' : 'default'}
+            run={() => runFactAudit(row.label || row.version)}
+          >
             <ShieldCheck />
             {t('workBoard.calendar.runFactAudit', 'Version FACT audit')}
+          </Action>
+          <Action
+            size="xs"
+            variant={isPostRelease ? 'default' : 'outline'}
+            run={() => runDataReview(row.label || row.version)}
+          >
+            <BarChart3 />
+            {t('workBoard.calendar.dataReview', 'Post-release data review')}
           </Action>
           <Action
             size="xs"

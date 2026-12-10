@@ -246,6 +246,12 @@ const releaseVersion = lazyZodSchema(() =>
     .refine((value) => normalizeVersionKey(value) !== null, '请输入版本号，例如 215 或 2.1.5')
 )
 export const ReleaseCalendarSync = lazyZodSchema(() => z.object({ calendarId: id.optional() }))
+export const DataReviewAck = lazyZodSchema(() =>
+  z.object({ version: releaseVersion, window: z.enum(['t3', 't7']) })
+)
+export const DataReviewRun = lazyZodSchema(() =>
+  z.union([DataReviewAck.partial({ window: true }).strict(), z.object({ workId: id }).strict()])
+)
 export const ReleaseCalendarVersion = lazyZodSchema(() => z.object({ version: releaseVersion }))
 export const ReleaseCalendarSaveVersion = lazyZodSchema(() =>
   ReleaseCalendarVersion.extend({
