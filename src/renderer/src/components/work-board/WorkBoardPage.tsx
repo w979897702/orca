@@ -33,13 +33,13 @@ import { WorkBoardEmbeddedChat } from './WorkBoardEmbeddedChat'
 import { WorkBoardWorkbench, type WorkDescriptionDraft } from './WorkBoardWorkbench'
 
 export type { BoardData } from './use-work-board-data'
-export default function WorkBoardPage({
-  active,
-  onReady
-}: {
+export default function WorkBoardPage(props: {
+  consoleOpen: boolean
+  setConsoleOpen: (open: boolean) => void
   active: boolean
   onReady: () => void
 }) {
+  const { active, onReady } = props
   const t = useTranslate()
   const [view, setView] = useState('cockpit'),
     [query, setQuery] = useState(''),
@@ -64,7 +64,7 @@ export default function WorkBoardPage({
   const [focusedChatWorkId, setFocusedChatWorkId] = useState<string>()
   const [importOpen, setImportOpen] = useState(false)
   const [intake, setIntake] = useState(false)
-  const devices = useWorkBoardDeviceConsole(active, refresh, data?.settings)
+  const devices = useWorkBoardDeviceConsole(props, refresh, data?.settings)
   const [chatContainer] = useState(() => {
     const container = document.createElement('div')
     container.className = 'h-full min-h-0 min-w-0'
@@ -185,7 +185,7 @@ export default function WorkBoardPage({
   }
   useCockpitShortcuts(cockpit, move)
   if (!active) {
-    return null
+    return devices.dialog
   }
   const decisionIndex = decisions.findIndex((row) => row.id === item?.id)
   const otherDecisions = decisions.length - Number(decisionIndex !== -1)

@@ -191,6 +191,7 @@ export const uiClipboardAndWindowControlsApi = {
   setFloatingFocus: (state: { panelFocused: boolean; terminalFocused: boolean }): void => {
     ipcRenderer.send('ui:setFloatingFocus', state)
   },
+  setDeviceConsoleOpen: (open: boolean) => ipcRenderer.send('ui:setDeviceConsoleOpen', open),
   setShortcutRecorderFocused: (focused: boolean): void => {
     ipcRenderer.send('ui:setShortcutRecorderFocused', focused)
   },

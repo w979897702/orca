@@ -32,6 +32,7 @@ function pressCtrlK(key: string, markdownEditorFocused: boolean) {
     isFloatingTerminalInputFocused: () => false,
     isMarkdownEditorFocused: () => markdownEditorFocused,
     isRendererProcessGone: () => false,
+    isDeviceConsoleOpen: () => false,
     isShortcutRecorderFocused: () => false,
     isTerminalInputFocused: () => false,
     notifySystemResume: () => {}

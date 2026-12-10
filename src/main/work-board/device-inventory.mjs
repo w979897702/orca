@@ -208,9 +208,19 @@ export function aggregateDevices(rows, config, locks, leases) {
     const matches = (id) => [binding, d.id, ...(uniqueName ? [d.name] : [])].includes(id)
     return {
       ...d,
+      name:
+        d.kind === 'usb'
+          ? (Object.entries(config.blackSharkDevices ?? {}).find(
+              ([, serial]) => serial === d.id
+            )?.[0] ??
+            d.model ??
+            d.name ??
+            d.id)
+          : d.name,
       binding,
       registered: names.includes(binding),
-      alias: config.deviceAliases?.[d.key] ?? '',
+      alias:
+        (d.kind === 'usb' && config.deviceAliases?.[d.id]) || config.deviceAliases?.[d.key] || '',
       favorite: config.favoriteDevices?.includes(d.key) ?? false,
       disableVulkan: config.androidDisableVulkanAvds?.includes(d.id) ?? false,
       hue: config.simulatorColors?.[d.platform]?.[binding],

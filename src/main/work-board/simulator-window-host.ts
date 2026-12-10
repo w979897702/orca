@@ -3,12 +3,17 @@ import { access } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import { spawnProcess } from '@orca/process-host'
-import { clipboard } from 'electron'
-import { simulatorWindowEnabled, simulatorWindowState } from './simulator-window-state'
+import { ipcMain } from 'electron'
+import { getTrustedUIRendererWindow } from '../ipc/ui'
+import { safelyRevealWindow } from '../window/activation/focus-existing-window'
+import {
+  simulatorWindowEnabled,
+  simulatorWindowState,
+  deviceConsoleHotkeyMode
+} from './simulator-window-state'
 import { callWorkBoardWorker } from './work-board-worker-client'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
-import { simulatorClipboardApk } from './simulator-window-resources'
 
 export async function startSimulatorWindowHost(
   runtime: OrcaRuntimeService,
@@ -48,11 +53,26 @@ export async function startSimulatorWindowHost(
       child.stdin.write(`${JSON.stringify(message)}\n`)
     }
   }
+  let readyRenderer: number | undefined
+  let pendingOpen = false
+  const onConsoleReady = (event: Electron.IpcMainEvent, ready: boolean) => {
+    const window = getTrustedUIRendererWindow()
+    if (window?.webContents !== event.sender) {
+      return
+    }
+    readyRenderer = ready ? event.sender.id : undefined
+    if (ready && pendingOpen) {
+      pendingOpen = false
+      event.sender.send('ui:deviceConsoleHotkey', 'open')
+    }
+  }
+  ipcMain.on('ui:deviceConsoleReady', onConsoleReady)
   const finish = () => {
     if (closed) {
       return
     }
     closed = true
+    ipcMain.removeListener('ui:deviceConsoleReady', onConsoleReady)
     simulatorWindowState.focus = undefined
     simulatorWindowState.warning = '设备切窗辅助程序未运行，使用基础窗口唤起'
     for (const done of pending.values()) {
@@ -105,60 +125,41 @@ export async function startSimulatorWindowHost(
       pending.get(message.id)?.(message.focused === 'yes')
     }
     if (
-      message.type !== 'action' ||
-      !('key' in message) ||
-      typeof message.key !== 'string' ||
-      !('action' in message)
+      message.type === 'hotkey' &&
+      'action' in message &&
+      message.action === 'toggleDeviceConsole'
     ) {
-      return
-    }
-    const target = {
-      key: message.key,
-      transport:
-        'transport' in message && typeof message.transport === 'string'
-          ? message.transport
-          : undefined
-    }
-    const action = message.action
-    if (action === 'focus') {
-      await call('devices.control', { ...target, action })
-      return
-    }
-    if (action === 'uid' || action === 'did') {
-      const result = await call('devices.identity', target)
-      const value =
-        result && typeof result === 'object'
-          ? action === 'uid' && 'uid' in result
-            ? result.uid
-            : action === 'did' && 'did' in result
-              ? result.did
-              : null
-          : null
-      if (typeof value !== 'string' || !value) {
-        throw new Error('没有可复制的设备身份')
-      }
-      await clipboard.writeText(value)
-    } else if (action === 'toDevice' || action === 'fromDevice') {
-      const text = action === 'toDevice' ? await clipboard.readText() : undefined
-      const result = await call(
-        'devices.clipboard',
-        { ...target, direction: action, text },
-        simulatorClipboardApk()
+      const window = getTrustedUIRendererWindow()
+      const mode = deviceConsoleHotkeyMode(
+        process.platform,
+        process.env,
+        window?.isVisible() ?? false,
+        window?.isFocused() ?? false
       )
-      if (action === 'fromDevice') {
-        if (typeof result !== 'string' || !result) {
-          throw new Error('设备剪贴板没有文本')
-        }
-        await clipboard.writeText(result)
+      if (!mode) {
+        return
       }
-    } else {
-      return
+      if (!window) {
+        pendingOpen = true
+        const { showMainWindowFromTray } =
+          await import('../startup/main-window/main-window-actions')
+        showMainWindowFromTray()
+        return
+      }
+      if (mode === 'open') {
+        safelyRevealWindow(window)
+      }
+      if (readyRenderer !== window.webContents.id || window.webContents.isLoadingMainFrame()) {
+        pendingOpen = true
+        window.webContents.send('ui:deviceConsoleCheckReady')
+        return
+      }
+      window.webContents.send('ui:deviceConsoleHotkey', mode)
     }
-    write({ type: 'notice', message: '已完成' })
   }
   const lines = createInterface({ input: child.stdout })
   lines.on('line', (line) => {
-    void receive(line).catch((error) => write({ type: 'notice', message: String(error) }))
+    void receive(line).catch((error) => console.warn('[simulator-window]', error))
   })
   return () => {
     finish()

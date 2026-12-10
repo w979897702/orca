@@ -108,6 +108,18 @@ export const uiStateAndMenuCommandsApi = {
     ipcRenderer.on('ui:toggleRightSidebar', listener)
     return () => ipcRenderer.removeListener('ui:toggleRightSidebar', listener)
   },
+  onDeviceConsoleHotkey: (callback: (mode: 'toggle' | 'open') => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, mode: 'toggle' | 'open') => callback(mode)
+    ipcRenderer.on('ui:deviceConsoleHotkey', listener)
+    const reportReady = () => ipcRenderer.send('ui:deviceConsoleReady', true)
+    ipcRenderer.on('ui:deviceConsoleCheckReady', reportReady)
+    reportReady()
+    return () => {
+      ipcRenderer.removeListener('ui:deviceConsoleHotkey', listener)
+      ipcRenderer.removeListener('ui:deviceConsoleCheckReady', reportReady)
+      ipcRenderer.send('ui:deviceConsoleReady', false)
+    }
+  },
   onToggleWorktreePalette: (callback: (options?: { openOnly?: boolean }) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, options?: { openOnly?: boolean }) =>
       callback(options)

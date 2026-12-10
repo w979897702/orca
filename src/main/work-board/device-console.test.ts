@@ -6,6 +6,8 @@ import { aggregateDevices } from './device-inventory.mjs'
 import { readLocalConfig, saveDeviceConfig } from './local-config.mjs'
 import { parseParamiaIdentity } from './paramia-identity.mjs'
 
+import { deviceConsoleHotkeyMode } from './simulator-window-state'
+
 describe('设备控制台', () => {
   it('按有效区、最后写入和到期时间解析 MMKV，保留 64 位标识', () => {
     const field = (b: Buffer) =>
@@ -51,6 +53,45 @@ describe('设备控制台', () => {
     const [a, i] = aggregateDevices([android, ios], cfg, [lock], [lease])
     expect([a.lease, a.works, a.pool]).toEqual([lease, [], true])
     expect([i.lease, i.works, i.binding]).toEqual([null, [lock], 'Pixel'])
+  })
+  it('同型号 USB 真机分别使用序列号匹配的别名和黑鲨登记名', () => {
+    const serials = ['11d820e', '910c57e', 'dfe4e5b1', 'other']
+    const rows = serials.map((id) => ({
+      id,
+      serial: id,
+      kind: 'usb',
+      platform: 'android',
+      name: 'SKR-A0',
+      model: 'SKR-A0',
+      online: true
+    }))
+    const blackSharkDevices = { 黑鲨一: serials[0], 黑鲨二: serials[1], 黑鲨三: serials[2] }
+    const config = {
+      blackSharkDevices,
+      simulators: { android: Object.keys(blackSharkDevices) },
+      deviceAliases: { '910c57e': '测试机' }
+    }
+    const devices = aggregateDevices(rows, config, [], [])
+    expect(devices.map((d) => [d.key, d.alias || d.name])).toEqual([
+      ['usb:11d820e', '黑鲨一'],
+      ['usb:910c57e', '测试机'],
+      ['usb:dfe4e5b1', '黑鲨三'],
+      ['usb:other', 'SKR-A0']
+    ])
+  })
+  it('热键按主窗口原状态选择打开或切换，后台和测试禁用派发', () => {
+    expect(deviceConsoleHotkeyMode('darwin', {}, true, true)).toBe('toggle')
+    expect(deviceConsoleHotkeyMode('darwin', {}, true, false)).toBe('open')
+    expect(deviceConsoleHotkeyMode('darwin', {}, false, false)).toBe('open')
+    for (const env of [
+      { ORCA_BACKGROUND_LAUNCH: '1' },
+      { NODE_ENV: 'test' },
+      { VITEST: 'true' },
+      { ORCA_E2E_HEADLESS: '1' }
+    ]) {
+      expect(deviceConsoleHotkeyMode('darwin', env, false, false)).toBeNull()
+    }
+    expect(deviceConsoleHotkeyMode('win32', {}, true, true)).toBeNull()
   })
   it('在旧配置上保存设备设置并保留未知字段', async () => {
     const root = await tempRoot()

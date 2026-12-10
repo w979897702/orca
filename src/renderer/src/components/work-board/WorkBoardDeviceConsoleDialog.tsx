@@ -1,36 +1,70 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { toast } from 'sonner'
+import { boardRpc } from './work-board-rpc'
 import { Cpu, RefreshCw, Smartphone, Usb } from 'lucide-react'
+import { isMacUserAgent } from '@/app-shell/platform/user-agent-platform'
+import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import type { DeviceInventory } from '../../../../shared/work-items/device-console'
 import type { BoardData } from './use-work-board-data'
-import { BoardDialog } from './work-board-actions'
+import { BoardDialog, withBoardActionCleanup } from './work-board-actions'
 import { DeviceDetails } from './WorkBoardDeviceDetails'
 import { WorkBoardDeviceRegistration } from './WorkBoardSimulatorSettingsDialog'
-import { useDeviceText, useDeviceInventory } from './work-board-device-actions'
+import { useDeviceText, useDeviceInventory, deviceTarget } from './work-board-device-actions'
 
 export function useWorkBoardDeviceConsole(
-  active: boolean,
+  {
+    active,
+    consoleOpen: visible,
+    setConsoleOpen: setVisible
+  }: { active: boolean; consoleOpen: boolean; setConsoleOpen: (open: boolean) => void },
   refreshBoard: () => Promise<void>,
   settings?: BoardData['settings']
 ) {
   const inventory = useDeviceInventory(active)
-  const [visible, setVisible] = useState(false)
+  const [consoleSettings, setConsoleSettings] = useState<BoardData['settings']>()
+  const refreshInventory = inventory.refresh
+  useEffect(() => {
+    if (!visible) {
+      return
+    }
+    let live = true
+    void refreshInventory()
+    if (active) {
+      return
+    }
+    void boardRpc('settings').then(
+      (value) => {
+        if (live) {
+          setConsoleSettings(value)
+        }
+      },
+      (error) => {
+        if (live) {
+          toast.error(String(error))
+        }
+      }
+    )
+    return () => {
+      live = false
+    }
+  }, [active, visible, refreshInventory])
   return {
     onlineCount: inventory.devices.filter((d) => d.online).length,
-    open: () => {
-      setVisible(true)
-      void inventory.refresh()
-    },
-    dialog: visible && settings && (
+    open: () => setVisible(true),
+    dialog: visible && (
       <WorkBoardDeviceConsoleDialog
         inventory={inventory}
-        settings={settings}
+        settings={active ? settings : consoleSettings}
         close={() => setVisible(false)}
         refresh={async () => {
-          await Promise.all([inventory.refresh(), refreshBoard()])
+          await Promise.all([
+            inventory.refresh(),
+            active ? refreshBoard() : boardRpc('settings').then(setConsoleSettings)
+          ])
         }}
       />
     )
@@ -42,7 +76,7 @@ export function WorkBoardDeviceConsoleDialog({
   refresh,
   close
 }: {
-  settings: BoardData['settings']
+  settings?: BoardData['settings']
   inventory: DeviceInventory
   refresh: () => Promise<void>
   close: () => void
@@ -53,7 +87,7 @@ export function WorkBoardDeviceConsoleDialog({
   const [query, setQuery] = useState('')
   const [platform, setPlatform] = useState('all')
   const [key, setKey] = useState('')
-  const devices = inventory.devices.filter(
+  const matches = inventory.devices.filter(
     (d) =>
       (platform === 'all' || d.platform === platform) &&
       [d.alias, d.name, d.id, d.model, d.binding]
@@ -61,14 +95,114 @@ export function WorkBoardDeviceConsoleDialog({
         .toLocaleLowerCase()
         .includes(query.trim().toLocaleLowerCase())
   )
-  const selected =
-    devices.find((d) => d.key === key) ?? devices.find((d) => d.favorite) ?? devices[0]
+  const groupName = (d: DeviceInventory['devices'][number]) =>
+    d.favorite ? 'favorite' : d.online ? 'online' : 'stopped'
+  const groups = ['favorite', 'online', 'stopped'].map((name) => ({
+    name,
+    rows: matches.filter((d) => groupName(d) === name)
+  }))
+  const devices = groups.flatMap((group) => group.rows)
+  const selected = devices.find((d) => d.key === key) ?? devices[0]
+  const rows = useRef(new Map<string, HTMLButtonElement>())
+  const busy = useRef(false)
+  const mounted = useRef(false)
+  const search = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    mounted.current = true
+    window.api.ui.setDeviceConsoleOpen(true)
+    return () => {
+      mounted.current = false
+      window.api.ui.setDeviceConsoleOpen(false)
+    }
+  }, [])
+  function selectDevice(target: typeof selected) {
+    if (!target) {
+      return
+    }
+    setRegister(false)
+    setKey(target.key)
+    rows.current.get(target.key)?.scrollIntoView({ block: 'nearest' })
+  }
+  async function activate(target: typeof selected, numbered: boolean) {
+    if (!target || busy.current) {
+      return
+    }
+    busy.current = true
+    await withBoardActionCleanup(
+      async () => {
+        await boardRpc('devices.control', {
+          ...deviceTarget(target),
+          action: target.online ? 'focus' : 'start'
+        })
+        if (!mounted.current) {
+          return
+        }
+        if (target.online || numbered) {
+          close()
+        } else {
+          await refresh()
+        }
+      },
+      () => {
+        busy.current = false
+      }
+    ).catch((error) => toast.error(String(error)))
+  }
+  function onKeyDown(event: KeyboardEvent) {
+    if (
+      event.nativeEvent.isComposing ||
+      event.nativeEvent.keyCode === 229 ||
+      event.defaultPrevented
+    ) {
+      return
+    }
+    const digit = event.metaKey && !event.ctrlKey && !event.altKey && /^[1-9]$/.test(event.key)
+    if (!digit && (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)) {
+      return
+    }
+    if (!digit && !['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key)) {
+      return
+    }
+    if (
+      event.key === 'Enter' &&
+      event.target instanceof Element &&
+      event.target.closest('button:not([data-device-row]), [role="combobox"]')
+    ) {
+      return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+    if (event.key === 'Escape') {
+      return close()
+    }
+    if (digit || event.key === 'Enter') {
+      if (!event.repeat) {
+        const target = digit ? devices[Number(event.key) - 1] : selected
+        selectDevice(target)
+        void activate(target, digit)
+      }
+    } else if (selected) {
+      const delta = event.key === 'ArrowDown' ? 1 : -1
+      selectDevice(devices[(devices.indexOf(selected) + devices.length + delta) % devices.length])
+    }
+  }
   return (
-    <BoardDialog width="calendar" title={deviceText('title')} flush close={close}>
+    <BoardDialog
+      width="calendar"
+      title={deviceText('title')}
+      flush
+      close={close}
+      onOpenAutoFocus={(e) => {
+        e.preventDefault()
+        search.current?.focus()
+      }}
+      onKeyDownCapture={onKeyDown}
+    >
       <div className="grid h-[75vh] min-h-0 grid-cols-[minmax(12rem,1fr)_minmax(0,1.8fr)]">
         <aside className="flex min-h-0 flex-col gap-3 border-r p-3">
           <div className="flex gap-1">
             <Input
+              ref={search}
               density="compact"
               value={query}
               aria-label={deviceText('search')}
@@ -103,10 +237,7 @@ export function WorkBoardDeviceConsoleDialog({
             ))}
           </div>
           <div className="min-h-0 space-y-4 scrollbar-sleek overflow-y-auto">
-            {['favorite', 'online', 'stopped'].map((k) => {
-              const group = devices.filter(
-                (d) => (d.favorite ? 'favorite' : d.online ? 'online' : 'stopped') === k
-              )
+            {groups.map(({ name: k, rows: group }) => {
               return (
                 group.length > 0 && (
                   <section key={k}>
@@ -114,10 +245,19 @@ export function WorkBoardDeviceConsoleDialog({
                       {deviceText(k)} · {group.length}
                     </h3>
                     {group.map((d) => {
+                      const shortcut = devices.indexOf(d) + 1
                       const Icon = d.kind === 'usb' ? Usb : d.kind === 'avd' ? Cpu : Smartphone
                       return (
                         <button
                           key={d.key}
+                          data-device-row=""
+                          ref={(node) => {
+                            if (node) {
+                              rows.current.set(d.key, node)
+                            } else {
+                              rows.current.delete(d.key)
+                            }
+                          }}
                           aria-pressed={selected?.key === d.key}
                           onClick={() => {
                             setRegister(false)
@@ -142,6 +282,9 @@ export function WorkBoardDeviceConsoleDialog({
                               {d.lease && <Badge variant="warning">{deviceText('leased')}</Badge>}
                             </span>
                           </span>
+                          {isMacUserAgent() && shortcut <= 9 && (
+                            <ShortcutKeyCombo size="compact" keys={['⌘', String(shortcut)]} />
+                          )}
                           <span
                             aria-label={deviceText(d.online ? 'online' : 'stopped')}
                             className={`mt-2 size-2 shrink-0 rounded-full ${
@@ -161,11 +304,17 @@ export function WorkBoardDeviceConsoleDialog({
               </p>
             ))}
           </div>
-          <Button className="mt-auto" size="xs" variant="ghost" onClick={() => setRegister(true)}>
+          <Button
+            disabled={!settings}
+            className="mt-auto"
+            size="xs"
+            variant="ghost"
+            onClick={() => setRegister(true)}
+          >
             {translate('workBoard.native.configureDevices', 'Configure device list')}
           </Button>
         </aside>
-        {register ? (
+        {register && settings ? (
           <WorkBoardDeviceRegistration
             settings={settings}
             close={() => setRegister(false)}

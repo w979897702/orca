@@ -131,6 +131,15 @@ export function installMainWindowShortcutRouting(args: {
   }
 
   mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (
+      input.meta &&
+      !input.control &&
+      !input.alt &&
+      /^[1-9]$/.test(input.key) &&
+      focus.isDeviceConsoleOpen()
+    ) {
+      return
+    }
     if (focus.isShortcutRecorderFocused()) {
       return
     }

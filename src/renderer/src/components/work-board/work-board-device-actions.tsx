@@ -1,3 +1,4 @@
+import { withBoardActionCleanup } from './work-board-actions'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -63,14 +64,13 @@ export function DeviceAction({
       disabled={busy || disabled}
       onClick={async () => {
         setBusy(true)
-        try {
-          await run()
-          toast.success(`${label} · ${txt('done')}`)
-        } catch (e) {
-          toast.error(String(e))
-        } finally {
-          setBusy(false)
-        }
+        await withBoardActionCleanup(
+          async () => {
+            await run()
+            toast.success(`${label} · ${txt('done')}`)
+          },
+          () => setBusy(false)
+        ).catch((e) => toast.error(String(e)))
       }}
     >
       {label}

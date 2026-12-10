@@ -81,6 +81,8 @@ export function BoardDialog({
   width,
   footer,
   security,
+  onKeyDownCapture,
+  onOpenAutoFocus,
   close,
   children
 }: {
@@ -89,6 +91,8 @@ export function BoardDialog({
   width?: 'evidence' | 'calendar' | 'cleanup' | 'repo' | 'simulators' | 'create' | 'environment'
   footer?: ReactNode
   flush?: boolean
+  onKeyDownCapture?: React.KeyboardEventHandler<HTMLDivElement>
+  onOpenAutoFocus?: (event: Event) => void
   security?: boolean
   close: () => void
   children: ReactNode
@@ -103,6 +107,8 @@ export function BoardDialog({
       }}
     >
       <DialogContent
+        onOpenAutoFocus={onOpenAutoFocus}
+        onKeyDownCapture={onKeyDownCapture}
         surface={security ? 'security' : undefined}
         size="flush"
         data-board-width={width}

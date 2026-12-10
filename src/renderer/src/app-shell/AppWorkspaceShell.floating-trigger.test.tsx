@@ -52,7 +52,10 @@ vi.mock('./chrome/TitlebarMainStrip', () => ({ TitlebarMainStrip: () => null }))
 
 import { AppWorkspaceShell } from './AppWorkspaceShell'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the stubbed shell reads only these fields.
 const layout = {
@@ -76,6 +79,7 @@ const floatingWorkspace = {
 } as unknown as FloatingWorkspacePanelState
 
 it('renders the floating workspace trigger outside the isolated content column', () => {
+  vi.stubGlobal('api', { ui: { onDeviceConsoleHotkey: () => () => {} } })
   const { getByTestId, container } = render(
     <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
   )

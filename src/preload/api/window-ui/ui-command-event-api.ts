@@ -119,6 +119,7 @@ export type UiCommandEventApi = {
     callback: (options?: { preferBrowserAddressBar?: boolean }) => void
   ) => () => void
   /** `openOnly` comes from the View menu item, which opens but never closes the palette. */
+  onDeviceConsoleHotkey: (callback: (mode: 'toggle' | 'open') => void) => () => void
   onToggleWorktreePalette: (callback: (options?: { openOnly?: boolean }) => void) => () => void
   onToggleFloatingTerminal: (callback: () => void) => () => void
   onTerminalShortcutCaptured: (

@@ -11,6 +11,18 @@ export function simulatorWindowEnabled(platform: NodeJS.Platform, env: NodeJS.Pr
   )
 }
 
+export function deviceConsoleHotkeyMode(
+  platform: NodeJS.Platform,
+  env: NodeJS.ProcessEnv,
+  visible: boolean,
+  focused: boolean
+) {
+  if (!simulatorWindowEnabled(platform, env)) {
+    return null
+  }
+  return visible && focused ? 'toggle' : 'open'
+}
+
 export const simulatorWindowState: {
   focus?: (key: string, devices: ConsoleDevice[]) => Promise<boolean>
   warning: string

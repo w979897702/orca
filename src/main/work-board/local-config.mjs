@@ -233,6 +233,9 @@ export function saveDeviceConfig(filename, device, patch) {
   }
   if (patch.alias !== undefined) {
     cfg.deviceAliases ??= {}
+    if (kind === 'usb') {
+      delete cfg.deviceAliases[id]
+    }
     if (patch.alias.trim()) {
       cfg.deviceAliases[key] = patch.alias.trim()
     } else {

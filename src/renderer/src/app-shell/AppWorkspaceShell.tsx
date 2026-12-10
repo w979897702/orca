@@ -1,4 +1,4 @@
-import { memo, Suspense, useCallback, useRef, useState } from 'react'
+import { memo, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
@@ -145,14 +145,27 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
   const { activeView, hasActiveWorktree, activePendingCreationId, creationLayoutActive } = layout
   const boardActive = activeView === 'work-board'
   const [boardReady, setBoardReady] = useState(false)
+  const [consoleOpen, setConsoleOpen] = useState(false)
+  useEffect(
+    () =>
+      window.api.ui.onDeviceConsoleHotkey((mode) =>
+        setConsoleOpen((open) => mode === 'open' || !open)
+      ),
+    []
+  )
   const onBoardReady = useCallback(() => setBoardReady(true), [])
   return (
     <>
       {activeView === 'settings' ? <Settings /> : null}
       {activeView === 'skills' ? <SkillsPage /> : null}
       {activeView === 'artifacts' ? <ArtifactsPage /> : null}
-      {boardActive || boardReady ? (
-        <WorkBoardPage active={boardActive} onReady={onBoardReady} />
+      {boardActive || boardReady || consoleOpen ? (
+        <WorkBoardPage
+          active={boardActive}
+          onReady={onBoardReady}
+          consoleOpen={consoleOpen}
+          setConsoleOpen={setConsoleOpen}
+        />
       ) : null}
       {activeView === 'tasks' ? <TaskPage /> : null}
       {activeView === 'automations' ? <AutomationsPage /> : null}

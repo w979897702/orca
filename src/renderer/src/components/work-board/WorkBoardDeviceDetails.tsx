@@ -1,3 +1,4 @@
+import { withBoardActionCleanup } from './work-board-actions'
 import { DeviceColors } from './WorkBoardSimulatorSettingsDialog'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Copy, RefreshCw, Star } from 'lucide-react'
@@ -86,14 +87,13 @@ export function DeviceDetails({ d, refresh }: { d: ConsoleDevice; refresh: () =>
     disableVulkan?: boolean
   }) {
     setSaving(true)
-    try {
-      await boardRpc('devices.configure', { ...target, patch })
-      await refresh()
-    } catch (e) {
-      toast.error(String(e))
-    } finally {
-      setSaving(false)
-    }
+    await withBoardActionCleanup(
+      async () => {
+        await boardRpc('devices.configure', { ...target, patch })
+        await refresh()
+      },
+      () => setSaving(false)
+    ).catch((e) => toast.error(String(e)))
   }
   const identifier = d.serial ?? d.id
   const caps = identity?.capabilities

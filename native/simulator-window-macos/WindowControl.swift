@@ -3,22 +3,12 @@ import ApplicationServices
 
 enum SimulatorPlatform { case iOS, android, androidPhone }
 struct SimulatorDevice: Decodable, Identifiable {
-  struct Work: Decodable { let identifier: String }
-  struct Lease: Decodable {
-    let workId: String
-    let owner: String
-  }
   let key: String
   let kind: String
   let name: String
-  let alias: String
-  let favorite: Bool
   let online: Bool
   let serial: String?
   let version: String?
-  let transport: String?
-  let works: [Work]
-  let lease: Lease?
   var processIdentifier: pid_t?
   var windowTitle: String?
   var id: String { key }
@@ -28,7 +18,6 @@ struct SimulatorDevice: Decodable, Identifiable {
   }
   var runtime: String { "iOS " + (version ?? "") }
   var isRunning: Bool { online }
-  var label: String { alias.isEmpty ? name : alias }
 }
 struct SimulatorWindowInfo {
   let platform: SimulatorPlatform

@@ -21,6 +21,7 @@ export type MainWindowFocusLifecycle = {
   isFloatingTerminalInputFocused: () => boolean
   isMarkdownEditorFocused: () => boolean
   isRendererProcessGone: () => boolean
+  isDeviceConsoleOpen: () => boolean
   isShortcutRecorderFocused: () => boolean
   isTerminalInputFocused: () => boolean
   /** Relays powerMonitor 'resume' so a suspend-frozen recovery-reload timer does not fire against an unbudgeted load. */
@@ -43,6 +44,7 @@ export function installMainWindowFocusLifecycle(args: {
   // Terminal-input focus selects keybinding context; panel focus is the broader routing owner.
   let floatingTerminalInputFocused = false
   let floatingPanelFocused = false
+  let deviceConsoleOpen = false
   let shortcutRecorderFocused = false
 
   const markdownFocusChannel = 'ui:setMarkdownEditorFocused'
@@ -83,6 +85,12 @@ export function installMainWindowFocusLifecycle(args: {
     floatingPanelFocused = payload.panelFocused === true || terminal
   }
   ipcMain.on(floatingFocusChannel, onFloatingFocus)
+  const onDeviceConsoleOpen = (event: Electron.IpcMainEvent, open: unknown) => {
+    if (event.sender === rendererWebContents) {
+      deviceConsoleOpen = open === true
+    }
+  }
+  ipcMain.on('ui:setDeviceConsoleOpen', onDeviceConsoleOpen)
   const shortcutRecorderFocusChannel = 'ui:setShortcutRecorderFocused'
   // Shortcut recording must receive the keys before main consumes their existing bindings.
   const onShortcutRecorderFocused = (event: Electron.IpcMainEvent, focused: unknown): void => {
@@ -102,6 +110,7 @@ export function installMainWindowFocusLifecycle(args: {
     terminalInputFocused = false
     floatingTerminalInputFocused = false
     floatingPanelFocused = false
+    deviceConsoleOpen = false
     shortcutRecorderFocused = false
   }
   let rendererProcessGone = false
@@ -262,6 +271,7 @@ export function installMainWindowFocusLifecycle(args: {
     ipcMain.removeListener(terminalInputFocusChannel, onTerminalInputFocused)
     mainWindow.removeListener('will-move', onWillMove)
     ipcMain.removeListener(floatingFocusChannel, onFloatingFocus)
+    ipcMain.removeListener('ui:setDeviceConsoleOpen', onDeviceConsoleOpen)
     ipcMain.removeListener(shortcutRecorderFocusChannel, onShortcutRecorderFocused)
   }
   return {
@@ -270,6 +280,7 @@ export function installMainWindowFocusLifecycle(args: {
     isFloatingTerminalInputFocused: () => floatingTerminalInputFocused,
     isMarkdownEditorFocused: () => markdownEditorFocused,
     isRendererProcessGone: () => rendererProcessGone,
+    isDeviceConsoleOpen: () => deviceConsoleOpen,
     isShortcutRecorderFocused: () => shortcutRecorderFocused,
     isTerminalInputFocused: () => terminalInputFocused,
     notifySystemResume: recoveryReloadWatchdog.notifySystemResume
