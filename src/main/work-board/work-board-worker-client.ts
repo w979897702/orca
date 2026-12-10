@@ -1,3 +1,5 @@
+import type { ConsoleDevice } from '../../shared/work-items/device-console'
+import { simulatorWindowState } from './simulator-window-state'
 import type { MessagePort, Worker } from 'node:worker_threads'
 import type { RpcContext } from '../runtime/rpc/core'
 import type { WorkBoardSession } from '../../shared/work-items/work-board-session'
@@ -22,6 +24,7 @@ type HostOperation =
 
 type HostRequest = { reply: MessagePort } & (
   | { [K in HostOperation]: { operation: K; args: Parameters<Runtime[K]> } }[HostOperation]
+  | { operation: 'focusSimulatorWindow'; args: [string, ConsoleDevice[]] }
   | { operation: 'listWorkspaceSessions'; args: [string] }
   | { operation: 'getChatActivityTimes'; args: [WorkBoardSession[]] }
   | { operation: 'getSessionRecord'; args: [string] }
@@ -29,6 +32,8 @@ type HostRequest = { reply: MessagePort } & (
 
 async function runHostRequest(runtime: Runtime, request: HostRequest) {
   switch (request.operation) {
+    case 'focusSimulatorWindow':
+      return simulatorWindowState.focus?.(...request.args) ?? false
     case 'listWorkspaceSessions': {
       const [worktreeId] = request.args
       const [frame, history, records] = await Promise.all([

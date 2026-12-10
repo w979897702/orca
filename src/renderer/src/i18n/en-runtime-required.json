@@ -4412,6 +4412,43 @@
       "updateServerUnreachable": "Couldn't reach the update server. Try again in a few minutes."
     }
   },
+  "workBoard": {
+    "devices": {
+      "alias": "Device alias",
+      "all": "All",
+      "clipboard": "Clipboard sync",
+      "color": "Color",
+      "copied": "Copied",
+      "copy": "Copy",
+      "disableVulkan": "Start without Vulkan",
+      "done": "Done",
+      "empty": "Nothing to copy",
+      "favorite": "Favorites",
+      "focus": "Bring to front",
+      "fromDevice": "Copy device clipboard to computer",
+      "identity": "App identity and debugging",
+      "leased": "Leased",
+      "none": "No matching devices",
+      "openDebugPanel": "Open debug panel",
+      "openNetworkConfig": "Open network settings",
+      "ownership": "Work and lease",
+      "pool": "Include in automatic pool",
+      "rebind": "Change binding",
+      "refresh": "Refresh",
+      "registered": "Register device",
+      "release": "Force release lease",
+      "resetDid": "Sign out and reset DID",
+      "save": "Save",
+      "search": "Search devices",
+      "settings": "Work board device pool",
+      "start": "Start",
+      "stop": "Stop",
+      "stopped": "Stopped or offline",
+      "toDevice": "Send computer clipboard to device",
+      "unbound": "No linked Work",
+      "unlock": "Wake and unlock"
+    }
+  },
   "workspace": {
     "links": {
       "linkedCount_one": "{{count}} linked",

@@ -1,0 +1,228 @@
+import path from 'node:path'
+import { runProcess } from '@orca/process-host'
+import { androidSdkPaths } from './simulator-pool.mjs'
+
+export async function command(program, args, input, timeout = 12000) {
+  const result = await runProcess({
+    program,
+    args,
+    input,
+    timeoutMs: timeout,
+    maxOutputBytes: 16 * 1024 * 1024,
+    killOnOutputLimit: true,
+    captureStdoutAsBytes: true
+  })
+  if (result.timedOut) {
+    throw new Error(`设备请求超时：${path.basename(program)}，请刷新确认操作结果`)
+  }
+  if (result.code !== 0 || result.outputTruncated) {
+    throw new Error(result.stderr.trim() || `设备命令失败：${path.basename(program)}`)
+  }
+  return result.stdoutBytes
+}
+export const textCommand = async (...args) => (await command(...args)).toString().trim()
+export const simctl = (...args) => {
+  if (process.platform !== 'darwin') {
+    throw new Error('iOS 模拟器需要 macOS')
+  }
+  return textCommand('/usr/bin/xcrun', ['simctl', ...args])
+}
+export function emulatorPath() {
+  return path.join(
+    androidSdkPaths().sdk,
+    'emulator',
+    process.platform === 'win32' ? 'emulator.exe' : 'emulator'
+  )
+}
+async function iosDevices() {
+  if (process.platform !== 'darwin') {
+    return []
+  }
+  const { devices } = JSON.parse(await simctl('list', 'devices', 'available', '--json'))
+  return Object.entries(devices)
+    .filter(([runtime]) => runtime.includes('.iOS-'))
+    .flatMap(([runtime, rows]) =>
+      rows.map((d) => ({
+        platform: 'ios',
+        kind: 'ios',
+        id: d.udid,
+        name: d.name,
+        online: d.state === 'Booted',
+        version: runtime.split('.').at(-1).replace(/^iOS-/, '').replaceAll('-', '.'),
+        model: d.deviceTypeIdentifier?.split('.').at(-1)
+      }))
+    )
+}
+async function avds() {
+  return (await textCommand(emulatorPath(), ['-list-avds']))
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((name) => ({ platform: 'android', kind: 'avd', id: name, name, online: false }))
+}
+const phoneInfo = new Map()
+async function attached() {
+  const { adb } = androidSdkPaths()
+  const rows = (await textCommand(adb, ['devices', '-l'])).split(/\r?\n/).slice(1)
+  return (
+    await Promise.all(
+      rows.map(async (line) => {
+        const [serial, state, ...details] = line.trim().split(/\s+/)
+        const fields = Object.fromEntries(details.map((v) => v.split(':')))
+        const transport = fields.transport_id
+        if (!serial || !/^\d+$/.test(transport ?? '')) {
+          return []
+        }
+        const run = (...args) => textCommand(adb, ['-t', transport, ...args])
+        if (serial.startsWith('emulator-')) {
+          if (state !== 'device') {
+            return []
+          }
+          const [avd, version] = await Promise.all([
+            run('emu', 'avd', 'name'),
+            run('shell', 'getprop', 'ro.build.version.release')
+          ])
+          const name = avd.split(/\r?\n/)[0]
+          return [
+            {
+              platform: 'android',
+              kind: 'avd',
+              id: name,
+              name,
+              serial,
+              transport,
+              online: true,
+              version,
+              model: fields.model?.replaceAll('_', ' ')
+            }
+          ]
+        }
+        if (!fields.usb && (serial.includes(':') || serial.includes('_adb-tls-'))) {
+          return []
+        }
+        const online = state === 'device'
+        if (online && phoneInfo.get(serial)?.transport !== transport) {
+          const [version, model] = await Promise.all([
+            run('shell', 'getprop', 'ro.build.version.release'),
+            run('shell', 'getprop', 'ro.product.model')
+          ])
+          phoneInfo.set(serial, {
+            transport,
+            version,
+            model: model || fields.model?.replaceAll('_', ' ')
+          })
+        }
+        const info = phoneInfo.get(serial)
+        return [
+          {
+            platform: 'android',
+            kind: 'usb',
+            id: serial,
+            name: info?.model ?? serial,
+            serial,
+            ...info,
+            transport,
+            online
+          }
+        ]
+      })
+    )
+  ).flat()
+}
+
+export async function scanDevices() {
+  const result = await Promise.allSettled([iosDevices(), avds(), attached()])
+  return {
+    rows: result.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])),
+    warnings: result.flatMap((r, i) =>
+      r.status === 'rejected' ? [`${['iOS', 'AVD', 'ADB'][i]} · ${r.reason.message}`] : []
+    )
+  }
+}
+
+export function aggregateDevices(rows, config, locks, leases) {
+  const byKey = new Map()
+  function add(row) {
+    const key = `${row.kind}:${row.id}`
+    const previous = byKey.get(key)
+    if (previous?.online && row.online && previous.transport !== row.transport) {
+      throw new Error(`多个连接报告相同的设备名称：${row.name}`)
+    }
+    byKey.set(key, { ...previous, ...row, key })
+  }
+  rows.forEach(add)
+  const usbBindings = { ...config.usbDeviceBindings, ...config.blackSharkDevices }
+  for (const lease of leases) {
+    const kind = lease.platform === 'ios' ? 'ios' : lease.device === lease.selector ? 'avd' : 'usb'
+    if (
+      ![...byKey.values()].some(
+        (d) => d.platform === lease.platform && [d.id, d.name].includes(lease.selector)
+      )
+    ) {
+      add({
+        kind,
+        platform: lease.platform,
+        id: lease.selector,
+        name: lease.device,
+        online: false,
+        missing: true
+      })
+    }
+  }
+  for (const [platform, names] of Object.entries(config.simulators)) {
+    for (const name of names) {
+      const serial =
+        platform === 'android' &&
+        (usbBindings[name] ?? (name.startsWith('USB-') ? name.slice(4) : undefined))
+      if (serial && !byKey.has(`usb:${serial}`)) {
+        add({ platform, kind: 'usb', id: serial, name, online: false })
+      } else if (
+        !serial &&
+        ![...byKey.values()].some(
+          (d) =>
+            d.platform === platform &&
+            (d.id === name || d.name === name || (d.kind === 'usb' && `USB-${d.id}` === name))
+        )
+      ) {
+        add({
+          platform,
+          kind: platform === 'ios' ? 'ios' : 'avd',
+          id: name,
+          name,
+          online: false,
+          missing: true
+        })
+      }
+    }
+  }
+  return [...byKey.values()].map((d) => {
+    const names = config.simulators[d.platform]
+    const uniqueName =
+      rows.filter((r) => r.platform === d.platform && r.name === d.name && r.id !== d.id).length ===
+      0
+    const binding =
+      d.kind === 'usb'
+        ? (Object.entries(usbBindings).find(([, s]) => s === d.id)?.[0] ?? `USB-${d.id}`)
+        : names.includes(d.id) || !uniqueName || !names.includes(d.name)
+          ? d.id
+          : d.name
+    const matches = (id) => [binding, d.id, ...(uniqueName ? [d.name] : [])].includes(id)
+    return {
+      ...d,
+      binding,
+      registered: names.includes(binding),
+      alias: config.deviceAliases?.[d.key] ?? '',
+      favorite: config.favoriteDevices?.includes(d.key) ?? false,
+      disableVulkan: config.androidDisableVulkanAvds?.includes(d.id) ?? false,
+      hue: config.simulatorColors?.[d.platform]?.[binding],
+      pool:
+        d.kind === 'usb'
+          ? !!config.blackSharkDevices?.[binding]
+          : (config.simulatorPool?.[d.platform]?.includes(binding) ?? false),
+      works: locks.filter((l) => l.platform === d.platform && matches(l.simulator_id)),
+      lease:
+        leases.find(
+          (l) => l.platform === d.platform && (matches(l.device) || l.selector === d.id)
+        ) ?? null
+    }
+  })
+}

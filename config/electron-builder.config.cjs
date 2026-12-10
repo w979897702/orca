@@ -409,6 +409,7 @@ module.exports = {
     '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,CHANGELOG.md,README.md}',
     '!{.env,.env.*,.npmrc,pnpm-lock.yaml}',
     '!tsconfig.json',
+    '!resources/work-board/**',
     // Feature media is read from process.resourcesPath via extraResources; exclude duplicate sources.
     '!resources/onboarding/feature-wall/**',
     '!resources/skills/**',
@@ -795,6 +796,13 @@ module.exports = {
       // Strip unreachable foreign CPU slices from host-macOS fat binaries before signing.
       thinMacFatResourceBinaries(resourcesDir, macSliceArch(context.arch, 'macOS binary thinning'))
       await signMacComputerUseHelper(join(resourcesDir, 'Orca Computer Use.app'), context.packager)
+      const switcherApp = join(resourcesDir, 'Orca Simulator Switcher.app')
+      const switcherBinary = join(switcherApp, 'Contents', 'MacOS', 'orca-simulator-switcher')
+      if (!existsSync(switcherBinary)) {
+        throw new Error('缺少 Orca Simulator Switcher 辅助程序')
+      }
+      await signMacStandaloneHelper(switcherBinary, 'orca-simulator-switcher', context.packager)
+      await signMacStandaloneHelper(switcherApp, 'Orca Simulator Switcher app', context.packager)
       const menuBarApp = join(resourcesDir, 'Orca Menu Bar.app')
       if (!existsSync(join(menuBarApp, 'Contents', 'MacOS', 'orca-menu-bar'))) {
         throw new Error('Missing Orca Menu Bar helper app')
@@ -895,6 +903,7 @@ module.exports = {
         from: 'native/computer-use-windows/runtime.ps1',
         to: 'computer-use-windows/runtime.ps1'
       },
+      { from: 'resources/work-board/clipboard.apk', to: 'work-board/clipboard.apk' },
       featureWallResources
     ]
   },
@@ -943,6 +952,7 @@ module.exports = {
       // afterPack signs it before the orcad template hashes it.
       '/Contents/Resources/agent-browser-darwin-[^/]+$',
       // afterPack signs this permission-free nested app before sealing the outer bundle.
+      '/Contents/Resources/Orca Simulator Switcher\\.app(?:/|$)',
       '/Contents/Resources/Orca Menu Bar\\.app(?:/|$)',
       // afterPack signs these with their own entitlements; osx-sign would replace them with entitlementsInherit (#27320).
       '/Contents/Resources/Orca Computer Use\\.app(?:/|$)',
@@ -971,9 +981,14 @@ module.exports = {
         to: 'Orca Computer Use.app'
       },
       {
+        from: 'native/simulator-window-macos/.build/release/Orca Simulator Switcher.app',
+        to: 'Orca Simulator Switcher.app'
+      },
+      {
         from: 'native/menu-bar-macos/.build/release/Orca Menu Bar.app',
         to: 'Orca Menu Bar.app'
       },
+      { from: 'resources/work-board/clipboard.apk', to: 'work-board/clipboard.apk' },
       featureWallResources
     ],
     // macOS 26 UNUserNotificationCenter aborts helpers launched from Resources; execute from Contents/MacOS (#7929).
@@ -1062,6 +1077,7 @@ module.exports = {
         from: 'native/computer-use-linux/runtime.py',
         to: 'computer-use-linux/runtime.py'
       },
+      { from: 'resources/work-board/clipboard.apk', to: 'work-board/clipboard.apk' },
       featureWallResources
     ],
     // Keep local artifacts aligned with the release pipeline.

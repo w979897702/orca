@@ -7,7 +7,7 @@ async function output(binary, ...args) {
   return stdout.trim()
 }
 
-function androidSdkPaths() {
+export function androidSdkPaths() {
   const sdk =
     process.env.ANDROID_HOME ||
     process.env.ANDROID_SDK_ROOT ||
@@ -28,21 +28,33 @@ function androidSdkPaths() {
 // 同一真机的领取请求依次亮屏、解锁，避免并发请求交错执行 adb 命令。
 const screenOperations = new Map()
 
-async function runPhysicalDeviceCommands(selector, localConfig, commands) {
-  if (!selector || !Object.values(localConfig.blackSharkDevices ?? {}).includes(selector)) {
+async function runPhysicalDeviceCommands(selector, localConfig, commands, transport) {
+  if (
+    !selector ||
+    (!transport && !Object.values(localConfig.blackSharkDevices ?? {}).includes(selector))
+  ) {
     return
   }
   const { adb } = androidSdkPaths()
   const previous = screenOperations.get(selector) ?? Promise.resolve()
-  const operation = previous.then(async () => {
-    try {
-      for (const command of commands) {
-        await execute(adb, ['-s', selector, 'shell', ...command], { timeout: 5_000 })
+  const operation = previous
+    .catch(() => {})
+    .then(async () => {
+      try {
+        for (const command of commands) {
+          await execute(
+            adb,
+            [...(transport ? ['-t', transport] : ['-s', selector]), 'shell', ...command],
+            { timeout: 5_000 }
+          )
+        }
+      } catch (error) {
+        if (transport) {
+          throw error
+        }
+        // 设备可能已离线，屏幕操作失败不影响已生效的租约。
       }
-    } catch {
-      // 设备可能已离线，屏幕操作失败不影响已生效的租约。
-    }
-  })
+    })
   screenOperations.set(selector, operation)
   try {
     await operation
@@ -53,11 +65,16 @@ async function runPhysicalDeviceCommands(selector, localConfig, commands) {
   }
 }
 
-export function unlockAndroidPhysicalDevice(selector, localConfig) {
-  return runPhysicalDeviceCommands(selector, localConfig, [
-    ['input', 'keyevent', 'KEYCODE_WAKEUP'],
-    ['wm', 'dismiss-keyguard']
-  ])
+export function unlockAndroidPhysicalDevice(selector, localConfig, transport = undefined) {
+  return runPhysicalDeviceCommands(
+    selector,
+    localConfig,
+    [
+      ['input', 'keyevent', 'KEYCODE_WAKEUP'],
+      ['wm', 'dismiss-keyguard']
+    ],
+    transport
+  )
 }
 
 export async function simulatorCandidates(platform, localConfig) {

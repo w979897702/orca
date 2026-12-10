@@ -1,8 +1,17 @@
+import type { RpcContext } from '../../core'
+import { simulatorClipboardApk } from '../../../../work-board/simulator-window-resources'
+import { simulatorWindowState } from '../../../../work-board/simulator-window-state'
 import { defineMethod } from '../../core'
 import { workBoardCall, workActor } from './host-work-board'
 import {
   WorkWorkspaceRoot,
   WorkSimulatorSettings,
+  WorkDeviceControl,
+  WorkDeviceTarget,
+  WorkDeviceDebug,
+  WorkDeviceClipboard,
+  WorkDeviceConfig,
+  WorkDeviceRelease,
   WorkImportDirect,
   WorkWorkspaceOrder,
   WorkWorkspaceRetry,
@@ -17,7 +26,65 @@ import {
   WorkRemoteRepository,
   WorkRepositoryUpdate
 } from '../../../../../shared/work-items/work-board-params'
+function desktopDeviceCall(context: RpcContext, operation: string, ...args: unknown[]) {
+  if (context.caller?.kind !== 'desktop') {
+    throw new Error('请从本机任务中心操作设备')
+  }
+  return workBoardCall(context, operation, ...args)
+}
 export const WORK_BOARD_WORKSPACE_METHODS = [
+  defineMethod({
+    name: 'workBoard.devices.list',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: null,
+    handler: async (_p, c) => desktopDeviceCall(c, 'devices.list', simulatorWindowState.warning)
+  }),
+  defineMethod({
+    name: 'workBoard.devices.control',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkDeviceControl,
+    handler: async (p, c) => desktopDeviceCall(c, 'devices.control', p)
+  }),
+  defineMethod({
+    name: 'workBoard.devices.identity',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkDeviceTarget,
+    handler: async (p, c) => desktopDeviceCall(c, 'devices.identity', p)
+  }),
+  defineMethod({
+    name: 'workBoard.devices.debug',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkDeviceDebug,
+    handler: async (p, c) => desktopDeviceCall(c, 'devices.debug', p)
+  }),
+  defineMethod({
+    name: 'workBoard.devices.clipboard',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkDeviceClipboard,
+    handler: async (p, c) => {
+      return desktopDeviceCall(c, 'devices.clipboard', p, simulatorClipboardApk())
+    }
+  }),
+  defineMethod({
+    name: 'workBoard.devices.configure',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkDeviceConfig,
+    handler: async (p, c) => desktopDeviceCall(c, 'devices.configure', p)
+  }),
+  defineMethod({
+    name: 'workBoard.devices.release',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkDeviceRelease,
+    handler: async (p, c) => desktopDeviceCall(c, 'devices.release', p)
+  }),
+
   defineMethod({
     name: 'workBoard.settings.updateSimulators',
     permission: 'workspace',

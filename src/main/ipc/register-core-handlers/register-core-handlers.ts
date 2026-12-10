@@ -1,3 +1,5 @@
+import { simulatorWindowEnabled } from '../../work-board/simulator-window-state'
+import path from 'node:path'
 import { app } from 'electron'
 import { registerAppHandlers } from '../app'
 import { registerBunAotRuntimeHandlers } from '../bun-aot-runtime'
@@ -169,6 +171,23 @@ export async function registerCoreHandlers(
     registerFilesystemHandlers(store, commitMessageAgentEnv)
     registerFilesystemWatcherHandlers()
     registerRuntimeHandlers(runtime)
+    if (simulatorWindowEnabled(process.platform, process.env)) {
+      try {
+        const { startSimulatorWindowHost } = await import('../../work-board/simulator-window-host')
+        const root = app.getAppPath()
+        app.once(
+          'will-quit',
+          await startSimulatorWindowHost(
+            runtime,
+            app.isPackaged,
+            process.env.ORCA_DEV_REPO_ROOT ||
+              (path.basename(root) === 'main' ? path.resolve(root, '../..') : root)
+          )
+        )
+      } catch (error) {
+        console.warn('[simulator-window] 切窗辅助程序启动失败', error)
+      }
+    }
     const hostsReady = registerRuntimeHostHandlers(
       store,
       () => runtime.getConnectorCloud()?.knownAccount() ?? null,

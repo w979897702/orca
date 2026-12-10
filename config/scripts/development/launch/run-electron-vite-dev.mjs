@@ -47,6 +47,10 @@ import { withDevRolldownRuntimeEnv } from './dev-rolldown-runtime-env.mjs'
 import { copyPrivateTree } from '../../artifact-storage/reflink-copy/space-sharing-copy.mjs'
 import { buildDevSwiftCliHelpers } from '../../native-build/macos/swift-cli-helper-macos.mjs'
 import { prepareStandaloneDevMenuBar } from './dev-menu-bar.mjs'
+import {
+  buildDevSimulatorWindowApp,
+  simulatorWindowBuildIdentity
+} from '../../native-build/macos/build-simulator-window-macos.mjs'
 import * as menuBar from '../../native-build/macos/build-menu-bar-macos.mjs'
 import {
   DEV_BUNDLE_ID,
@@ -209,7 +213,7 @@ function prepareMacDevElectronApp() {
   const bundleLayoutVersion = 'stable-cdhash-dock-name-from-bundle-dir-v11'
   const hash = createHash('sha1')
     .update(
-      `${sourceAppPath}\0${electronVersion ?? ''}\0${title}\0${identityKey}\0${bundleLayoutVersion}\0${process.env.ORCA_DEV_MENU_BAR_HELPER === '1' ? menuBar.menuBarBuildIdentity(repoRoot) : ''}`
+      `${sourceAppPath}\0${electronVersion ?? ''}\0${title}\0${identityKey}\0${bundleLayoutVersion}\0${simulatorWindowBuildIdentity()}\0${process.env.ORCA_DEV_MENU_BAR_HELPER === '1' ? menuBar.menuBarBuildIdentity(repoRoot) : ''}`
     )
     .digest('hex')
     .slice(0, 12)
@@ -345,6 +349,7 @@ function prepareMacDevElectronApp() {
   }
 
   buildDevSwiftCliHelpers(path.join(appPath, 'Contents', 'MacOS'))
+  const switcherReady = buildDevSimulatorWindowApp(appPath)
   let menuBarReady = true
   try {
     // Opt-in: dev versions use the in-process icon unless a rollout file turns the helper on.
@@ -368,7 +373,7 @@ function prepareMacDevElectronApp() {
     )
   }
   // Write reuse marker only after signing: otherwise unsigned cache permanently loses notifications/stable Keychain identity; retry copying next launch instead.
-  if (signed && menuBarReady) {
+  if (signed && menuBarReady && switcherReady) {
     writeFileSync(markerPath, expectedMarker, 'utf8')
   }
   touchDevBundle(distDir)

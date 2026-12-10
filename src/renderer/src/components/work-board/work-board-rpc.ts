@@ -1,3 +1,4 @@
+import type { DeviceIdentity, DeviceInventory } from '../../../../shared/work-items/device-console'
 import type { DataReviewAcks } from '../../../../shared/work-items/data-review'
 import type {
   ReleaseScheduleState,
@@ -142,6 +143,9 @@ type BoardResults = {
   'calendar.saveVersion': ReleaseCalendarState
   'calendar.deleteVersion': ReleaseCalendarState
 
+  'devices.list': DeviceInventory
+  'devices.identity': DeviceIdentity
+  'devices.clipboard': string
   create: Item
   update: Item
   'autoPilot.set': Item

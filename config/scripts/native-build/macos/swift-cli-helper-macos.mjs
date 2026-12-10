@@ -6,11 +6,17 @@ import path from 'node:path'
 const repoRoot = path.resolve(import.meta.dirname, '../../../..')
 
 /** Builds a single-file Swift CLI helper from native/<nativeDir>/main.swift (universal unless --single-arch). */
-export function buildSwiftCliHelper({ nativeDir, executable, argv, minimumMacOSVersion = '11.0' }) {
+export function buildSwiftCliHelper({
+  nativeDir,
+  executable,
+  argv,
+  minimumMacOSVersion = '11.0',
+  sources = ['main.swift']
+}) {
   if (process.platform !== 'darwin') {
     return
   }
-  const sourcePath = path.join(repoRoot, 'native', nativeDir, 'main.swift')
+  const sourcePaths = sources.map((file) => path.join(repoRoot, 'native', nativeDir, file))
   const outputPath =
     readArg(argv, '--output') ??
     path.join(repoRoot, 'native', nativeDir, '.build', 'release', executable)
@@ -23,7 +29,7 @@ export function buildSwiftCliHelper({ nativeDir, executable, argv, minimumMacOSV
       const output = path.join(workDir, `${executable}-${triple}`)
       execFileSync(
         'swiftc',
-        ['-O', sourcePath, '-target', `${triple}${minimumMacOSVersion}`, '-o', output],
+        ['-O', ...sourcePaths, '-target', `${triple}${minimumMacOSVersion}`, '-o', output],
         { stdio: 'inherit' }
       )
       return output

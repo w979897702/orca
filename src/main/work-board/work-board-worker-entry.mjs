@@ -30,6 +30,14 @@ const operations = new Set([
   'setPinnedWorkIds',
   'setMobilePinnedCollapsed',
   'simulator',
+  'devices.list',
+  'devices.control',
+  'devices.identity',
+  'devices.debug',
+  'devices.clipboard',
+  'devices.configure',
+  'devices.release',
+
   'store.removeRepositoryRegistration',
   'undoDelete',
   'workItems.changeTodo',
@@ -65,6 +73,7 @@ const operations = new Set([
 ])
 const hostCall = (operation, ...args) => callWorkBoardPort(parentPort, operation, args)
 const host = {
+  focusSimulatorWindow: (key, devices) => hostCall('focusSimulatorWindow', key, devices),
   getWorktreePs: (...args) => hostCall('getWorktreePs', ...args),
   getChatActivityTimes: (sessions) => hostCall('getChatActivityTimes', sessions),
   listWorkspaceSessions: (id) => hostCall('listWorkspaceSessions', id),

@@ -138,7 +138,46 @@ function normalizeLocalConfig(value) {
     }
     serials.add(serial)
   }
+  const extra = {}
+  if (value.usbDeviceBindings !== undefined) {
+    const bindings = value.usbDeviceBindings
+    if (
+      !bindings ||
+      typeof bindings !== 'object' ||
+      Array.isArray(bindings) ||
+      Object.values(bindings).some(
+        (serial) => typeof serial !== 'string' || !/^[A-Za-z0-9_.-]+$/.test(serial)
+      )
+    ) {
+      throw new Error('usbDeviceBindings 必须为设备名到 USB 序列号的对象')
+    }
+    extra.usbDeviceBindings = bindings
+  }
+  for (const key of ['favoriteDevices', 'androidDisableVulkanAvds']) {
+    if (value[key] === undefined) {
+      continue
+    }
+    if (
+      !Array.isArray(value[key]) ||
+      value[key].some((id) => typeof id !== 'string' || !id.trim())
+    ) {
+      throw new Error(`${key} 必须为设备标识数组`)
+    }
+    extra[key] = [...new Set(value[key])]
+  }
+  if (value.deviceAliases !== undefined) {
+    if (
+      !value.deviceAliases ||
+      typeof value.deviceAliases !== 'object' ||
+      Array.isArray(value.deviceAliases) ||
+      Object.values(value.deviceAliases).some((alias) => typeof alias !== 'string' || !alias.trim())
+    ) {
+      throw new Error('deviceAliases 必须为设备标识到别名的对象')
+    }
+    extra.deviceAliases = value.deviceAliases
+  }
   return {
+    ...extra,
     ...(value.workspaceRoot && {
       workspaceRoot: absolutePath(value.workspaceRoot, 'workspaceRoot')
     }),
@@ -171,4 +210,73 @@ export function saveSimulatorSettings(filename, { simulators, simulatorColors })
   const config = normalizeLocalConfig(next)
   writeAtomically(filename, `${JSON.stringify(next, null, 2)}\n`, 0o600)
   return config
+}
+
+export function saveDeviceConfig(filename, device, patch) {
+  const raw = JSON.parse(readFileSync(filename, 'utf8'))
+  const cfg = normalizeLocalConfig(raw)
+  const { key, platform, binding, kind, id } = device
+  const setMember = (list, member, on) =>
+    on ? [...new Set([...list, member])] : list.filter((x) => x !== member)
+  if (patch.favorite !== undefined) {
+    cfg.favoriteDevices = setMember(cfg.favoriteDevices ?? [], key, patch.favorite)
+  }
+  if (patch.disableVulkan !== undefined) {
+    if (kind !== 'avd') {
+      throw new Error('仅 AVD 支持 Vulkan 设置')
+    }
+    cfg.androidDisableVulkanAvds = setMember(
+      cfg.androidDisableVulkanAvds ?? [],
+      id,
+      patch.disableVulkan
+    )
+  }
+  if (patch.alias !== undefined) {
+    cfg.deviceAliases ??= {}
+    if (patch.alias.trim()) {
+      cfg.deviceAliases[key] = patch.alias.trim()
+    } else {
+      delete cfg.deviceAliases[key]
+    }
+  }
+  if (
+    kind === 'usb' &&
+    cfg.blackSharkDevices[binding] === id &&
+    binding !== `USB-${id}` &&
+    (patch.pool === false || patch.registered === false)
+  ) {
+    cfg.usbDeviceBindings = { ...cfg.usbDeviceBindings, [binding]: id }
+  }
+  if (patch.registered === false) {
+    cfg.simulators[platform] = setMember(cfg.simulators[platform], binding, false)
+    delete cfg.simulatorColors[platform][binding]
+    cfg.simulatorPool[platform] = setMember(cfg.simulatorPool[platform], binding, false)
+    if (kind === 'usb') {
+      delete cfg.blackSharkDevices[binding]
+    }
+  } else {
+    if (patch.registered || patch.pool || patch.hue !== undefined) {
+      cfg.simulators[platform] = setMember(cfg.simulators[platform], binding, true)
+    }
+    if (patch.hue !== undefined) {
+      cfg.simulatorColors[platform][binding] = patch.hue
+    }
+    if (patch.pool !== undefined) {
+      if (kind === 'usb') {
+        if (patch.pool) {
+          cfg.blackSharkDevices[binding] = id
+        } else {
+          delete cfg.blackSharkDevices[binding]
+        }
+      } else {
+        cfg.simulatorPool[platform] = setMember(cfg.simulatorPool[platform], binding, patch.pool)
+      }
+    }
+  }
+  const next = { ...raw, ...cfg }
+  const normalized = normalizeLocalConfig(next)
+  writeAtomically(filename, `${JSON.stringify(next, null, 2)}\n`, 0o600)
+  // 角色路由可能来自独立的 config.json，设备更新只热加载本文件的设备字段。
+  const { workspaceRoot: _workspaceRoot, roleRouting: _roleRouting, ...devices } = normalized
+  return devices
 }

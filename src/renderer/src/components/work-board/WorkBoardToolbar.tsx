@@ -36,6 +36,7 @@ export function WorkBoardToolbar({
   decisionCount,
   scheduleCount,
   focusCount,
+  deviceCount,
   openBrief,
   listCollapsed,
   restoreList,
@@ -54,6 +55,7 @@ export function WorkBoardToolbar({
   setQuery: (query: string) => void
   decisionCount: number
   scheduleCount: number
+  deviceCount: number
   focusCount: number
   openBrief: () => void
   listCollapsed: boolean
@@ -158,6 +160,17 @@ export function WorkBoardToolbar({
       >
         <RefreshCw />
       </Action>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={!loaded}
+        onClick={openSettings}
+        aria-label={t('workBoard.devices.title', 'Device console')}
+        title={`${t('workBoard.devices.online', 'Running and online')} · ${deviceCount}`}
+      >
+        <Smartphone />
+        <span>{deviceCount}</span>
+      </Button>
       <Button size="sm" variant="ghost" disabled={!loaded} onClick={openBrief}>
         <Sparkles />
         {t('workBoard.brief.title', 'Today’s focus')}

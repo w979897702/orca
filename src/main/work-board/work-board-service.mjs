@@ -1,3 +1,4 @@
+import { deviceConsole } from './simulator-console.mjs'
 import { workBoardReviewActions } from './work-board-data-review.mjs'
 import { agentFor, addSessionTimes, latestAgentSummary } from './work-board-session-activity.mjs'
 import { directPath, isDirectWorkspace } from './direct-workspace.mjs'
@@ -343,6 +344,7 @@ export async function openWorkBoard(userData, host, options) {
     })
   }
   return {
+    devices: deviceConsole(store, config, host.focusSimulatorWindow),
     ...workBoardReviewActions({ workItems, store, calendar, prefs }),
     createDirectWork,
     importDirectWorks({ items: entries, status }, actor) {

@@ -1,3 +1,7 @@
+import type {
+  RpcMethodName,
+  RpcParams
+} from '../../../shared/rpc-contract/rpc-params-catalog.generated'
 import type { RelayedWslHostMachine } from '../../../shared/remote-runtime/relay/relayed-wsl-host-view'
 import type {
   RendererStatusPublication,
@@ -43,9 +47,11 @@ export type RuntimeApi = {
       graph: RuntimeRendererSyncWindowGraph
     ) => Promise<RuntimeSyncWindowGraphResult>
     getStatus: () => Promise<RuntimeStatus>
-    call: (args: {
-      method: string
-      params?: unknown
+    call: <M extends string>(args: {
+      method: M
+      params?: M extends Extract<RpcMethodName, `workBoard.devices.${string}`>
+        ? RpcParams<M>
+        : unknown
       /** An orchestration mutation's contract and idempotency key, as the CLI sends them. */
       orchestration?: { contractVersion: number; requestId: string }
     }) => Promise<RuntimeRpcResponse<unknown>>

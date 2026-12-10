@@ -19,7 +19,7 @@ import {
 import { useCockpitSession } from './use-cockpit-session'
 import { usePinnedWork, usePinnedCollapse } from './use-pinned-work'
 import { Plus, Zap } from 'lucide-react'
-import { WorkBoardSimulatorSettingsDialog } from './WorkBoardSimulatorSettingsDialog'
+import { useWorkBoardDeviceConsole } from './WorkBoardDeviceConsoleDialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { useWorkBoardData } from './use-work-board-data'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -64,7 +64,7 @@ export default function WorkBoardPage({
   const [focusedChatWorkId, setFocusedChatWorkId] = useState<string>()
   const [importOpen, setImportOpen] = useState(false)
   const [intake, setIntake] = useState(false)
-  const [simulatorSettingsOpen, setSimulatorSettingsOpen] = useState(false)
+  const devices = useWorkBoardDeviceConsole(active, refresh, data?.settings)
   const [chatContainer] = useState(() => {
     const container = document.createElement('div')
     container.className = 'h-full min-h-0 min-w-0'
@@ -206,7 +206,8 @@ export default function WorkBoardPage({
         focusCount={brief.totalFocusCount}
         openBrief={() => setBriefOpen(true)}
         openDirectory={setDirectory}
-        openSettings={() => setSimulatorSettingsOpen(true)}
+        deviceCount={devices.onlineCount}
+        openSettings={devices.open}
         openIntake={() => setIntake(true)}
         openImport={() => setImportOpen(true)}
         openCreate={() => setCreate({ group: null, status: 'todo' })}
@@ -281,7 +282,7 @@ export default function WorkBoardPage({
                     firstStageRequest.current = null
                     return true
                   }}
-                  openSimulatorSettings={() => setSimulatorSettingsOpen(true)}
+                  openSimulatorSettings={devices.open}
                   {...{ session, selectSession, mountChat, refresh }}
                 />
               ) : (
@@ -387,13 +388,7 @@ export default function WorkBoardPage({
         readOnly={item?.status === 'done' || item?.status === 'canceled'}
         session={cockpit && session?.kind === 'chat' ? session : undefined}
       />
-      {simulatorSettingsOpen && data && (
-        <WorkBoardSimulatorSettingsDialog
-          settings={data.settings}
-          close={() => setSimulatorSettingsOpen(false)}
-          refresh={refresh}
-        />
-      )}
+      {devices.dialog}
     </section>
   )
 }

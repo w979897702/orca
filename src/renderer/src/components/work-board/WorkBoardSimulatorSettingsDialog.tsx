@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import { withBoardActionCleanup, BoardDialog } from './work-board-actions'
+import { withBoardActionCleanup } from './work-board-actions'
 import type { BoardData } from './WorkBoardPage'
 import { boardRpc } from './work-board-rpc'
 
@@ -14,6 +14,55 @@ type Platform = (typeof platforms)[number]
 
 function badgeStyle(hue?: number): CSSProperties & { '--hue'?: number } {
   return { '--hue': hue }
+}
+
+export function DeviceColors({
+  value,
+  label,
+  allowDefault,
+  disabled,
+  change
+}: {
+  value?: number
+  label: string
+  allowDefault?: boolean
+  disabled?: boolean
+  change: (hue: number | undefined) => void
+}) {
+  const t = useTranslate()
+  const colors: [number | undefined, string][] = [
+    [undefined, t('workBoard.native.colorDefault', 'Default')],
+    [250, t('workBoard.native.colorBlue', 'Blue')],
+    [300, t('workBoard.native.colorPurple', 'Purple')],
+    [150, t('workBoard.native.colorGreen', 'Green')],
+    [200, t('workBoard.native.colorCyan', 'Cyan')],
+    [65, t('workBoard.native.colorOrange', 'Orange')],
+    [350, t('workBoard.native.colorPink', 'Pink')]
+  ]
+  return (
+    <div role="group" aria-label={label} className="flex items-center">
+      {colors
+        .filter(([hue]) => allowDefault || hue !== undefined)
+        .map(([hue, label]) => (
+          <Button
+            key={label}
+            type="button"
+            size="icon-xs-round"
+            variant="ghost"
+            title={label}
+            aria-label={label}
+            aria-pressed={value === hue}
+            disabled={disabled}
+            onClick={() => change(hue)}
+          >
+            <span
+              className={`size-3 rounded-full border bg-muted ${value === hue ? 'ring-1 ring-foreground ring-offset-2 ring-offset-background' : ''}`}
+              style={hue === undefined ? undefined : { backgroundColor: `oklch(0.73 0.16 ${hue})` }}
+            />
+          </Button>
+        ))}
+    </div>
+  )
 }
 
 function DeviceGroup({
@@ -28,15 +77,6 @@ function DeviceGroup({
   const t = useTranslate()
   const [input, setInput] = useState('')
   const [error, setError] = useState('')
-  const colors: [number | undefined, string][] = [
-    [undefined, t('workBoard.native.colorDefault', 'Default')],
-    [250, t('workBoard.native.colorBlue', 'Blue')],
-    [300, t('workBoard.native.colorPurple', 'Purple')],
-    [150, t('workBoard.native.colorGreen', 'Green')],
-    [200, t('workBoard.native.colorCyan', 'Cyan')],
-    [65, t('workBoard.native.colorOrange', 'Orange')],
-    [350, t('workBoard.native.colorPink', 'Pink')]
-  ]
   return (
     <section className="grid min-w-0 gap-2" aria-label={title}>
       <h3 className="text-sm font-semibold">{title}</h3>
@@ -54,33 +94,14 @@ function DeviceGroup({
                   <span className="truncate">{device.name}</span>
                 </Badge>
               </div>
-              <div role="group" aria-label={device.name} className="flex items-center">
-                {colors.map(([hue, label]) => (
-                  <Button
-                    key={label}
-                    type="button"
-                    size="icon-xs-round"
-                    variant="ghost"
-                    title={label}
-                    aria-label={label}
-                    aria-pressed={device.hue === hue}
-                    onClick={() =>
-                      change(
-                        devices.map((row) => (row.name === device.name ? { ...row, hue } : row))
-                      )
-                    }
-                  >
-                    <span
-                      className={`size-3 rounded-full border bg-muted ${device.hue === hue ? 'ring-1 ring-foreground ring-offset-2 ring-offset-background' : ''}`}
-                      style={
-                        hue === undefined
-                          ? undefined
-                          : { backgroundColor: `oklch(0.73 0.16 ${hue})` }
-                      }
-                    />
-                  </Button>
-                ))}
-              </div>
+              <DeviceColors
+                label={device.name}
+                value={device.hue}
+                allowDefault
+                change={(hue) =>
+                  change(devices.map((row) => (row.name === device.name ? { ...row, hue } : row)))
+                }
+              />
               <Button
                 variant="ghost-muted-destructive"
                 size="icon-sm"
@@ -143,7 +164,7 @@ function DeviceGroup({
   )
 }
 
-export function WorkBoardSimulatorSettingsDialog({
+export function WorkBoardDeviceRegistration({
   settings,
   close,
   refresh
@@ -196,25 +217,10 @@ export function WorkBoardSimulatorSettingsDialog({
     )
   }
   return (
-    <BoardDialog
-      width="simulators"
-      title={t('workBoard.native.simulatorSettings', 'Simulator settings')}
-      close={() => {
-        if (!saving) {
-          close()
-        }
-      }}
-      footer={
-        <>
-          <Button variant="outline" disabled={saving} onClick={close}>
-            {t('workBoard.native.cancelDialog', 'Cancel')}
-          </Button>
-          <Button disabled={saving} onClick={() => void save()}>
-            {t('workBoard.native.save', 'Save')}
-          </Button>
-        </>
-      }
-    >
+    <section className="min-w-0 space-y-3 scrollbar-sleek overflow-y-auto p-4">
+      <h2 className="text-sm font-semibold">
+        {t('workBoard.native.simulatorSettings', 'Simulator settings')}
+      </h2>
       <fieldset disabled={saving} className="grid min-w-0 gap-5">
         {platforms.map((platform) => (
           <DeviceGroup
@@ -240,6 +246,15 @@ export function WorkBoardSimulatorSettingsDialog({
           {error}
         </p>
       )}
-    </BoardDialog>
+      <div className="flex justify-end gap-2">
+        {' '}
+        <Button variant="outline" disabled={saving} onClick={close}>
+          {t('workBoard.native.cancelDialog', 'Cancel')}
+        </Button>
+        <Button disabled={saving} onClick={() => void save()}>
+          {t('workBoard.native.save', 'Save')}
+        </Button>
+      </div>
+    </section>
   )
 }

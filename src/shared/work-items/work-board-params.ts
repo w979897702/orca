@@ -269,3 +269,37 @@ export const ReleaseScheduleImport = lazyZodSchema(() =>
     sourceUrl: id.optional()
   })
 )
+
+export const WorkDeviceTarget = lazyZodSchema(() =>
+  z.object({ key: id, transport: z.string().regex(/^\d+$/).optional() })
+)
+export const WorkDeviceControl = lazyZodSchema(() =>
+  WorkDeviceTarget.extend({ action: z.enum(['start', 'stop', 'focus', 'unlock']) })
+)
+export const WorkDeviceDebug = lazyZodSchema(() =>
+  WorkDeviceTarget.extend({ action: z.enum(['resetDid', 'openDebugPanel', 'openNetworkConfig']) })
+)
+export const WorkDeviceClipboard = lazyZodSchema(() =>
+  WorkDeviceTarget.extend({
+    direction: z.enum(['toDevice', 'fromDevice']),
+    text: z
+      .string()
+      .max(8 * 1024 * 1024)
+      .optional()
+  })
+)
+export const WorkDeviceRelease = lazyZodSchema(() => WorkDeviceTarget.extend({ leaseId: id }))
+export const WorkDeviceConfig = lazyZodSchema(() =>
+  WorkDeviceTarget.extend({
+    patch: z
+      .object({
+        registered: z.boolean().optional(),
+        favorite: z.boolean().optional(),
+        alias: z.string().max(160).optional(),
+        hue: z.number().min(0).max(360).optional(),
+        pool: z.boolean().optional(),
+        disableVulkan: z.boolean().optional()
+      })
+      .strict()
+  })
+)

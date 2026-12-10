@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+import { writeFile, readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { tempRoot } from './work-board-service.fixture'
+import { aggregateDevices } from './device-inventory.mjs'
+import { readLocalConfig, saveDeviceConfig } from './local-config.mjs'
+import { parseParamiaIdentity } from './paramia-identity.mjs'
+
+describe('设备控制台', () => {
+  it('按有效区、最后写入和到期时间解析 MMKV，保留 64 位标识', () => {
+    const field = (b: Buffer) =>
+      Buffer.concat([
+        Buffer.from(b.length < 128 ? [b.length] : [(b.length & 127) | 128, b.length >> 7]),
+        b
+      ])
+    const entry = (key: string, value: string, expires = 0) => {
+      const tail = Buffer.alloc(4)
+      tail.writeUInt32LE(expires)
+      return Buffer.concat([
+        field(Buffer.from(key)),
+        field(Buffer.concat([field(Buffer.from(value)), tail]))
+      ])
+    }
+    const records = Buffer.concat([
+      entry('device_id', '123'),
+      entry('device_id', '456', 100),
+      entry(
+        'auth_session_v1',
+        '{"version":1,"isAnonymous":false,"session":{"accountType":"user","accountStatus":"active","userID":9223372036854775807,"deviceID":9223372036854775806}}'
+      )
+    ])
+    const crc = Buffer.alloc(32)
+    crc.writeUInt32LE(4 + records.length, 28)
+    const file = Buffer.concat([Buffer.alloc(8), records, entry('device_id', '789')])
+    expect(parseParamiaIdentity(file, crc, 101)).toEqual({
+      uid: '9223372036854775807',
+      did: '9223372036854775806'
+    })
+    expect(parseParamiaIdentity(file, crc, 90).did).toBe('456')
+    expect(() => parseParamiaIdentity(file.subarray(0, 20), crc, 100)).toThrow()
+  })
+  it('跨平台同名设备只关联本平台的锁和租约', () => {
+    const cfg = {
+      simulators: { ios: ['Pixel'], android: ['Pixel'] },
+      simulatorPool: { android: ['Pixel'] }
+    }
+    const android = { platform: 'android', kind: 'avd', id: 'Pixel', name: 'Pixel', online: true }
+    const ios = { platform: 'ios', kind: 'ios', id: 'abc', name: 'Pixel', online: false }
+    const lock = { platform: 'ios', simulator_id: 'abc', identifier: 'WORK-1', title: '验收' }
+    const lease = { platform: 'android', device: 'Pixel', selector: 'Pixel', leaseId: 'lease-1' }
+    const [a, i] = aggregateDevices([android, ios], cfg, [lock], [lease])
+    expect([a.lease, a.works, a.pool]).toEqual([lease, [], true])
+    expect([i.lease, i.works, i.binding]).toEqual([null, [lock], 'Pixel'])
+  })
+  it('在旧配置上保存设备设置并保留未知字段', async () => {
+    const root = await tempRoot()
+    const file = path.join(root, 'local-config.json')
+    await writeFile(
+      file,
+      JSON.stringify({ simulators: { ios: ['旧设备'] }, extra: { keep: true } })
+    )
+    const d = { kind: 'usb', id: 'abc', platform: 'android', key: 'usb:abc', binding: 'USB-abc' }
+    saveDeviceConfig(file, d, { pool: true, alias: '验收机', favorite: true, hue: 250 })
+    const loaded = readLocalConfig(file)
+    expect(loaded).toMatchObject({
+      simulators: { ios: ['旧设备'], android: ['USB-abc'] },
+      blackSharkDevices: { 'USB-abc': 'abc' },
+      deviceAliases: { 'usb:abc': '验收机' },
+      favoriteDevices: ['usb:abc']
+    })
+    expect(JSON.parse(await readFile(file, 'utf8')).extra).toEqual({ keep: true })
+    saveDeviceConfig(file, d, { registered: false })
+    expect(readLocalConfig(file)).toMatchObject({
+      simulators: { android: [] },
+      simulatorColors: { android: {} },
+      blackSharkDevices: {}
+    })
+  })
+})
