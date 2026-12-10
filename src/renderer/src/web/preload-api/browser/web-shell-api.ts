@@ -28,6 +28,7 @@ export function createShellApi(): NonNullable<Partial<PreloadApi>['shell']> {
   return {
     openPath: (path) =>
       Promise.resolve(window.open(path, '_blank', 'noopener,noreferrer') as never),
+    resolveLocalHtmlBrowserPath: () => Promise.resolve(null),
     openInFileManager: () => Promise.resolve(openResult),
     openInExternalEditor: () => Promise.resolve(openResult),
     openUrl: (url) => Promise.resolve(window.open(url, '_blank', 'noopener,noreferrer') as never),

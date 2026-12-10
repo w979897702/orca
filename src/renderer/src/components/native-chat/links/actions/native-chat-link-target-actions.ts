@@ -92,6 +92,7 @@ export function nativeChatLinkActions(
   )
   return {
     destination: route.url,
+    localHtmlBrowserUrl: routing.sourceOwner.kind === 'local' ? route.url : undefined,
     kind: 'url',
     ...buildHttpLinkActions(
       routing.destinations,

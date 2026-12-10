@@ -84,6 +84,7 @@ export function handleNativeChatWebLink(
     anchorX: keyboardAnchor?.left ?? event.clientX,
     anchorY: keyboardAnchor?.bottom ?? event.clientY,
     destination: url,
+    localHtmlBrowserUrl: deps.sourceOwner.kind === 'local' ? url : undefined,
     kind: 'url',
     restoreFocus: deps.restoreFocus,
     ...buildHttpLinkActions(deps.destinations, open, {

@@ -1,3 +1,4 @@
+import { useLocalHtmlBrowserActions } from '@/components/link-actions/use-local-html-browser-actions'
 import {
   Copy,
   ExternalLink,
@@ -42,7 +43,10 @@ export function NativeChatContextMenuTargetItems({
   const { quoteText, link, codeText, messageText, rewindItemId, slackPostedItemId, replyTo } =
     target
   const slackMirror = useNativeChatSlackMirrorContext()
-  const linkRows = link ? [link.primary, link.alternate, ...(link.secondaryActions ?? [])] : []
+  const localHtmlActions = useLocalHtmlBrowserActions(link, t)
+  const linkRows = link
+    ? [link.primary, link.alternate, ...(link.secondaryActions ?? []), ...localHtmlActions]
+    : []
   return (
     <>
       {quoteText ? (

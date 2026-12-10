@@ -19,6 +19,8 @@ export const shellApi = {
   openPath: (path: string, ownerHostId: ExecutionHostId): Promise<void> =>
     ipcRenderer.invoke('shell:openPath', path, ownerHostId),
 
+  resolveLocalHtmlBrowserPath: (url: string): Promise<string | null> =>
+    ipcRenderer.invoke('shell:resolveLocalHtmlBrowserPath', url),
   openInFileManager: (
     path: string,
     ownerHostId: ExecutionHostId

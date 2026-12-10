@@ -1,3 +1,4 @@
+import { useLocalHtmlBrowserActions } from '@/components/link-actions/use-local-html-browser-actions'
 import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
 import { Check, Copy, ExternalLink, Globe, Settings } from 'lucide-react'
 import { toast } from 'sonner'
@@ -62,6 +63,7 @@ export function LinkActionPopover<TRequest extends LinkActionRequest>({
   const t = useTranslate()
   const openSettingsPage = useAppStore((state) => state.openSettingsPage)
   const openSettingsTarget = useAppStore((state) => state.openSettingsTarget)
+  const localHtmlActions = useLocalHtmlBrowserActions(request, t)
   const isFilePath = request?.kind === 'file'
   const canCopyDestination = isFilePath || request?.kind === 'url'
   const copyableDestination = canCopyDestination
@@ -235,7 +237,7 @@ export function LinkActionPopover<TRequest extends LinkActionRequest>({
               onRun={() => runAction(request.alternate!)}
             />
           ) : null}
-          {request.secondaryActions?.map((action) => (
+          {[...(request.secondaryActions ?? []), ...localHtmlActions].map((action) => (
             <ActionRow
               key={action.label}
               action={action}

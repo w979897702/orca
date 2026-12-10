@@ -11,6 +11,7 @@ export type LinkActionRequest = {
   destination: string
   /** Copied instead of destination when the shown target differs from the resolved path. */
   copyValue?: string
+  localHtmlBrowserUrl?: string
   kind: LinkActionKind
   primary: LinkAction
   alternate?: LinkAction
