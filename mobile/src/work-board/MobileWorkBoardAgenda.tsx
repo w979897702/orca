@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
@@ -23,6 +23,7 @@ import {
 import { milestoneLabels, versionLabel } from './mobile-cockpit'
 import type { MobileWorkBoardItem, MobileWorkBoardProps } from './work-board-model'
 export function MobileWorkBoardAgenda({
+  runFactAudit,
   mode,
   close,
   today,
@@ -35,6 +36,7 @@ export function MobileWorkBoardAgenda({
   open,
   filter
 }: {
+  runFactAudit?: MobileWorkBoardProps['onRunFactAudit']
   mode: 'brief' | 'calendar'
   close: () => void
   today: string
@@ -54,6 +56,46 @@ export function MobileWorkBoardAgenda({
   const [month, setMonth] = useState(today.slice(0, 7)),
     [list, setList] = useState(false),
     [selection, select] = useState<ReleaseCalendarEvent | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const request = useRef<symbol | null>(null)
+  useEffect(
+    () => () => {
+      request.current = null
+    },
+    []
+  )
+  function auditButton(version: string) {
+    return (
+      <FilterChip
+        variant="answer"
+        label={t('workBoard.calendar.runFactAudit', 'FACT audit')}
+        disabled={!runFactAudit || busy}
+        onPress={async () => {
+          if (!runFactAudit || request.current) {
+            return
+          }
+          const token = Symbol()
+          request.current = token
+          const current = () => request.current === token
+          setBusy(true)
+          setError('')
+          try {
+            await runFactAudit(version, current, close)
+          } catch (cause) {
+            if (current()) {
+              setError(cause instanceof Error ? cause.message : String(cause))
+            }
+          } finally {
+            if (current()) {
+              request.current = null
+              setBusy(false)
+            }
+          }
+        }}
+      />
+    )
+  }
   const labels = milestoneLabels(t),
     upcoming = versions.filter((v) => releaseCountdown(v, today)?.urgency === 'urgent')
   const weeks = buildReleaseMonthGrid(
@@ -83,6 +125,11 @@ export function MobileWorkBoardAgenda({
         subtitle={today}
         onClose={close}
       />
+      {error && (
+        <Text accessibilityRole="alert" style={s.summaryLine}>
+          {error}
+        </Text>
+      )}
       {mode === 'brief' ? (
         <>
           <SectionHeader title={t('workBoard.decisions', 'Decisions')} count={decisions.length} />
@@ -139,13 +186,15 @@ export function MobileWorkBoardAgenda({
           {list ? (
             <ListGroup>
               {versions.map((v) => (
-                <ListRow
-                  key={v.version}
-                  title={versionLabel(v, today, t)}
-                  subtitle={[v.qaDate, v.freezeDate, v.releaseDate].filter(Boolean).join(' · ')}
-                  navigates
-                  onPress={() => filter(v.version)}
-                />
+                <View key={v.version}>
+                  <ListRow
+                    title={versionLabel(v, today, t)}
+                    subtitle={[v.qaDate, v.freezeDate, v.releaseDate].filter(Boolean).join(' · ')}
+                    navigates
+                    onPress={() => filter(v.version)}
+                  />
+                  {auditButton(v.label || v.version)}
+                </View>
               ))}
             </ListGroup>
           ) : (
@@ -262,6 +311,7 @@ export function MobileWorkBoardAgenda({
                         .join(' · ')}
                     </Text>
                   )}
+                  {selection.version && auditButton(selected?.label || selection.version)}
                   {selection.version && (
                     <FilterChip
                       label={t('workBoard.calendar.view', 'View in cockpit')}

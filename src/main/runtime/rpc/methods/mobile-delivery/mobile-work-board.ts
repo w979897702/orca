@@ -17,6 +17,7 @@ import {
   workActor
 } from '../work-board/host-work-board'
 import {
+  ReleaseCalendarVersion,
   WorkUnreadWatch,
   WorkCreate,
   MobileWorkPins,
@@ -283,6 +284,16 @@ export const MOBILE_WORK_BOARD_METHODS = [
     share: 'not-shared',
     params: WorkId,
     handler: async (p, c) => workBoardCall(c, 'coordinatorChoices', p.id)
+  }),
+  defineMethod({
+    name: 'mobileRelay.workBoard.runFactAudit',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: ReleaseCalendarVersion,
+    handler: async (p, c) => {
+      const { runFactAudit } = await import('../work-board/run-fact-audit')
+      return runFactAudit(p, c)
+    }
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.openCoordinator',

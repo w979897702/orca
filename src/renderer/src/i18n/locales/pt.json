@@ -32480,6 +32480,7 @@
     },
     "calendar": {
       "monthView": "Mês",
+      "runFactAudit": "Auditar FACT da versão",
       "listView": "Lista",
       "previousMonth": "Mês anterior",
       "nextMonth": "Próximo mês",

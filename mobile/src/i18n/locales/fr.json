@@ -83,6 +83,7 @@
       "all": "Toutes",
       "freeze": "Gel du code",
       "inDays": "{{milestone}} dans {{days}} jours",
+      "runFactAudit": "Vérifier les FACT",
       "listView": "Liste",
       "monthView": "Mois",
       "nextMonth": "Mois suivant",

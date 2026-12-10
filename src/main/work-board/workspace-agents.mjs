@@ -208,7 +208,7 @@ const standardWorkflow = [
   '- 埋点验收角色核对事件、字段、顺序、漏报和重复上报，按需用 Orbit 抓包。与 UI 验收同时需要时分别派工；仅验收时回传证据和复现步骤。主控汇总，有取舍时请用户拍板，最终验收由用户确认。'
 ]
 
-function renderWorkItem(item, routes, mediaPrep) {
+function renderWorkItem(item, routes, workspace) {
   const quickFix = item.workflowPreset === 'quick_fix'
   const review = crossReview[item.crossReviewMode]
   // 需求中的受管标记仅作正文，避免破坏后续区块定位。
@@ -247,7 +247,16 @@ function renderWorkItem(item, routes, mediaPrep) {
           '- 需要独立复核时，使用「代码复核｜任务名」派独立复核角色对照需求与 diff 检查。发现问题交回实现角色修复，再由原评审复核。'
         ]),
     '',
-    ...(item.autoPilotUntil ? [autoPilotInstruction(item, mediaPrep), ''] : []),
+    ...(item.autoPilotUntil
+      ? [
+          autoPilotInstruction(
+            item,
+            hasMediaPrep(workspace),
+            workspace.repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
+          ),
+          ''
+        ]
+      : []),
     '## 当前需求',
     '',
     requirement,
@@ -304,7 +313,7 @@ export function syncWorkspaceWorkItemAgents(workspace, item, routes = defaultRol
   try {
     const existing = withWorkspaceBlock(readRegularFile(filePath), workspace, filePath)
     const range = workItemRange(existing, filePath)
-    const block = renderWorkItem(item, routes, hasMediaPrep(workspace))
+    const block = renderWorkItem(item, routes, workspace)
     const content = range
       ? `${existing.slice(0, range.start)}${block}${existing.slice(range.end)}`
       : `${existing}${existing.endsWith('\n') ? '\n' : '\n\n'}${block}\n`

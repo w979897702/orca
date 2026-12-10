@@ -84,6 +84,11 @@ parentPort.on('message', (request) => {
     })
     const board = await opening
     const { operation, args } = request
+    if (operation === 'runFactAudit') {
+      return board.runFactAudit(...args, (id, instruction) =>
+        callWorkBoardPort(request.reply, 'dispatch', [id, instruction])
+      )
+    }
     if (operation === 'openCoordinator') {
       return board.openCoordinator(...args, (worktree, route) =>
         callWorkBoardPort(request.reply, 'launch', [worktree, route])

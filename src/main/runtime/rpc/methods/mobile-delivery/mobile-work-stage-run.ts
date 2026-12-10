@@ -1,16 +1,9 @@
+import { sendWorkInstruction } from '../work-board/send-work-instruction'
 import { buildPrActionInstruction, workPrStatus } from '../../../../../shared/work-items/pr-status'
-import { randomUUID } from 'node:crypto'
-import { agentSessionRefusalOperationState } from '../../../../../shared/agent-session/failures/agent-session-refusal-retry'
 import * as z from 'zod'
 import type { RpcContext } from '../../core'
 import { openCoordinator, workBoardCall } from '../work-board/host-work-board'
-import { sendStructuredAgentSessionForClient } from '../structured-sessions/conversation/structured-agent-session-send-compatibility'
 import { requireInstalledStructuredHost } from '../structured-sessions/creation/structured-agent-session-gate'
-import {
-  structuredAgentSessionMessageSendMutation,
-  structuredAgentSessionSendBody
-} from '../../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
-import { createStructuredAgentSessionOperationId } from '../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 import {
   mobileWorkBoardSnapshot,
@@ -108,35 +101,15 @@ export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, 
         ifStageUpdatedAt: started.workflowStages[stage].updatedAt
       })
   }
-  const operation = createStructuredAgentSessionOperationId(randomUUID)
-  const mutation = structuredAgentSessionMessageSendMutation({
-    sessionId: session.sessionId,
-    clientOperationId: operation,
-    expectedRuntimeFence: record.currentFence,
-    delivery: 'queue-if-active',
-    body: structuredAgentSessionSendBody(instruction, [])
-  })
-  let refusal: string
-  try {
-    const result = await sendStructuredAgentSessionForClient(mutation, c)
-    if (result.ok) {
-      return { outcome: 'recorded', session }
-    }
-    if (agentSessionRefusalOperationState(result.refusal.code) === 'unknown') {
-      return { outcome: 'unconfirmed' }
-    }
-    refusal = result.refusal.message
-  } catch {
-    // 断线或回执异常时查发送记录，避免重复执行或撤回已投递的阶段。
-    const answer = await host.sendAnswer(session.sessionId, operation).catch(() => null)
-    if (answer?.kind === 'waiting' || answer?.kind === 'accepted') {
-      return { outcome: 'recorded', session }
-    }
-    if (answer?.kind !== 'refused' && answer?.kind !== 'rejected') {
-      return { outcome: 'unconfirmed' }
-    }
-    refusal = ''
+  const result = await sendWorkInstruction(
+    c,
+    host,
+    session.sessionId,
+    record.currentFence,
+    instruction
+  )
+  if (result.outcome === 'sendFailed') {
+    await rollback?.()
   }
-  await rollback?.()
-  return { outcome: 'sendFailed', reason: refusal }
+  return result.outcome === 'recorded' ? { ...result, session } : result
 }

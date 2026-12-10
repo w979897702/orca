@@ -21,6 +21,11 @@ export function useCockpitSession(
   if (selected && selection.selectedDismissed) {
     setKeys((previous) => ({ ...previous, [selected.id]: selected.orcaCoordinator }))
   }
+  function focusSession(workId: string, key: string) {
+    updateDismissedSessions(workId, { [key]: null })
+    open(workId)
+    setKeys((previous) => ({ ...previous, [workId]: key }))
+  }
   const navigate = useEffectEvent((target: SessionTarget) => {
     if (useAppStore.getState().activeView !== 'work-board') {
       return false
@@ -36,10 +41,7 @@ export function useCockpitSession(
     if (!owner) {
       return false
     }
-    const key = workSessionKey(target)
-    updateDismissedSessions(owner.id, { [key]: null })
-    open(owner.id)
-    setKeys((previous) => ({ ...previous, [owner.id]: key }))
+    focusSession(owner.id, workSessionKey(target))
     return true
   })
   useLayoutEffect(
@@ -56,5 +58,5 @@ export function useCockpitSession(
     }
     setKeys((previous) => ({ ...previous, [selected.id]: key }))
   }
-  return { session: selection.session, selectSession }
+  return { session: selection.session, selectSession, focusSession }
 }

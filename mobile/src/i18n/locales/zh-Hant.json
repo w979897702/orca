@@ -83,6 +83,7 @@
       "all": "全部",
       "freeze": "封版",
       "inDays": "{{days}}天後{{milestone}}",
+      "runFactAudit": "Fact 核對",
       "listView": "清單",
       "monthView": "月曆",
       "nextMonth": "下個月",

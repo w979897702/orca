@@ -76,6 +76,7 @@ export function MobileWorkBoard({
   onChoices,
   onCreate,
   workflowActions,
+  onRunFactAudit,
   onOpenCoordinator,
   selectedItemId,
   onSelectItem: setSelectedItemId,
@@ -342,6 +343,7 @@ export function MobileWorkBoard({
       {agenda && (
         <MobileWorkBoardAgenda
           mode={agenda}
+          runFactAudit={disconnected ? undefined : onRunFactAudit}
           close={() => setAgenda(null)}
           today={today}
           versions={versions}

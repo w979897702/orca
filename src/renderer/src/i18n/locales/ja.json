@@ -31129,6 +31129,7 @@
     },
     "calendar": {
       "monthView": "月表示",
+      "runFactAudit": "バージョンの FACT 照合",
       "listView": "リスト",
       "previousMonth": "前の月",
       "nextMonth": "次の月",

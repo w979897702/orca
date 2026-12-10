@@ -32060,6 +32060,7 @@
     },
     "calendar": {
       "monthView": "Mes",
+      "runFactAudit": "Auditar FACT de la versión",
       "listView": "Lista",
       "previousMonth": "Mes anterior",
       "nextMonth": "Mes siguiente",

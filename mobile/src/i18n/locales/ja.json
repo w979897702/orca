@@ -83,6 +83,7 @@
       "all": "すべて",
       "freeze": "コード凍結",
       "inDays": "{{days}}日後に{{milestone}}",
+      "runFactAudit": "FACT 照合",
       "listView": "リスト",
       "monthView": "月表示",
       "nextMonth": "次の月",

@@ -31545,6 +31545,7 @@
     },
     "calendar": {
       "monthView": "Monat",
+      "runFactAudit": "Versions-FACT prüfen",
       "listView": "Liste",
       "previousMonth": "Vorheriger Monat",
       "nextMonth": "Nächster Monat",

@@ -83,6 +83,7 @@
       "all": "Todas",
       "freeze": "Congelamento",
       "inDays": "{{milestone}} em {{days}} dias",
+      "runFactAudit": "Auditar FACT",
       "listView": "Lista",
       "monthView": "Mês",
       "nextMonth": "Próximo mês",

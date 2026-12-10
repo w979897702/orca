@@ -1,4 +1,4 @@
-import { Copy, ExternalLink } from 'lucide-react'
+import { Copy, ExternalLink, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -19,9 +19,11 @@ import { currentWorkStage, workStageLabels } from './work-stage-labels'
 
 export function WorkBoardReleaseReadiness({
   row,
-  openWork
+  openWork,
+  runFactAudit
 }: {
   row: BoardVersion<Item>
+  runFactAudit: (version: string) => Promise<void>
   openWork: (id: string) => void
 }) {
   const t = useTranslate()
@@ -47,18 +49,24 @@ export function WorkBoardReleaseReadiness({
         <h5 className="text-sm font-semibold">
           {t('workBoard.calendar.readinessTitle', 'Release readiness overview')}
         </h5>
-        <Action
-          size="xs"
-          run={async () => {
-            await window.api.ui.writeClipboardText(
-              releaseProgressSummary(row, releaseCalendarDay())
-            )
-            toast.success(t('workBoard.calendar.progressCopied', 'Release progress copied'))
-          }}
-        >
-          <Copy />
-          {t('workBoard.calendar.copyProgress', 'Copy release progress')}
-        </Action>
+        <div className="flex flex-wrap gap-1">
+          <Action size="xs" run={() => runFactAudit(row.label || row.version)}>
+            <ShieldCheck />
+            {t('workBoard.calendar.runFactAudit', 'Version FACT audit')}
+          </Action>
+          <Action
+            size="xs"
+            run={async () => {
+              await window.api.ui.writeClipboardText(
+                releaseProgressSummary(row, releaseCalendarDay())
+              )
+              toast.success(t('workBoard.calendar.progressCopied', 'Release progress copied'))
+            }}
+          >
+            <Copy />
+            {t('workBoard.calendar.copyProgress', 'Copy release progress')}
+          </Action>
+        </div>
       </header>
       <div className="flex flex-wrap gap-1.5">
         {counts.map(([label, count]) => (

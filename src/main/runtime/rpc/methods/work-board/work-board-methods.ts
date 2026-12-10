@@ -201,6 +201,16 @@ export const WORK_BOARD_METHODS = [
     handler: async (p, c) => workBoardCall(c, 'coordinatorChoices', p.id)
   }),
   defineMethod({
+    name: 'workBoard.runFactAudit',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: ReleaseCalendarVersion,
+    handler: async (p, c) => {
+      const { runFactAudit } = await import('../work-board/run-fact-audit')
+      return runFactAudit(p, c)
+    }
+  }),
+  defineMethod({
     name: 'workBoard.openCoordinator',
     permission: 'workspace',
     share: 'not-shared',

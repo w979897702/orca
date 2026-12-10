@@ -83,6 +83,7 @@
       "all": "전체",
       "freeze": "코드 동결",
       "inDays": "{{days}}일 후 {{milestone}}",
+      "runFactAudit": "FACT 점검",
       "listView": "목록",
       "monthView": "월간",
       "nextMonth": "다음 달",

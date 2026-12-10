@@ -9067,6 +9067,7 @@
       "all": "全部",
       "freeze": "封板",
       "inDays": "{{days}}天后{{milestone}}",
+      "runFactAudit": "Fact 核对",
       "listView": "清单",
       "monthView": "月历",
       "nextMonth": "下月",

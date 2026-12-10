@@ -138,6 +138,21 @@ export function callWorkBoardWorker(
   return callWorkBoardPort(workerFor(runtime, userData), operation, args, undefined)
 }
 
+export function auditWithWorkBoardWorker(
+  runtime: Runtime,
+  userData: string,
+  version: string,
+  actor: { actorType: string; threadId?: string },
+  dispatch: (id: string, instruction: string) => Promise<WorkBoardSession>
+): Promise<unknown> {
+  return callWorkBoardPort(
+    workerFor(runtime, userData),
+    'runFactAudit',
+    [{ version }, actor],
+    dispatch
+  )
+}
+
 export function launchWithWorkBoardWorker(
   runtime: Runtime,
   userData: string,

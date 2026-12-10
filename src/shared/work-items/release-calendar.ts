@@ -40,8 +40,12 @@ const groupPattern = new RegExp(
 )
 const eventPattern = new RegExp(`(?:^|[^a-z\\d.])${versionPattern.source}(?![a-z\\d]|-\\d)`, 'i')
 
+export function releaseVersionLabel(raw: string): string | null {
+  return raw.trim().match(groupPattern)?.[1] ?? null
+}
+
 export function normalizeVersionKey(raw: string): string | null {
-  return raw.trim().match(groupPattern)?.[1].replaceAll('.', '') ?? null
+  return releaseVersionLabel(raw)?.replaceAll('.', '') ?? null
 }
 
 const shanghai = new Intl.DateTimeFormat('en-CA', {

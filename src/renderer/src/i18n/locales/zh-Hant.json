@@ -31141,6 +31141,7 @@
     },
     "calendar": {
       "monthView": "月曆",
+      "runFactAudit": "版本 Fact 核對",
       "listView": "清單",
       "previousMonth": "上個月",
       "nextMonth": "下個月",

@@ -119,6 +119,7 @@ export default function HostWorkBoard({
 
   async function request(
     method:
+      | 'mobileRelay.workBoard.runFactAudit'
       | 'mobileRelay.workBoard.read'
       | 'mobileRelay.workBoard.pins.set'
       | 'mobileRelay.workBoard.create'
@@ -293,6 +294,20 @@ export default function HostWorkBoard({
         z
           .array(z.object({ key: z.string(), title: z.string(), agent: z.string() }))
           .parse(await request('mobileRelay.workBoard.coordinatorChoices', { id }))
+      }
+      onRunFactAudit={
+        authFailed || !client
+          ? undefined
+          : async (version, current, close) => {
+              const { session } = z
+                .object({ session: coordinator })
+                .parse(await request('mobileRelay.workBoard.runFactAudit', { version }))
+              await board.refetch()
+              await revealCoordinator(session, current, (worktreeId, paneKey) => {
+                close()
+                open(worktreeId, paneKey)
+              })
+            }
       }
       onOpenCoordinator={async (item, current, selected) => {
         if (!client) {

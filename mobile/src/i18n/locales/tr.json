@@ -83,6 +83,7 @@
       "all": "Tümü",
       "freeze": "Kod dondurma",
       "inDays": "{{days}} gün sonra {{milestone}}",
+      "runFactAudit": "FACT denetimi",
       "listView": "Liste",
       "monthView": "Ay",
       "nextMonth": "Sonraki ay",

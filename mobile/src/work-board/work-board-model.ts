@@ -43,6 +43,7 @@ export type MobileWorkBoardProps = Partial<
   workflowActions?: WorkBoardWorkflowActions
   onCreate: CreateWork
   onChoices: (id: string) => Promise<CoordinatorChoice[]>
+  onRunFactAudit?: (version: string, current: () => boolean, close: () => void) => Promise<void>
   onOpenCoordinator?: OpenWorkBoardCoordinator
   selectedItemId: string | null
   onSelectItem: (id: string | null) => void

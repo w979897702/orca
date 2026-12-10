@@ -77,9 +77,7 @@ export default function WorkBoardPage({
     },
     [chatContainer]
   )
-  useEffect(() => {
-    onReady()
-  }, [onReady])
+  useEffect(() => void onReady(), [onReady])
   const prError = usePrPoll(active, data?.snapshot.items, data?.prs, refresh)
   const cockpit = active && view === 'cockpit'
   useEffect(() => {
@@ -129,7 +127,7 @@ export default function WorkBoardPage({
     select(workId)
     setView('cockpit')
   }
-  const { session, selectSession } = useCockpitSession(cockpit, items, item, (id) => {
+  const { session, selectSession, focusSession } = useCockpitSession(cockpit, items, item, (id) => {
     if (id !== item?.id) {
       setQuery('')
       openFromBoard(id)
@@ -350,6 +348,7 @@ export default function WorkBoardPage({
           versions={versions}
           updated={calendar.updated}
           refresh={refresh}
+          focusSession={focusSession}
           initialTab={calendarTab}
           close={() => setCalendarTab(undefined)}
           viewVersion={viewVersion}

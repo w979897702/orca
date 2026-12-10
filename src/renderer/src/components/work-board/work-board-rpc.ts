@@ -164,6 +164,7 @@ type BoardResults = {
   }
   'todos.list': { todos: Todo[]; pendingCreations: { requestId: string }[] }
   coordinatorChoices: Choice[]
+  runFactAudit: { workId: string; session: WorkBoardSession }
   openCoordinator: { key: string; session?: WorkBoardSession }
   'cleanup.preview': Preview
   'cleanup.execute': { job: Job }

@@ -82,22 +82,32 @@ type AutoPilotItem = {
   autoPilotUntil?: WorkflowStageId | null
 }
 
-function stageAction(stage: WorkflowStageId, mediaPrep?: boolean) {
+function stageAction(stage: WorkflowStageId, mediaPrep?: boolean, hasMobileRepo?: boolean) {
   const hint =
     mediaPrep && (stage === 'prd_design_review' || stage === 'ui_acceptance')
       ? '大图或录屏优先用 media-prep 生成轻量版或关键帧供 AI 审阅，保留高清原件用于人工验收。'
       : ''
-  return instructions[stage][1] + hint
+  const factAudit =
+    hasMobileRepo && stage === 'review_deliver'
+      ? '本工作区包含 mobile 仓库：交付前必须按 mobile-fact-audit Skill（--mode work）核对本次改动是否符合对应 FACT、Android/iOS 双端实现及双端 FACT 是否一致，并在交付摘要中写明核对结论。'
+      : ''
+  return instructions[stage][1] + hint + factAudit
 }
 
-export function autoPilotInstruction(item: AutoPilotItem, mediaPrep?: boolean) {
+export function autoPilotInstruction(
+  item: AutoPilotItem,
+  mediaPrep?: boolean,
+  hasMobileRepo?: boolean
+) {
   if (!item.autoPilotUntil) {
     return ''
   }
   return [
     `自动驾驶至 ${item.autoPilotUntil}（含该阶段）。每一阶段检查通过后运行 \`orca work stage set ${item.identifier} <stageId> done\`。`,
     `推进前读取 \`orca work get ${item.identifier} --json\` 核对最新目标、预设和进度。关闭自动驾驶、Work 已结束或已到达截止阶段时立即停止。按顺序跳过 done 和 skipped，在截止阶段以内将下一阶段标为 in_progress 并执行其指令。阶段顺序与要求如下：`,
-    ...workflowStageIds[item.workflowPreset].map((id) => `- ${id}：${stageAction(id, mediaPrep)}`),
+    ...workflowStageIds[item.workflowPreset].map(
+      (id) => `- ${id}：${stageAction(id, mediaPrep, hasMobileRepo)}`
+    ),
     '强制刹车红线：遇到以下任一情况，立即暂停并等待用户决定：① 需要用户做关键方案取舍；② 独立交叉复核未通过或打回超过 2 轮；③ UI 或埋点验收发现差异或失败；④ 准备执行 git merge、提 PR 合入、数据库变更，或需要用户协助登录。',
     `收尾前可用 \`orca work delivery set ${item.identifier} ...\` 填写 PR 链接、独立复核结论、UI 与埋点验收摘要及风险。`
   ].join('\n')
@@ -116,6 +126,7 @@ export function workflowStageInstruction(
     resources?: { name: string; url: string }[]
   } | null
 ): string {
+  const hasMobileRepo = workspace?.repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
   const [name] = instructions[stage]
   const title = item.workflowPreset === 'quick_fix' && stage === 'review_deliver' ? '交付' : name
   return [
@@ -126,8 +137,8 @@ export function workflowStageInstruction(
     workspace?.repositories.length &&
       `工作区仓库：${workspace.repositories.map((r) => r.name).join('、')}`,
     `交叉复核：${reviewModeNames[item.crossReviewMode]}（${item.crossReviewMode}）。`,
-    stageAction(stage, workspace?.hasMediaPrep),
-    autoPilotInstruction(item, workspace?.hasMediaPrep),
+    stageAction(stage, workspace?.hasMediaPrep, hasMobileRepo),
+    autoPilotInstruction(item, workspace?.hasMediaPrep, hasMobileRepo),
     `本阶段完成后可用 \`orca work stage set ${item.identifier} ${stage} done\` 更新进度。`
   ]
     .filter(Boolean)

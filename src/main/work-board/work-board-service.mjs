@@ -1,3 +1,4 @@
+import { prepareFactAudit } from './work-board-fact-audit.mjs'
 import { agentFor, addSessionTimes, latestAgentSummary } from './work-board-session-activity.mjs'
 import { directPath, isDirectWorkspace } from './direct-workspace.mjs'
 import { isWorkspaceDirectory } from './workspace-directory.mjs'
@@ -54,6 +55,7 @@ export async function openWorkBoard(userData, host, options) {
     }
   })
   const prefs = workBoardPrefs(path.dirname(store.databasePath), workItems)
+  const factAudits = new Map()
   const locks = new Map()
   const source = createHash('sha256').update(path.resolve(store.databasePath)).digest('hex')
   async function withItem(id, fn) {
@@ -340,6 +342,20 @@ export async function openWorkBoard(userData, host, options) {
     })
   }
   return {
+    async runFactAudit({ version }, actor, dispatch) {
+      const { workId, instruction } = prepareFactAudit({ workItems, store }, version, actor)
+      const pending = factAudits.get(workId)
+      if (pending) {
+        return pending
+      }
+      const result = dispatch(workId, instruction).then((session) => ({ workId, session }))
+      factAudits.set(workId, result)
+      try {
+        return await result
+      } finally {
+        factAudits.delete(workId)
+      }
+    },
     createDirectWork,
     importDirectWorks({ items: entries, status }, actor) {
       return items.transaction(() =>

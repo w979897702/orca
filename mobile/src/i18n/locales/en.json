@@ -9335,6 +9335,7 @@
       "all": "All",
       "freeze": "Code freeze",
       "inDays": "{{milestone}} in {{days}} days",
+      "runFactAudit": "FACT audit",
       "listView": "List",
       "monthView": "Month",
       "nextMonth": "Next month",

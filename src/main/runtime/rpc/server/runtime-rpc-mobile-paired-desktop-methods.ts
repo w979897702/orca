@@ -48,6 +48,7 @@ export const PAIRED_DESKTOP_METHODS = [
   'mobileRelay.workBoard.autoPilot.set',
   'mobileRelay.workBoard.coordinatorChoices',
   'mobileRelay.workBoard.openCoordinator',
+  'mobileRelay.workBoard.runFactAudit',
 
   'speech.dictation.cancel',
   'speech.dictation.chunk',

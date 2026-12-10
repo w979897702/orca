@@ -31978,6 +31978,7 @@
     },
     "calendar": {
       "monthView": "Ay",
+      "runFactAudit": "Sürüm FACT denetimi",
       "listView": "Liste",
       "previousMonth": "Önceki ay",
       "nextMonth": "Sonraki ay",

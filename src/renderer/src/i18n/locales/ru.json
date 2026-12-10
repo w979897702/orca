@@ -33476,6 +33476,7 @@
     },
     "calendar": {
       "monthView": "Месяц",
+      "runFactAudit": "Проверить FACT версии",
       "listView": "Список",
       "previousMonth": "Предыдущий месяц",
       "nextMonth": "Следующий месяц",

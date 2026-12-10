@@ -31652,6 +31652,7 @@
     },
     "calendar": {
       "monthView": "月历",
+      "runFactAudit": "版本 Fact 核对",
       "listView": "清单",
       "previousMonth": "上月",
       "nextMonth": "下月",

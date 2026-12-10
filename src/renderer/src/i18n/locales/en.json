@@ -33335,6 +33335,7 @@
     },
     "calendar": {
       "monthView": "Month",
+      "runFactAudit": "Version FACT audit",
       "listView": "List",
       "previousMonth": "Previous month",
       "nextMonth": "Next month",
