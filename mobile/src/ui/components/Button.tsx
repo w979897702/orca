@@ -10,7 +10,7 @@ import { Spinner } from './Spinner'
 import { Text, type TextTone } from './Text'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'destructive'
-export type ButtonSize = 'sm' | 'md' | 'lg'
+export type ButtonSize = 'sm' | 'compact' | 'md' | 'lg'
 
 const TONES = {
   primary: { text: 'primaryForeground', icon: 'primaryForeground' },
@@ -40,6 +40,7 @@ const sheet = uiStyleSheet(({ colors }) => ({
   },
   // minHeight so Dynamic Type can grow the capsule.
   sm: { minHeight: controlHeight.compact, paddingHorizontal: space[3] },
+  compact: { minHeight: space[10], paddingHorizontal: space[3] },
   md: { minHeight: controlHeight.default, paddingHorizontal: space[4] },
   lg: { minHeight: controlHeight.prominent, paddingHorizontal: space[4] },
   primary: { backgroundColor: colors.primary },
@@ -97,7 +98,7 @@ export function Button({
             <Icon icon={icon} size={20} tone={tones.icon} />
           ) : null}
           <Text
-            variant={size === 'sm' ? 'subhead' : 'body'}
+            variant={size === 'sm' || size === 'compact' ? 'subhead' : 'body'}
             weight="semibold"
             tone={tones.text}
             numberOfLines={1}

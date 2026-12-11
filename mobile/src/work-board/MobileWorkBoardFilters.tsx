@@ -1,6 +1,9 @@
 import type { ReleaseVersionEntry } from '../../../src/shared/work-items/release-calendar'
 import { BoardPill } from './WorkBoardControls'
 import { versionLabel } from './mobile-cockpit'
+import { useState } from 'react'
+import { IconButton } from '../ui/components/IconButton'
+import { Search01Icon } from '../ui/icons/icon-set'
 import { View, ScrollView } from 'react-native'
 import { SearchField } from '../ui/components/SearchField'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
@@ -39,20 +42,15 @@ export function MobileWorkBoardFilters({
   const t = useMobileTranslation()
   const styles = useUiStyles(workBoardStylesSheet)
 
+  const [searchOpen, setSearchOpen] = useState(false)
+  const expanded = searchOpen || !!query
+  const searchLabel = t('workBoard.searchPlaceholder', 'Search ID, title, group, or repo')
   return (
     <>
-      {showSearch && (
-        <SearchField
-          value={query}
-          onChangeText={setQuery}
-          clearLabel={t('components.searchField.clearSearch', 'Clear search')}
-          cancelLabel={t('common.cancel', 'Cancel')}
-          placeholder={t('workBoard.searchPlaceholder', 'Search ID, title, group, or repo')}
-        />
-      )}
       <View style={styles.toolbar}>
         {showSearch && (
           <BoardPill
+            compact
             label={decisionLabel + ' (' + count + ')'}
             selected={decisionsOnly}
             onPress={() => {
@@ -61,20 +59,51 @@ export function MobileWorkBoardFilters({
             }}
           />
         )}
-        {tools}
+        <View style={styles.statusRow}>
+          {showSearch && (
+            <IconButton
+              compact
+              label={searchLabel}
+              icon={Search01Icon}
+              variant="tonal"
+              selected={expanded}
+              onPress={() => {
+                if (expanded) {
+                  setQuery('')
+                }
+                setSearchOpen(!expanded)
+              }}
+            />
+          )}
+          {tools}
+        </View>
       </View>
+      {showSearch && expanded && (
+        <SearchField
+          compact
+          autoFocus
+          value={query}
+          onChangeText={setQuery}
+          placeholder={searchLabel}
+          clearLabel={t('components.searchField.clearSearch', 'Clear search')}
+          cancelLabel={t('common.cancel', 'Cancel')}
+          onCancel={() => setSearchOpen(false)}
+        />
+      )}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.groupStrip}
       >
         <BoardPill
+          compact
           label={t('workBoard.calendar.all', 'All')}
           selected={!selectedVersion}
           onPress={() => pickVersion(null)}
         />
         {versions.map((v) => (
           <BoardPill
+            compact
             key={v.version}
             label={versionLabel(v, today, t)}
             selected={selectedVersion === v.version}

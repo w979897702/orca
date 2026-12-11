@@ -128,3 +128,21 @@ export function usePinnedCollapse(
   }
   return { pinnedCollapsed, togglePinned: saving || disconnected ? undefined : toggle }
 }
+
+export type CockpitGroup = 'pinned' | 'todo' | 'in_progress' | 'in_review' | 'pending'
+export type CockpitEntry =
+  | { group: CockpitGroup; count: number }
+  | MobileWorkBoardItem
+  | { tiles: MobileWorkBoardItem[] }
+export function pinnedEntries(items: MobileWorkBoardItem[], collapsed: boolean): CockpitEntry[] {
+  if (!items.length) {
+    return []
+  }
+  const entries: CockpitEntry[] = [{ group: 'pinned', count: items.length }]
+  if (!collapsed) {
+    for (let i = 0; i < items.length; i += 2) {
+      entries.push({ tiles: items.slice(i, i + 2) })
+    }
+  }
+  return entries
+}

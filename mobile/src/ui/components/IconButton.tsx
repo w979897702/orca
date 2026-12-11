@@ -23,6 +23,8 @@ const sheet = uiStyleSheet(({ colors }) => ({
     justifyContent: 'center',
     borderRadius: radius.full
   },
+  compactTarget: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
+  compactCircle: { width: 32, height: 32 },
   layer: { ...StyleSheet.absoluteFill, borderRadius: radius.full },
   plain: {},
   tonal: { backgroundColor: colors.fill },
@@ -50,6 +52,7 @@ export type IconButtonProps = {
   onPress: () => void
   variant?: IconButtonVariant
   // Set for toggles (Pin); leave undefined for plain actions.
+  compact?: boolean
   selected?: boolean
   disabled?: boolean
   badge?: boolean
@@ -76,6 +79,7 @@ export function IconButton({
   label,
   onPress,
   variant = 'plain',
+  compact = false,
   selected,
   disabled = false,
   badge = false
@@ -103,16 +107,17 @@ export function IconButton({
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      hitSlop={ANDROID_HIT_SLOP}
+      hitSlop={compact ? 4 : ANDROID_HIT_SLOP}
       role="button"
       aria-label={label}
       {...toggleA11y(selected)}
-      style={styles.circle}
+      style={compact ? styles.compactTarget : styles.circle}
     >
       {({ pressed }) => (
         <MotionView
           style={[
             styles.circle,
+            compact && styles.compactCircle,
             filled && !disabled ? [resting, pressScaleDimStyle(pressed, reduceMotion)] : null
           ]}
         >
@@ -132,7 +137,7 @@ export function IconButton({
           )}
           {/* A View is positioned on the page, so the icon paints above the absolute fill layers. */}
           <View>
-            <Icon icon={icon} size={24} tone={iconTone} />
+            <Icon icon={icon} size={compact ? 20 : 24} tone={iconTone} />
           </View>
           {badge ? <View style={styles.badge} /> : null}
         </MotionView>

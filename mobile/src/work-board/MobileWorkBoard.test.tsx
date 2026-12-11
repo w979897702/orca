@@ -4,9 +4,10 @@ import { expect, it, vi } from 'vitest'
 import { MobileWorkBoard, type MobileWorkBoardProps } from './MobileWorkBoard'
 import { IconButton } from '../ui/components/IconButton'
 import { Badge } from '../ui/components/Badge'
+import type { CockpitEntry } from './mobile-cockpit'
 import { MobileWorkBoardAgenda } from './MobileWorkBoardAgenda'
 import { MobileWorkBoardFilters } from './MobileWorkBoardFilters'
-import { MobileWorkBoardList, type CockpitEntry } from './MobileWorkBoardList'
+import { MobileWorkBoardList } from './MobileWorkBoardList'
 
 vi.mock('../components/feedback/MobileStateView', () => ({}))
 vi.mock('react-native', () => vi.importActual('react-native-web'))
@@ -135,7 +136,6 @@ it('卡片随主机未读标记亮点和消点，运行中仍显示转圈', asyn
       entries: [{ ...item, status: working ? 'in_progress' : 'in_review' }],
       unreadIds: new Set(unread ? [item.id] : []),
       pinnedCollapsed: false,
-      pins: [],
       prs: {},
       loading: false,
       disabled: false,

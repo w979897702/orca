@@ -27,11 +27,13 @@ export function BoardPill({
   label,
   selected,
   onPress,
+  compact,
   onCard,
   disabled
 }: {
   label: string
   selected: boolean
+  compact?: boolean
   onCard?: boolean
   disabled?: boolean
   onPress: () => void
@@ -43,11 +45,18 @@ export function BoardPill({
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={s.stageTouch}
+      style={compact ? s.filterTouch : s.stageTouch}
     >
-      <View style={[s.stageChip, onCard && s.cardPill, selected && s.selectedStage]}>
+      <View
+        style={[
+          s.stageChip,
+          compact && s.filterChip,
+          onCard && s.cardPill,
+          selected && s.selectedStage
+        ]}
+      >
         <Text
-          variant="footnote"
+          variant={compact ? 'caption' : 'footnote'}
           weight="semibold"
           tone={selected ? 'brandForeground' : 'foreground'}
         >

@@ -1,6 +1,7 @@
 import { pendingDataReviews } from '../../../src/shared/work-items/data-review'
 import {
   usePinnedCollapse,
+  pinnedEntries,
   EMPTY_PR_STATUSES,
   boardVersions,
   itemPrs,
@@ -36,7 +37,7 @@ import {
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useUiStyles } from '../ui/theme/ui-theme'
 import { MobileWorkBoardDetailSheet } from './MobileWorkBoardDetailSheet'
-import { type CockpitEntry, MobileWorkBoardList } from './MobileWorkBoardList'
+import { MobileWorkBoardList } from './MobileWorkBoardList'
 import {
   classifyWorkBoardError,
   collectGroups,
@@ -135,21 +136,15 @@ export function MobileWorkBoard({
     (i) => !pins.includes(i.id) && (!version || normalizeVersionKey(i.group ?? '') === version)
   )
   const regularDecisionsCount = regular.filter((i) => needsDecision(i, prStatuses)).length
-  const entries: CockpitEntry[] = []
-  for (const group of ['pinned', 'in_review', 'in_progress', 'todo', 'pending'] as const) {
-    const rows =
-      group === 'pinned'
-        ? pinned
-        : regular.filter(
-            (i) =>
-              (needsDecision(i, prStatuses) ? 'in_review' : i.status) === group &&
-              (!decisionsOnly || group === 'in_review')
-          )
+  const entries = pinnedEntries(pinned, pinnedCollapsed)
+  for (const group of ['in_review', 'in_progress', 'todo', 'pending'] as const) {
+    const rows = regular.filter(
+      (i) =>
+        (needsDecision(i, prStatuses) ? 'in_review' : i.status) === group &&
+        (!decisionsOnly || group === 'in_review')
+    )
     if (rows.length) {
-      entries.push({ group, count: rows.length })
-      if (group !== 'pinned' || !pinnedCollapsed) {
-        entries.push(...rows)
-      }
+      entries.push({ group, count: rows.length }, ...rows)
     }
   }
   function details(item: MobileWorkBoardItem) {
@@ -231,6 +226,7 @@ export function MobileWorkBoard({
             <View style={styles.statusRow}>
               <View>
                 <IconButton
+                  compact
                   variant="tonal"
                   icon={CheckmarkCircle02Icon}
                   label={t('workBoard.brief.title', 'Today’s focus')}
@@ -242,12 +238,14 @@ export function MobileWorkBoard({
                 </View>
               </View>
               <IconButton
+                compact
                 variant="tonal"
                 icon={Calendar03Icon}
                 label={t('workBoard.calendar.title', 'Release calendar')}
                 onPress={() => setAgenda('calendar')}
               />
               <IconButton
+                compact
                 variant="tonal"
                 icon={Add01Icon}
                 label={t('workBoard.create', 'New Work')}
@@ -255,6 +253,7 @@ export function MobileWorkBoard({
                 onPress={() => setCreating(true)}
               />
               <IconButton
+                compact
                 variant="tonal"
                 icon={Refresh01Icon}
                 label={t('common.refresh', 'Refresh')}
@@ -333,12 +332,10 @@ export function MobileWorkBoard({
             entries={entries}
             pinnedCollapsed={pinnedCollapsed}
             togglePinned={togglePinned}
-            pins={pins}
             unreadIds={unreadIds}
             prs={prStatuses}
             open={(item) => void open(item)}
             details={details}
-            togglePin={pendingPins || disconnected || !pinnedWorkIds ? undefined : togglePin}
             loading={loading}
             onRefresh={onRefresh}
             bottomInset={insets.bottom}
@@ -393,6 +390,8 @@ export function MobileWorkBoard({
         />
       )}
       <MobileWorkBoardDetailSheet
+        pinned={!!selectedItem && pins.includes(selectedItem.id)}
+        togglePin={pendingPins || disconnected || !pinnedWorkIds ? undefined : togglePin}
         prStatuses={prStatuses}
         onRepair={disconnected ? undefined : onRepair}
         workflowActions={disconnected ? undefined : workflowActions}

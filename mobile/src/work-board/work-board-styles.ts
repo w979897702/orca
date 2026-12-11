@@ -5,7 +5,7 @@ import { radius, space, borderWidth } from '../ui/theme/tokens'
 import { textVariants } from '../ui/theme/typography'
 
 export const workBoardStylesSheet = uiStyleSheet(({ colors }) => ({
-  badgeAnchor: { position: 'absolute', top: 0, left: 0 },
+  badgeAnchor: { position: 'absolute', top: -3, left: -6 },
   formError: { ...textVariants.footnote, color: colors.dangerText },
   sheetTitle: { ...textVariants.title, color: colors.foreground },
   calendarCard: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space[2] },
@@ -15,35 +15,77 @@ export const workBoardStylesSheet = uiStyleSheet(({ colors }) => ({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: space[3],
-    paddingBottom: space[4]
+    paddingBottom: space[2]
   },
   screen: { flex: 1, backgroundColor: colors.backgroundGrouped },
   body: { flex: 1, minHeight: 0 },
   flex: { flex: 1, minWidth: 0 },
-  controls: { paddingHorizontal: space[4], paddingTop: space[2], gap: space[1] },
+  controls: { paddingHorizontal: space[4], paddingTop: space[1], gap: 0 },
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   statusRow: { flexDirection: 'row', gap: space[1], alignItems: 'center' },
   groupStrip: { gap: space[2], alignItems: 'center' },
+  filterTouch: { minHeight: 30, justifyContent: 'center' },
+  filterChip: { minHeight: 26, paddingHorizontal: 10 },
   groupHeader: {
-    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[2],
-    paddingHorizontal: space[4]
+    justifyContent: 'space-between',
+    paddingTop: 10,
+    paddingBottom: 5
   },
-  tag: { flexDirection: 'row', gap: space[1], alignItems: 'center', minHeight: 44 },
-  card: {
-    marginHorizontal: space[4],
-    marginBottom: space[2],
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
+  eyebrow: { ...textVariants.caption, color: colors.mutedForeground, fontWeight: '600' },
+  tileRow: { flexDirection: 'row', gap: 7, marginBottom: 7 },
+  microCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: borderWidth.hairline,
     borderColor: colors.separator,
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    marginBottom: 6,
+    minHeight: 55
+  },
+  tile: { flex: 1, minWidth: 0, minHeight: 50, marginBottom: 0, borderRadius: 11 },
+  cardMain: {
+    flex: 1,
+    minWidth: 0,
+    alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingRight: space[1]
+    gap: 7,
+    paddingLeft: 12,
+    paddingVertical: 7
   },
-  cardMain: { flex: 1, minWidth: 0, padding: space[3], gap: space[1] },
+  tileMain: { paddingLeft: 9, paddingVertical: 5 },
+  cardBody: { flex: 1, minWidth: 0, gap: 2 },
+  metaLine: { flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 0 },
+  rowTitle: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: '600',
+    color: colors.foreground
+  },
+  tileTitle: { fontSize: 13, lineHeight: 17 },
+  shortId: { ...textVariants.mono, fontSize: 10.5, lineHeight: 15, color: colors.mutedForeground },
+  microSummary: { flex: 1, minWidth: 0, ...textVariants.caption, color: colors.mutedForeground },
+  tileSummary: { fontSize: 11, lineHeight: 15 },
+  miniTag: {
+    maxWidth: '34%',
+    fontSize: 10.5,
+    lineHeight: 15,
+    fontWeight: '500',
+    paddingHorizontal: 4,
+    borderRadius: 4
+  },
+  groupTag: { color: colors.brandText, backgroundColor: colors.brandSubtle },
+  dangerTag: { color: colors.dangerText, backgroundColor: colors.dangerSubtle },
+  warningTag: { color: colors.warningText, backgroundColor: colors.warningSubtle },
+  infoTarget: { width: 36, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
+  tileInfo: { width: 25, justifyContent: 'flex-start', paddingTop: 7 },
+  stateDot: { width: 7, height: 7, borderRadius: radius.full },
+  detailContent: { gap: 8, paddingBottom: 8 },
   dot: { width: 7, height: 7, borderRadius: radius.full },
   sheetContent: { gap: space[3], paddingBottom: space[3] },
   deliverySurface: {
@@ -56,13 +98,13 @@ export const workBoardStylesSheet = uiStyleSheet(({ colors }) => ({
   deliveryLabel: { ...textVariants.footnote, color: colors.mutedForeground },
   deliveryText: { ...textVariants.subhead, color: colors.foreground },
   deliveryLink: { ...textVariants.subhead, color: colors.brandText },
-  identifier: { ...textVariants.mono, color: colors.mutedForeground },
+  compactOptions: { gap: 0, paddingVertical: 4 },
   bannerTitle: { ...textVariants.headline, color: colors.foreground },
   summaryLine: { ...textVariants.footnote, color: colors.mutedForeground },
   cardTitle: { ...textVariants.headline, color: colors.foreground },
   formChips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], alignItems: 'center' },
   stageStrip: { gap: space[2], alignItems: 'center' },
-  stageTouch: { minHeight: 44, justifyContent: 'center' },
+  stageTouch: { minHeight: 36, justifyContent: 'center' },
   stageChip: {
     flexDirection: 'row',
     alignItems: 'center',

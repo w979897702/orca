@@ -27,6 +27,8 @@ import {
 
 export function MobileWorkBoardDetailSheet({
   item,
+  pinned,
+  togglePin,
   prStatuses,
   onRepair,
   workflowActions,
@@ -34,6 +36,8 @@ export function MobileWorkBoardDetailSheet({
   onChoices,
   onClose
 }: {
+  pinned: boolean
+  togglePin?: (id: string) => void
   prStatuses?: MobileWorkBoardProps['prStatuses']
   onRepair?: MobileWorkBoardProps['onRepair']
   workflowActions?: MobileWorkBoardProps['workflowActions']
@@ -53,21 +57,16 @@ export function MobileWorkBoardDetailSheet({
   const properties = t('workBoard.detail.properties', 'Details')
   const details = item && (
     <>
-      {item.status !== 'done' && item.status !== 'canceled' && (
-        <CoordinatorRow key={item.id} item={item} onChoices={onChoices} open={onOpenCoordinator} />
-      )}
-      {item.version !== undefined && (
-        <View style={styles.sectionBleed}>
-          <ListSection variant="insetGrouped">
-            <ListRow
-              title={properties}
-              variant="navigation"
-
-              onPress={() => setExpandedItem(expanded ? null : item.id)}
-            />
-          </ListSection>
-        </View>
-      )}
+      <DetailActions
+        key={item.id}
+        item={item}
+        onChoices={onChoices}
+        open={onOpenCoordinator}
+        pinned={pinned}
+        togglePin={togglePin}
+        properties={properties}
+        toggleProperties={() => setExpandedItem(expanded ? null : item.id)}
+      />
       {expanded && (
         <View style={styles.deliverySurface}>
           {[
@@ -123,8 +122,9 @@ export function MobileWorkBoardDetailSheet({
                   {item.identifier}
                 </Text>
                 <StatusLabel label={statusLabel} tone={statusTones[item.status]} />
+                {!!item.group && <StatusLabel label={item.group} tone="neutral" />}
               </View>
-              <Text variant="title" selectable>
+              <Text variant="headline" selectable>
                 {item.title}
               </Text>
             </View>
@@ -146,7 +146,7 @@ export function MobileWorkBoardDetailSheet({
               {details}
             </MobileWorkBoardWorkflow>
           ) : (
-            <ScrollView key={item.id} contentContainerStyle={styles.sheetContent}>
+            <ScrollView key={item.id} contentContainerStyle={styles.detailContent}>
               {details}
             </ScrollView>
           )}
@@ -156,13 +156,21 @@ export function MobileWorkBoardDetailSheet({
   )
 }
 
-function CoordinatorRow({
+function DetailActions({
   item,
   onChoices,
+  pinned,
+  togglePin,
+  properties,
+  toggleProperties,
   open
 }: {
   item: MobileWorkBoardItem
   onChoices: MobileWorkBoardProps['onChoices']
+  pinned: boolean
+  togglePin?: (id: string) => void
+  properties: string
+  toggleProperties: () => void
   open?: OpenWorkBoardCoordinator
 }) {
   const t = useMobileTranslation()
@@ -209,19 +217,21 @@ function CoordinatorRow({
   return (
     <View style={styles.sectionBleed}>
       <ListSection variant="insetGrouped">
-        <ListRow
-          title={
-            item.coordinator
-              ? item.waiting
-                ? t('workBoard.review', 'Review decision')
-                : t('workBoard.continue', 'Continue coordinator')
-              : t('workBoard.start', 'Start coordinator')
-          }
-          variant="navigation"
-          detail={busy ? '…' : undefined}
-          disabled={!open || busy}
-          onPress={() => void press(true)}
-        />
+        {item.status !== 'done' && item.status !== 'canceled' && (
+          <ListRow
+            title={
+              item.coordinator
+                ? item.waiting
+                  ? t('workBoard.review', 'Review decision')
+                  : t('workBoard.continue', 'Continue coordinator')
+                : t('workBoard.start', 'Start coordinator')
+            }
+            variant="navigation"
+            detail={busy ? '…' : undefined}
+            disabled={!open || busy}
+            onPress={() => void press(true)}
+          />
+        )}
         {choices && !item.coordinator ? (
           <>
             {choices.map((choice) => (
@@ -242,6 +252,19 @@ function CoordinatorRow({
             />
           </>
         ) : null}
+        <ListRow
+          title={
+            pinned
+              ? t('workBoard.cockpit.unpin', 'Unpin')
+              : t('workBoard.cockpit.pin', 'Pin to top')
+          }
+          variant="action"
+          disabled={!togglePin}
+          onPress={() => togglePin?.(item.id)}
+        />
+        {item.version !== undefined && (
+          <ListRow title={properties} variant="navigation" onPress={toggleProperties} />
+        )}
       </ListSection>
       {error && (
         <View style={styles.controls}>

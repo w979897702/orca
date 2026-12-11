@@ -31,6 +31,7 @@ export type SearchFieldProps = Omit<
   onChangeText: (text: string) => void
   // Names the scope, e.g. "Search agents" (HIG); also the input's accessible name.
   placeholder: string
+  compact?: boolean
   clearLabel: string
   cancelLabel: string
   onCancel?: () => void
@@ -41,6 +42,7 @@ export function SearchField({
   value,
   onChangeText,
   placeholder,
+  compact = false,
   clearLabel,
   cancelLabel,
   onCancel,
@@ -83,7 +85,9 @@ export function SearchField({
 
   return (
     <View ref={rootRef} style={styles.root}>
-      <View style={[styles.capsule, showClear && styles.capsuleWithClear]}>
+      <View
+        style={[styles.capsule, compact && styles.compact, showClear && styles.capsuleWithClear]}
+      >
         <Icon icon={Search01Icon} size={ICON_SIZE} tone="disabled" />
         <TextInput
           role="searchbox"
@@ -107,7 +111,7 @@ export function SearchField({
             aria-label={clearLabel}
             onPress={clear}
             onBlur={leave}
-            style={styles.clear}
+            style={[styles.clear, compact && styles.compact]}
           >
             <Icon icon={CancelCircleIcon} size={ICON_SIZE} tone="disabled" />
           </Pressable>
@@ -119,7 +123,7 @@ export function SearchField({
           role="button"
           onPress={cancel}
           onBlur={leave}
-          style={styles.cancel}
+          style={[styles.cancel, compact && styles.compact]}
         >
           <Text>{cancelLabel}</Text>
         </Pressable>
@@ -161,6 +165,7 @@ const sheet = uiStyleSheet(({ colors }) => ({
     borderRadius: radius.full,
     backgroundColor: colors.fill
   },
+  compact: { minHeight: 36, height: 36 },
   capsuleWithClear: {
     paddingRight: space[3]
   },

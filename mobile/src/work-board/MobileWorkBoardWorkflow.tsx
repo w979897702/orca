@@ -133,7 +133,7 @@ export function MobileWorkBoardWorkflow({
   const rerun = status === 'done' || status === 'in_progress'
   return (
     <>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetContent}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.detailContent}>
         {children}
         {!item.directDirectory && (
           <>
@@ -251,7 +251,7 @@ export function MobileWorkBoardWorkflow({
                 )}
               </View>
             )}
-            <View style={styles.deliverySurface}>
+            <View style={[styles.deliverySurface, styles.compactOptions]}>
               <ChoiceRow
                 label={t('workBoard.native.workflowPreset', 'Workflow preset')}
                 disabled={disabled}
@@ -341,7 +341,7 @@ export function MobileWorkBoardWorkflow({
         <View style={styles.deliveryActions}>
           <View style={styles.flex}>
             <Button
-              size="sm"
+              size="compact"
               variant="secondary"
               label={t('workBoard.delivery.return', 'Return to in progress')}
               disabled={disabled || item.status === 'in_progress'}
@@ -350,7 +350,7 @@ export function MobileWorkBoardWorkflow({
           </View>
           <View style={styles.flex}>
             <Button
-              size="sm"
+              size="compact"
               variant="primary"
               label={t('workBoard.delivery.confirm', 'Confirm delivery (mark done)')}
               disabled={disabled}
