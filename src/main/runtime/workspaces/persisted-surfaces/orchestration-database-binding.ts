@@ -1,3 +1,4 @@
+import type { WorkUnreadRequest } from '../../../../shared/work-items/work-board-session'
 import { orchestrationDbFile } from '../../orchestration/db/orchestration-db-file'
 import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
 import { OrcaRuntimeWithPtyForegroundProcessReads } from '../../client/runtime-client-state'
@@ -12,6 +13,13 @@ import { retireStrandedWorkerMailMonitor } from '../../orchestration/workers/rep
 const runtimesWatchingAutoReleaseSetting = new WeakSet<object>()
 
 export abstract class OrcaRuntimeWithOrchestrationDatabaseBinding extends OrcaRuntimeWithPtyForegroundProcessReads {
+  workBoardUnread(request: WorkUnreadRequest): Promise<string[]> {
+    if (!this.notifier?.workBoardUnread) {
+      return Promise.reject(new Error('runtime_unavailable'))
+    }
+    return this.notifier.workBoardUnread(request)
+  }
+
   protected orchestrationDbPath(): string {
     return orchestrationDbFile(getAppEnvironment().getPath('userData'))
   }

@@ -31,7 +31,9 @@ import {
 } from './opencode-binder-sessions-result'
 import {
   parseCodexStateThreadInfo,
+  parseCodexThreadGoalStatus,
   type CodexStateThreadInfo,
+  type CodexThreadGoalStatusRead,
   type ForeignSqliteReaderKind
 } from './foreign-sqlite-reader-protocol'
 import {
@@ -50,12 +52,14 @@ import {
 
 const READ_TIMEOUT_MS: Record<ForeignSqliteReaderKind, number> = {
   // Allow margin beyond observed 4–6s WAL-index rebuilds.
+  localHtmlBrowserPath: 2_000,
   cursorProfile: 10_000,
   openCodeBinderSessions: 60_000,
   openCodePromptFailure: 2_000,
   // Same WAL-rebuild margin as Cursor; the usage poll waits on this read.
   openCodeGoCredential: 10_000,
   codexStateThreadInfo: 10_000,
+  codexThreadGoalStatus: 2_000,
   // Lists the home and sessions/ besides the SQLite open; a WSL home crosses a busy 9P.
   codexStateDbBackfill: 20_000,
   codexStateDbIndexedThreads: 20_000,
@@ -64,22 +68,26 @@ const READ_TIMEOUT_MS: Record<ForeignSqliteReaderKind, number> = {
 }
 // Keep workers alive across nearby reads without pinning an idle isolate permanently.
 const DEFAULT_IDLE_TEARDOWN_MS: Record<ForeignSqliteReaderKind, number> = {
+  localHtmlBrowserPath: 10_000,
   cursorProfile: 30_000,
   // Unchanged binder polls skip the worker via file stats, so 30s covers active bursts.
   openCodeBinderSessions: 30_000,
   openCodePromptFailure: 30_000,
   openCodeGoCredential: 30_000,
   codexStateThreadInfo: 30_000,
+  codexThreadGoalStatus: 30_000,
   codexStateDbBackfill: 30_000,
   codexStateDbIndexedThreads: 30_000,
   browserHistory: 30_000
 }
 export class ForeignSqliteReaderClient {
+  private readonly htmlPath: ForeignSqliteReaderLane<{ path: string | null }>
   private readonly cursorProfile: ForeignSqliteReaderLane<CursorDesktopProfileReadResult>
   private readonly openCodeBinderSessions: ForeignSqliteReaderLane<BinderSessionRow[]>
   private readonly openCodePromptFailure: ForeignSqliteReaderLane<OpenCodePromptFailureResult>
   private readonly openCodeGoCredential: ForeignSqliteReaderLane<OpenCodeGoStoredCredentialRead>
   private readonly codexStateThreadInfo: ForeignSqliteReaderLane<CodexStateThreadInfo>
+  private readonly codexThreadGoalStatus: ForeignSqliteReaderLane<CodexThreadGoalStatusRead>
   // Separate lanes (and workers): one hung 9P read must not queue host-home reads behind it.
   private readonly codexStateDbBackfillWsl: ForeignSqliteReaderLane<CodexStateDbBackfillRead>
   private readonly codexStateDbBackfillHost: ForeignSqliteReaderLane<CodexStateDbBackfillRead>
@@ -100,6 +108,12 @@ export class ForeignSqliteReaderClient {
       timeoutMs: options.timeoutMs ?? READ_TIMEOUT_MS[kind],
       idleTeardownMs: options.idleTeardownMs?.[kind] ?? DEFAULT_IDLE_TEARDOWN_MS[kind]
     })
+    this.htmlPath = new ForeignSqliteReaderLane<{ path: string | null }>(
+      'localHtmlBrowserPath',
+      (value) => (value === null || typeof value === 'string' ? { path: value } : null),
+      () => ({ path: null }),
+      settings('localHtmlBrowserPath')
+    )
     this.cursorProfile = new ForeignSqliteReaderLane(
       'cursorProfile',
       parseCursorProfileReadResult,
@@ -131,6 +145,12 @@ export class ForeignSqliteReaderClient {
       () => ({ ok: false, error: 'Could not read Codex state database.' }),
       settings('codexStateThreadInfo')
     )
+    this.codexThreadGoalStatus = new ForeignSqliteReaderLane(
+      'codexThreadGoalStatus',
+      parseCodexThreadGoalStatus,
+      () => ({ status: null }),
+      { ...settings('codexThreadGoalStatus'), deadlineIncludesQueue: true }
+    )
     const backfillLane = () =>
       new ForeignSqliteReaderLane(
         'codexStateDbBackfill',
@@ -155,6 +175,12 @@ export class ForeignSqliteReaderClient {
       browserHistoryReadFailure,
       settings('browserHistory')
     )
+  }
+
+  readLocalHtmlBrowserPath(url: string): Promise<string | null> {
+    return this.htmlPath
+      .read(url, (id) => ({ id, kind: 'localHtmlBrowserPath', url }))
+      .then((result) => result.path)
   }
 
   readCursorProfile(dbPath: string): Promise<CursorDesktopProfileReadResult> {
@@ -188,11 +214,13 @@ export class ForeignSqliteReaderClient {
   }
 
   dispose(): void {
+    this.htmlPath.dispose()
     this.cursorProfile.dispose()
     this.openCodeBinderSessions.dispose()
     this.openCodePromptFailure.dispose()
     this.openCodeGoCredential.dispose()
     this.codexStateThreadInfo.dispose()
+    this.codexThreadGoalStatus.dispose()
     this.codexStateDbBackfillWsl.dispose()
     this.codexStateDbBackfillHost.dispose()
     this.codexStateDbIndexedThreadsWsl.dispose()
@@ -207,6 +235,23 @@ export class ForeignSqliteReaderClient {
       dbPath,
       threadId
     }))
+  }
+
+  readCodexThreadGoalStatus(
+    codexHomePath: string,
+    sqliteHomeEnv: string | null,
+    threadId: string
+  ): Promise<string | null> {
+    const key = JSON.stringify([codexHomePath, sqliteHomeEnv, threadId])
+    return this.codexThreadGoalStatus
+      .read(key, (id) => ({
+        id,
+        kind: 'codexThreadGoalStatus',
+        codexHomePath,
+        sqliteHomeEnv,
+        threadId
+      }))
+      .then((result) => result.status)
   }
 
   /** Null when the worker did not answer (timeout, crash); a read error is an 'unreadable' status. */

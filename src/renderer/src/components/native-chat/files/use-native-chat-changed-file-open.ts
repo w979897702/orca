@@ -1,7 +1,7 @@
 import { useContext, useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useWorkspaceFileBrowserActionPredicate } from '@/lib/browser/documents/file-preview'
-import { changedFileOpenLabel, editorChangedFileView } from '@/lib/files/open/changed-file-view'
+import { changedFileOpenLabel } from '@/lib/files/open/changed-file-view'
 import { isHtmlFilePath } from '@/components/terminal-pane/links/files/local-html-file-destinations'
 import { createNativeChatFileHref } from '../../../../../shared/native-chat/file-access/native-chat-href-routing'
 import {
@@ -29,18 +29,12 @@ export function useNativeChatChangedFileOpen(
   if (!opener || !exists) {
     return null
   }
-  const shown =
-    page && canShowPage(absolutePath)
-      ? 'orca-browser'
-      : absolutePath !== null && editorChangedFileView(absolutePath) === 'markdown'
-        ? 'markdown-preview'
-        : 'editor'
   const label = workBoard
     ? t(
         'auto.components.terminal.pane.TerminalLinkActionPopover.openWithDefaultApp',
         'Open with default app'
       )
-    : changedFileOpenLabel(shown, t)
+    : changedFileOpenLabel(page && canShowPage(absolutePath) ? 'orca-browser' : 'editor', t)
   return {
     label,
     // A card can come from an old turn; the file on disk may have changed or gone since.

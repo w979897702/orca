@@ -27,6 +27,7 @@ import {
 import { startDevStorageReclaim } from '../../worktree-storage/dev-storage-reclaim.mjs'
 import {
   announceDevInstance,
+  canonicalizeFilesystemPath,
   dropInheritedDevInstanceEnv,
   resolveDevInstancePorts,
   resolveDevProfile,
@@ -47,10 +48,7 @@ import { withDevRolldownRuntimeEnv } from './dev-rolldown-runtime-env.mjs'
 import { copyPrivateTree } from '../../artifact-storage/reflink-copy/space-sharing-copy.mjs'
 import { buildDevSwiftCliHelpers } from '../../native-build/macos/swift-cli-helper-macos.mjs'
 import { prepareStandaloneDevMenuBar } from './dev-menu-bar.mjs'
-import {
-  buildDevSimulatorWindowApp,
-  simulatorWindowBuildIdentity
-} from '../../native-build/macos/build-simulator-window-macos.mjs'
+import * as simulatorWindow from '../../native-build/macos/build-simulator-window-macos.mjs'
 import * as menuBar from '../../native-build/macos/build-menu-bar-macos.mjs'
 import {
   DEV_BUNDLE_ID,
@@ -95,7 +93,7 @@ if (useStableElectronName) {
 }
 // Why: --help/--version exit immediately; binding probe sockets or printing instance lines is noise.
 const isHelpOrVersion = forwardedRaw.some((a) => a === '--help' || a === '-h' || a === '--version')
-dropInheritedDevInstanceEnv(process.env, repoRoot)
+dropInheritedDevInstanceEnv(process.env, repoRoot, { mode: requestedProfileMode })
 
 function readGitValue(args) {
   try {
@@ -137,7 +135,9 @@ function seedDevInstanceIdentityEnv() {
   const identitySeed = process.env.ORCA_DEV_INSTANCE_KEY || repoRoot
   const dockTitle = process.env.ORCA_DEV_DOCK_TITLE || createDockTitle(branch, label)
 
-  process.env.ORCA_DEV_REPO_ROOT ||= repoRoot
+  process.env.ORCA_DEV_REPO_ROOT = canonicalizeFilesystemPath(
+    process.env.ORCA_DEV_REPO_ROOT || repoRoot
+  )
   process.env.ORCA_DEV_INSTANCE_KEY ||= identitySeed
   if (branch) {
     process.env.ORCA_DEV_BRANCH ||= branch
@@ -213,7 +213,7 @@ function prepareMacDevElectronApp() {
   const bundleLayoutVersion = 'stable-cdhash-dock-name-from-bundle-dir-v11'
   const hash = createHash('sha1')
     .update(
-      `${sourceAppPath}\0${electronVersion ?? ''}\0${title}\0${identityKey}\0${bundleLayoutVersion}\0${simulatorWindowBuildIdentity()}\0${process.env.ORCA_DEV_MENU_BAR_HELPER === '1' ? menuBar.menuBarBuildIdentity(repoRoot) : ''}`
+      `${sourceAppPath}\0${electronVersion ?? ''}\0${title}\0${identityKey}\0${bundleLayoutVersion}\0${simulatorWindow.simulatorWindowBuildIdentity()}\0${process.env.ORCA_DEV_MENU_BAR_HELPER === '1' ? menuBar.menuBarBuildIdentity(repoRoot) : ''}`
     )
     .digest('hex')
     .slice(0, 12)
@@ -349,7 +349,7 @@ function prepareMacDevElectronApp() {
   }
 
   buildDevSwiftCliHelpers(path.join(appPath, 'Contents', 'MacOS'))
-  const switcherReady = buildDevSimulatorWindowApp(appPath)
+  const switcherReady = simulatorWindow.buildDevSimulatorWindowApp(appPath)
   let menuBarReady = true
   try {
     // Opt-in: dev versions use the in-process icon unless a rollout file turns the helper on.
@@ -475,6 +475,8 @@ const devProfile = resolveDevProfile({
 })
 // Why: Electron main reads this; without it main falls back to the shared orca-dev profile.
 process.env.ORCA_DEV_USER_DATA_PATH = devProfile.userDataPath
+// Why: ORCA_DEV_PROFILE is a launch input; clear it so an overridden mode does not leak into dev terminals.
+delete process.env.ORCA_DEV_PROFILE
 if (!isHelpOrVersion) {
   await prepareDevProfile(devProfile)
 }

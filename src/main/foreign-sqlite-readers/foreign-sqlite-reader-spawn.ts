@@ -124,6 +124,10 @@ export function readOpenCodeGoCredential(dbPath: string): Promise<OpenCodeGoStor
   return sharedClient.readOpenCodeGoCredential(dbPath)
 }
 
+export function readLocalHtmlBrowserPath(url: string): Promise<string | null> {
+  return sharedClient.readLocalHtmlBrowserPath(url)
+}
+
 export function readOpenCodePromptFailure(
   query: OpenCodePromptFailureQuery
 ): Promise<OpenCodePromptFailureResult> {
@@ -135,6 +139,14 @@ export function readCodexStateThreadInfoFromWorker(
   threadId: string
 ): Promise<CodexStateThreadInfo> {
   return sharedClient.readCodexStateThreadInfo(dbPath, threadId)
+}
+
+export function readCodexThreadGoalStatusFromWorker(
+  codexHomePath: string,
+  sqliteHomeEnv: string | null,
+  threadId: string
+): Promise<string | null> {
+  return sharedClient.readCodexThreadGoalStatus(codexHomePath, sqliteHomeEnv, threadId)
 }
 
 /** Never falls back to a main-thread read: a worker that does not answer resolves null. */

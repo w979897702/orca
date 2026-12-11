@@ -65,6 +65,7 @@ function mountCreateActions() {
         creatingMarkdown: false,
         setCreatingMarkdown: () => {},
         setCreateError: () => {},
+        sessionTabsRef: { current: [] },
         pendingBrowserFocusPageIdRef,
         handleCreateBrowserRef: { current: null },
         browserScreencastSupportedRef: { current: true },

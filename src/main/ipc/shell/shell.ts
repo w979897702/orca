@@ -38,7 +38,7 @@ import {
   resolveOwnedPathTarget,
   validateLocalPathTarget
 } from './shell-owned-path-target'
-import { resolveLocalHtmlBrowserPath } from './local-html-browser-path'
+import { readLocalHtmlBrowserPath } from '../../foreign-sqlite-readers/foreign-sqlite-reader-spawn'
 import { inspectLinkedFile } from './linked-file-inspection'
 import { registerShellPathExistenceHandlers } from './shell-path-existence-handlers'
 import { registerShellUncConfirmationHandler } from './shell-unc-confirmation-handler'
@@ -179,7 +179,7 @@ export function registerShellHandlers(
   )
 
   ipc.handle('shell:resolveLocalHtmlBrowserPath', (_event, url: string) =>
-    resolveLocalHtmlBrowserPath(url)
+    readLocalHtmlBrowserPath(url)
   )
 
   registerForwardedUrlOpenHandler(ipc)

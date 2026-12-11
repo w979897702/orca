@@ -1,13 +1,13 @@
-import { stat } from 'node:fs/promises'
+import { statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { localHtmlBrowserToken } from '../../../shared/shell/opening/local-html-browser-url'
 
-export async function resolveLocalHtmlBrowserPath(
+export function resolveLocalHtmlBrowserPath(
   url: string,
   databasePath = join(homedir(), '.codex', 'html-browser', 'pages.sqlite3')
-): Promise<string | null> {
+): string | null {
   const token = localHtmlBrowserToken(url)
   if (!token) {
     return null
@@ -20,7 +20,7 @@ export async function resolveLocalHtmlBrowserPath(
     } finally {
       db.close()
     }
-    return typeof path === 'string' && isAbsolute(path) && (await stat(path)).isFile() ? path : null
+    return typeof path === 'string' && isAbsolute(path) && statSync(path).isFile() ? path : null
   } catch {
     return null
   }
