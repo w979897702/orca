@@ -47,6 +47,7 @@ export type MountedBottomDrawerProps = {
   onHidden: () => void
   children: ReactNode
   dragContentToDismiss?: boolean
+  surfaceColor?: string
   contentScrollable?: boolean
   fillAvailable?: boolean
   // Pinned-under sheet preserves size but must not receive touches, backdrop or keyboard lift.
@@ -66,6 +67,7 @@ export function MountedBottomDrawer({
   onHidden,
   children,
   dragContentToDismiss = true,
+  surfaceColor,
   contentScrollable = true,
   fillAvailable = false,
   interactive = true,
@@ -326,6 +328,7 @@ export function MountedBottomDrawer({
             testID="bottom-drawer-sheet"
             style={[
               styles.drawer,
+              surfaceColor ? { backgroundColor: surfaceColor } : null,
               fillAvailable ? styles.drawerFill : null,
               {
                 width: '100%',
@@ -344,7 +347,12 @@ export function MountedBottomDrawer({
             }}
           >
             {body}
-            <View style={styles.bottomExtension} />
+            <View
+              style={[
+                styles.bottomExtension,
+                surfaceColor ? { backgroundColor: surfaceColor } : null
+              ]}
+            />
           </Animated.View>
         </View>
       </GestureHandlerRootView>

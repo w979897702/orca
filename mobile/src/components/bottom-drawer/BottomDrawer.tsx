@@ -29,6 +29,7 @@ type Props = {
   /** False while a commit is in flight: no swipe, backdrop tap or Back closes it. */
   dismissible?: boolean
   dragContentToDismiss?: boolean
+  surfaceColor?: string
   contentScrollable?: boolean
   // Stable outer frame keeps docked input above keyboard while results reflow; content-sized sheets move it on every list change.
   fillAvailable?: boolean

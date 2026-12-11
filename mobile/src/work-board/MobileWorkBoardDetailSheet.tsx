@@ -1,21 +1,22 @@
 import { MobileWorkBoardWorkflow } from './MobileWorkBoardWorkflow'
 import { formatAgentTypeLabel } from '../../../src/shared/agent-status/presentation/agent-type-label'
 import { useEffect, useRef, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
-import { GitBranch } from 'lucide-react-native'
+import { ScrollView, View } from 'react-native'
+import { Text } from '../ui/components/Text'
+import { Banner } from '../ui/components/Banner'
+import { IconButton } from '../ui/components/IconButton'
+import { Cancel01Icon } from '../ui/icons/icon-set'
+import { ListSection } from '../ui/components/ListSection'
+import { ListRow } from '../ui/components/ListRow'
+import { StatusLabel } from '../ui/components/Badge'
+import { statusTones, workBoardStylesSheet } from './work-board-styles'
+import { useUiStyles, useUiColors } from '../ui/theme/ui-theme'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
-import { ListGroup, ListRow, SectionHeader } from '../components/list/ListGroup'
-import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { radii, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
-import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import {
   formatGroupLabel,
   normalizeGroup,
   normalizeRepos,
-  priorityTone,
-  statusDotColor,
   workBoardPriorityLabel,
   workBoardStatusLabel,
   type OpenWorkBoardCoordinator,
@@ -42,112 +43,115 @@ export function MobileWorkBoardDetailSheet({
   onClose: () => void
 }) {
   const t = useMobileTranslation()
-  const colors = useMobileColors()
-  const styles = useThemedStyles(stylesSheet)
+  const colors = useUiColors()
+  const styles = useUiStyles(workBoardStylesSheet)
 
   const [expandedItem, setExpandedItem] = useState<string | null>(null)
   const expanded = !!item && (item.version === undefined || expandedItem === item.id)
   const repos = item ? normalizeRepos(item.repos) : []
-  const dotColor = item ? statusDotColor(item.status, colors) : colors.textMuted
-  const pTone = item ? priorityTone(item.priority, colors) : null
   const statusLabel = item ? workBoardStatusLabel(item.status, t) : ''
+  const properties = t('workBoard.detail.properties', 'Details')
+  const details = item && (
+    <>
+      {item.status !== 'done' && item.status !== 'canceled' && (
+        <CoordinatorRow key={item.id} item={item} onChoices={onChoices} open={onOpenCoordinator} />
+      )}
+      {item.version !== undefined && (
+        <View style={styles.sectionBleed}>
+          <ListSection variant="insetGrouped">
+            <ListRow
+              title={properties}
+              variant="navigation"
 
-  return (
-    <BottomDrawer visible={item !== null} onClose={onClose} scrollResetKey={item?.id ?? null}>
-      {item ? (
-        <View style={styles.container} testID="work-board-detail-sheet">
-          <SheetHeader title={item.identifier} subtitle={statusLabel} onClose={onClose} />
-
-          <Text style={styles.title} selectable>
-            {item.title}
-          </Text>
-
-          {item.status !== 'done' && item.status !== 'canceled' ? (
-            <CoordinatorRow
-              key={item.id}
-              item={item}
-              onChoices={onChoices}
-              open={onOpenCoordinator}
+              onPress={() => setExpandedItem(expanded ? null : item.id)}
             />
-          ) : null}
-          <SectionHeader
-            title={t('workBoard.detail.properties', 'Details')}
-            first
-            expanded={expanded}
-            onToggle={
-              item.version !== undefined
-                ? () => setExpandedItem(expanded ? null : item.id)
-                : undefined
-            }
-          />
-          {expanded && (
-            <>
-              <ListGroup>
-                <ListRow key="id" title={t('workBoard.detail.id', 'ID')} value={item.identifier} />
-                <ListRow
-                  key="status"
-                  title={t('workBoard.detail.status', 'Status')}
-                  value={statusLabel}
-                  valueIcon={<View style={[styles.dot, { backgroundColor: dotColor }]} />}
-                />
-                <ListRow
-                  key="priority"
-                  title={t('workBoard.detail.priority', 'Priority')}
-                  value={workBoardPriorityLabel(item.priority, t)}
-                  valueColor={item.priority === 'none' ? undefined : pTone?.text}
-                />
-                <ListRow
-                  key="group"
-                  title={t('workBoard.detail.group', 'Group')}
-                  value={formatGroupLabel(normalizeGroup(item.group), t)}
-                />
-              </ListGroup>
-
-              <SectionHeader
-                title={t('workBoard.detail.repos', 'Repositories')}
-                trailing={repos.length > 0 ? String(repos.length) : undefined}
-              />
-              {repos.length > 0 ? (
-                <View style={styles.repoSurface}>
-                  {repos.map((repo) => {
-                    const modifiedColor = item.modifiedRepos?.includes(repo)
-                      ? colors.gitDecorationModified
-                      : undefined
-                    return (
-                      <View key={repo} style={styles.repoChip}>
-                        <GitBranch
-                          size={12}
-                          color={modifiedColor ?? colors.textMuted}
-                          strokeWidth={2.1}
-                        />
-                        <Text
-                          style={[styles.repoText, modifiedColor && { color: modifiedColor }]}
-                          selectable
-                        >
-                          {repo}
-                        </Text>
-                      </View>
-                    )
-                  })}
-                </View>
-              ) : (
-                <ListGroup>
-                  <ListRow key="empty" title={t('workBoard.detail.noRepos', 'No repositories')} />
-                </ListGroup>
-              )}
-            </>
+          </ListSection>
+        </View>
+      )}
+      {expanded && (
+        <View style={styles.deliverySurface}>
+          {[
+            [t('workBoard.detail.id', 'ID'), item.identifier],
+            [t('workBoard.detail.status', 'Status'), statusLabel],
+            [t('workBoard.detail.priority', 'Priority'), workBoardPriorityLabel(item.priority, t)],
+            [t('workBoard.detail.group', 'Group'), formatGroupLabel(normalizeGroup(item.group), t)]
+          ].map(([label, value]) => (
+            <View style={styles.cardTop} key={label}>
+              <Text variant="footnote" tone="mutedForeground">
+                {label}
+              </Text>
+              <Text variant="subhead" selectable>
+                {value}
+              </Text>
+            </View>
+          ))}
+          <Text variant="footnote" tone="mutedForeground">
+            {t('workBoard.detail.repos', 'Repositories')}
+          </Text>
+          {repos.length ? (
+            repos.map((repo) => (
+              <Text
+                variant="mono"
+                selectable
+                key={repo}
+                tone={item.modifiedRepos?.includes(repo) ? 'warningText' : 'foreground'}
+              >
+                {repo}
+              </Text>
+            ))
+          ) : (
+            <Text variant="subhead">{t('workBoard.detail.noRepos', 'No repositories')}</Text>
           )}
-          {item.workflowPreset && (
+        </View>
+      )}
+    </>
+  )
+  return (
+    <BottomDrawer
+      visible={!!item}
+      onClose={onClose}
+      surfaceColor={colors.backgroundGrouped}
+      fillAvailable
+      contentScrollable={false}
+    >
+      {item && (
+        <View style={styles.body} testID="work-board-detail-sheet">
+          <View style={styles.detailHeader}>
+            <View style={styles.flex}>
+              <View style={styles.formChips}>
+                <Text variant="mono" tone="mutedForeground">
+                  {item.identifier}
+                </Text>
+                <StatusLabel label={statusLabel} tone={statusTones[item.status]} />
+              </View>
+              <Text variant="title" selectable>
+                {item.title}
+              </Text>
+            </View>
+            <IconButton
+              label={t('common.close', 'Close')}
+              icon={Cancel01Icon}
+              variant="tonal"
+              onPress={onClose}
+            />
+          </View>
+          {item.workflowPreset ? (
             <MobileWorkBoardWorkflow
               key={item.id}
               item={item}
               actions={workflowActions}
               prStatuses={prStatuses}
               onRepair={onRepair}
-            />
+            >
+              {details}
+            </MobileWorkBoardWorkflow>
+          ) : (
+            <ScrollView key={item.id} contentContainerStyle={styles.sheetContent}>
+              {details}
+            </ScrollView>
           )}
         </View>
-      ) : null}
+      )}
     </BottomDrawer>
   )
 }
@@ -162,6 +166,7 @@ function CoordinatorRow({
   open?: OpenWorkBoardCoordinator
 }) {
   const t = useMobileTranslation()
+  const styles = useUiStyles(workBoardStylesSheet)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const request = useRef<symbol | null>(null)
@@ -202,80 +207,51 @@ function CoordinatorRow({
     }
   }
   return (
-    <ListGroup>
-      <ListRow
-        title={
-          item.coordinator
-            ? item.waiting
-              ? t('workBoard.review', 'Review decision')
-              : t('workBoard.continue', 'Continue coordinator')
-            : t('workBoard.start', 'Start coordinator')
-        }
-        subtitle={error}
-        navigates
-        accent
-        busy={busy}
-        disabled={!open || busy}
-        onPress={() => void press(true)}
-      />
-      {choices && !item.coordinator ? (
-        <>
-          {choices.map((choice) => (
+    <View style={styles.sectionBleed}>
+      <ListSection variant="insetGrouped">
+        <ListRow
+          title={
+            item.coordinator
+              ? item.waiting
+                ? t('workBoard.review', 'Review decision')
+                : t('workBoard.continue', 'Continue coordinator')
+              : t('workBoard.start', 'Start coordinator')
+          }
+          variant="navigation"
+          detail={busy ? '…' : undefined}
+          disabled={!open || busy}
+          onPress={() => void press(true)}
+        />
+        {choices && !item.coordinator ? (
+          <>
+            {choices.map((choice) => (
+              <ListRow
+                key={choice.key}
+                title={choice.title}
+                variant="twoLine"
+                subtitle={formatAgentTypeLabel(choice.agent)}
+                disabled={!open || busy}
+                onPress={() => void press(false, choice.key)}
+              />
+            ))}
             <ListRow
-              key={choice.key}
-              title={choice.title}
-              subtitle={formatAgentTypeLabel(choice.agent)}
+              title={t('workBoard.newGemini', 'New Gemini coordinator')}
+              variant="action"
               disabled={!open || busy}
-              onPress={() => void press(false, choice.key)}
+              onPress={() => void press(false)}
             />
-          ))}
-          <ListRow
-            title={t('workBoard.newGemini', 'New Gemini coordinator')}
-            accent
-            disabled={!open || busy}
-            onPress={() => void press(false)}
+          </>
+        ) : null}
+      </ListSection>
+      {error && (
+        <View style={styles.controls}>
+          <Banner
+            tone="danger"
+            title={t('components.nativeScreenRecovery.title', 'Something went wrong')}
+            message={error}
           />
-        </>
-      ) : null}
-    </ListGroup>
+        </View>
+      )}
+    </View>
   )
 }
-
-const stylesSheet = themedStyleSheet((colors) => ({
-  container: { paddingBottom: spacing.md },
-  title: {
-    paddingHorizontal: spacing.sm,
-    paddingBottom: spacing.md,
-    fontSize: typography.titleSize,
-    lineHeight: 24,
-    fontWeight: '600',
-    color: colors.textPrimary
-  },
-  dot: { width: 8, height: 8, borderRadius: radii.pill },
-  repoSurface: {
-    borderRadius: radii.surface,
-    backgroundColor: colors.sheetGroup,
-    padding: spacing.md,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm
-  },
-  repoChip: {
-    maxWidth: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: radii.tile,
-    backgroundColor: colors.sheetSurface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderSubtle
-  },
-  repoText: {
-    fontSize: 13,
-    color: colors.textPrimary,
-    fontFamily: typography.monoFamily,
-    flexShrink: 1
-  }
-}))

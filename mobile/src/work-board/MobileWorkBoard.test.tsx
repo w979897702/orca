@@ -2,7 +2,8 @@ import { createElement, type ReactNode } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { expect, it, vi } from 'vitest'
 import { MobileWorkBoard, type MobileWorkBoardProps } from './MobileWorkBoard'
-import { NavBarButton } from '../components/nav-bar/NavBarButton'
+import { IconButton } from '../ui/components/IconButton'
+import { Badge } from '../ui/components/Badge'
 import { MobileWorkBoardAgenda } from './MobileWorkBoardAgenda'
 import { MobileWorkBoardFilters } from './MobileWorkBoardFilters'
 import { MobileWorkBoardList, type CockpitEntry } from './MobileWorkBoardList'
@@ -13,7 +14,11 @@ vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ b
 vi.mock('../i18n/use-mobile-translation', () => ({
   useMobileTranslation: () => (_key: string, fallback: string) => fallback
 }))
-vi.mock('../components/nav-bar/NavBarButton', () => ({ NavBarButton: () => null }))
+vi.mock('../ui/components/text-ancestor', () =>
+  vi.importActual('../ui/components/text-ancestor.web')
+)
+vi.mock('../ui/components/Banner', () => ({ Banner: () => null }))
+vi.mock('../ui/components/IconButton', () => ({ IconButton: () => null }))
 vi.mock('./MobileWorkBoardFilters', () => ({
   MobileWorkBoardFilters: ({ tools }: { tools: ReactNode }) => tools
 }))
@@ -61,9 +66,14 @@ it('待拍板筛选数随固定、版本和搜索变化，与普通分组一致'
     expect(filters().count).toBe(count)
   }
   try {
-    const focus = () => view.root.findAllByType(NavBarButton).find((button) => button.props.badge)!
-    expect(focus().props.badge.count).toBe(2)
-    act(() => focus().props.onPress())
+    const focus = () => view.root.findByType(Badge)
+    expect(focus().props.count).toBe(2)
+    act(() =>
+      view.root
+        .findAllByType(IconButton)
+        .find((button) => button.props.label === 'Today’s focus')!
+        .props.onPress()
+    )
     expect(view.root.findByType(MobileWorkBoardAgenda).props.decisions).toEqual(
       props.items.slice(1)
     )
@@ -74,7 +84,7 @@ it('待拍板筛选数随固定、版本和搜索变化，与普通分组一致'
     expectCount(0)
     act(() => view.update(createElement(MobileWorkBoard, { ...props, pinnedWorkIds: [] })))
     expectCount(1)
-    expect(focus().props.badge.count).toBe(3)
+    expect(focus().props.count).toBe(3)
   } finally {
     act(() => view.unmount())
   }

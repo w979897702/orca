@@ -15,29 +15,26 @@ import {
 } from '../../../src/shared/work-items/release-calendar'
 import { MobileWorkBoardCreateSheet } from './MobileWorkBoardCreateSheet'
 import { useEffect, useRef, useMemo, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { View } from 'react-native'
+import { Banner } from '../ui/components/Banner'
+import { Badge } from '../ui/components/Badge'
+import { IconButton } from '../ui/components/IconButton'
 import {
-  CalendarDays,
-  ListChecks,
-  CircleAlert,
-  Inbox,
-  Plus,
-  RefreshCw,
-  WifiOff
-} from 'lucide-react-native'
+  Add01Icon,
+  Refresh01Icon,
+  Calendar03Icon,
+  CheckmarkCircle02Icon
+} from '../ui/icons/icon-set'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Inbox } from 'lucide-react-native'
 import { MobileWorkBoardFilters } from './MobileWorkBoardFilters'
 import {
   MobileLoadErrorState,
   MobileNoMatchState,
-  MobileOfflineState,
   MobileStateView
 } from '../components/feedback/MobileStateView'
-import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { pressedStyle } from '../theme/mobile-theme'
-import { useThemedStyles } from '../theme/themed-styles'
-import { useMobileColors } from '../theme/use-mobile-color-scheme'
+import { useUiStyles } from '../ui/theme/ui-theme'
 import { MobileWorkBoardDetailSheet } from './MobileWorkBoardDetailSheet'
 import { type CockpitEntry, MobileWorkBoardList } from './MobileWorkBoardList'
 import {
@@ -90,8 +87,7 @@ export function MobileWorkBoard({
   ...reviewActions
 }: MobileWorkBoardProps) {
   const t = useMobileTranslation()
-  const colors = useMobileColors()
-  const styles = useThemedStyles(workBoardStylesSheet)
+  const styles = useUiStyles(workBoardStylesSheet)
   const insets = useSafeAreaInsets()
 
   const [creating, setCreating] = useState(false)
@@ -205,45 +201,27 @@ export function MobileWorkBoard({
   return (
     <View style={styles.screen} testID="mobile-work-board">
       {items.length > 0 && errorKind !== null ? (
-        <View
-          style={[
-            styles.banner,
-            errorKind === 'disconnected' ? styles.bannerOffline : styles.bannerError
-          ]}
-          testID="work-board-status-banner"
-        >
-          {errorKind === 'disconnected' ? (
-            <WifiOff size={15} color={colors.statusAmber} strokeWidth={2} />
-          ) : (
-            <CircleAlert size={15} color={colors.statusRed} strokeWidth={2} />
-          )}
-          <View style={styles.bannerCopy}>
-            <Text style={styles.bannerTitle} numberOfLines={1}>
-              {errorKind === 'disconnected'
+        <View style={styles.controls} testID="work-board-status-banner">
+          <Banner
+            tone={errorKind === 'disconnected' ? 'warning' : 'danger'}
+            title={
+              errorKind === 'disconnected'
                 ? t('workBoard.offlineTitle', 'Host disconnected')
-                : t('workBoard.refreshFailed', 'Refresh failed')}
-            </Text>
-            <Text style={styles.bannerDetail} numberOfLines={2}>
-              {error?.trim() || t('workBoard.cachedNotice', 'Showing cached data.')}
-            </Text>
-          </View>
-          <Pressable
-            onPress={onRefresh}
-            disabled={loading}
-            accessibilityRole="button"
-            testID="work-board-banner-retry"
-            style={({ pressed }) => [
-              styles.retryButton,
-              pressed && pressedStyle,
-              loading && styles.disabled
-            ]}
-          >
-            <Text style={styles.retryText}>
-              {errorKind === 'disconnected'
-                ? t('common.offline.reconnect', 'Reconnect')
-                : t('common.retry', 'Retry')}
-            </Text>
-          </Pressable>
+                : t('workBoard.refreshFailed', 'Refresh failed')
+            }
+            message={error?.trim() || t('workBoard.cachedNotice', 'Showing cached data.')}
+            action={
+              loading
+                ? undefined
+                : {
+                    label:
+                      errorKind === 'disconnected'
+                        ? t('common.offline.reconnect', 'Reconnect')
+                        : t('common.retry', 'Retry'),
+                    onPress: onRefresh
+                  }
+            }
+          />
         </View>
       ) : null}
 
@@ -251,26 +229,35 @@ export function MobileWorkBoard({
         <MobileWorkBoardFilters
           tools={
             <View style={styles.statusRow}>
-              <NavBarButton
-                icon={ListChecks}
-                accessibilityLabel={t('workBoard.brief.title', 'Today’s focus')}
-                badge={{ count: focusCount, color: colors.accentBlue }}
-                onPress={() => setAgenda('brief')}
-              />
-              <NavBarButton
-                icon={CalendarDays}
-                accessibilityLabel={t('workBoard.calendar.title', 'Release calendar')}
+              <View>
+                <IconButton
+                  variant="tonal"
+                  icon={CheckmarkCircle02Icon}
+                  label={t('workBoard.brief.title', 'Today’s focus')}
+
+                  onPress={() => setAgenda('brief')}
+                />
+                <View pointerEvents="none" style={styles.badgeAnchor}>
+                  <Badge count={focusCount} onIcon />
+                </View>
+              </View>
+              <IconButton
+                variant="tonal"
+                icon={Calendar03Icon}
+                label={t('workBoard.calendar.title', 'Release calendar')}
                 onPress={() => setAgenda('calendar')}
               />
-              <NavBarButton
-                icon={Plus}
-                accessibilityLabel={t('workBoard.create', 'New Work')}
+              <IconButton
+                variant="tonal"
+                icon={Add01Icon}
+                label={t('workBoard.create', 'New Work')}
                 disabled={disconnected}
                 onPress={() => setCreating(true)}
               />
-              <NavBarButton
-                icon={RefreshCw}
-                accessibilityLabel={t('common.refresh', 'Refresh')}
+              <IconButton
+                variant="tonal"
+                icon={Refresh01Icon}
+                label={t('common.refresh', 'Refresh')}
                 onPress={onRefresh}
                 disabled={loading}
               />
@@ -289,9 +276,11 @@ export function MobileWorkBoard({
           today={today}
         />
         {!!openError && (
-          <Text accessibilityRole="alert" style={styles.formError}>
-            {openError}
-          </Text>
+          <Banner
+            tone="danger"
+            title={t('components.nativeScreenRecovery.title', 'Something went wrong')}
+            message={openError}
+          />
         )}
       </View>
 
@@ -304,12 +293,25 @@ export function MobileWorkBoard({
               bottomInset={insets.bottom}
             />
           ) : errorKind === 'disconnected' ? (
-            <MobileOfflineState
-              hostName={host || null}
-              message={error?.trim() || undefined}
-              onReconnect={onRefresh}
-              bottomInset={insets.bottom}
-            />
+            <View style={styles.controls}>
+              <Banner
+                tone="warning"
+                title={
+                  host
+                    ? t('common.offline.waitingFor', 'Waiting for {{host}}', { host })
+                    : t('common.offline.waiting', 'Waiting for host')
+                }
+                message={
+                  error?.trim() ||
+                  t('common.offline.message', 'Check that the host is awake and Orca is running.')
+                }
+                action={
+                  loading
+                    ? undefined
+                    : { label: t('common.offline.reconnect', 'Reconnect'), onPress: onRefresh }
+                }
+              />
+            </View>
           ) : errorKind === 'error' ? (
             <MobileLoadErrorState error={error} onRetry={onRefresh} bottomInset={insets.bottom} />
           ) : (

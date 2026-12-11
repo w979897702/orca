@@ -1,11 +1,12 @@
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native'
-import { ChevronDown, ChevronRight, Pin, PinOff } from 'lucide-react-native'
+import { ChevronDown, ChevronRight, Pin } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { useMobileColors } from '../theme/use-mobile-color-scheme'
-import { useThemedStyles } from '../theme/themed-styles'
-import { workBoardStylesSheet } from './work-board-styles'
+import { useUiColors, useUiStyles } from '../ui/theme/ui-theme'
+import { statusTones, workBoardStylesSheet } from './work-board-styles'
 import { type MobileWorkBoardItem, workBoardStatusLabel } from './work-board-model'
-import { NavBarButton } from '../components/nav-bar/NavBarButton'
+import { IconButton } from '../ui/components/IconButton'
+import { StatusLabel } from '../ui/components/Badge'
+import { PinIcon, InformationCircleIcon } from '../ui/icons/icon-set'
 import { itemPrs } from './mobile-cockpit'
 import type { WorkPrStatuses } from '../../../src/shared/work-items/pr-status'
 export type CockpitGroup = 'pinned' | 'todo' | 'in_progress' | 'in_review' | 'pending'
@@ -40,16 +41,9 @@ export function MobileWorkBoardList({
   disabled: boolean
 }) {
   const t = useMobileTranslation(),
-    colors = useMobileColors(),
-    s = useThemedStyles(workBoardStylesSheet)
+    colors = useUiColors(),
+    s = useUiStyles(workBoardStylesSheet)
   const PinChevron = pinnedCollapsed ? ChevronRight : ChevronDown
-  const tones = {
-    pinned: [colors.bgRaised, colors.textSecondary],
-    in_review: [colors.agentQuestionTint, colors.statusAmberText],
-    in_progress: [colors.diffAddedBg, colors.statusGreen],
-    todo: [colors.translucentFill, colors.statusPurple],
-    pending: [colors.bgRaised, colors.textSecondary]
-  }
   return (
     <FlatList
       data={entries}
@@ -59,7 +53,7 @@ export function MobileWorkBoardList({
       contentContainerStyle={{ paddingBottom: bottomInset + 12 }}
       renderItem={({ item }) => {
         if (!('id' in item)) {
-          const [backgroundColor, color] = tones[item.group]
+          const color = colors.mutedForeground
           const label =
             item.group === 'pinned'
               ? t('workBoard.cockpit.pinned', 'Pinned')
@@ -67,7 +61,7 @@ export function MobileWorkBoardList({
                 ? t('workBoard.decisions', 'Decisions')
                 : workBoardStatusLabel(item.group, t)
           const title = (
-            <Text style={[s.statusLabel, { color }]}>
+            <Text style={[s.deliveryLabel, { color }]}>
               {label} {item.count}
             </Text>
           )
@@ -81,16 +75,15 @@ export function MobileWorkBoardList({
                   disabled={!togglePinned}
                   onPress={togglePinned}
                   hitSlop={4}
-                  style={[s.tag, { backgroundColor }]}
+                  style={s.tag}
                 >
                   <Pin size={12} color={color} />
                   {title}
                   <PinChevron size={12} color={color} />
                 </Pressable>
               ) : (
-                <View style={[s.tag, { backgroundColor }]}>{title}</View>
+                <View style={s.tag}>{title}</View>
               )}
-              <View style={[s.rule, { backgroundColor: colors.borderSubtle }]} />
             </View>
           )
         }
@@ -104,7 +97,7 @@ export function MobileWorkBoardList({
           .filter(Boolean)
           .join(' · ')
         return (
-          <View style={[s.card, s.cockpitCard]}>
+          <View style={s.card}>
             <Pressable
               accessibilityRole="button"
               testID={'work-board-card-' + item.id}
@@ -112,15 +105,19 @@ export function MobileWorkBoardList({
               onPress={() => open(item)}
               style={s.cardMain}
             >
-              <View style={s.indicator}>
+              <View style={s.formChips}>
+                <Text style={s.identifier}>{item.identifier}</Text>
+                <StatusLabel
+                  label={workBoardStatusLabel(item.status, t)}
+                  tone={statusTones[item.status]}
+                />
                 {item.status === 'in_progress' ? (
-                  <ActivityIndicator size={14} color={colors.accentBlue} />
+                  <ActivityIndicator size={14} color={colors.brand} />
                 ) : unread || item.waiting || item.hasPendingQuestions || alerts.length > 0 ? (
-                  <View style={[s.dot, { backgroundColor: colors.accentBlue }]} />
+                  <View style={[s.dot, { backgroundColor: colors.brand }]} />
                 ) : null}
               </View>
-              <View style={s.deliveryValue}>
-                <Text style={s.identifier}>{item.identifier}</Text>
+              <View style={s.deliveryRow}>
                 <Text numberOfLines={2} style={s.cardTitle}>
                   {item.title}
                 </Text>
@@ -130,45 +127,44 @@ export function MobileWorkBoardList({
                   </Text>
                 )}
                 {(item.waiting || item.autoPilotUntil) && (
-                  <View style={s.repoRow}>
+                  <View style={s.formChips}>
                     {item.waiting && (
-                      <Text style={[s.signal, s.waitingSignal]}>
-                        {t('workBoard.native.waitingReply', 'Awaiting reply')}
-                      </Text>
+                      <StatusLabel
+                        tone="warning"
+                        label={t('workBoard.native.waitingReply', 'Awaiting reply')}
+                      />
                     )}
                     {!!item.autoPilotUntil && (
-                      <Text style={[s.signal, s.pilotSignal]}>
-                        {t('workBoard.pilot.badge', 'Auto-advancing')}
-                      </Text>
+                      <StatusLabel
+                        tone="brand"
+                        label={t('workBoard.pilot.badge', 'Auto-advancing')}
+                      />
                     )}
                   </View>
                 )}
                 {!!alerts.length && (
-                  <View style={s.repoRow}>
+                  <View style={s.formChips}>
                     {alerts.some(({ pr }) => pr.ciState === 'failing') && (
-                      <Text
-                        style={[
-                          s.signal,
-                          { color: colors.statusRed, backgroundColor: colors.diffDeletedBg }
-                        ]}
-                      >
-                        {t('workBoard.sentinel.ciFailed', 'CI failed')}
-                      </Text>
+                      <StatusLabel
+                        tone="danger"
+                        label={t('workBoard.sentinel.ciFailed', 'CI failed')}
+                      />
                     )}
                     {alerts.some(({ pr }) => pr.reviewState === 'changes_requested') && (
-                      <Text style={[s.signal, s.waitingSignal]}>
-                        {t('workBoard.sentinel.reviewChanges', 'Review changes requested')}
-                      </Text>
+                      <StatusLabel
+                        tone="warning"
+                        label={t('workBoard.sentinel.reviewChanges', 'Review changes requested')}
+                      />
                     )}
                   </View>
                 )}
               </View>
             </Pressable>
-            <View style={s.cardActions}>
-              <NavBarButton
-                size={28}
-                icon={pinned ? PinOff : Pin}
-                accessibilityLabel={
+            <View style={s.statusRow}>
+              <IconButton
+                selected={pinned}
+                icon={PinIcon}
+                label={
                   pinned
                     ? t('workBoard.cockpit.unpin', 'Unpin')
                     : t('workBoard.cockpit.pin', 'Pin to top')
@@ -176,13 +172,11 @@ export function MobileWorkBoardList({
                 disabled={!togglePin}
                 onPress={() => togglePin?.(item.id)}
               />
-              <Pressable
-                accessibilityRole="button"
+              <IconButton
+                icon={InformationCircleIcon}
+                label={t('common.details', 'Details')}
                 onPress={() => details(item)}
-                style={s.detailAction}
-              >
-                <Text style={s.toolbarActionText}>{t('common.details', 'Details')}</Text>
-              </Pressable>
+              />
             </View>
           </View>
         )

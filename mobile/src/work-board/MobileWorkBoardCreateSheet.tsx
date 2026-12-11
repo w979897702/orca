@@ -7,15 +7,16 @@ import {
   type WorkflowPreset,
   type CrossReviewMode
 } from '../../../src/shared/work-items/workflow-preset'
-import { FilterChip } from '../components/nav-bar/FilterChip'
+import { ChoiceRow, BoardPill } from './WorkBoardControls'
+import { StatusLabel } from '../ui/components/Badge'
+import { Button } from '../ui/components/Button'
 import { useRef, useState } from 'react'
-import { Text, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
+import { Text } from '../ui/components/Text'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
-import { TextField } from '../components/composer-input/TextField'
-import { SectionHeader } from '../components/list/ListGroup'
-import { SheetHeader } from '../components/nav-bar/SheetHeader'
+import { TextField } from '../ui/components/TextField'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { useThemedStyles } from '../theme/themed-styles'
+import { useUiColors, useUiStyles } from '../ui/theme/ui-theme'
 import { workBoardStylesSheet } from './work-board-styles'
 import {
   workBoardPriorityLabel,
@@ -37,7 +38,8 @@ export function MobileWorkBoardCreateSheet({
   onClose: () => void
 }) {
   const t = useMobileTranslation()
-  const styles = useThemedStyles(workBoardStylesSheet)
+  const colors = useUiColors()
+  const styles = useUiStyles(workBoardStylesSheet)
   const [titleOverride, setTitleOverride] = useState('')
   const [presetOverride, setPresetOverride] = useState<WorkflowPreset>()
   const [reviewOverride, setReviewOverride] = useState<CrossReviewMode>()
@@ -95,104 +97,125 @@ export function MobileWorkBoardCreateSheet({
     }
   }
   return (
-    <BottomDrawer visible={visible} onClose={close} onAfterClose={afterClose} dismissible={!busy}>
-      <SheetHeader
-        title={t('workBoard.create', 'New Work')}
-        leading={{ label: t('common.cancel', 'Cancel'), disabled: busy, onPress: close }}
-        trailing={{
-          label: t('workBoard.submit', 'Create'),
-          disabled: !title.trim() || disconnected || busy,
-          busy,
-          onPress: () => void submit()
-        }}
-      />
-      <TextField
-        label={t('workBoard.workTitle', 'Title')}
-        value={title}
-        onChangeText={setTitleOverride}
-        editable={!busy}
-      />
-      <SectionHeader title={t('workBoard.description', 'Description')} />
-      <TextField
-        multiline
-        accessibilityLabel={t('workBoard.description', 'Description')}
-        placeholder={t(
-          'workBoard.intake.paste',
-          'Paste a Feishu PRD, Figma or QSE link, or describe your request…'
-        )}
-        value={description}
-        onChangeText={setDescription}
-        editable={!busy}
-      />
-      {hasLinks && (
-        <View style={styles.repoRow}>
-          {parsed.resources.map((link) => (
-            <Text key={link.url} numberOfLines={1} style={styles.signal}>
-              {resourceLabels.get(link.name) ?? link.name}
-            </Text>
-          ))}
+    <BottomDrawer
+      surfaceColor={colors.backgroundGrouped}
+      visible={visible}
+      onClose={close}
+      onAfterClose={afterClose}
+      dismissible={!busy}
+      contentScrollable={false}
+      fillAvailable
+    >
+      <View style={styles.detailHeader}>
+        <Text variant="title">{t('workBoard.create', 'New Work')}</Text>
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetContent}>
+        <View style={styles.deliverySurface}>
+          <TextField
+            label={t('workBoard.workTitle', 'Title')}
+            value={title}
+            onChangeText={setTitleOverride}
+            disabled={busy}
+          />
+
+          <TextField
+            multiline
+            label={t('workBoard.description', 'Description')}
+            placeholder={t(
+              'workBoard.intake.paste',
+              'Paste a Feishu PRD, Figma or QSE link, or describe your request…'
+            )}
+            value={description}
+            onChangeText={setDescription}
+            disabled={busy}
+          />
+          {hasLinks && (
+            <View style={styles.formChips}>
+              {parsed.resources.map((link) => (
+                <StatusLabel
+                  key={link.url}
+                  label={resourceLabels.get(link.name) ?? link.name}
+                  tone="info"
+                />
+              ))}
+            </View>
+          )}
         </View>
-      )}
-      <SectionHeader title={t('workBoard.native.workflowPreset', 'Workflow preset')} />
-      <View style={styles.formChips}>
-        {workflowPresets.map((preset) => (
-          <FilterChip
-            key={preset}
-            active={workflowPreset === preset}
+        <View style={styles.deliverySurface}>
+          <ChoiceRow
             disabled={busy}
-            label={workPresetLabels(t)[preset]}
-            onPress={() => setPresetOverride(preset)}
+            label={t('workBoard.native.workflowPreset', 'Workflow preset')}
+            options={workflowPresets.map((value) => ({ value, label: workPresetLabels(t)[value] }))}
+            selected={workflowPreset}
+            onSelect={setPresetOverride}
           />
-        ))}
-      </View>
-      <SectionHeader title={t('workBoard.native.crossReviewMode', 'Cross-review')} />
-      <View style={styles.formChips}>
-        {crossReviewModes.map((mode) => (
-          <FilterChip
-            key={mode}
-            active={crossReviewMode === mode}
+          <ChoiceRow
             disabled={busy}
-            label={workReviewLabels(t)[mode]}
-            onPress={() => setReviewOverride(mode)}
+            label={t('workBoard.native.crossReviewMode', 'Cross-review')}
+            options={crossReviewModes.map((value) => ({
+              value,
+              label: workReviewLabels(t)[value]
+            }))}
+            selected={crossReviewMode}
+            onSelect={setReviewOverride}
           />
-        ))}
-      </View>
-      <SectionHeader title={t('workBoard.detail.group', 'Group')} />
-      <TextField
-        accessibilityLabel={t('workBoard.detail.group', 'Group')}
-        placeholder={t('workBoard.ungrouped', 'Ungrouped')}
-        value={group}
-        onChangeText={setGroup}
-        editable={!busy}
-      />
-      <View style={styles.formChips}>
-        {groups.map((name) => (
-          <FilterChip
-            key={name}
-            label={name}
-            active={name === group}
+          <ChoiceRow
             disabled={busy}
-            onPress={() => setGroup(group === name ? '' : name)}
+            label={t('workBoard.detail.priority', 'Priority')}
+            options={(['none', 'low', 'medium', 'high', 'urgent'] as const).map((value) => ({
+              value,
+              label: workBoardPriorityLabel(value, t)
+            }))}
+            selected={priority}
+            onSelect={setPriority}
           />
-        ))}
-      </View>
-      <SectionHeader title={t('workBoard.detail.priority', 'Priority')} />
-      <View style={styles.formChips}>
-        {(['none', 'low', 'medium', 'high', 'urgent'] as const).map((value) => (
-          <FilterChip
-            key={value}
-            label={workBoardPriorityLabel(value, t)}
-            active={value === priority}
+        </View>
+        <View style={styles.deliverySurface}>
+          <TextField
+            label={t('workBoard.detail.group', 'Group')}
+            placeholder={t('workBoard.ungrouped', 'Ungrouped')}
+            value={group}
+            onChangeText={setGroup}
             disabled={busy}
-            onPress={() => setPriority(value)}
           />
-        ))}
+          <View style={styles.formChips}>
+            {groups.map((name) => (
+              <BoardPill
+                onCard
+                key={name}
+                label={name}
+                selected={name === group}
+                disabled={busy}
+                onPress={() => setGroup(group === name ? '' : name)}
+              />
+            ))}
+          </View>
+        </View>
+        {error ? (
+          <Text accessibilityRole="alert" style={styles.formError}>
+            {error}
+          </Text>
+        ) : null}
+      </ScrollView>
+      <View style={styles.deliveryActions}>
+        <View style={styles.flex}>
+          <Button
+            variant="secondary"
+            label={t('common.cancel', 'Cancel')}
+            disabled={busy}
+            onPress={close}
+          />
+        </View>
+        <View style={styles.flex}>
+          <Button
+            variant="primary"
+            label={t('workBoard.submit', 'Create')}
+            disabled={!title.trim() || disconnected || busy}
+            loading={busy}
+            onPress={() => void submit()}
+          />
+        </View>
       </View>
-      {error ? (
-        <Text accessibilityRole="alert" style={styles.formError}>
-          {error}
-        </Text>
-      ) : null}
     </BottomDrawer>
   )
 }

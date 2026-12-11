@@ -2,11 +2,11 @@ import { Linking, Text, View } from 'react-native'
 import type { WorkflowStageId } from '../../../src/shared/work-items/workflow-stages'
 import { defaultCrossReviewMode } from '../../../src/shared/work-items/workflow-preset'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { useThemedStyles } from '../theme/themed-styles'
+import { useUiStyles } from '../ui/theme/ui-theme'
 import { workBoardStylesSheet } from './work-board-styles'
 import type { MobileWorkBoardItem } from './work-board-model'
 import { workReviewLabels, workStageLabels } from './work-board-workflow'
-import { deliveryVerdicts } from './MobileWorkBoardDeliverySummary'
+import { deliveryVerdicts, shortLinkLabel } from './MobileWorkBoardDeliverySummary'
 
 export function MobileWorkBoardStageSummary({
   item,
@@ -18,7 +18,7 @@ export function MobileWorkBoardStageSummary({
   onError: (message: string) => void
 }) {
   const t = useMobileTranslation()
-  const styles = useThemedStyles(workBoardStylesSheet)
+  const styles = useUiStyles(workBoardStylesSheet)
   const context = item.stageContext
   const summary = item.deliverySummary
   const preset = item.workflowPreset ?? 'standard'
@@ -143,7 +143,9 @@ export function MobileWorkBoardStageSummary({
                 ? t('workBoard.intake.feishu', 'Feishu document')
                 : name === 'Figma 设计稿'
                   ? t('workBoard.intake.figma', 'Figma design')
-                  : name}
+                  : name === url
+                    ? shortLinkLabel(url)
+                    : name}
             </Text>
           ))}
         </View>
