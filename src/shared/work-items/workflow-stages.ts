@@ -83,6 +83,22 @@ type AutoPilotItem = {
 }
 
 function stageAction(stage: WorkflowStageId, mediaPrep?: boolean, hasMobileRepo?: boolean) {
+  if (hasMobileRepo) {
+    if (stage === 'tracking_review') {
+      return [
+        '有 DA 指标提需或草稿 YAML 时，按《研发与 DA 埋点协作指南》执行。',
+        '先在 mobile 仓用 da-metrics-tracking-design 核查 Android、iOS 代码和 Proto 现状，生成需求初审交互板 docs/reviews/<版本>/<需求>_da_review.html。本步不改 tracking 仓，由研发与 DA 在交互板上确认方案并导出评审结论 Markdown。',
+        '拿到评审结论 Markdown 后，再用 da-metrics-tracking-design 将定稿 YAML 写入 tracking 仓。数仓或后端未就绪的部分在 notes 中标记 [PENDING_SERVER]，客户端串联 ID 和端侧字段必须冻结。校验通过后，导出 YAML 可视化预览页并创建 PR。',
+        '无独立 DA 提需、仅有 PRD 内埋点或纯客户端事件时，用 client-tracking-spec-review 或 review-prd 核对事件契约，包括触发时机、字段、顺序、去重规则和待确认项。可用 orbit-tracking 核实已有上报。'
+      ].join('\n')
+    }
+    if (stage === 'implement') {
+      return `${instructions.implement[1]}涉及埋点改动时，待 tracking 仓定稿 YAML 合入后，Android 按 android-tracking-dsl-v2、iOS 按 ios-tracking-dsl-v2 接线，遵循个人规则，不新增单测。`
+    }
+    if (stage === 'tracking_verify') {
+      return '按工作区 AGENTS.md 的 tracking_verify 路由派工，用 orbit-tracking 抓包，iOS 抓包结果经 adapt_ios_capture.py 适配。对照 tracking 仓定稿 YAML，在 Firebase 和 Self-Hosted ODS 两个通道分别跑通 cli.py verify，核对实际事件、参数、顺序与重复上报情况。'
+    }
+  }
   const hint =
     mediaPrep && (stage === 'prd_design_review' || stage === 'ui_acceptance')
       ? '大图或录屏优先用 media-prep 生成轻量版或关键帧供 AI 审阅，保留高清原件用于人工验收。'
