@@ -15,6 +15,11 @@
 - 本机通过 LaunchAgent `local.orca-sidestore-source.https`（本地 HTTPS 服务）与 `local.orca-sidestore-source.ssh`（腾讯云反向隧道）托管个人 SideStore 私有源，根目录位于 `~/.local/share/orca-sidestore-source/public/`（包含 `source.json` 和 `Orca-Local.ipa`，Bundle ID 为 `local.guihuajiu.orca.mobile`）。
 - 仅改动 Mobile Web 页面逻辑时，桌面端重新构建并覆盖安装即可由手机端热加载；改动 `mobile/` 原生壳子或桥接代码时，需打包未签名 Release 版 `Orca-Local.ipa`（从 `mobile/ios/Orca.xcworkspace` 的 `Orca` scheme 归档，`CODE_SIGNING_ALLOWED=NO`，并确保包内 `Info.plist` 的 `CFBundleShortVersionString`、`CFBundleVersion`、`CFBundleDisplayName` 与 `source.json` 一致且递增），原子替换 `public/Orca-Local.ipa` 并更新 `public/source.json` 的版本条目与 `size`，供用户在手机 SideStore 一键更新与续签。
 
+# 列表与卡片状态圆点规则
+
+- 桌面端与移动端的工作区列表、任务中心（含已固定宫格与列表卡片）中，**只有「未读」（蓝点）和「运行中」（转圈）才允许展示状态圆点/指示器**（运行中优先于未读）。
+- 禁止为任何其他状态（如待确认/待拍板、待处理、搁置、已完成、常驻在线/空闲绿点等）添加状态圆点；需要表达状态时使用分组标题或文字/告警标签，不得在列表项或磁贴上重新引入状态圆点。
+
 # Never steal focus
 
 - Run tests and agent-launched apps with `ORCA_BACKGROUND_LAUNCH=1`. Never show, focus or activate windows on the user's desktop; use CDP screenshots of hidden renderers.

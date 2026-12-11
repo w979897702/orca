@@ -1,16 +1,17 @@
 import { useSyncExternalStore } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import {
-  normalizeUsagePercentageDisplay,
-  type UsagePercentageDisplay
-} from '../../../../src/shared/agent-usage/display/usage-percentage-display'
+import type { UsagePercentageDisplay } from '../../../../src/shared/agent-usage/display/usage-percentage-display'
 import { useShellStorage } from '../../platform/shell-storage/shell-storage'
 import { persistMirrored } from '../../storage/mirrored-storage-keys'
 
-// Per device, like desktop's setting: one phone can show remaining while the desktop shows used.
+// 每台设备单独保存用量显示偏好。
 export const USAGE_PERCENTAGE_DISPLAY_KEY = 'orca:usagePercentageDisplay'
 
-let current: UsagePercentageDisplay = normalizeUsagePercentageDisplay(undefined)
+function normalizeMobileUsagePercentageDisplay(value: unknown): UsagePercentageDisplay {
+  return value === 'used' || value === 'remaining' ? value : 'remaining'
+}
+
+let current: UsagePercentageDisplay = normalizeMobileUsagePercentageDisplay(undefined)
 let revision = 0
 let writeChain: Promise<void> = Promise.resolve()
 const listeners = new Set<() => void>()
@@ -36,7 +37,7 @@ async function reload(): Promise<void> {
   }
   // A choice made while reading is newer than what storage held.
   if (revision === loadRevision) {
-    publish(normalizeUsagePercentageDisplay(raw))
+    publish(normalizeMobileUsagePercentageDisplay(raw))
   }
 }
 
@@ -64,12 +65,12 @@ function subscribe(listener: () => void): () => void {
 
 const read = (): UsagePercentageDisplay => current
 
-/** Whether this phone's usage bars show the percentage used (default) or remaining. */
+/** 移动端默认显示剩余额度，手动选择后沿用保存的偏好。 */
 export function useUsagePercentageDisplay(): UsagePercentageDisplay {
   // A page reads the app's copy, which the app republishes when Settings changes it.
   const shellStorage = useShellStorage()
   const saved = useSyncExternalStore(subscribe, read, read)
   return shellStorage === null
     ? saved
-    : normalizeUsagePercentageDisplay(shellStorage[USAGE_PERCENTAGE_DISPLAY_KEY])
+    : normalizeMobileUsagePercentageDisplay(shellStorage[USAGE_PERCENTAGE_DISPLAY_KEY])
 }

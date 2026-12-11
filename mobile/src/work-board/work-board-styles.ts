@@ -84,7 +84,6 @@ export const workBoardStylesSheet = uiStyleSheet(({ colors }) => ({
   warningTag: { color: colors.warningText, backgroundColor: colors.warningSubtle },
   infoTarget: { width: 36, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   tileInfo: { width: 25, justifyContent: 'flex-start', paddingTop: 7 },
-  stateDot: { width: 7, height: 7, borderRadius: radius.full },
   detailContent: { gap: 8, paddingBottom: 8 },
   dot: { width: 7, height: 7, borderRadius: radius.full },
   sheetContent: { gap: space[3], paddingBottom: space[3] },

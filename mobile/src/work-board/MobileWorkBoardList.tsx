@@ -29,25 +29,14 @@ function TaskCard({
     c = useUiColors(),
     s = useUiStyles(workBoardStylesSheet)
   const alerts = itemPrs(item, prs).filter(({ pr }) => pr.needsAttention)
-  const unread = unreadIds?.has(item.id)
+  const unread = Boolean(unreadIds?.has(item.id))
   const status = workBoardStatusLabel(item.status, t)
   const indicator =
     item.status === 'in_progress' ? (
       <ActivityIndicator size={12} color={c.brand} />
-    ) : (
-      <View
-        style={[
-          unread ? s.dot : s.stateDot,
-          {
-            backgroundColor: unread
-              ? c.brand
-              : item.status === 'in_review' || item.waiting || item.hasPendingQuestions
-                ? c.warningText
-                : c.faintForeground
-          }
-        ]}
-      />
-    )
+    ) : unread ? (
+      <View style={[s.dot, { backgroundColor: c.brand }]} />
+    ) : null
   const signals = [
     item.waiting && t('workBoard.native.waitingReply', 'Awaiting reply'),
     item.autoPilotUntil && t('workBoard.pilot.badge', 'Auto-advancing')
@@ -68,10 +57,9 @@ function TaskCard({
         testID={'work-board-card-' + item.id}
         style={[s.cardMain, tile && s.tileMain]}
       >
-        {!tile && indicator}
         <View style={s.cardBody}>
           <View style={s.metaLine}>
-            {tile && indicator}
+            {indicator}
             <Text style={[s.rowTitle, tile && s.tileTitle]} numberOfLines={1}>
               {item.title}
             </Text>
