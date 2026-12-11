@@ -1,3 +1,5 @@
+import { workDocUpdates, type DocWatchSnapshot } from '../../../src/shared/work-items/doc-watch'
+import { docKindLabel } from '../../../src/shared/work-items/doc-watch-labels'
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native'
 import { ChevronDown, ChevronRight, Pin, Info } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
@@ -9,6 +11,7 @@ import { workStageProgress } from './work-board-workflow'
 import type { WorkPrStatuses } from '../../../src/shared/work-items/pr-status'
 import type { CockpitEntry } from './mobile-cockpit'
 type CardActions = {
+  docWatch?: DocWatchSnapshot
   prs: WorkPrStatuses
   unreadIds?: ReadonlySet<string>
   open: (item: MobileWorkBoardItem) => void
@@ -20,6 +23,7 @@ function TaskCard({
   item,
   tile = false,
   prs,
+  docWatch,
   unreadIds,
   open,
   details,
@@ -72,6 +76,11 @@ function TaskCard({
                 {item.group}
               </Text>
             )}
+            {[...new Set(workDocUpdates(item, docWatch).map((e) => e.kind))].map((kind) => (
+              <Text key={kind} style={[s.miniTag, s.warningTag]}>
+                {docKindLabel(kind, t)}
+              </Text>
+            ))}
             {alerts.some(({ pr }) => pr.ciState === 'failing') && (
               <Text numberOfLines={1} style={[s.miniTag, s.dangerTag]}>
                 {t('workBoard.sentinel.ciFailed', 'CI failed')}

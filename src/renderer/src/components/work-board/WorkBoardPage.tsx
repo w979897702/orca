@@ -13,6 +13,7 @@ import { scheduleDiffCount } from '../../../../shared/work-items/release-schedul
 import { usePrPoll, useScheduleSentinel } from './work-board-sentinels'
 import { WorkBoardCommandList, useCockpitShortcuts } from './WorkBoardCommandList'
 import {
+  adjacentCommandItem,
   commandOverview,
   filterCommandItems,
   visibleCommandItems
@@ -87,6 +88,8 @@ export default function WorkBoardPage(props: {
   const today = releaseCalendarDay()
   const brief = buildDailyBrief({
     items: unpinnedItems,
+    docItems: items,
+    docWatch: data?.docWatch,
     calendar: calendar.state,
     dataReviewAcks: data?.snapshot.dataReviewAcks,
     prStatuses: data?.prs ?? {},
@@ -161,16 +164,10 @@ export default function WorkBoardPage(props: {
     focusSession(workId, workSessionKey(session))
   })
   function move(step: number, fromId?: string) {
-    const currentId = fromId ?? item?.id
-    const index = visible.findIndex((row) => row.id === currentId)
-    if (!visible.length) {
-      return undefined
+    const target = adjacentCommandItem(visible, fromId ?? item?.id, step)
+    if (!target) {
+      return
     }
-    const next =
-      index === -1 && step < 0
-        ? visible.length - 1
-        : (index + step + visible.length) % visible.length
-    const target = visible[next]
     setFocusedChatWorkId(undefined)
     select(target.id)
     return target.id

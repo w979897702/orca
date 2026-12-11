@@ -32118,6 +32118,20 @@
       "hint": "每行填写一个绝对路径，可在 | 后加说明，最多 12 张。",
       "invalid": "最多填写 12 个本机绝对路径，路径中不能含有上级目录。"
     },
+    "docWatch": {
+      "title": "PRD / Figma 更新",
+      "prd": "PRD 更新",
+      "figma": "Figma 更新",
+      "revised": "正文版本更新",
+      "comments": "未解决评论变动",
+      "node": "设计节点更新",
+      "file": "设计文件更新",
+      "check": "检查更新",
+      "unmute": "恢复监听",
+      "review": "让主控核对影响",
+      "ack": "标记已同步",
+      "mute": "静音此链接"
+    },
     "sentinel": {
       "assigned": "我负责的需求",
       "chatRequired": "请选择原生聊天作为主控后发送指令。",

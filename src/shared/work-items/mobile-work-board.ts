@@ -1,3 +1,4 @@
+import { docWatchSnapshot } from './doc-watch'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import * as z from 'zod'
 import { crossReviewModes, workflowPresets } from './workflow-preset'
@@ -126,6 +127,7 @@ export const mobileWorkBoardSnapshot = lazyZodSchema(() =>
           .default([])
       })
       .optional(),
+    docWatch: docWatchSnapshot.optional(),
     prStatuses: z
       .record(
         z.string(),

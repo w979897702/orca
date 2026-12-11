@@ -1,3 +1,5 @@
+import { buildDocWatchReviewInstruction } from '../../../../../shared/work-items/doc-watch-instruction'
+import { workDocUpdates, docWatchSnapshot } from '../../../../../shared/work-items/doc-watch'
 import { sendWorkInstruction } from '../work-board/send-work-instruction'
 import { buildPrActionInstruction, workPrStatus } from '../../../../../shared/work-items/pr-status'
 import * as z from 'zod'
@@ -42,6 +44,9 @@ export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, 
   const { item, workspace } = z
     .object({
       item: z.object({
+        id: z.string(),
+        title: z.string(),
+        workflowPreset: z.enum(workflowPresets),
         identifier: z.string(),
         status: mobileWorkBoardItem.shape.status,
         deliverySummary: mobileWorkBoardItem.shape.deliverySummary,
@@ -83,6 +88,19 @@ export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, 
       return { outcome: 'sendFailed', reason: 'PR 状态已变化，请刷新任务中心。' }
     }
     instruction = buildPrActionInstruction(item, pr, p.action)
+  } else if ('action' in p && p.action === 'review_docs') {
+    const updates = workDocUpdates(
+      item,
+      docWatchSnapshot.parse(await workBoardCall(c, 'docWatch.get'))
+    )
+    if (!updates.length) {
+      return { outcome: 'sendFailed', reason: '资料状态已变化，请刷新任务中心。' }
+    }
+    instruction = buildDocWatchReviewInstruction(
+      item,
+      workspace?.repositories.map((r) => r.name) ?? [],
+      updates
+    )
   } else {
     const stage = p.stage
     const started = stageItem.parse(

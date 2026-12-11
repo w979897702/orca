@@ -1,3 +1,4 @@
+import { WorkBoardDocWatchBanner } from './WorkBoardDocWatchBanner'
 import {
   Check,
   ExternalLink,
@@ -279,11 +280,13 @@ export function WorkBoardStagePanel({
   pending,
   change,
   close,
+  refresh,
   ...context
 }: StagePanelContext & {
   item: Item
   stage: WorkflowStageId
   readOnly: boolean
+  refresh: () => Promise<void>
   pending: boolean
   change: (status?: WorkflowStageStatus) => void
   close: () => void
@@ -310,6 +313,17 @@ export function WorkBoardStagePanel({
         </Button>
       </header>
       <div className="scrollbar-sleek grid min-h-0 gap-1.5 overflow-y-auto [overflow-wrap:anywhere]">
+        {['prd_design_review', 'tracking_review', 'ui_acceptance', 'tech_design'].includes(stage) &&
+          !readOnly && <WorkBoardDocWatchBanner item={item} refresh={refresh} controls />}
+        {['ui_acceptance', 'tech_design'].includes(stage) && (
+          <div className="flex flex-wrap gap-1">
+            {workStageResources(item.description, context.workspace?.resources ?? [])
+              .filter((r) => r.primary)
+              .map((r) => (
+                <ResourceLink key={r.url} url={r.url} label={r.name} />
+              ))}
+          </div>
+        )}
         <StageContent readOnly={readOnly} item={item} stage={stage} {...context} />
       </div>
       {!readOnly && (

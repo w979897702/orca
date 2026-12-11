@@ -281,6 +281,7 @@ export function WorkBoardStageStrip({
       </div>
       {selectedStage && stages.includes(selectedStage) && (
         <WorkBoardStagePanel
+          refresh={refresh}
           item={item}
           stage={selectedStage}
           workspace={workspace}

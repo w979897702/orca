@@ -119,3 +119,13 @@ export function placePinnedWork(ids: string[], id: string, anchor: string | null
   next.splice(index + Number(after), 0, id)
   return next
 }
+
+export function adjacentCommandItem(visible: Item[], currentId: string | undefined, step: number) {
+  const index = visible.findIndex((row) => row.id === currentId)
+  if (!visible.length) {
+    return undefined
+  }
+  const next =
+    index === -1 && step < 0 ? visible.length - 1 : (index + step + visible.length) % visible.length
+  return visible[next]
+}

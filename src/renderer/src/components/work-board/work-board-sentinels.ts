@@ -114,3 +114,34 @@ export function useScheduleSentinel(active: boolean) {
   }, [active])
   return { state, updated, error }
 }
+
+export function useDocWatchSentinel(active: boolean, refresh: () => Promise<void>) {
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!active) {
+      return
+    }
+    let stopped = false
+    const stop = installWindowVisibilityInterval({
+      intervalMs: 15 * 60000,
+      run: () =>
+        void boardRpc('docWatch.refresh', {})
+          .then(async () => {
+            if (!stopped) {
+              setError('')
+              await refresh()
+            }
+          })
+          .catch((cause) => {
+            if (!stopped) {
+              setError(String(cause))
+            }
+          })
+    })
+    return () => {
+      stopped = true
+      stop()
+    }
+  }, [active, refresh])
+  return error
+}

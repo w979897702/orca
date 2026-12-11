@@ -1,3 +1,4 @@
+import type { DocWatchEntry } from './doc-watch-model'
 import type { WorkflowPreset } from './workflow-preset'
 
 function linkName(url: URL) {
@@ -6,7 +7,7 @@ function linkName(url: URL) {
   if (url.href.toLowerCase().includes('qse')) {
     return 'QSE 缺陷'
   }
-  if (matches('feishu.cn') || matches('larksuite.com')) {
+  if (matches('feishu.cn') || matches('larksuite.com') || matches('doubao.com')) {
     return '飞书文档'
   }
   if (matches('figma.com')) {
@@ -73,4 +74,43 @@ export function workStageResources(description: string, attached: { name: string
     })
   }
   return [...byUrl.values()].sort((a, b) => Number(b.primary) - Number(a.primary))
+}
+
+export function extractWatchableWorkDocs(
+  description: string,
+  resources: { name: string; url: string }[] = []
+) {
+  const docs = new Map<
+    string,
+    Pick<DocWatchEntry, 'url' | 'name' | 'kind' | 'fileKey' | 'nodeId'>
+  >()
+  for (const { url, name } of workStageResources(description, resources)) {
+    const parsed = new URL(url)
+    if (!/^https?:$/.test(parsed.protocol) || parsed.username || parsed.password || parsed.port) {
+      continue
+    }
+    const path = parsed.pathname
+    if (/(^|\.)(feishu\.cn|larksuite\.com|doubao\.com)$/.test(parsed.hostname)) {
+      const token = path.match(/^\/(docx|wiki)\/([a-zA-Z0-9]+)\/?$/)
+      if (!token) {
+        continue
+      }
+      const canonical = `https://${parsed.hostname}/${token[1]}/${token[2]}`
+      docs.set(canonical, { name, url: canonical, kind: 'feishu' })
+    } else if (/(^|\.)figma\.com$/.test(parsed.hostname)) {
+      const fileKey = path.match(
+        /^\/(?:design|file|proto|board|slides)\/([a-zA-Z0-9]+)(?:\/|$)/
+      )?.[1]
+      if (!fileKey) {
+        continue
+      }
+      const nodeId = parsed.searchParams.get('node-id')?.replace(/(\d)-(\d)/g, '$1:$2')
+      if (nodeId && !/^\d+:\d+$/.test(nodeId)) {
+        continue
+      }
+      const canonical = `https://www.figma.com/design/${fileKey}${nodeId ? `?node-id=${nodeId.replace(':', '-')}` : ''}`
+      docs.set(canonical, { name, url: canonical, kind: 'figma', fileKey, nodeId })
+    }
+  }
+  return [...docs.values()]
 }

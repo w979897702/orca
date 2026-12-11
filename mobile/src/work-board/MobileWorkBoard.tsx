@@ -1,7 +1,8 @@
+import { workDocUpdates } from '../../../src/shared/work-items/doc-watch'
 import { pendingDataReviews } from '../../../src/shared/work-items/data-review'
 import {
   usePinnedCollapse,
-  pinnedEntries,
+  cockpitEntries,
   EMPTY_PR_STATUSES,
   boardVersions,
   itemPrs,
@@ -69,6 +70,8 @@ export function MobileWorkBoard({
   scheduleUnreadCount = 0,
   scheduleChanges = NO_CHANGES,
   onRepair,
+  docWatch,
+  onDocAction,
   loading,
   error,
   onRefresh,
@@ -124,7 +127,9 @@ export function MobileWorkBoard({
   const decisions = unpinnedItems.filter((i) => needsDecision(i, prStatuses)),
     alerts = unpinnedItems.filter((i) => itemPrs(i, prStatuses).some(({ pr }) => pr.needsAttention))
   const dataReviews = pendingDataReviews(calendar?.versions ?? [], dataReviewAcks ?? {}, today)
+  const docItems = items.filter((item) => workDocUpdates(item, docWatch).length)
   const focusCount =
+    docItems.length +
     dataReviews.length +
     decisions.length +
     alerts.length +
@@ -136,17 +141,7 @@ export function MobileWorkBoard({
     (i) => !pins.includes(i.id) && (!version || normalizeVersionKey(i.group ?? '') === version)
   )
   const regularDecisionsCount = regular.filter((i) => needsDecision(i, prStatuses)).length
-  const entries = pinnedEntries(pinned, pinnedCollapsed)
-  for (const group of ['in_review', 'in_progress', 'todo', 'pending'] as const) {
-    const rows = regular.filter(
-      (i) =>
-        (needsDecision(i, prStatuses) ? 'in_review' : i.status) === group &&
-        (!decisionsOnly || group === 'in_review')
-    )
-    if (rows.length) {
-      entries.push({ group, count: rows.length }, ...rows)
-    }
-  }
+  const entries = cockpitEntries(pinned, pinnedCollapsed, regular, prStatuses, decisionsOnly)
   function details(item: MobileWorkBoardItem) {
     setSelectedItemId(item.id)
   }
@@ -333,6 +328,7 @@ export function MobileWorkBoard({
             pinnedCollapsed={pinnedCollapsed}
             togglePinned={togglePinned}
             unreadIds={unreadIds}
+            docWatch={docWatch}
             prs={prStatuses}
             open={(item) => void open(item)}
             details={details}
@@ -354,6 +350,7 @@ export function MobileWorkBoard({
           versions={versions}
           events={calendar?.events ?? []}
           decisions={decisions}
+          docItems={docItems}
           alerts={alerts}
           count={scheduleUnreadCount}
           changes={scheduleChanges}
@@ -393,6 +390,8 @@ export function MobileWorkBoard({
         pinned={!!selectedItem && pins.includes(selectedItem.id)}
         togglePin={pendingPins || disconnected || !pinnedWorkIds ? undefined : togglePin}
         prStatuses={prStatuses}
+        docWatch={docWatch}
+        onDocAction={disconnected ? undefined : onDocAction}
         onRepair={disconnected ? undefined : onRepair}
         workflowActions={disconnected ? undefined : workflowActions}
         onChoices={onChoices}

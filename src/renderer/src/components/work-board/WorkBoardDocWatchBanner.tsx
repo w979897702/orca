@@ -1,0 +1,117 @@
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { Action } from './work-board-actions'
+import { boardRpc, type Item, type Workspace } from './work-board-rpc'
+import { sendWorkCoordinatorInstruction } from './work-board-session'
+import { buildDocWatchReviewInstruction } from '../../../../shared/work-items/doc-watch-instruction'
+import { docReasonLabel } from '../../../../shared/work-items/doc-watch-labels'
+import { workDocEntries, workDocUpdates } from '../../../../shared/work-items/doc-watch'
+
+export function WorkBoardDocWatchBanner({
+  item,
+  workspace,
+  refresh,
+  controls = false
+}: {
+  item: Item
+  workspace?: Workspace
+  refresh: () => Promise<void>
+  controls?: boolean
+}) {
+  const t = useTranslate()
+  const locale = useIntlLocale()
+  const watch = item.docWatch
+  const entries = workDocEntries(item, watch)
+  const updates = workDocUpdates(item, watch)
+  const workId = item.id
+  if (item.status === 'done' || item.status === 'canceled') {
+    return null
+  }
+  if (controls || (item.directDirectory && entries.length && !updates.length)) {
+    return (
+      <div className="flex flex-wrap items-center gap-1">
+        <Action
+          size="xs"
+          run={async () => {
+            await boardRpc('docWatch.refresh', { targets: [workId], force: true })
+            await refresh()
+          }}
+        >
+          {t('workBoard.docWatch.check', 'Check for updates')}
+        </Action>
+        {entries.map((e) => (
+          <Action
+            key={e.url}
+            size="xs"
+            run={async () => {
+              await boardRpc('docWatch.setMuted', { workId, url: e.url, muted: !e.muted })
+              await refresh()
+            }}
+          >
+            {e.muted
+              ? t('workBoard.docWatch.unmute', 'Resume watching')
+              : t('workBoard.docWatch.mute', 'Mute link')}{' '}
+            · {e.name}
+          </Action>
+        ))}
+        {entries
+          .filter((e) => e.error && !e.muted)
+          .map((e) => (
+            <span key={e.url} role="alert">
+              {e.name} · {e.error}
+            </span>
+          ))}
+      </div>
+    )
+  }
+  if (!updates.length) {
+    return null
+  }
+  return (
+    <section className="max-h-44 shrink-0 overflow-auto scrollbar-sleek border-b bg-card px-4 py-2 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <strong>{t('workBoard.docWatch.title', 'PRD / Figma updates')}</strong>
+        <Action
+          size="xs"
+          run={() =>
+            sendWorkCoordinatorInstruction(
+              workId,
+              buildDocWatchReviewInstruction(
+                item,
+                workspace?.repositories.map((r) => r.name) ?? [],
+                updates
+              )
+            )
+          }
+        >
+          {t('workBoard.docWatch.review', 'Ask coordinator to assess impact')}
+        </Action>
+      </div>
+      {updates.map((e) => (
+        <div key={e.url} className="mt-1 flex flex-wrap items-center gap-2">
+          <span className="min-w-0 flex-1 truncate" title={e.url}>
+            {e.name} · {e.reasons.map((r) => docReasonLabel(r, t)).join(' · ')} ·{' '}
+            {e.updatedAt && new Date(e.updatedAt).toLocaleString(locale)}
+          </span>
+          <Action
+            size="xs"
+            run={async () => {
+              await boardRpc('docWatch.ack', { workId, url: e.url })
+              await refresh()
+            }}
+          >
+            {t('workBoard.docWatch.ack', 'Mark as synced')}
+          </Action>
+          <Action
+            size="xs"
+            run={async () => {
+              await boardRpc('docWatch.setMuted', { workId, url: e.url, muted: true })
+              await refresh()
+            }}
+          >
+            {t('workBoard.docWatch.mute', 'Mute link')}
+          </Action>
+        </div>
+      ))}
+    </section>
+  )
+}

@@ -1,3 +1,4 @@
+import { WorkBoardDocWatchBanner } from './WorkBoardDocWatchBanner'
 import { WorkBoardNativeWorkspaceHost } from './WorkBoardNativeWorkspaceHost'
 import { toast } from 'sonner'
 import { useState, type RefCallback } from 'react'
@@ -156,6 +157,7 @@ export function WorkBoardWorkbench({
         nextDecision={nextDecision}
         otherDecisions={otherDecisions}
       />
+      <WorkBoardDocWatchBanner refresh={refresh} item={item} workspace={workspace} />
       {!item.directDirectory && (
         <WorkBoardStageStrip
           key={item.workflowPreset}

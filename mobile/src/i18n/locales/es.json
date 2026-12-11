@@ -108,6 +108,20 @@
     "direct": {
       "label": "Directorio original"
     },
+    "docWatch": {
+      "title": "Cambios en PRD y Figma",
+      "prd": "PRD actualizado",
+      "figma": "Figma actualizado",
+      "revised": "Documento revisado",
+      "comments": "Cambios en comentarios pendientes",
+      "node": "Nodo de diseño modificado",
+      "file": "Archivo de diseño modificado",
+      "check": "Buscar cambios",
+      "unmute": "Reanudar seguimiento",
+      "review": "Pedir al coordinador que evalúe el impacto",
+      "ack": "Marcar como sincronizado",
+      "mute": "Silenciar enlace"
+    },
     "sentinel": {
       "ciFailed": "CI fallida",
       "fixCi": "Encargar reparación de CI",

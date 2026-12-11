@@ -146,3 +146,24 @@ export function pinnedEntries(items: MobileWorkBoardItem[], collapsed: boolean):
   }
   return entries
 }
+
+export function cockpitEntries(
+  pinned: MobileWorkBoardItem[],
+  pinnedCollapsed: boolean,
+  regular: MobileWorkBoardItem[],
+  prStatuses: WorkPrStatuses,
+  decisionsOnly: boolean
+) {
+  const entries = pinnedEntries(pinned, pinnedCollapsed)
+  for (const group of ['in_review', 'in_progress', 'todo', 'pending'] as const) {
+    const rows = regular.filter(
+      (i) =>
+        (needsDecision(i, prStatuses) ? 'in_review' : i.status) === group &&
+        (!decisionsOnly || group === 'in_review')
+    )
+    if (rows.length) {
+      entries.push({ group, count: rows.length }, ...rows)
+    }
+  }
+  return entries
+}

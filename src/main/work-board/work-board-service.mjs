@@ -1,3 +1,4 @@
+import { createDocWatch } from './doc-watch-service.mjs'
 import { deviceConsole } from './simulator-console.mjs'
 import { workBoardReviewActions } from './work-board-data-review.mjs'
 import { agentFor, addSessionTimes, latestAgentSummary } from './work-board-session-activity.mjs'
@@ -401,6 +402,7 @@ export async function openWorkBoard(userData, host, options) {
         (a, b) => Number(b.pinned) - Number(a.pinned) || a.title.localeCompare(b.title)
       )
     },
+    docWatch: createDocWatch(userData, workItems, store),
     pr: new PrStatusService(path.dirname(store.databasePath), workItems),
     readDeliveryImage(id, filePath) {
       return readRegisteredDeliveryImage(workItems.getItem(id).item.deliverySummary, filePath)

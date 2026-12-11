@@ -1,3 +1,4 @@
+import { MOBILE_DOC_WATCH_METHODS } from '../work-board/work-board-doc-watch-methods'
 import { MOBILE_WORK_BOARD_REVIEW_METHODS } from '../work-board/work-board-review-methods'
 import { isDeepStrictEqual } from 'node:util'
 import type { WorkUnreadTarget } from '../../../../../shared/work-items/work-board-session'
@@ -85,7 +86,7 @@ async function readBoard(_params: unknown, context: RpcContext) {
     version: z.string().optional(),
     toVersion: z.string().optional()
   })
-  const [snapshot, calendar, prStatuses, scheduleChanges] = await Promise.all([
+  const [snapshot, calendar, prStatuses, docWatch, scheduleChanges] = await Promise.all([
     workBoardCall(context, 'list', { includeStageContext: true }),
     workBoardCall(context, 'calendar.get')
       .then((value) => mobileWorkBoardSnapshot.shape.calendar.parse(value))
@@ -93,6 +94,9 @@ async function readBoard(_params: unknown, context: RpcContext) {
     workBoardCall(context, 'pr.get')
       .then((value) => mobileWorkBoardSnapshot.shape.prStatuses.parse(value))
       .catch(() => undefined),
+    workBoardCall(context, 'docWatch.get').then((v) =>
+      mobileWorkBoardSnapshot.shape.docWatch.parse(v)
+    ),
     workBoardCall(context, 'schedule.get')
       .then((value) => {
         const { unreadDiff } = z
@@ -143,6 +147,7 @@ async function readBoard(_params: unknown, context: RpcContext) {
     pinnedWorkIds: board.pinnedWorkIds,
     calendar,
     prStatuses,
+    docWatch,
     scheduleChanges,
     scheduleUnreadCount: scheduleChanges.length,
     items: board.items.map(
@@ -191,6 +196,7 @@ async function updateWork(p: z.infer<typeof WorkUpdate>, c: RpcContext) {
 }
 
 export const MOBILE_WORK_BOARD_METHODS = [
+  ...MOBILE_DOC_WATCH_METHODS,
   defineMethod({
     name: 'mobileRelay.workBoard',
     permission: 'workspace',

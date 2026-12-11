@@ -32417,6 +32417,20 @@
       "hint": "Her satıra bir mutlak yol yazın. | işaretinden sonra açıklama ekleyebilirsiniz (en çok 12).",
       "invalid": "Üst dizin başvurusu içermeyen en çok 12 mutlak yerel yol girin."
     },
+    "docWatch": {
+      "title": "PRD / Figma güncellemeleri",
+      "prd": "PRD güncellendi",
+      "figma": "Figma güncellendi",
+      "revised": "Belge değişti",
+      "comments": "Açık yorumlar değişti",
+      "node": "Tasarım düğümü değişti",
+      "file": "Tasarım dosyası değişti",
+      "check": "Güncellemeleri kontrol et",
+      "unmute": "İzlemeye devam et",
+      "review": "Koordinatörden etki değerlendirmesi iste",
+      "ack": "Eşitlendi olarak işaretle",
+      "mute": "Bağlantıyı sessize al"
+    },
     "sentinel": {
       "assigned": "Bana atandı",
       "chatRequired": "Talimatı göndermek için koordinatör olarak yerleşik bir sohbet seçin.",

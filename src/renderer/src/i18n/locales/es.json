@@ -32931,6 +32931,20 @@
       "hint": "Una ruta absoluta por línea, seguida opcionalmente de | descripción (máximo 12).",
       "invalid": "Usa hasta 12 rutas locales absolutas sin referencias al directorio superior."
     },
+    "docWatch": {
+      "title": "Cambios en PRD y Figma",
+      "prd": "PRD actualizado",
+      "figma": "Figma actualizado",
+      "revised": "Documento revisado",
+      "comments": "Cambios en comentarios pendientes",
+      "node": "Nodo de diseño modificado",
+      "file": "Archivo de diseño modificado",
+      "check": "Buscar cambios",
+      "unmute": "Reanudar seguimiento",
+      "review": "Pedir al coordinador que evalúe el impacto",
+      "ack": "Marcar como sincronizado",
+      "mute": "Silenciar enlace"
+    },
     "sentinel": {
       "assigned": "Asignada a mí",
       "chatRequired": "Selecciona un chat nativo como coordinador para enviar la instrucción.",

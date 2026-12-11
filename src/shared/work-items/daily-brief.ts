@@ -1,3 +1,4 @@
+import { workDocUpdates, type DocWatchSnapshot } from './doc-watch'
 import { pendingDataReviews, type DataReviewAcks } from './data-review'
 import { workPrStatus, type WorkPrStatuses } from './pr-status'
 import { releaseCountdown, type ReleaseCalendarState } from './release-calendar'
@@ -23,11 +24,15 @@ export function buildDailyBrief({
   prStatuses,
   schedule,
   dataReviewAcks = {},
+  docWatch,
+  docItems = items,
   today
 }: {
   items: BriefWork[]
   calendar?: Pick<ReleaseCalendarState, 'versions'>
   prStatuses: WorkPrStatuses
+  docWatch?: DocWatchSnapshot
+  docItems?: BriefWork[]
   dataReviewAcks?: DataReviewAcks
   schedule?: Pick<ReleaseScheduleState, 'unreadDiff'>
   today: string
@@ -105,7 +110,11 @@ export function buildDailyBrief({
     moved: diff?.versionChanged.length ?? 0,
     updated: diff?.updated.length ?? 0
   }
+  const docUpdates = docItems
+    .filter((item) => workDocUpdates(item, docWatch).length)
+    .sort(byPriority)
   return {
+    docUpdates,
     today,
     dataReviews,
     urgentVersions,
@@ -113,6 +122,7 @@ export function buildDailyBrief({
     readyToFinish,
     scheduleChanges,
     totalFocusCount:
+      docUpdates.length +
       dataReviews.length +
       urgentVersions.length +
       blockers.length +
@@ -146,6 +156,10 @@ export function formatDailyBriefMarkdown(brief: DailyBrief) {
     brief.blockers.map(
       ({ item, reason }) => `${reasons[reason]} · ${item.identifier} ${item.title}`
     )
+  )
+  section(
+    'PRD / Figma 更新',
+    brief.docUpdates.map((item) => `${item.identifier} ${item.title}`)
   )
   const changes = brief.scheduleChanges
   section(

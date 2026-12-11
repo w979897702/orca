@@ -108,6 +108,20 @@
     "direct": {
       "label": "원래 디렉터리"
     },
+    "docWatch": {
+      "title": "PRD / Figma 업데이트",
+      "prd": "PRD 업데이트",
+      "figma": "Figma 업데이트",
+      "revised": "문서 본문 변경",
+      "comments": "미해결 댓글 변경",
+      "node": "디자인 노드 변경",
+      "file": "디자인 파일 변경",
+      "check": "업데이트 확인",
+      "unmute": "모니터링 재개",
+      "review": "코디네이터에게 영향 검토 요청",
+      "ack": "동기화 완료로 표시",
+      "mute": "링크 알림 끄기"
+    },
     "sentinel": {
       "ciFailed": "CI 실패",
       "fixCi": "CI 수정 요청",

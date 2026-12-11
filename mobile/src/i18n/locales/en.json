@@ -9506,6 +9506,20 @@
     "direct": {
       "label": "Original directory"
     },
+    "docWatch": {
+      "title": "PRD / Figma updates",
+      "prd": "PRD updated",
+      "figma": "Figma updated",
+      "revised": "Document revised",
+      "comments": "Unresolved comments changed",
+      "node": "Design node changed",
+      "file": "Design file changed",
+      "check": "Check for updates",
+      "unmute": "Resume watching",
+      "review": "Ask coordinator to assess impact",
+      "ack": "Mark as synced",
+      "mute": "Mute link"
+    },
     "sentinel": {
       "ciFailed": "CI failed",
       "fixCi": "Dispatch CI fix",

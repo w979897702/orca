@@ -187,6 +187,15 @@ export function WorkBoardDailyBriefDialog({
               ))}
             </ul>
           </BriefSection>
+          {!!brief.docUpdates.length && (
+            <BriefSection
+              icon={<Flag className="size-4" />}
+              title={t('workBoard.docWatch.title', 'PRD / Figma updates')}
+              count={brief.docUpdates.length}
+            >
+              <ul className="divide-y">{brief.docUpdates.map((item) => workRow(item))}</ul>
+            </BriefSection>
+          )}
           <BriefSection
             icon={<TriangleAlert className="size-4 text-status-warning" />}
             title={t('workBoard.brief.blockers', 'Priority blockers')}

@@ -1,0 +1,58 @@
+import type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
+export type DocWatchAction = (
+  id: string,
+  action: 'review' | 'refresh' | 'ack' | 'mute' | 'unmute',
+  url: string | undefined,
+  current: () => boolean
+) => Promise<void>
+type DocWatchMethod =
+  | 'mobileRelay.workBoard.docWatch.ack'
+  | 'mobileRelay.workBoard.docWatch.setMuted'
+  | 'mobileRelay.workBoard.docWatch.refresh'
+export type BoardChangeMethod =
+  | 'mobileRelay.workBoard.update'
+  | DocWatchMethod
+  | 'mobileRelay.workBoard.stage.set'
+  | 'mobileRelay.workBoard.stage.run'
+  | 'mobileRelay.workBoard.autoPilot.set'
+export type BoardRequestMethod =
+  | 'mobileRelay.workBoard.runDataReview'
+  | 'mobileRelay.workBoard.ackDataReview'
+  | 'mobileRelay.workBoard.runFactAudit'
+  | 'mobileRelay.workBoard.release.runPreReviewRegression'
+  | 'mobileRelay.workBoard.read'
+  | 'mobileRelay.workBoard.pins.set'
+  | 'mobileRelay.workBoard.create'
+  | BoardChangeMethod
+  | 'mobileRelay.workBoard.coordinatorChoices'
+  | 'mobileRelay.workBoard.openCoordinator'
+export function docWatchAction(
+  change: (method: DocWatchMethod, input: unknown) => Promise<unknown>,
+  review: (id: string, current: () => boolean) => Promise<void>
+): DocWatchAction {
+  return async (workId, action, url, current) => {
+    if (action === 'review') {
+      await review(workId, current)
+    } else if (action === 'refresh') {
+      await change('mobileRelay.workBoard.docWatch.refresh', { targets: [workId], force: true })
+    } else if (action === 'ack') {
+      await change('mobileRelay.workBoard.docWatch.ack', { workId, url })
+    } else {
+      await change('mobileRelay.workBoard.docWatch.setMuted', {
+        workId,
+        url,
+        muted: action === 'mute'
+      })
+    }
+  }
+}
+
+export type MobileSentinelActions = {
+  onDocAction?: DocWatchAction
+  onRepair?: (
+    item: MobileWorkBoardItem,
+    url: string,
+    action: 'fix_ci' | 'address_review',
+    current: () => boolean
+  ) => Promise<void>
+}

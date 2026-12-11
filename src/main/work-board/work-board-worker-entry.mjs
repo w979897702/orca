@@ -3,6 +3,10 @@ import { openWorkBoard } from './work-board-service.mjs'
 import { answerWorkBoardPort, callWorkBoardPort } from './work-board-worker-port.mjs'
 
 const operations = new Set([
+  'docWatch.get',
+  'docWatch.ack',
+  'docWatch.setMuted',
+  'docWatch.refresh',
   'pr.get',
   'pr.refresh',
   'schedule.ackDiff',

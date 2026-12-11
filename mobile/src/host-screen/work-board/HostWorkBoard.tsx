@@ -1,3 +1,8 @@
+import {
+  docWatchAction,
+  type BoardRequestMethod,
+  type BoardChangeMethod
+} from '../../work-board/doc-watch-actions'
 import { versionReviewActions } from '../../work-board/version-review-actions'
 import * as z from 'zod'
 import { mobileStructuredSessionOpenMessage } from '../../session/native-chat/agent-session/mobile-structured-session-open-message'
@@ -119,23 +124,7 @@ export default function HostWorkBoard({
   useWorkBoardRefresh(hostId, active ? client : null)
   const unreadIds = useMemo(() => new Set(unread.data), [unread.data])
 
-  async function request(
-    method:
-      | 'mobileRelay.workBoard.runDataReview'
-      | 'mobileRelay.workBoard.ackDataReview'
-      | 'mobileRelay.workBoard.runFactAudit'
-      | 'mobileRelay.workBoard.release.runPreReviewRegression'
-      | 'mobileRelay.workBoard.read'
-      | 'mobileRelay.workBoard.pins.set'
-      | 'mobileRelay.workBoard.create'
-      | 'mobileRelay.workBoard.update'
-      | 'mobileRelay.workBoard.stage.set'
-      | 'mobileRelay.workBoard.stage.run'
-      | 'mobileRelay.workBoard.autoPilot.set'
-      | 'mobileRelay.workBoard.coordinatorChoices'
-      | 'mobileRelay.workBoard.openCoordinator',
-    input: unknown
-  ) {
+  async function request(method: BoardRequestMethod, input: unknown) {
     if (!client || !connected) {
       throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
     }
@@ -145,14 +134,7 @@ export default function HostWorkBoard({
     }
     return reply.result
   }
-  async function change(
-    method:
-      | 'mobileRelay.workBoard.update'
-      | 'mobileRelay.workBoard.stage.set'
-      | 'mobileRelay.workBoard.stage.run'
-      | 'mobileRelay.workBoard.autoPilot.set',
-    input: unknown
-  ) {
+  async function change(method: BoardChangeMethod, input: unknown) {
     try {
       return await request(method, input)
     } catch (error) {
@@ -335,6 +317,15 @@ export default function HostWorkBoard({
           }
         })
       }}
+      docWatch={authFailed ? undefined : board.data?.docWatch}
+      onDocAction={docWatchAction(change, async (id, current) =>
+        finishInstruction(
+          stageResult.parse(
+            await change('mobileRelay.workBoard.stage.run', { id, action: 'review_docs' })
+          ),
+          current
+        )
+      )}
       onRepair={async (item, prUrl, action, current) => {
         const result = stageResult.parse(
           await change('mobileRelay.workBoard.stage.run', { id: item.id, prUrl, action })

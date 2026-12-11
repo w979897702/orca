@@ -28,19 +28,14 @@ export type OpenWorkBoardCoordinator = (
 export type CoordinatorChoice = { key: string; title: string; agent: string }
 export type CreateWork = (input: RpcParams<'mobileRelay.workBoard.create'>) => Promise<string>
 
-export type MobileWorkBoardProps = VersionReviewActions &
+export type MobileWorkBoardProps = import('./doc-watch-actions').MobileSentinelActions &
+  VersionReviewActions &
   Partial<
     Omit<
       import('../../../src/shared/work-items/mobile-work-board').MobileWorkBoardSnapshot,
       'items'
     >
   > & {
-    onRepair?: (
-      item: MobileWorkBoardItem,
-      url: string,
-      action: 'fix_ci' | 'address_review',
-      current: () => boolean
-    ) => Promise<void>
     items: readonly MobileWorkBoardItem[]
     loading: boolean
     error: string | null

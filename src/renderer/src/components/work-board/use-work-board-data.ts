@@ -1,3 +1,4 @@
+import { useDocWatchSentinel } from './work-board-sentinels'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { shallow } from 'zustand/shallow'
@@ -29,7 +30,8 @@ export function useWorkBoardData(
     }
   }, [receivePins, pinRevision])
   useEffect(() => (active ? subscribeBoardRefresh(refresh) : undefined), [active, refresh])
-  return { data, error, refresh }
+  const docError = useDocWatchSentinel(active, refresh)
+  return { data, error: error || docError, refresh }
 }
 
 function subscribeBoardRefresh(refresh: () => Promise<void>) {

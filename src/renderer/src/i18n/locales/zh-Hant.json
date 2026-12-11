@@ -32021,6 +32021,20 @@
       "hint": "每行輸入一個絕對路徑，可在 | 後加上說明，最多 12 張。",
       "invalid": "最多輸入 12 個本機絕對路徑，路徑不能包含上層目錄。"
     },
+    "docWatch": {
+      "title": "PRD / Figma 更新",
+      "prd": "PRD 更新",
+      "figma": "Figma 更新",
+      "revised": "內文版本更新",
+      "comments": "未解決留言變動",
+      "node": "設計節點更新",
+      "file": "設計檔案更新",
+      "check": "檢查更新",
+      "unmute": "恢復監看",
+      "review": "請主控核對影響",
+      "ack": "標記為已同步",
+      "mute": "將此連結靜音"
+    },
     "sentinel": {
       "assigned": "我負責的需求",
       "chatRequired": "請選擇原生聊天作為主控後傳送指令。",

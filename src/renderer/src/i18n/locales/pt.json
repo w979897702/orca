@@ -32932,6 +32932,20 @@
       "hint": "Um caminho absoluto por linha, seguido opcionalmente de | legenda (até 12).",
       "invalid": "Use até 12 caminhos locais absolutos sem referências à pasta superior."
     },
+    "docWatch": {
+      "title": "Atualizações de PRD / Figma",
+      "prd": "PRD atualizado",
+      "figma": "Figma atualizado",
+      "revised": "Documento revisado",
+      "comments": "Comentários pendentes alterados",
+      "node": "Nó de design alterado",
+      "file": "Arquivo de design alterado",
+      "check": "Verificar atualizações",
+      "unmute": "Retomar monitoramento",
+      "review": "Pedir ao coordenador que avalie o impacto",
+      "ack": "Marcar como sincronizado",
+      "mute": "Silenciar link"
+    },
     "sentinel": {
       "assigned": "Atribuída a mim",
       "chatRequired": "Selecione um chat nativo como coordenador para enviar a instrução.",

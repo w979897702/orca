@@ -32,6 +32,7 @@ export function MobileWorkBoardAgenda({
   today,
   versions,
   events,
+  docItems,
   decisions,
   alerts,
   changes,
@@ -46,6 +47,7 @@ export function MobileWorkBoardAgenda({
   today: string
   versions: ReleaseVersionEntry[]
   events: ReleaseCalendarEvent[]
+  docItems: MobileWorkBoardItem[]
   decisions: MobileWorkBoardItem[]
   alerts: MobileWorkBoardItem[]
   changes: NonNullable<MobileWorkBoardProps['scheduleChanges']>
@@ -173,6 +175,15 @@ export function MobileWorkBoardAgenda({
         )}
         {mode === 'brief' ? (
           <>
+            {!!docItems.length && (
+              <>
+                <SectionHeader
+                  title={t('workBoard.docWatch.title', 'PRD / Figma updates')}
+                  count={docItems.length}
+                />
+                <ListGroup style={{ backgroundColor: c.card }}>{workRows(docItems)}</ListGroup>
+              </>
+            )}
             {dataReviews.length > 0 && (
               <>
                 <SectionHeader

@@ -32406,6 +32406,20 @@
       "hint": "Ein absoluter Pfad pro Zeile, optional mit | Beschreibung (max. 12).",
       "invalid": "Bis zu 12 absolute lokale Pfade ohne Verweise auf übergeordnete Ordner eingeben."
     },
+    "docWatch": {
+      "title": "PRD- und Figma-Änderungen",
+      "prd": "PRD aktualisiert",
+      "figma": "Figma aktualisiert",
+      "revised": "Dokument überarbeitet",
+      "comments": "Offene Kommentare geändert",
+      "node": "Designknoten geändert",
+      "file": "Designdatei geändert",
+      "check": "Nach Änderungen suchen",
+      "unmute": "Überwachung fortsetzen",
+      "review": "Auswirkungen vom Koordinator prüfen lassen",
+      "ack": "Als synchronisiert markieren",
+      "mute": "Link stummschalten"
+    },
     "sentinel": {
       "assigned": "Mir zugewiesen",
       "chatRequired": "Wähle einen nativen Chat als Koordinator, um die Anweisung zu senden.",

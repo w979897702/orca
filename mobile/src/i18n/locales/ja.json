@@ -108,6 +108,20 @@
     "direct": {
       "label": "元のディレクトリ"
     },
+    "docWatch": {
+      "title": "PRD / Figma の更新",
+      "prd": "PRD 更新",
+      "figma": "Figma 更新",
+      "revised": "本文が更新されました",
+      "comments": "未解決のコメントが変更されました",
+      "node": "デザインノードが変更されました",
+      "file": "デザインファイルが変更されました",
+      "check": "更新を確認",
+      "unmute": "監視を再開",
+      "review": "コーディネーターに影響確認を依頼",
+      "ack": "同期済みにする",
+      "mute": "リンクをミュート"
+    },
     "sentinel": {
       "ciFailed": "CI 失敗",
       "fixCi": "CI 修正を依頼",

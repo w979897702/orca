@@ -1,9 +1,10 @@
 import { runProcess } from '@orca/process-host'
-export async function runWorkBoardCommand(program, args, { cwd, timeout, maxBuffer } = {}) {
+export async function runWorkBoardCommand(program, args, { cwd, env, timeout, maxBuffer } = {}) {
   const result = await runProcess({
     program,
     args,
     cwd,
+    env,
     timeoutMs: timeout,
     maxOutputBytes: maxBuffer,
     killOnOutputLimit: true

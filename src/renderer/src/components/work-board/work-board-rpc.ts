@@ -1,3 +1,4 @@
+import type { DocWatchSnapshot } from '../../../../shared/work-items/doc-watch'
 import type { DeviceIdentity, DeviceInventory } from '../../../../shared/work-items/device-console'
 import type { DataReviewAcks } from '../../../../shared/work-items/data-review'
 import type {
@@ -22,6 +23,7 @@ export type Item = Pick<
   MobileWorkBoardItem,
   'id' | 'identifier' | 'title' | 'priority' | 'status' | 'waiting'
 > & {
+  docWatch?: DocWatchSnapshot
   description: string
   groupName: string | null
   assignee: 'agent' | 'user'
@@ -132,6 +134,10 @@ export type ImportableWorkspace = {
 type BoardResults = {
   orcaWorkspaces: ImportableWorkspace[]
   importDirect: Item[]
+  'docWatch.get': DocWatchSnapshot
+  'docWatch.ack': DocWatchSnapshot
+  'docWatch.setMuted': DocWatchSnapshot
+  'docWatch.refresh': DocWatchSnapshot
   'pr.get': WorkPrStatuses
   'pr.refresh': WorkPrStatuses
   'schedule.ackDiff': ReleaseScheduleState
@@ -192,12 +198,24 @@ export function boardRpc<M extends Method>(
 }
 
 export async function loadBoard() {
-  const [snapshot, spaces, repos, settings, prs] = await Promise.all([
+  const [snapshot, spaces, repos, settings, prs, docWatch] = await Promise.all([
     boardRpc('list'),
     boardRpc('workspace.list'),
     boardRpc('repositories.list'),
     boardRpc('settings'),
-    boardRpc('pr.get')
+    boardRpc('pr.get'),
+    boardRpc('docWatch.get')
   ])
-  return { snapshot, spaces: [...spaces.active, ...spaces.archived], repos, settings, prs }
+  const items: Item[] = snapshot.items.map((item) => ({
+    ...item,
+    docWatch: { entries: docWatch.entries.filter((e) => e.workId === item.id) }
+  }))
+  return {
+    snapshot: { ...snapshot, items },
+    spaces: [...spaces.active, ...spaces.archived],
+    repos,
+    settings,
+    prs,
+    docWatch
+  }
 }

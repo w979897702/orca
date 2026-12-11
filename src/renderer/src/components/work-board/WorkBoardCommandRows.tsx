@@ -1,3 +1,5 @@
+import { workDocUpdates } from '../../../../shared/work-items/doc-watch'
+import { docKindLabel } from '../../../../shared/work-items/doc-watch-labels'
 import { ChevronDown, ChevronRight, Pin, PinOff } from 'lucide-react'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import {
@@ -47,6 +49,7 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
   const groupName = item.groupName?.trim()
   const status = item.display?.status ?? item.status
   const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
+  const kinds = [...new Set(workDocUpdates(item, item.docWatch).map((e) => e.kind))]
   const attention = attentionPrs(item, prs)
   const activeStage = currentWorkStage(item)
   const stage =
@@ -73,8 +76,13 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
         </span>
         <span className="shrink-0 font-mono text-3xs text-muted-foreground">{item.identifier}</span>
       </span>
-      {attention.length > 0 && (
+      {(attention.length > 0 || kinds.length > 0) && (
         <span className="flex flex-wrap gap-1 pl-4.5">
+          {kinds.map((kind) => (
+            <Badge key={kind} variant="warning">
+              {docKindLabel(kind, t)}
+            </Badge>
+          ))}
           {attention.some((pr) => pr.ciState === 'failing') && (
             <Badge variant="urgent">{t('workBoard.sentinel.ciFailed', 'CI failed')}</Badge>
           )}

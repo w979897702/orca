@@ -108,6 +108,20 @@
     "direct": {
       "label": "Originalordner"
     },
+    "docWatch": {
+      "title": "PRD- und Figma-Änderungen",
+      "prd": "PRD aktualisiert",
+      "figma": "Figma aktualisiert",
+      "revised": "Dokument überarbeitet",
+      "comments": "Offene Kommentare geändert",
+      "node": "Designknoten geändert",
+      "file": "Designdatei geändert",
+      "check": "Nach Änderungen suchen",
+      "unmute": "Überwachung fortsetzen",
+      "review": "Auswirkungen vom Koordinator prüfen lassen",
+      "ack": "Als synchronisiert markieren",
+      "mute": "Link stummschalten"
+    },
     "sentinel": {
       "ciFailed": "CI fehlgeschlagen",
       "fixCi": "CI-Reparatur beauftragen",

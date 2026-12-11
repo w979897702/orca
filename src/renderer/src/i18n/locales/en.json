@@ -34250,6 +34250,20 @@
       "hint": "One absolute path per line, optionally followed by | caption (up to 12).",
       "invalid": "Use up to 12 absolute local paths without parent directory segments."
     },
+    "docWatch": {
+      "title": "PRD / Figma updates",
+      "prd": "PRD updated",
+      "figma": "Figma updated",
+      "revised": "Document revised",
+      "comments": "Unresolved comments changed",
+      "node": "Design node changed",
+      "file": "Design file changed",
+      "check": "Check for updates",
+      "unmute": "Resume watching",
+      "review": "Ask coordinator to assess impact",
+      "ack": "Mark as synced",
+      "mute": "Mute link"
+    },
     "sentinel": {
       "assigned": "Assigned to me",
       "chatRequired": "Select a native chat coordinator to send this instruction.",

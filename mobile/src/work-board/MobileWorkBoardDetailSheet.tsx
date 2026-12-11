@@ -1,3 +1,4 @@
+import { MobileDocWatchCard } from './MobileDocWatchCard'
 import { MobileWorkBoardWorkflow } from './MobileWorkBoardWorkflow'
 import { formatAgentTypeLabel } from '../../../src/shared/agent-status/presentation/agent-type-label'
 import { useEffect, useRef, useState } from 'react'
@@ -31,6 +32,8 @@ export function MobileWorkBoardDetailSheet({
   togglePin,
   prStatuses,
   onRepair,
+  docWatch,
+  onDocAction,
   workflowActions,
   onOpenCoordinator,
   onChoices,
@@ -39,6 +42,8 @@ export function MobileWorkBoardDetailSheet({
   pinned: boolean
   togglePin?: (id: string) => void
   prStatuses?: MobileWorkBoardProps['prStatuses']
+  docWatch?: MobileWorkBoardProps['docWatch']
+  onDocAction?: MobileWorkBoardProps['onDocAction']
   onRepair?: MobileWorkBoardProps['onRepair']
   workflowActions?: MobileWorkBoardProps['workflowActions']
   onChoices: MobileWorkBoardProps['onChoices']
@@ -57,6 +62,12 @@ export function MobileWorkBoardDetailSheet({
   const properties = t('workBoard.detail.properties', 'Details')
   const details = item && (
     <>
+      <MobileDocWatchCard
+        key={item.id + '-watch'}
+        item={item}
+        watch={docWatch}
+        action={onDocAction}
+      />
       <DetailActions
         key={item.id}
         item={item}

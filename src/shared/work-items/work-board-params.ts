@@ -58,6 +58,7 @@ export const MobileWorkStageRun = lazyZodSchema(() =>
       stage: z.enum([...workflowStageIds.standard, ...workflowStageIds.quick_fix]),
       ifStageUpdatedAt: z.string().nullable()
     }),
+    WorkId.extend({ action: z.literal('review_docs') }),
     WorkId.extend({ prUrl: z.url(), action: z.enum(['fix_ci', 'address_review']) })
   ])
 )
@@ -304,3 +305,5 @@ export const WorkDeviceConfig = lazyZodSchema(() =>
       .strict()
   })
 )
+
+export { DocWatchLink, DocWatchMute, DocWatchRefresh } from './doc-watch-params'

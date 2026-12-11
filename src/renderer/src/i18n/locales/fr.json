@@ -32923,6 +32923,20 @@
       "hint": "Un chemin absolu par ligne, suivi au besoin de | légende (12 maximum).",
       "invalid": "Saisissez au plus 12 chemins locaux absolus sans référence au dossier parent."
     },
+    "docWatch": {
+      "title": "Mises à jour PRD / Figma",
+      "prd": "PRD modifié",
+      "figma": "Figma modifié",
+      "revised": "Document révisé",
+      "comments": "Commentaires ouverts modifiés",
+      "node": "Nœud de conception modifié",
+      "file": "Fichier de conception modifié",
+      "check": "Rechercher des mises à jour",
+      "unmute": "Reprendre le suivi",
+      "review": "Faire évaluer l’impact par le coordinateur",
+      "ack": "Marquer comme synchronisé",
+      "mute": "Désactiver les alertes du lien"
+    },
     "sentinel": {
       "assigned": "À ma charge",
       "chatRequired": "Sélectionnez une conversation native comme coordinateur pour envoyer la consigne.",
