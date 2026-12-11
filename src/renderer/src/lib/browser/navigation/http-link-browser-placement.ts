@@ -1,3 +1,4 @@
+import { workBoardHostsWorkspace } from '@/lib/workspace/activation/work-board-host'
 import { requestBrowserFocus } from '@/components/browser-pane/host-guest/input/browser-focus'
 import { findVisibleBrowserLinkTarget } from './visible-browser-link-target'
 import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
@@ -13,7 +14,14 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 export type HttpLinkBrowserPlacement = { targetGroupId: string } | { split: TabSplitTarget }
 
 export type HttpLinkBrowserTabState = Partial<
-  Pick<AppState, 'layoutByWorktree' | 'activeGroupIdByWorktree' | 'activeView' | 'setActiveView'>
+  Pick<
+    AppState,
+    | 'layoutByWorktree'
+    | 'activeGroupIdByWorktree'
+    | 'activeView'
+    | 'setActiveView'
+    | 'workBoardHostedWorktreeId'
+  >
 > & {
   groupsByWorktree?: Record<string, readonly Pick<TabGroup, 'id' | 'activeTabId'>[]>
   unifiedTabsByWorktree?: Record<
@@ -92,10 +100,17 @@ export function prepareRemoteHttpLinkTab(
 
 /** A link clicked in Agents View lands in the workspace's tab layout, so bring that layout on screen. */
 export function showWorkspaceTabs(
-  state: Pick<HttpLinkBrowserTabState, 'activeView' | 'setActiveView'>,
+  state: Pick<
+    HttpLinkBrowserTabState,
+    'activeView' | 'setActiveView' | 'workBoardHostedWorktreeId'
+  >,
   worktreeId: string
 ): void {
-  if (!isFloatingWorkspaceId(worktreeId) && state.activeView !== 'terminal') {
+  if (
+    !isFloatingWorkspaceId(worktreeId) &&
+    state.activeView !== 'terminal' &&
+    !workBoardHostsWorkspace(state, worktreeId)
+  ) {
     state.setActiveView?.('terminal')
   }
 }

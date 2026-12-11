@@ -1,3 +1,5 @@
+import { WorkBoardNativeWorkspaceHost } from './WorkBoardNativeWorkspaceHost'
+import { toast } from 'sonner'
 import { useState, type RefCallback } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -44,6 +46,9 @@ export function WorkBoardWorkbench({
   session,
   selectSession,
   mountChat,
+  primaryWorktreeId,
+  selectionRevision,
+  readOnly,
   nextDecision,
   otherDecisions,
   draft,
@@ -55,6 +60,9 @@ export function WorkBoardWorkbench({
   data: BoardData
   session?: WorkBoardSession
   selectSession: (key?: string, focusChat?: boolean) => void
+  primaryWorktreeId: string | null
+  selectionRevision: number
+  readOnly: boolean
   mountChat: RefCallback<HTMLDivElement>
   openSimulatorSettings: () => void
   nextDecision: () => void
@@ -69,9 +77,8 @@ export function WorkBoardWorkbench({
   const workspace = data.spaces.find((s) => s.id === item.workspaceId)
   const { activity, error } = useWorkActivity(item, refresh)
   const { agents, readError } = useSessionAgents(item)
-  const finished = item.status === 'done' || item.status === 'canceled'
   const [details, setDetails] = useState(
-    !item.directDirectory && (finished || !item.orcaCoordinator)
+    !item.directDirectory && (readOnly || !item.orcaCoordinator)
   )
   const [deleting, setDeleting] = useState(false)
   const [simulatorsOpen, setSimulatorsOpen] = useState(false)
@@ -84,6 +91,11 @@ export function WorkBoardWorkbench({
       (w) => w.sessionId === session.sessionId && w.kind === session.kind
     )
     await openWorkBoardSession({ ...session, dispatchId: worker?.dispatchId ?? session.dispatchId })
+  }
+  async function onStarted(key: string) {
+    await refresh()
+    selectSession(key, true)
+    setDetails(false)
   }
   async function save(patch: WorkPatch) {
     await updateBoardItem(item, patch, t, refresh)
@@ -122,7 +134,7 @@ export function WorkBoardWorkbench({
     }
   }
   const newSessionLabel = t('workBoard.native.newLinkedSession', 'New linked session')
-  const canCreate = !!workspace && !workspace.archivedAt && !finished
+  const canCreate = !!workspace && !readOnly
   const current = {
     ...item,
     waiting: activity?.waiting || item.waiting || !!item.display?.pendingQuestionThreadIds?.length
@@ -135,8 +147,10 @@ export function WorkBoardWorkbench({
         prs={data.prs}
         session={session}
         details={details}
+        readOnly={readOnly}
         toggleDetails={() => setDetails(!details)}
         openWorkspace={openWorkspace}
+        onStartCoordinator={primaryWorktreeId && !item.orcaCoordinator ? onStarted : undefined}
         confirmDone={() => save({ status: 'done' })}
         onDelete={() => setDeleting(true)}
         nextDecision={nextDecision}
@@ -177,33 +191,33 @@ export function WorkBoardWorkbench({
         <main
           className={details ? 'min-h-0 min-w-0 flex-1 max-md:hidden' : 'min-h-0 min-w-0 flex-1'}
         >
-          <WorkBoardSessionTabBar
-            item={item}
-            session={session}
-            agents={agents}
-            activity={activity}
-            showCoordinatorPlaceholder={!item.directDirectory && !item.orcaCoordinator && !finished}
-            selectSession={selectSession}
-            refresh={refresh}
-            createSession={canCreate ? linked : undefined}
-          >
-            {session?.kind === 'chat' ? (
-              <div ref={mountChat} className="h-full" />
-            ) : (
-              <WorkBoardConversationEmpty
-                item={item}
-                session={session}
-                choices={agents}
-                readError={readError}
-                openWorkspace={openWorkspace}
-                onStarted={async (key) => {
-                  await refresh()
-                  selectSession(key, true)
-                  setDetails(false)
-                }}
-              />
-            )}
-          </WorkBoardSessionTabBar>
+          {primaryWorktreeId ? (
+            <WorkBoardNativeWorkspaceHost
+              key={primaryWorktreeId}
+              worktreeId={primaryWorktreeId}
+              workspacePath={workspace?.workspacePath}
+              {...{ session, selectionRevision }}
+            />
+          ) : (
+            <WorkBoardSessionTabBar
+              {...{ item, session, agents, activity, readOnly }}
+              showCoordinatorPlaceholder={
+                !item.directDirectory && !item.orcaCoordinator && !readOnly
+              }
+              selectSession={selectSession}
+              refresh={refresh}
+              createSession={canCreate ? linked : undefined}
+            >
+              {session?.kind === 'chat' ? (
+                <div ref={mountChat} className="h-full" />
+              ) : (
+                <WorkBoardConversationEmpty
+                  {...{ item, session, readOnly, readError, openWorkspace, onStarted }}
+                  choices={agents}
+                />
+              )}
+            </WorkBoardSessionTabBar>
+          )}
         </main>
         <aside
           aria-label={detailsLabel}
@@ -225,14 +239,14 @@ export function WorkBoardWorkbench({
                 </span>
               )}
             </div>
-            {draft && !finished ? (
+            {draft && !readOnly ? (
               <Input
                 aria-label={t('workBoard.native.title', 'Title')}
                 value={draft.title}
                 onChange={(e) => setDraft({ ...draft, title: e.target.value })}
               />
             ) : null}
-            <fieldset disabled={finished} className="min-w-0">
+            <fieldset disabled={readOnly} className="min-w-0">
               <WorkItemProperties item={item} data={data} save={save}>
                 <WorkItemSimulators
                   item={item}
@@ -283,7 +297,7 @@ export function WorkBoardWorkbench({
                     <h2 className="text-xs font-semibold text-muted-foreground">
                       {t('workBoard.native.requirements', 'Requirements and linked documents')}
                     </h2>
-                    {draft && !finished ? (
+                    {draft && !readOnly ? (
                       <div className="flex gap-1">
                         <Button size="xs" variant="ghost" onClick={() => setDraft(null)}>
                           {t('workBoard.native.cancelDialog', 'Cancel')}
@@ -298,14 +312,14 @@ export function WorkBoardWorkbench({
                         </Action>
                       </div>
                     ) : (
-                      !finished && (
+                      !readOnly && (
                         <Button size="xs" variant="ghost" onClick={editDescription}>
                           {t('workBoard.native.editDescription', 'Edit description')}
                         </Button>
                       )
                     )}
                   </header>
-                  {draft && !finished ? (
+                  {draft && !readOnly ? (
                     <Textarea
                       aria-label={t('workBoard.native.description', 'Description')}
                       className="min-h-40"
@@ -316,7 +330,7 @@ export function WorkBoardWorkbench({
                     <WorkDescriptionView description={item.description} />
                   )}
                 </section>
-                <fieldset disabled={finished}>
+                <fieldset disabled={readOnly}>
                   <WorkTodos id={item.id} refresh={refresh} />
                 </fieldset>
               </div>
@@ -325,6 +339,10 @@ export function WorkBoardWorkbench({
               <WorkSessions
                 item={current}
                 select={(s) => {
+                  if (primaryWorktreeId && s.worktreeId !== primaryWorktreeId) {
+                    void openWorkBoardSession(s).catch((error) => toast.error(String(error)))
+                    return
+                  }
                   selectSession(workSessionKey(s))
                   setDetails(false)
                 }}
@@ -354,7 +372,7 @@ export function WorkBoardWorkbench({
               />
             </TabsContent>
             <TabsContent value="environment">
-              <fieldset disabled={finished} className="min-w-0">
+              <fieldset disabled={readOnly} className="min-w-0">
                 <WorkEnvironment item={item} workspace={workspace} data={data} refresh={refresh} />
               </fieldset>
               {(item.contextSyncWarning || workspace?.agentsError) && (

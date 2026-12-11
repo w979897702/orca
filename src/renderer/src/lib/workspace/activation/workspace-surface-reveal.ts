@@ -1,3 +1,4 @@
+import { workBoardHostsWorkspace } from './work-board-host'
 import type { AppState } from '@/store/types'
 import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
 import { revealFloatingWorkspacePanel } from '../../../components/floating-terminal/workspace/floating-workspace-panel-reveal'
@@ -15,6 +16,7 @@ type FloatingPanelState = Pick<
 /** Reveal floating workspaces in their panel (main selection would blank it); others become visited main selection. createdTabIds protects requested empty groups from activation pruning. */
 export function revealWorkspaceSurface(
   state: FloatingPanelState &
+    Partial<Pick<AppState, 'activeView' | 'workBoardHostedWorktreeId'>> &
     Pick<
       AppState,
       | 'setActiveView'
@@ -34,7 +36,9 @@ export function revealWorkspaceSurface(
     return
   }
   const previousActive = readPreviousActive(state)
-  state.setActiveView('terminal')
+  if (!workBoardHostsWorkspace(state, worktreeId)) {
+    state.setActiveView('terminal')
+  }
   if (createdTabIds) {
     // Why the host: re-revealing the active workspace by id alone clears its selected twin.
     state.setActiveWorktree(

@@ -1,3 +1,4 @@
+import { focusedWorkBoardWorkspace } from '@/lib/workspace/activation/work-board-host'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useAppStore } from '../../../store/index'
@@ -59,9 +60,11 @@ export default function RecentTabSwitcher(): React.JSX.Element | null {
       }
       const targetWorktreeId =
         current?.targetWorktreeId ??
-        (isFloatingWorkspacePanelFocused() ? FLOATING_TERMINAL_WORKTREE_ID : store.activeWorktreeId)
-      const isFloating = targetWorktreeId === FLOATING_TERMINAL_WORKTREE_ID
-      if ((!isFloating && store.activeView !== 'terminal') || !targetWorktreeId) {
+        (isFloatingWorkspacePanelFocused()
+          ? FLOATING_TERMINAL_WORKTREE_ID
+          : (focusedWorkBoardWorkspace(store) ??
+            (store.activeView === 'terminal' ? store.activeWorktreeId : null)))
+      if (!targetWorktreeId) {
         return
       }
 

@@ -1,4 +1,4 @@
-import { Activity, Suspense, useEffect, useState } from 'react'
+import { Activity, Suspense, useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Loader2 } from 'lucide-react'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
@@ -117,6 +117,25 @@ function ChatSlot({
       </NativeChatPaneLifetime>
     </NativeChatViewTabContext>
   )
+}
+
+export function useWorkBoardChatContainer() {
+  const [chatContainer] = useState(() => {
+    const container = document.createElement('div')
+    container.className = 'h-full min-h-0 min-w-0'
+    return container
+  })
+  const mountChat = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (node) {
+        node.append(chatContainer)
+        return () => chatContainer.remove()
+      }
+      return undefined
+    },
+    [chatContainer]
+  )
+  return { chatContainer, mountChat }
 }
 
 export function WorkBoardEmbeddedChat({

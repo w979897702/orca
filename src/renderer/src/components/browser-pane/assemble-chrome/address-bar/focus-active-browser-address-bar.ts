@@ -1,3 +1,4 @@
+import { focusedWorkBoardWorkspace } from '@/lib/workspace/activation/work-board-host'
 import { isFloatingWorkspacePanelFocused } from '@/components/floating-terminal/workspace/floating-workspace-terminal-actions'
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
 import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
@@ -102,7 +103,7 @@ export function tryFocusActiveBrowserAddressBar(state: ActiveBrowserAddressBarFo
     ? FLOATING_TERMINAL_WORKTREE_ID
     : state.activeView === 'terminal'
       ? getActiveSidebarWorkspaceId(state.activeWorkspaceKey, state.activeWorktreeId)
-      : null
+      : focusedWorkBoardWorkspace(state)
   if (!worktreeId) {
     return false
   }

@@ -1,3 +1,4 @@
+import { focusedWorkBoardWorkspace } from '@/lib/workspace/activation/work-board-host'
 import { useEffect } from 'react'
 import { handleTerminalWorkspaceKeyDown } from './terminal-workspace-keydown'
 import type { TerminalActivationController } from '../tab-lifecycle/use-terminal-activation-actions'
@@ -8,7 +9,10 @@ import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/wor
 import { isFloatingWorkspaceKeyTarget } from '@/components/floating-terminal/workspace/floating-workspace-terminal-actions'
 
 function isWorkspaceViewShown(state: AppState): boolean {
-  return state.activeView === 'terminal' && !selectWorktreeCreationSurfaceShown(state)
+  return (
+    Boolean(focusedWorkBoardWorkspace(state)) ||
+    (state.activeView === 'terminal' && !selectWorktreeCreationSurfaceShown(state))
+  )
 }
 
 export function useTerminalKeyboardShortcuts(controller: TerminalActivationController): void {

@@ -1,3 +1,4 @@
+import { workBoardHostsWorkspace } from '@/lib/workspace/activation/work-board-host'
 import {
   getTerminalNoticeLifetime,
   retireTerminalNoticeLifetime
@@ -92,6 +93,8 @@ export function closeTerminalTab(tabId: string, options: CloseTerminalTabOptions
   }
   const { worktreeId: owningWorktreeId, terminalTabId } = target
   // Unrouted closes still prune and record locally; unproven-host PTY teardown fails closed independently.
+  const preserveWorktreeSelection =
+    options.preserveWorktreeSelection || workBoardHostsWorkspace(state, owningWorktreeId)
   const worktreeRoute = resolveTerminalCloseRoute(state, owningWorktreeId, terminalTabId)
 
   // Why: with the pin prompt turned off, the close itself is the user's consent.
@@ -168,7 +171,7 @@ export function closeTerminalTab(tabId: string, options: CloseTerminalTabOptions
         ? { captureRecentlyClosed: options.captureRecentlyClosed }
         : {}),
       remoteCloseOwnedByHost: true,
-      ...(options?.preserveWorktreeSelection ? { preserveWorktreeSelection: true } : {}),
+      ...(preserveWorktreeSelection ? { preserveWorktreeSelection: true } : {}),
       ...(options?.localPtyTeardownOwnedExternally
         ? { localPtyTeardownOwnedExternally: true }
         : {}),
@@ -231,7 +234,7 @@ export function closeTerminalTab(tabId: string, options: CloseTerminalTabOptions
     ...(options?.captureRecentlyClosed !== undefined
       ? { captureRecentlyClosed: options.captureRecentlyClosed }
       : {}),
-    ...(options?.preserveWorktreeSelection ? { preserveWorktreeSelection: true } : {}),
+    ...(preserveWorktreeSelection ? { preserveWorktreeSelection: true } : {}),
     ...(options?.localPtyTeardownOwnedExternally ? { localPtyTeardownOwnedExternally: true } : {}),
     ...(options?.precomputedRetirementPlan
       ? { precomputedRetirementPlan: options.precomputedRetirementPlan }
@@ -241,7 +244,7 @@ export function closeTerminalTab(tabId: string, options: CloseTerminalTabOptions
     retireTerminalNoticeLifetime(exitedNotice)
   }
   if (
-    !options?.preserveWorktreeSelection &&
+    !preserveWorktreeSelection &&
     terminalCountBeforeClose <= 1 &&
     state.activeWorktreeId === owningWorktreeId
   ) {

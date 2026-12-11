@@ -33,16 +33,26 @@ export function useTerminalWorkspaceProjection(controller: TerminalWorkspaceStor
     tabsByWorktree,
     workspaceSessionReady
   } = controller
+  const boardHostsActiveWorkspace = useAppStore(
+    (s) =>
+      s.activeView === 'work-board' &&
+      !!s.workBoardHostedWorktreeId &&
+      s.workBoardHostedWorktreeId === s.activeWorktreeId
+  )
   const foregroundTerminalTabIds = useMemo(() => {
     const ids = new Set<string>()
-    if (activeView === 'terminal' && activeTabType === 'terminal' && activeTabId) {
+    if (
+      (activeView === 'terminal' || boardHostsActiveWorkspace) &&
+      activeTabType === 'terminal' &&
+      activeTabId
+    ) {
       ids.add(activeTabId)
     }
     for (const portal of activityTerminalPortals) {
       ids.add(portal.tabId)
     }
     return Array.from(ids)
-  }, [activeTabId, activeTabType, activeView, activityTerminalPortals])
+  }, [activeTabId, activeTabType, activeView, boardHostsActiveWorkspace, activityTerminalPortals])
 
   useEffect(() => {
     setForegroundTerminalTabIds(foregroundTerminalTabIds)

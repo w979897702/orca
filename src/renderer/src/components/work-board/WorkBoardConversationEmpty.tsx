@@ -12,12 +12,14 @@ export function WorkBoardConversationEmpty({
   item,
   session,
   choices,
+  readOnly,
   readError,
   onStarted,
   openWorkspace
 }: {
   item: Item
   session?: WorkBoardSession
+  readOnly: boolean
   choices: Choice[]
   readError: string
   onStarted: (key: string) => Promise<void>
@@ -25,7 +27,7 @@ export function WorkBoardConversationEmpty({
 }) {
   const t = useTranslate()
   const [starting, setStarting] = useState(false)
-  const finished = ['done', 'canceled'].includes(item.status)
+  const finished = readOnly
   async function start(selected?: string) {
     setStarting(true)
     await boardRpc('openCoordinator', {

@@ -1,3 +1,4 @@
+import { useWorkBoardWorkspace } from './use-work-board-workspace'
 import { versionReviewActions } from './version-review-actions'
 import { WorkBoardDailyBriefDialog } from './WorkBoardDailyBriefDialog'
 import { releaseCalendarDay } from '../../../../shared/work-items/release-calendar'
@@ -22,14 +23,14 @@ import { Plus, Zap } from 'lucide-react'
 import { useWorkBoardDeviceConsole } from './WorkBoardDeviceConsoleDialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { useWorkBoardData } from './use-work-board-data'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { Item } from './work-board-rpc'
 import { WorkBoardKanban } from './WorkBoardKanban'
 import { WorkBoardQuickIntakeDialog } from './WorkBoardQuickIntakeDialog'
 import { WorkBoardImportWorkspaceDialog } from './WorkBoardImportWorkspaceDialog'
 import { WorkBoardCreateDialog } from './WorkBoardCreateDialog'
-import { WorkBoardEmbeddedChat } from './WorkBoardEmbeddedChat'
+import { WorkBoardEmbeddedChat, useWorkBoardChatContainer } from './WorkBoardEmbeddedChat'
 import { WorkBoardWorkbench, type WorkDescriptionDraft } from './WorkBoardWorkbench'
 
 export type { BoardData } from './use-work-board-data'
@@ -66,21 +67,7 @@ export default function WorkBoardPage(props: {
   const [importOpen, setImportOpen] = useState(false)
   const [intake, setIntake] = useState(false)
   const devices = useWorkBoardDeviceConsole(props, refresh, data?.settings)
-  const [chatContainer] = useState(() => {
-    const container = document.createElement('div')
-    container.className = 'h-full min-h-0 min-w-0'
-    return container
-  })
-  const mountChat = useCallback(
-    (node: HTMLDivElement | null) => {
-      if (node) {
-        node.append(chatContainer)
-        return () => chatContainer.remove()
-      }
-      return undefined
-    },
-    [chatContainer]
-  )
+  const { chatContainer, mountChat } = useWorkBoardChatContainer()
   useEffect(() => void onReady(), [onReady])
   const prError = usePrPoll(active, data?.snapshot.items, data?.prs, refresh)
   const cockpit = active && view === 'cockpit'
@@ -133,13 +120,19 @@ export default function WorkBoardPage(props: {
     select(workId)
     setView('cockpit')
   }
-  const { session, selectSession, focusSession } = useCockpitSession(cockpit, items, item, (id) => {
+  const workspaceHost = useWorkBoardWorkspace(
+    cockpit,
+    item,
+    data?.spaces.find((s) => s.id === item?.workspaceId)
+  )
+  const selection = useCockpitSession(cockpit, items, item, (id) => {
     if (id !== item?.id) {
       setQuery('')
       openFromBoard(id)
     }
     setFocusedChatWorkId(id)
   })
+  const { session, selectSession, focusSession } = selection
   async function openImported(created: Item[], pin: boolean) {
     await refresh()
     if (pin) {
@@ -255,7 +248,13 @@ export default function WorkBoardPage(props: {
                   toggleDecisions={() => setDecisionsOnly(!decisionsOnly)}
                   toggleHistory={() => setHistory(!history)}
                   selected={item?.id}
-                  {...{ select, move, groups, decisionsOnly, history }}
+                  select={(id) => {
+                    if (id === item?.id) {
+                      selectSession(session && workSessionKey(session))
+                    }
+                    select(id)
+                  }}
+                  {...{ move, groups, decisionsOnly, history }}
                   collapse={() => setListCollapsed(true)}
                 />
               )}
@@ -284,7 +283,9 @@ export default function WorkBoardPage(props: {
                     return true
                   }}
                   openSimulatorSettings={devices.open}
-                  {...{ session, selectSession, mountChat, refresh }}
+                  {...workspaceHost}
+                  {...selection}
+                  {...{ mountChat, refresh }}
                 />
               ) : (
                 <div className="m-auto flex flex-col items-center gap-3">
@@ -385,12 +386,14 @@ export default function WorkBoardPage(props: {
           refresh={refresh}
         />
       )}
-      <WorkBoardEmbeddedChat
-        container={chatContainer}
-        focused={!!item && focusedChatWorkId === item.id}
-        readOnly={item?.status === 'done' || item?.status === 'canceled'}
-        session={cockpit && session?.kind === 'chat' ? session : undefined}
-      />
+      {!workspaceHost.primaryWorktreeId && (
+        <WorkBoardEmbeddedChat
+          container={chatContainer}
+          focused={!!item && focusedChatWorkId === item.id}
+          readOnly={workspaceHost.readOnly}
+          session={cockpit && session?.kind === 'chat' ? session : undefined}
+        />
+      )}
       {devices.dialog}
     </section>
   )

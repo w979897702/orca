@@ -1,3 +1,4 @@
+import { focusedWorkBoardWorkspace } from '@/lib/workspace/activation/work-board-host'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
 import type { Tab } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
 import type { TopLevelView } from '../../../../../../shared/ui-chrome/ui-chrome-types'
@@ -16,7 +17,8 @@ export function getEditorCmdSaveFileId(
 ): string | null {
   if (!floatingPanelOwnsEvent) {
     // Only mounted workspace editors claim saves; floating panels retain ownership above other views so Tasks/Settings cannot swallow Cmd/Ctrl+S.
-    return state.activeView === 'terminal' && state.activeTabType === 'editor'
+    return (state.activeView === 'terminal' || focusedWorkBoardWorkspace(state)) &&
+      state.activeTabType === 'editor'
       ? state.activeFileId
       : null
   }

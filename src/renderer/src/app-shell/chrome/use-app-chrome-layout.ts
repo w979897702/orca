@@ -64,8 +64,13 @@ export function useAppChromeLayout() {
   const floatingWorkspaceHasTabs = useAppStore(
     (s) => (s.unifiedTabsByWorktree[FLOATING_TERMINAL_WORKTREE_ID]?.length ?? 0) > 0
   )
+  // 任务中心冷启动也需要 Terminal 的浏览器保活、关闭保护与快捷键监听。
+  const boardHostsWorkspace = useAppStore((s) => s.workBoardHostedWorktreeId !== null)
   const canMountTerminalWorkbenchNow =
-    hasActiveWorktree || backgroundTerminalMountRequested || floatingWorkspaceHasTabs
+    hasActiveWorktree ||
+    boardHostsWorkspace ||
+    backgroundTerminalMountRequested ||
+    floatingWorkspaceHasTabs
   // Use state so discarded renders cannot leak the mount latch; the OR below covers this render.
   const [hasMountedTerminalWorkbench, setHasMountedTerminalWorkbench] = useState(false)
   if (canMountTerminalWorkbenchNow && !hasMountedTerminalWorkbench) {

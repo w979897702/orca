@@ -1,0 +1,116 @@
+import { workBoardHostsWorkspace } from '@/lib/workspace/activation/work-board-host'
+import { useLayoutEffect } from 'react'
+import { toast } from 'sonner'
+import { WorkspaceTabDragLayer } from '@/components/tab-group/WorkspaceTabDragLayer'
+import { TabGroupSplitNodeTree } from '@/components/tab-group/TabGroupSplitNodeTree'
+import { WorkspacePaneOverlayLayers } from '@/components/terminal/workbench/WorkspacePaneOverlayLayers'
+import { useAppStore } from '@/store'
+import { refreshLocalStructuredSessionWorktreeTabs } from '@/runtime/local-structured-session-tabs-sync/inventory-refresh'
+import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
+import { prepareWorkChat, workSessionTab } from './work-board-session'
+
+const noPortals: [] = []
+
+export function WorkBoardNativeWorkspaceHost({
+  worktreeId,
+  workspacePath,
+  session,
+  selectionRevision
+}: {
+  worktreeId: string
+  workspacePath?: string
+  session?: WorkBoardSession
+  selectionRevision: number
+}) {
+  const path =
+    useAppStore((s) => s.getKnownWorktreeById(worktreeId, 'local')?.path) ?? workspacePath ?? ''
+  const ownsHost = useAppStore((s) => workBoardHostsWorkspace(s, worktreeId))
+  const layout = useAppStore((s) => s.layoutByWorktree[worktreeId])
+  const focusedGroupId = useAppStore(
+    (s) => s.activeGroupIdByWorktree[worktreeId] ?? s.groupsByWorktree[worktreeId]?.[0]?.id
+  )
+  useLayoutEffect(() => {
+    const state = useAppStore.getState()
+    if (state.activeView !== 'work-board') {
+      return
+    }
+    state.setActiveWorktree(worktreeId, 'local')
+    state.ensureWorktreeRootGroup(worktreeId)
+    useAppStore.setState({ workBoardHostedWorktreeId: worktreeId })
+    return () => {
+      if (useAppStore.getState().workBoardHostedWorktreeId === worktreeId) {
+        useAppStore.setState({ workBoardHostedWorktreeId: null })
+      }
+    }
+  }, [worktreeId])
+  const kind = session?.kind
+  const sessionId = session?.worktreeId === worktreeId ? session.sessionId : undefined
+  useLayoutEffect(() => {
+    if (!workBoardHostsWorkspace(useAppStore.getState(), worktreeId)) {
+      return
+    }
+    const abort = new AbortController()
+    async function restore() {
+      const target = kind && sessionId ? { kind, sessionId, worktreeId } : null
+      await (target?.kind === 'chat'
+        ? prepareWorkChat(target, abort.signal)
+        : refreshLocalStructuredSessionWorktreeTabs(worktreeId))
+      if (!target || abort.signal.aborted) {
+        return
+      }
+      const state = useAppStore.getState()
+      const tab = workSessionTab(state, target)
+      if (tab) {
+        state.focusGroup(worktreeId, tab.groupId)
+        state.activateTab(tab.id, { worktreeId, preservePreview: true })
+      }
+    }
+    void restore().catch((error) => {
+      if (!abort.signal.aborted) {
+        toast.error(String(error))
+      }
+    })
+    return () => abort.abort()
+  }, [worktreeId, kind, sessionId, selectionRevision])
+
+  const tree = layout ?? (focusedGroupId && { type: 'leaf' as const, groupId: focusedGroupId })
+  if (!ownsHost || !tree) {
+    return null
+  }
+  return (
+    <WorkspaceTabDragLayer worktreeId={worktreeId} enabled>
+      {({ isTabDragActive, hoveredTabInsertion, setDragRootNode }) => (
+        <div
+          ref={setDragRootNode}
+          data-work-board-workspace={worktreeId}
+          tabIndex={-1}
+          className="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-app-canvas"
+        >
+          <TabGroupSplitNodeTree
+            layout={tree}
+            worktreeId={worktreeId}
+            focusedGroupId={focusedGroupId}
+            isWorktreeActive
+            isTabDragActive={isTabDragActive}
+            hoveredTabInsertion={hoveredTabInsertion}
+            reservedTopRightWidth={0}
+          />
+          <WorkspacePaneOverlayLayers
+            worktreeId={worktreeId}
+            worktreePath={path}
+            isVisible
+            shouldMeasureHiddenWorktree={false}
+            shouldColdParkTerminalPanes={false}
+            isForceParked={false}
+            activityTerminalPortals={noPortals}
+            backgroundMountTabIds={null}
+            activationDeferredMountTabIds={null}
+            mountRetainedBrowserOverlay
+            mountEmulatorOverlay
+            useWindowChatSurface={false}
+          />
+        </div>
+      )}
+    </WorkspaceTabDragLayer>
+  )
+}

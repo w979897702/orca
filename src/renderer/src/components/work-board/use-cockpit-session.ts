@@ -16,6 +16,7 @@ export function useCockpitSession(
   selected: Item | undefined,
   open: (id: string) => void
 ) {
+  const [selectionRevision, bumpSelection] = useState(0)
   const [keys, setKeys] = useState<Keys>({})
   const selection = useSelectedWorkSession(selected, selected && keys[selected.id])
   if (selected && selection.selectedDismissed) {
@@ -23,6 +24,7 @@ export function useCockpitSession(
   }
   function focusSession(workId: string, key: string) {
     updateDismissedSessions(workId, { [key]: null })
+    bumpSelection((n) => n + 1)
     open(workId)
     setKeys((previous) => ({ ...previous, [workId]: key }))
   }
@@ -52,11 +54,12 @@ export function useCockpitSession(
     if (!selected) {
       return
     }
+    bumpSelection((n) => n + 1)
     selection.restore(key)
     if (focusChat) {
       open(selected.id)
     }
     setKeys((previous) => ({ ...previous, [selected.id]: key }))
   }
-  return { session: selection.session, selectSession, focusSession }
+  return { selectionRevision, session: selection.session, selectSession, focusSession }
 }

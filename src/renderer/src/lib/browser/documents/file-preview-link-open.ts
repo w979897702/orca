@@ -1,5 +1,5 @@
 import { resolveBrowserLinkSession } from '../navigation/browser-link-session'
-import { activateAndRevealWorkspace } from '../../workspace/activation/worktree-activation'
+import { revealLinkedFileWorkspace } from '../../workspace/activation/reveal-linked-file-workspace'
 import type { AppState } from '@/store/types'
 import {
   LOCAL_EXECUTION_HOST_ID,
@@ -89,12 +89,7 @@ export async function openPlannedFileBrowserLink(
     },
     url: plan.status === 'doc-preview' ? ORCA_BROWSER_BLANK_URL : plan.url,
     options: plan.status === 'doc-preview' ? { docLocation } : { title: plan.title },
-    reveal: () => {
-      activateAndRevealWorkspace(placementWorkspaceId, {
-        providesInitialSurface: true,
-        executionHostId
-      })
-    },
+    reveal: () => revealLinkedFileWorkspace(placementWorkspaceId, executionHostId),
     ownsRoute: (current) =>
       resolveFileBrowserLinkExecutionHostId(current, params.worktreeId) === fileExecutionHostId &&
       resolveFileBrowserLinkExecutionHostId(current, placementWorkspaceId) === executionHostId &&

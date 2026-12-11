@@ -1,3 +1,4 @@
+import { focusedWorkBoardWorkspace } from '@/lib/workspace/activation/work-board-host'
 import { focusTerminalTabSurface } from '@/components/terminal-pane/input/focus/focus-terminal-tab-surface'
 import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
@@ -30,7 +31,9 @@ export function resolveTabNumberShortcutTarget(
   /** Defaults to the bot catalog, as the tab bar reads it. */
   homeBotFor?: HomeBotLookup | null,
   /** The workspace holding keyboard focus; defaults to the active one while it is shown. */
-  worktreeId = state.activeView === 'terminal' ? state.activeWorktreeId : null
+  worktreeId = state.activeView === 'terminal'
+    ? state.activeWorktreeId
+    : focusedWorkBoardWorkspace(state)
 ): Tab | null {
   if (worktreeId === null || index < 0) {
     return null

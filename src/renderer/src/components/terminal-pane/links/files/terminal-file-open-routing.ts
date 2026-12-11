@@ -1,13 +1,12 @@
+import { workBoardHostsWorkspace } from '@/lib/workspace/activation/work-board-host'
 import {
   downloadAndOpenRemoteTerminalFile,
   openOrDownloadTerminalPath
 } from './terminal-remote-file-download-open'
 import { isMissingRuntimePathError } from '@/runtime/files/metadata/runtime-file-metadata-client'
 import { useAppStore } from '@/store/index'
-import {
-  activateAndRevealWorkspace,
-  activateAndRevealWorktree
-} from '@/lib/workspace/activation/worktree-activation'
+import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
+import { revealLinkedFileWorkspace } from '@/lib/workspace/activation/reveal-linked-file-workspace'
 import {
   resolveKnownWorktreeRootPathLink,
   terminalFileSourceHost
@@ -48,6 +47,7 @@ export function openDetectedFilePath(
   deps: TerminalFileOpenDeps
 ): void {
   const { runtimeEnvironmentId } = deps
+  const boardHosted = workBoardHostsWorkspace(useAppStore.getState(), deps.worktreeId)
   const openWithSystemDefault = Boolean(deps.openWithSystemDefault || deps.downloadOnly)
   let { worktreeId, worktreePath } = deps
   let mappedFilePath = mapTerminalFilePath(
@@ -101,7 +101,7 @@ export function openDetectedFilePath(
       })
       return
     }
-    if (!openWithSystemDefault) {
+    if (!openWithSystemDefault && !boardHosted) {
       const worktreeRootLink = resolveKnownWorktreeRootPathLink(
         mappedFilePath,
         useAppStore.getState(),
@@ -165,11 +165,13 @@ export function openDetectedFilePath(
     }
 
     const canOpenWithSystemDefault = shouldOpenTerminalFileWithSystemDefault(fileContext)
-    if (explicitGroupRequest && openWithSystemDefault) {
+    const outsideHostedWorkspace =
+      boardHosted && hostWorkspaceFile && hostWorkspaceFile.worktreeId !== deps.worktreeId
+    if (explicitGroupRequest && (openWithSystemDefault || outsideHostedWorkspace)) {
       refuseExplicitNonEditorRoute()
       return
     }
-    if (deps.downloadOnly || deps.openWithSystemDefault === 'required') {
+    if (deps.downloadOnly || deps.openWithSystemDefault === 'required' || outsideHostedWorkspace) {
       await openOrDownloadTerminalPath(fileContext, mappedFilePath, {
         downloadOnly: deps.downloadOnly,
         isDirectory: statResult.isDirectory,
@@ -296,13 +298,7 @@ export function openDetectedFilePath(
       return
     }
 
-    if (targetWorktreeId) {
-      // Route by workspace shape and resolved host: folder keys are valid and worktree ids can repeat across hosts.
-      activateAndRevealWorkspace(targetWorktreeId, {
-        providesInitialSurface: true,
-        executionHostId: targetExecutionHostId
-      })
-    }
+    revealLinkedFileWorkspace(targetWorktreeId, targetExecutionHostId)
 
     const opened = openLinkedFileInEditor(
       {

@@ -115,7 +115,7 @@ export function WorkBoardDeliveryTab({
   } as const
   const fields = deliveryLabels(t)
   const summary = item.deliverySummary
-  const ended = ['done', 'canceled'].includes(item.status)
+  const ended = !!workspace?.archivedAt || ['done', 'canceled'].includes(item.status)
   const footer = useRef<HTMLElement>(null)
   useKeepFloatingTerminalTriggerClear(footer, !ended)
   const verdict = summary?.reviewStatus ?? 'pending'

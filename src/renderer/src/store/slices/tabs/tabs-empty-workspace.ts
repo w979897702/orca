@@ -1,3 +1,4 @@
+import { workBoardHostsWorkspace } from '@/lib/workspace/activation/work-board-host'
 import type { AppState } from '../../types'
 import { workspaceEditorFiles } from '../editor/tabs/workspace-editor-files'
 import { hasSplitLandingGroup } from './split-landing-groups'
@@ -5,6 +6,8 @@ import { hasSplitLandingGroup } from './split-landing-groups'
 // Last user-close lands on welcome; failed-create cleanup preserves selection.
 type LandingState = Pick<
   AppState,
+  | 'activeView'
+  | 'workBoardHostedWorktreeId'
   | 'activeWorktreeId'
   | 'unifiedTabsByWorktree'
   | 'tabsByWorktree'
@@ -25,6 +28,7 @@ export function landsOnEmptiedWorktree(
 ): boolean {
   return (
     current.activeWorktreeId === worktreeId &&
+    !workBoardHostsWorkspace(current, worktreeId) &&
     remainingTabs === 0 &&
     (current.tabsByWorktree[worktreeId] ?? []).length === 0 &&
     (current.browserTabsByWorktree[worktreeId] ?? []).length === 0 &&

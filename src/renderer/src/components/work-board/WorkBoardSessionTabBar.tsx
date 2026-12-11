@@ -176,6 +176,7 @@ export function WorkBoardSessionTabBar({
   agents,
   activity,
   showCoordinatorPlaceholder,
+  readOnly,
   selectSession,
   createSession,
   refresh,
@@ -185,6 +186,7 @@ export function WorkBoardSessionTabBar({
   session?: WorkBoardSession
   agents: Choice[]
   activity?: WorkActivity
+  readOnly: boolean
   showCoordinatorPlaceholder: boolean
   selectSession: (key?: string) => void
   refresh: () => Promise<void>
@@ -285,6 +287,9 @@ export function WorkBoardSessionTabBar({
     }
   }
   function actions(session?: WorkBoardSession) {
+    if (readOnly) {
+      return undefined
+    }
     const close = session && closable.includes(session) ? () => dismiss([session]) : undefined
     const others =
       closable.length > (close ? 1 : 0)

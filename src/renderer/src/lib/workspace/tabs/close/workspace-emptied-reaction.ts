@@ -1,3 +1,4 @@
+import { workBoardHostsWorkspace } from '@/lib/workspace/activation/work-board-host'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
 import { useAppStore } from '../../../../store/index'
 import { armFloatingPanelReclaimIntent } from '@/components/floating-terminal/focus/floating-workspace-focus-reclaim'
@@ -22,7 +23,7 @@ export function captureWorkspaceEmptiedReaction(worktreeId: string): () => void 
 
 function leaveWorktreeIfEmpty(worktreeId: string): void {
   const state = useAppStore.getState()
-  if (state.activeWorktreeId !== worktreeId) {
+  if (state.activeWorktreeId !== worktreeId || workBoardHostsWorkspace(state, worktreeId)) {
     return
   }
   // Why: split-group closes bypass legacy Terminal.tsx; deselect the emptied worktree here or the window goes blank instead of landing.

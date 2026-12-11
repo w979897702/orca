@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
-import type { Item } from './work-board-rpc'
+import { boardRpc, type Item } from './work-board-rpc'
 import { WorkBoardCommandStatus } from './WorkBoardCommandStatus'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import { useBoardLabels } from './work-board-labels'
@@ -22,7 +22,9 @@ export function WorkBoardWorkbenchHeader({
   session,
   details,
   toggleDetails,
+  readOnly,
   openWorkspace,
+  onStartCoordinator,
   confirmDone,
   onDelete,
   nextDecision,
@@ -32,7 +34,9 @@ export function WorkBoardWorkbenchHeader({
   prs: WorkPrStatuses
   session?: WorkBoardSession
   details: boolean
+  readOnly: boolean
   toggleDetails: () => void
+  onStartCoordinator?: (key: string) => Promise<void>
   openWorkspace: () => Promise<void>
   confirmDone: () => Promise<void>
   onDelete: () => void
@@ -86,13 +90,27 @@ export function WorkBoardWorkbenchHeader({
           <PanelRight />
           <span className="max-sm:hidden">{detailsLabel}</span>
         </Button>
+        {onStartCoordinator && (
+          <Action
+            size="sm"
+            run={async () => {
+              const { key } = await boardRpc('openCoordinator', {
+                id: item.id,
+                presentation: 'background'
+              })
+              await onStartCoordinator(key)
+            }}
+          >
+            {t('workBoard.native.startCoordinator', 'Start coordinator')}
+          </Action>
+        )}
         {session && (
           <Action size="sm" variant="ghost" run={openWorkspace} title={workspaceLabel}>
             <span className="max-sm:hidden">{workspaceLabel}</span>
             <ArrowUpRight />
           </Action>
         )}
-        {status !== 'done' && status !== 'canceled' && (
+        {!readOnly && status !== 'done' && status !== 'canceled' && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
