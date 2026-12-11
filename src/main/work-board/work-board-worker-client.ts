@@ -169,3 +169,10 @@ export function launchWithWorkBoardWorker(
     launch
   )
 }
+
+export async function flushWorkBoardUsage(runtime: Runtime) {
+  const worker = workers.get(runtime)
+  if (worker) {
+    await callWorkBoardPort(worker, 'usage.flush', [], undefined)
+  }
+}

@@ -1,3 +1,4 @@
+import { trackBoardUsage, withBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { WorkBoardDocWatchBanner } from './WorkBoardDocWatchBanner'
 import { WorkBoardNativeWorkspaceHost } from './WorkBoardNativeWorkspaceHost'
 import { toast } from 'sonner'
@@ -8,9 +9,8 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { boardRpc, type Item } from './work-board-rpc'
 import { WorkItemProperties, type WorkPatch } from './WorkItemProperties'
-import { WorkDescriptionView } from './WorkDescriptionView'
+import { WorkDescriptionView, type WorkDescriptionDraft } from './WorkDescriptionView'
 import { WorkBoardDeleteDialog } from './WorkBoardDeleteDialog'
 import { Action, updateBoardItem } from './work-board-actions'
 import type { BoardData } from './WorkBoardPage'
@@ -34,11 +34,6 @@ import { WorkBoardDeliveryTab } from './WorkBoardDeliveryTab'
 import { WorkBoardSessionTabBar } from './WorkBoardSessionTabBar'
 import { WorkBoardStageStrip } from './WorkBoardStageStrip'
 
-export type WorkDescriptionDraft = {
-  title: string
-  description: string
-  original: Pick<Item, 'title' | 'description'>
-}
 export function WorkBoardWorkbench({
   item,
   takeFirstStageRequest,
@@ -92,6 +87,7 @@ export function WorkBoardWorkbench({
       (w) => w.sessionId === session.sessionId && w.kind === session.kind
     )
     await openWorkBoardSession({ ...session, dispatchId: worker?.dispatchId ?? session.dispatchId })
+    trackBoardUsage('native')
   }
   async function onStarted(key: string) {
     await refresh()
@@ -262,7 +258,7 @@ export function WorkBoardWorkbench({
               </WorkItemProperties>
             </fieldset>
           </header>
-          <Tabs value={tab} onValueChange={setTab} className="mt-5">
+          <Tabs value={tab} onValueChange={withBoardUsage('tab', setTab)} className="mt-5">
             <div className="mb-3 border-b">
               <TabsList variant="line" className="max-w-full flex-wrap h-auto">
                 {[

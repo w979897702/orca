@@ -1,3 +1,4 @@
+import { createFeatureUsageService } from './feature-usage-service.mjs'
 import { createDocWatch } from './doc-watch-service.mjs'
 import { deviceConsole } from './simulator-console.mjs'
 import { workBoardReviewActions } from './work-board-data-review.mjs'
@@ -39,7 +40,12 @@ function linkedSession(item, key) {
   return item.orcaSessions?.find((session) => sessionKey(session) === key)
 }
 
-export async function openWorkBoard(userData, host, options) {
+export async function openWorkBoard(
+  userData,
+  host,
+  options,
+  usage = createFeatureUsageService(userData)
+) {
   const { store, items, config } = await openWorkBoardDatabase(userData, options)
   const workItems = new WorkItemService({
     store: items,
@@ -402,6 +408,7 @@ export async function openWorkBoard(userData, host, options) {
         (a, b) => Number(b.pinned) - Number(a.pinned) || a.title.localeCompare(b.title)
       )
     },
+    usage,
     docWatch: createDocWatch(userData, workItems, store),
     pr: new PrStatusService(path.dirname(store.databasePath), workItems),
     readDeliveryImage(id, filePath) {

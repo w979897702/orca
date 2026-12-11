@@ -29,6 +29,7 @@ import { useUiColors, useUiStyles } from '../ui/theme/ui-theme'
 import { workBoardStylesSheet } from './work-board-styles'
 import type { MobileWorkBoardProps, MobileWorkBoardItem } from './work-board-model'
 
+import { useMobileBoardUsage } from './feature-usage'
 export function MobileWorkBoardWorkflow({
   item,
   actions,
@@ -42,6 +43,7 @@ export function MobileWorkBoardWorkflow({
   onRepair?: MobileWorkBoardProps['onRepair']
   actions?: WorkBoardWorkflowActions
 }) {
+  const usage = useMobileBoardUsage()
   const t = useMobileTranslation()
   const colors = useUiColors()
   const styles = useUiStyles(workBoardStylesSheet)
@@ -162,7 +164,12 @@ export function MobileWorkBoardWorkflow({
                     accessibilityState={{ disabled: busy, expanded: selectedStage === id }}
                     accessibilityLabel={`${index + 1}. ${names[id]} · ${statusName}`}
                     style={styles.stageTouch}
-                    onPress={() => toggle(id)}
+                    onPress={() => {
+                      if (selectedStage !== id) {
+                        usage('panel')
+                      }
+                      toggle(id)
+                    }}
                   >
                     <View
                       style={[

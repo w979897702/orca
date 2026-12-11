@@ -15,6 +15,7 @@ import {
 import { loadMobileLocalHtml } from './mobile-local-html-loader'
 import type { LocalHtmlRpcClient } from './mobile-loopback-resource'
 
+import { trackMobileUsage } from '../../work-board/feature-usage'
 type Props = {
   client: LocalHtmlRpcClient | null
   hostId: string
@@ -72,6 +73,7 @@ function LocalHtmlVisit({
       release = preview.revoke
       await frame.render(preview.html)
       if (!signal.aborted) {
+        trackMobileUsage(rpc, 'html')
         setTitle(preview.title)
       }
     }

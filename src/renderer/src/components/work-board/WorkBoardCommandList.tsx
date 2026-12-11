@@ -1,3 +1,4 @@
+import { trackBoardUsage, withBoardUsage, boardRpc } from './work-board-rpc'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -24,7 +25,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { groupOrder, groupCommandItems, type filterCommandItems } from './work-board-command-items'
 import { useBoardLabels } from './work-board-labels'
-import { boardRpc } from './work-board-rpc'
 import type { BoardData } from './WorkBoardPage'
 import { detect } from './WorkBoardDragTargets'
 import { resolveCommandListMove, type CommandStatus } from './work-board-drop'
@@ -58,6 +58,7 @@ export function useCockpitShortcuts(cockpit: boolean, move: (step: number) => st
       return
     }
     if (move(event.code === 'BracketRight' ? 1 : -1)) {
+      trackBoardUsage('switchWork', 'hotkey')
       event.preventDefault()
       event.stopPropagation()
     }
@@ -247,7 +248,7 @@ export function WorkBoardCommandList({
           size="pill"
           variant={decisionsOnly ? 'secondary' : 'outline'}
           aria-pressed={decisionsOnly}
-          onClick={toggleDecisions}
+          onClick={withBoardUsage('decisions', toggleDecisions)}
         >
           <ListFilter /> {decisionLabel} ({decisionCount})
         </Button>
@@ -266,7 +267,10 @@ export function WorkBoardCommandList({
             size="pill"
             variant={!version ? 'secondary' : 'ghost'}
             aria-pressed={!version}
-            onClick={() => setVersion(null)}
+            onClick={() => {
+              trackBoardUsage('version')
+              setVersion(null)
+            }}
           >
             {t('workBoard.calendar.all', 'All')}
           </Button>
@@ -278,7 +282,10 @@ export function WorkBoardCommandList({
                 size="pill"
                 variant={version === row.version ? 'secondary' : 'outline'}
                 aria-pressed={version === row.version}
-                onClick={() => setVersion(version === row.version ? null : row.version)}
+                onClick={() => {
+                  trackBoardUsage('version')
+                  setVersion(version === row.version ? null : row.version)
+                }}
                 className="shrink-0"
               >
                 {countdown?.urgency === 'urgent' && (
@@ -356,7 +363,7 @@ export function WorkBoardCommandList({
                   size="xs"
                   variant="ghost-inset"
                   aria-expanded={history}
-                  onClick={toggleHistory}
+                  onClick={withBoardUsage('history', toggleHistory)}
                 >
                   <ChevronRight className={history ? 'rotate-90' : undefined} />{' '}
                   {t('workBoard.native.history', 'History')} ({groups.history.length})

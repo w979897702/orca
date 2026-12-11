@@ -1,10 +1,10 @@
+import { trackBoardUsage, boardRpc, type Preview, type Job } from './work-board-rpc'
 // @protected-copy scope=file
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { installWindowVisibilityTimeoutPoller } from '@/lib/window-activity/window-visibility-timeout-poller'
 import { useTranslate } from '@/i18n/use-translate'
 import { Action, BoardDialog } from './work-board-actions'
-import { boardRpc, type Preview, type Job } from './work-board-rpc'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -122,6 +122,7 @@ export function Cleanup({
         size={compact ? 'xs' : undefined}
         variant={compact ? 'ghost' : undefined}
         run={async () => {
+          trackBoardUsage('openCleanup')
           setOpen(true)
           if (!job) {
             await inspect()

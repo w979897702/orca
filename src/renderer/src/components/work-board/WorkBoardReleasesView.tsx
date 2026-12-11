@@ -1,3 +1,4 @@
+import { trackBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { useState } from 'react'
 import { RefreshCw, Check, Copy, Pencil } from 'lucide-react'
 import { Input } from '@/components/ui/input'
@@ -13,7 +14,6 @@ import type { BoardVersion } from '../../../../shared/work-items/release-readine
 import { scheduleDiffCount } from '../../../../shared/work-items/release-schedule'
 import { mergeCalendarMonthEvents } from '../../../../shared/work-items/release-calendar-grid'
 import { BoardDialog, FieldSelect, Action } from './work-board-actions'
-import { boardRpc, type Item } from './work-board-rpc'
 import type { useScheduleSentinel } from './work-board-sentinels'
 import { CountdownBadge, milestoneLabels } from './work-board-release-calendar'
 import { WorkBoardReleaseMonthView } from './WorkBoardReleaseMonthView'
@@ -168,7 +168,10 @@ export function WorkBoardReleasesView({
             <Action
               size="xs"
               disabled={!state}
-              run={async () => updated(await boardRpc('calendar.sync', { calendarId }))}
+              run={async () => {
+                updated(await boardRpc('calendar.sync', { calendarId }))
+                trackBoardUsage('sync')
+              }}
             >
               <RefreshCw />
               {t('workBoard.calendar.sync', 'Sync Feishu')}
@@ -211,7 +214,7 @@ export function WorkBoardReleasesView({
           <div className="scrollbar-sleek h-full overflow-auto">
             <div className="grid h-full min-h-0 grid-cols-[minmax(32rem,56fr)_minmax(22rem,44fr)]">
               <div className="scrollbar-sleek min-w-0 overflow-y-auto border-r p-4">
-                <Tabs defaultValue="month">
+                <Tabs defaultValue="month" onValueChange={() => trackBoardUsage('view')}>
                   <TabsList size="segmented">
                     <TabsTrigger value="month">
                       {t('workBoard.calendar.monthView', 'Month')}

@@ -1,10 +1,10 @@
+import { trackBoardUsage, boardRpc, type Item, type Choice } from './work-board-rpc'
 import { useState } from 'react'
 import { ArrowUpRight, Loader2, MessageSquare, Terminal } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
-import { boardRpc, type Item, type Choice } from './work-board-rpc'
 import { Action } from './work-board-actions'
 import { workAgentName } from './WorkBoardCoordinator'
 
@@ -44,6 +44,7 @@ export function WorkBoardConversationEmpty({
             )
           )
         }
+        trackBoardUsage('coordinator')
         await onStarted(result.key)
       })
       .catch((error) => toast.error(String(error)))

@@ -1,3 +1,4 @@
+import { trackBoardUsage } from '@/components/work-board/work-board-rpc'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { localHtmlBrowserToken } from '../../../../shared/shell/opening/local-html-browser-url'
@@ -41,6 +42,9 @@ export function useLocalHtmlBrowserActions(target: LinkTarget | null, t: Transla
         : t('auto.components.terminal.pane.TerminalLinkActionPopover.openFolder', 'Open folder'),
       run: async () => {
         const result = await window.api.shell.openInFileManager(path, 'local').catch(() => null)
+        if (result?.ok) {
+          trackBoardUsage('finder')
+        }
         if (!result?.ok) {
           showFileLinkFolderUnavailableToast(path)
         }
@@ -54,6 +58,7 @@ export function useLocalHtmlBrowserActions(target: LinkTarget | null, t: Transla
       run: async () => {
         try {
           await window.api.ui.writeClipboardText(path)
+          trackBoardUsage('path')
           toast.success(
             t(
               'auto.components.terminal.pane.TerminalLinkActionPopover.copiedFilePath',

@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
 import { withBoardActionCleanup, FieldSelect } from './work-board-actions'
-import { boardRpc, type Item, type Workspace } from './work-board-rpc'
+import { trackBoardUsage, boardRpc, type Item, type Workspace } from './work-board-rpc'
 import type { BoardData } from './WorkBoardPage'
 
 import {
@@ -150,6 +150,7 @@ export function WorkItemSimulators({
                           throw new Error(txt('empty'))
                         }
                         await window.api.ui.writeClipboardText(identity[k])
+                        trackBoardUsage('identity')
                       }}
                     />
                   ))}

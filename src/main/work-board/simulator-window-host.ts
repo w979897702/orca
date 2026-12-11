@@ -139,6 +139,9 @@ export async function startSimulatorWindowHost(
       if (!mode) {
         return
       }
+      void callWorkBoardWorker(runtime, userData, 'usage.track', [
+        { featureId: 'console', source: 'hotkey' }
+      ]).catch(() => {})
       if (!window) {
         pendingOpen = true
         const { showMainWindowFromTray } =

@@ -1,3 +1,4 @@
+import { recordUsage } from '../work-board/record-usage'
 import {
   DocWatchLink,
   DocWatchMute,
@@ -19,21 +20,33 @@ export const WORK_BOARD_DOC_WATCH_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: DocWatchLink,
-    handler: async (p, c) => workBoardCall(c, 'docWatch.ack', p)
+    handler: recordUsage(
+      'desktop',
+      () => 'ack',
+      async (p, c) => workBoardCall(c, 'docWatch.ack', p)
+    )
   }),
   defineMethod({
     name: 'workBoard.docWatch.setMuted',
     permission: 'workspace',
     share: 'not-shared',
     params: DocWatchMute,
-    handler: async (p, c) => workBoardCall(c, 'docWatch.setMuted', p)
+    handler: recordUsage(
+      'desktop',
+      () => 'mute',
+      async (p, c) => workBoardCall(c, 'docWatch.setMuted', p)
+    )
   }),
   defineMethod({
     name: 'workBoard.docWatch.refresh',
     permission: 'workspace',
     share: 'not-shared',
     params: DocWatchRefresh,
-    handler: async (p, c) => workBoardCall(c, 'docWatch.refresh', p)
+    handler: recordUsage(
+      'desktop',
+      (p) => (p.force ? 'check' : undefined),
+      async (p, c) => workBoardCall(c, 'docWatch.refresh', p)
+    )
   })
 ]
 
@@ -50,20 +63,32 @@ export const MOBILE_DOC_WATCH_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: DocWatchLink,
-    handler: async (p, c) => workBoardCall(c, 'docWatch.ack', p)
+    handler: recordUsage(
+      'mobile',
+      () => 'ack',
+      async (p, c) => workBoardCall(c, 'docWatch.ack', p)
+    )
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.docWatch.setMuted',
     permission: 'workspace',
     share: 'not-shared',
     params: DocWatchMute,
-    handler: async (p, c) => workBoardCall(c, 'docWatch.setMuted', p)
+    handler: recordUsage(
+      'mobile',
+      () => 'mute',
+      async (p, c) => workBoardCall(c, 'docWatch.setMuted', p)
+    )
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.docWatch.refresh',
     permission: 'workspace',
     share: 'not-shared',
     params: DocWatchRefresh,
-    handler: async (p, c) => workBoardCall(c, 'docWatch.refresh', p)
+    handler: recordUsage(
+      'mobile',
+      (p) => (p.force ? 'check' : undefined),
+      async (p, c) => workBoardCall(c, 'docWatch.refresh', p)
+    )
   })
 ]

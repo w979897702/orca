@@ -1,3 +1,4 @@
+import { recordUsage } from '../work-board/record-usage'
 import { defineMethod } from '../../core'
 import { workBoardCall } from './host-work-board'
 import {
@@ -21,24 +22,36 @@ export const WORK_BOARD_REVIEW_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: DataReviewRun,
-    handler: async (p, c) => (await import('../work-board/run-fact-audit')).runDataReview(p, c)
+    handler: recordUsage(
+      'desktop',
+      () => 'data',
+      async (p, c) => (await import('../work-board/run-fact-audit')).runDataReview(p, c)
+    )
   }),
   defineMethod({
     name: 'workBoard.release.runPreReviewRegression',
     permission: 'workspace',
     share: 'not-shared',
     params: PreReviewRegressionRun,
-    handler: async (p, c) => (await import('./run-fact-audit')).runPreReviewRegression(p, c)
+    handler: recordUsage(
+      'desktop',
+      () => 'regression',
+      async (p, c) => (await import('./run-fact-audit')).runPreReviewRegression(p, c)
+    )
   }),
   defineMethod({
     name: 'workBoard.runFactAudit',
     permission: 'workspace',
     share: 'not-shared',
     params: ReleaseCalendarVersion,
-    handler: async (p, c) => {
-      const { runFactAudit } = await import('../work-board/run-fact-audit')
-      return runFactAudit(p, c)
-    }
+    handler: recordUsage(
+      'desktop',
+      () => 'fact',
+      async (p, c) => {
+        const { runFactAudit } = await import('../work-board/run-fact-audit')
+        return runFactAudit(p, c)
+      }
+    )
   })
 ]
 export const MOBILE_WORK_BOARD_REVIEW_METHODS = [
@@ -56,23 +69,35 @@ export const MOBILE_WORK_BOARD_REVIEW_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: DataReviewRun,
-    handler: async (p, c) => (await import('../work-board/run-fact-audit')).runDataReview(p, c)
+    handler: recordUsage(
+      'mobile',
+      () => 'data',
+      async (p, c) => (await import('../work-board/run-fact-audit')).runDataReview(p, c)
+    )
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.release.runPreReviewRegression',
     permission: 'workspace',
     share: 'not-shared',
     params: PreReviewRegressionRun,
-    handler: async (p, c) => (await import('./run-fact-audit')).runPreReviewRegression(p, c)
+    handler: recordUsage(
+      'mobile',
+      () => 'regression',
+      async (p, c) => (await import('./run-fact-audit')).runPreReviewRegression(p, c)
+    )
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.runFactAudit',
     permission: 'workspace',
     share: 'not-shared',
     params: ReleaseCalendarVersion,
-    handler: async (p, c) => {
-      const { runFactAudit } = await import('../work-board/run-fact-audit')
-      return runFactAudit(p, c)
-    }
+    handler: recordUsage(
+      'mobile',
+      () => 'fact',
+      async (p, c) => {
+        const { runFactAudit } = await import('../work-board/run-fact-audit')
+        return runFactAudit(p, c)
+      }
+    )
   })
 ]

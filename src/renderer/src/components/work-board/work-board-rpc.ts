@@ -1,3 +1,5 @@
+import type { FeatureUsageStore } from '../../../../shared/work-items/feature-usage'
+import type { UsageFeatureId } from '../../../../shared/work-items/feature-usage-catalog'
 import type { DocWatchSnapshot } from '../../../../shared/work-items/doc-watch'
 import type { DeviceIdentity, DeviceInventory } from '../../../../shared/work-items/device-console'
 import type { DataReviewAcks } from '../../../../shared/work-items/data-review'
@@ -132,6 +134,8 @@ export type ImportableWorkspace = {
   sessionCount: number
 }
 type BoardResults = {
+  'usage.get': FeatureUsageStore
+  'usage.reset': FeatureUsageStore
   orcaWorkspaces: ImportableWorkspace[]
   importDirect: Item[]
   'docWatch.get': DocWatchSnapshot
@@ -217,5 +221,22 @@ export async function loadBoard() {
     settings,
     prs,
     docWatch
+  }
+}
+
+export function trackBoardUsage(
+  featureId: UsageFeatureId,
+  source: 'desktop' | 'hotkey' = 'desktop'
+) {
+  void boardRpc('usage.track', { featureId, source }).catch(() => {})
+}
+
+export function withBoardUsage<A extends unknown[], R>(
+  id: UsageFeatureId,
+  action: (...args: A) => R
+) {
+  return (...args: A) => {
+    trackBoardUsage(id)
+    return action(...args)
   }
 }

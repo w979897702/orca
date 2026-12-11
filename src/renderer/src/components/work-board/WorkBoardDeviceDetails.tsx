@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { useIntlLocale } from '@/i18n/use-translate'
 import type { ConsoleDevice, DeviceIdentity } from '../../../../shared/work-items/device-console'
-import { boardRpc } from './work-board-rpc'
+import { trackBoardUsage, boardRpc } from './work-board-rpc'
 import {
   ClipboardActions,
   DeviceAction,
@@ -244,7 +244,10 @@ export function DeviceDetails({ d, refresh }: { d: ConsoleDevice; refresh: () =>
             disabled={!d.online}
             title={deviceText('refresh')}
             aria-label={deviceText('refresh')}
-            onClick={() => setReading((v) => v + 1)}
+            onClick={() => {
+              trackBoardUsage('identity')
+              setReading((v) => v + 1)
+            }}
           >
             <RefreshCw />
           </Button>

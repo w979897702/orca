@@ -1,4 +1,5 @@
 import {
+  ChartBar,
   Calendar,
   FolderInput,
   ChevronDown,
@@ -14,6 +15,9 @@ import {
   RefreshCw,
   Smartphone
 } from 'lucide-react'
+import { useState } from 'react'
+import { WorkBoardUsageStatsDialog } from './WorkBoardUsageStatsDialog'
+import { trackBoardUsage, withBoardUsage } from './work-board-rpc'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -72,6 +76,7 @@ export function WorkBoardToolbar({
   openImport: () => void
   openCreate: () => void
 }) {
+  const [usage, setUsage] = useState(false)
   const t = useTranslate()
   const sidebarOpen = useAppStore((s) => s.sidebarOpen)
   const toggleSidebar = useAppStore((s) => s.toggleSidebar)
@@ -101,7 +106,13 @@ export function WorkBoardToolbar({
         </TooltipTrigger>
         <TooltipContent>{sidebarLabel}</TooltipContent>
       </Tooltip>
-      <Tabs value={view} onValueChange={setView}>
+      <Tabs
+        value={view}
+        onValueChange={(v) => {
+          trackBoardUsage(v === 'cockpit' ? 'cockpit' : 'board')
+          setView(v)
+        }}
+      >
         <TabsList size="segmented">
           {Object.entries({
             cockpit: t('workBoard.cockpit.title', 'Cockpit'),
@@ -141,10 +152,18 @@ export function WorkBoardToolbar({
         }
         className="ml-auto w-48 min-w-12 shrink"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          if (!query.trim() && e.target.value.trim()) {
+            trackBoardUsage('search')
+          }
+          setQuery(e.target.value)
+        }}
       />
       <Action
-        run={refresh}
+        run={async () => {
+          await refresh()
+          trackBoardUsage('refresh')
+        }}
         size="icon-sm"
         variant="ghost"
         title={t('workBoard.native.refresh', 'Refresh')}
@@ -155,7 +174,7 @@ export function WorkBoardToolbar({
         size="sm"
         variant="ghost"
         disabled={!loaded}
-        onClick={openSettings}
+        onClick={withBoardUsage('console', openSettings)}
         aria-label={t('workBoard.devices.title', 'Device console')}
         title={`${t('workBoard.devices.online', 'Running and online')} · ${deviceCount}`}
       >
@@ -166,14 +185,19 @@ export function WorkBoardToolbar({
         size="sm"
         variant="ghost"
         disabled={!loaded}
-        onClick={openReleases}
+        onClick={withBoardUsage('releases', openReleases)}
         title={t('workBoard.toolbar.releases', 'Releases')}
         aria-label={t('workBoard.toolbar.releases', 'Releases')}
       >
         <Calendar />
         {scheduleCount > 0 && <Badge variant="warning">{scheduleCount}</Badge>}
       </Button>
-      <Button size="sm" variant="ghost" disabled={!loaded} onClick={openBrief}>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={!loaded}
+        onClick={withBoardUsage('brief', openBrief)}
+      >
         <Sparkles />
         {t('workBoard.brief.title', 'Today’s focus')}
         {focusCount > 0 && <Badge variant="warning">{focusCount}</Badge>}
@@ -223,7 +247,16 @@ export function WorkBoardToolbar({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => openDirectory('repositories')}>
+          <DropdownMenuItem onSelect={() => setUsage(true)}>
+            <ChartBar />
+            {t('workBoard.usage.title', 'Usage statistics')}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => {
+              trackBoardUsage('repos')
+              openDirectory('repositories')
+            }}
+          >
             <Folder />
             {t('workBoard.native.repoDirectory', 'Repository directory')}
           </DropdownMenuItem>
@@ -231,12 +264,13 @@ export function WorkBoardToolbar({
             <Layers />
             {t('workBoard.native.workspaceDirectory', 'Workspace management')}
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={openSettings}>
+          <DropdownMenuItem onSelect={withBoardUsage('console', openSettings)}>
             <Smartphone />
             {t('workBoard.toolbar.simulators', 'Simulator devices')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {usage && <WorkBoardUsageStatsDialog close={() => setUsage(false)} />}
     </header>
   )
 }

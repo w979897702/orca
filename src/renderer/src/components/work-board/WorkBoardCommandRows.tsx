@@ -1,3 +1,4 @@
+import { trackBoardUsage, type Item } from './work-board-rpc'
 import { workDocUpdates } from '../../../../shared/work-items/doc-watch'
 import { docKindLabel } from '../../../../shared/work-items/doc-watch-labels'
 import { ChevronDown, ChevronRight, Pin, PinOff } from 'lucide-react'
@@ -17,7 +18,6 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import { useBoardLabels } from './work-board-labels'
 import type { CommandStatus } from './work-board-drop'
-import type { Item } from './work-board-rpc'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import {
   workflowStageIds,
@@ -239,7 +239,12 @@ export function CommandSection({
             size="xs"
             className="w-full justify-start"
             aria-expanded={!collapsed}
-            onClick={togglePinned}
+            onClick={() => {
+              if (togglePinned) {
+                trackBoardUsage('pins')
+                togglePinned()
+              }
+            }}
           >
             <Chevron aria-hidden className="size-3" />
             <Pin aria-hidden className="size-3" />

@@ -1,3 +1,4 @@
+import { trackBoardUsage } from '@/components/work-board/work-board-rpc'
 import React from 'react'
 import {
   BookOpen,
@@ -148,7 +149,12 @@ const SidebarNav = React.memo(function SidebarNav() {
       </button>
       <button
         type="button"
-        onClick={openWorkBoard}
+        onClick={() => {
+          if (!boardActive) {
+            trackBoardUsage('enter')
+          }
+          openWorkBoard()
+        }}
         aria-current={boardActive ? 'page' : undefined}
         className={cn(
           'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight transition-colors',

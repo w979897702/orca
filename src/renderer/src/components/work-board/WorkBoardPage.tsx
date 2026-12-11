@@ -26,13 +26,14 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useWorkBoardData } from './use-work-board-data'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import type { Item } from './work-board-rpc'
+import { withBoardUsage, type Item } from './work-board-rpc'
 import { WorkBoardKanban } from './WorkBoardKanban'
 import { WorkBoardQuickIntakeDialog } from './WorkBoardQuickIntakeDialog'
 import { WorkBoardImportWorkspaceDialog } from './WorkBoardImportWorkspaceDialog'
 import { WorkBoardCreateDialog } from './WorkBoardCreateDialog'
 import { WorkBoardEmbeddedChat, useWorkBoardChatContainer } from './WorkBoardEmbeddedChat'
-import { WorkBoardWorkbench, type WorkDescriptionDraft } from './WorkBoardWorkbench'
+import type { WorkDescriptionDraft } from './WorkDescriptionView'
+import { WorkBoardWorkbench } from './WorkBoardWorkbench'
 
 export type { BoardData } from './use-work-board-data'
 export default function WorkBoardPage(props: {
@@ -98,6 +99,7 @@ export default function WorkBoardPage(props: {
   })
   const versions = boardVersions(items, calendar.state)
   const version = versions.some((v) => v.version === versionFilter) ? versionFilter : null
+  const openIntake = withBoardUsage('intake', () => setIntake(true))
   const { needle, matching, groups, decisions } = filterCommandItems(
     items,
     query,
@@ -201,7 +203,7 @@ export default function WorkBoardPage(props: {
         openDirectory={setDirectory}
         deviceCount={devices.onlineCount}
         openSettings={devices.open}
-        openIntake={() => setIntake(true)}
+        openIntake={openIntake}
         openImport={() => setImportOpen(true)}
         openCreate={() => setCreate({ group: null, status: 'todo' })}
       />
@@ -303,7 +305,7 @@ export default function WorkBoardPage(props: {
                   </p>
                   {!items.length && (
                     <div className="flex gap-2">
-                      <Button size="sm" variant="outline" onClick={() => setIntake(true)}>
+                      <Button size="sm" variant="outline" onClick={openIntake}>
                         <Zap />
                         {t('workBoard.intake.title', 'Quick intake')}
                       </Button>

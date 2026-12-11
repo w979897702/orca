@@ -1,3 +1,4 @@
+import { createFeatureUsageService } from './feature-usage-service.mjs'
 import { parentPort, workerData } from 'node:worker_threads'
 import { openWorkBoard } from './work-board-service.mjs'
 import { answerWorkBoardPort, callWorkBoardPort } from './work-board-worker-port.mjs'
@@ -89,15 +90,30 @@ const host = {
   updateManagedWorktreeMeta: (...args) => hostCall('updateManagedWorktreeMeta', ...args),
   openAgentSessionRecordStore: () => ({ getRecord: (id) => hostCall('getSessionRecord', id) })
 }
+const usage = createFeatureUsageService(workerData.userData)
 let opening
 parentPort.on('message', (request) => {
   void answerWorkBoardPort(request, async () => {
-    opening ??= openWorkBoard(workerData.userData, host, workerData.options).catch((error) => {
-      opening = undefined
-      throw error
-    })
-    const board = await opening
     const { operation, args } = request
+    if (operation === 'usage.track') {
+      return usage.track(args[0])
+    }
+    if (operation === 'usage.get') {
+      return usage.get()
+    }
+    if (operation === 'usage.reset') {
+      return usage.reset()
+    }
+    if (operation === 'usage.flush') {
+      return usage.flush()
+    }
+    opening ??= openWorkBoard(workerData.userData, host, workerData.options, usage).catch(
+      (error) => {
+        opening = undefined
+        throw error
+      }
+    )
+    const board = await opening
     if (
       operation === 'runPreReviewRegression' ||
       operation === 'runFactAudit' ||

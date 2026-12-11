@@ -1,3 +1,4 @@
+import { recordUsage } from '../work-board/record-usage'
 import { defineMethod } from '../../core'
 import { workBoardCall } from './host-work-board'
 import {
@@ -11,7 +12,11 @@ export const WORK_BOARD_DELIVERY_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkDeliverySet,
-    handler: async ({ id, ...patch }, c) => workBoardCall(c, 'workItems.setDelivery', id, patch)
+    handler: recordUsage(
+      'desktop',
+      () => 'delivery',
+      async ({ id, ...patch }, c) => workBoardCall(c, 'workItems.setDelivery', id, patch)
+    )
   }),
   defineMethod({
     name: 'workBoard.delivery.readImage',

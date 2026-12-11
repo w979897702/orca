@@ -1,6 +1,6 @@
+import { trackBoardUsage, boardRpc, type Item, type Workspace } from './work-board-rpc'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { Action } from './work-board-actions'
-import { boardRpc, type Item, type Workspace } from './work-board-rpc'
 import { sendWorkCoordinatorInstruction } from './work-board-session'
 import { buildDocWatchReviewInstruction } from '../../../../shared/work-items/doc-watch-instruction'
 import { docReasonLabel } from '../../../../shared/work-items/doc-watch-labels'
@@ -80,7 +80,7 @@ export function WorkBoardDocWatchBanner({
                 workspace?.repositories.map((r) => r.name) ?? [],
                 updates
               )
-            )
+            ).then(() => trackBoardUsage('impact'))
           }
         >
           {t('workBoard.docWatch.review', 'Ask coordinator to assess impact')}

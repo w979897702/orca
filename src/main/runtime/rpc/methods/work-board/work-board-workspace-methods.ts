@@ -1,3 +1,5 @@
+import { WORK_BOARD_REPOSITORY_METHODS } from './work-board-repositories-methods'
+import { recordUsage } from '../work-board/record-usage'
 import type { RpcContext } from '../../core'
 import { simulatorClipboardApk } from '../../../../work-board/simulator-window-resources'
 import { simulatorWindowState } from '../../../../work-board/simulator-window-state'
@@ -21,10 +23,7 @@ import {
   WorkId,
   WorkWorkspaceUpdate,
   WorkPermanentDelete,
-  WorkWorkspaceRepository,
-  WorkLocalRepository,
-  WorkRemoteRepository,
-  WorkRepositoryUpdate
+  WorkWorkspaceRepository
 } from '../../../../../shared/work-items/work-board-params'
 function desktopDeviceCall(context: RpcContext, operation: string, ...args: unknown[]) {
   if (context.caller?.kind !== 'desktop') {
@@ -45,7 +44,11 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkDeviceControl,
-    handler: async (p, c) => desktopDeviceCall(c, 'devices.control', p)
+    handler: recordUsage(
+      'desktop',
+      (p) => p.action,
+      async (p, c) => desktopDeviceCall(c, 'devices.control', p)
+    )
   }),
   defineMethod({
     name: 'workBoard.devices.identity',
@@ -59,30 +62,46 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkDeviceDebug,
-    handler: async (p, c) => desktopDeviceCall(c, 'devices.debug', p)
+    handler: recordUsage(
+      'desktop',
+      (p) => p.action,
+      async (p, c) => desktopDeviceCall(c, 'devices.debug', p)
+    )
   }),
   defineMethod({
     name: 'workBoard.devices.clipboard',
     permission: 'workspace',
     share: 'not-shared',
     params: WorkDeviceClipboard,
-    handler: async (p, c) => {
-      return desktopDeviceCall(c, 'devices.clipboard', p, simulatorClipboardApk())
-    }
+    handler: recordUsage(
+      'desktop',
+      (p) => p.direction,
+      async (p, c) => {
+        return desktopDeviceCall(c, 'devices.clipboard', p, simulatorClipboardApk())
+      }
+    )
   }),
   defineMethod({
     name: 'workBoard.devices.configure',
     permission: 'workspace',
     share: 'not-shared',
     params: WorkDeviceConfig,
-    handler: async (p, c) => desktopDeviceCall(c, 'devices.configure', p)
+    handler: recordUsage(
+      'desktop',
+      (p) => ('pool' in p.patch ? 'pool' : 'configure'),
+      async (p, c) => desktopDeviceCall(c, 'devices.configure', p)
+    )
   }),
   defineMethod({
     name: 'workBoard.devices.release',
     permission: 'workspace',
     share: 'not-shared',
     params: WorkDeviceRelease,
-    handler: async (p, c) => desktopDeviceCall(c, 'devices.release', p)
+    handler: recordUsage(
+      'desktop',
+      () => 'release',
+      async (p, c) => desktopDeviceCall(c, 'devices.release', p)
+    )
   }),
 
   defineMethod({
@@ -90,7 +109,11 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkSimulatorSettings,
-    handler: async (p, c) => workBoardCall(c, 'workspaces.updateSimulators', p)
+    handler: recordUsage(
+      'desktop',
+      () => 'pool',
+      async (p, c) => workBoardCall(c, 'workspaces.updateSimulators', p)
+    )
   }),
   defineMethod({
     name: 'workBoard.settings.update',
@@ -111,7 +134,11 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkImportDirect,
-    handler: async (p, c) => workBoardCall(c, 'importDirectWorks', p, workActor(c))
+    handler: recordUsage(
+      'desktop',
+      () => 'import',
+      async (p, c) => workBoardCall(c, 'importDirectWorks', p, workActor(c))
+    )
   }),
 
   defineMethod({
@@ -126,7 +153,11 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkWorkspaceRetry,
-    handler: async (p, c) => workBoardCall(c, 'workspaces.retryWorkspace', p.id, p)
+    handler: recordUsage(
+      'desktop',
+      () => 'retry',
+      async (p, c) => workBoardCall(c, 'workspaces.retryWorkspace', p.id, p)
+    )
   }),
   defineMethod({
     name: 'workBoard.workspace.repository.branch',
@@ -149,7 +180,11 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkPrepare,
-    handler: async (p, c) => workBoardCall(c, 'environments.prepare', p.id, p)
+    handler: recordUsage(
+      'desktop',
+      () => 'prepare',
+      async (p, c) => workBoardCall(c, 'environments.prepare', p.id, p)
+    )
   }),
   defineMethod({
     name: 'workBoard.workspace.list',
@@ -170,7 +205,11 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkWorkspaceUpdate,
-    handler: async (p, c) => workBoardCall(c, 'workspaces.updateWorkspace', p.id, p)
+    handler: recordUsage(
+      'desktop',
+      (p) => ('androidSimulator' in p || 'iosSimulator' in p ? 'bind' : undefined),
+      async (p, c) => workBoardCall(c, 'workspaces.updateWorkspace', p.id, p)
+    )
   }),
   defineMethod({
     name: 'workBoard.workspace.archive',
@@ -198,48 +237,22 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkWorkspaceRepository,
-    handler: async (p, c) => workBoardCall(c, 'workspaces.addRepository', p.id, p)
+    handler: recordUsage(
+      'desktop',
+      () => 'manageRepo',
+      async (p, c) => workBoardCall(c, 'workspaces.addRepository', p.id, p)
+    )
   }),
   defineMethod({
     name: 'workBoard.workspace.repository.remove',
     permission: 'workspace',
     share: 'not-shared',
     params: WorkWorkspaceRepository,
-    handler: async (p, c) => workBoardCall(c, 'workspaces.removeRepository', p.id, p.repositoryId)
+    handler: recordUsage(
+      'desktop',
+      () => 'manageRepo',
+      async (p, c) => workBoardCall(c, 'workspaces.removeRepository', p.id, p.repositoryId)
+    )
   }),
-  defineMethod({
-    name: 'workBoard.repositories.list',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: null,
-    handler: async (_p, c) => workBoardCall(c, 'workspaces.listRepositories')
-  }),
-  defineMethod({
-    name: 'workBoard.repositories.import',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: WorkLocalRepository,
-    handler: async (p, c) => workBoardCall(c, 'workspaces.importLocalRepository', p)
-  }),
-  defineMethod({
-    name: 'workBoard.repositories.addRemote',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: WorkRemoteRepository,
-    handler: async (p, c) => workBoardCall(c, 'workspaces.addRemoteRepository', p)
-  }),
-  defineMethod({
-    name: 'workBoard.repositories.remove',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: WorkId,
-    handler: async (p, c) => workBoardCall(c, 'store.removeRepositoryRegistration', p.id)
-  }),
-  defineMethod({
-    name: 'workBoard.repositories.update',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: WorkRepositoryUpdate,
-    handler: async (p, c) => workBoardCall(c, 'workspaces.updateRepository', p.id, p)
-  })
+  ...WORK_BOARD_REPOSITORY_METHODS
 ]

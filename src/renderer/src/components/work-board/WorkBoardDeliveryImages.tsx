@@ -1,8 +1,8 @@
+import { trackBoardUsage, boardRpc } from './work-board-rpc'
 import { useEffect, useState } from 'react'
 import { ImageOff } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorkUiEvidence } from '../../../../shared/work-items/workflow-delivery'
-import { boardRpc } from './work-board-rpc'
 import { BoardDialog } from './work-board-actions'
 
 function EvidenceImage({
@@ -77,7 +77,10 @@ export function WorkBoardDeliveryImages({ id, images }: { id: string; images: Wo
             <button
               type="button"
               key={key}
-              onClick={() => setSelected(image)}
+              onClick={() => {
+                trackBoardUsage('image')
+                setSelected(image)
+              }}
               title={image.path}
               className="min-w-0 overflow-hidden rounded-md border bg-card text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
             >

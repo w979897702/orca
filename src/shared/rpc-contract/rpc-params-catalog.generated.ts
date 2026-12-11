@@ -1244,6 +1244,7 @@ import {
   SkillUploadChunkRequestSchema,
   SkillUploadCommitRequestSchema
 } from '../skills/sharing/skill-upload-session-contract'
+import { MobileWorkUsageTrack, WorkUsageTrack } from '../work-items/feature-usage-params'
 import {
   DataReviewAck,
   DataReviewRun,
@@ -2244,6 +2245,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'mobileRelay.workBoard.stage.set': WorkStageSet,
   'mobileRelay.workBoard.unread.watch': WorkUnreadWatch,
   'mobileRelay.workBoard.update': WorkUpdate,
+  'mobileRelay.workBoard.usage.get': null,
+  'mobileRelay.workBoard.usage.track': MobileWorkUsageTrack,
   'mobileWeb.bundle.brotliRange': MobileWebBundleChunkParamsSchema,
   'mobileWeb.bundle.chunk': MobileWebBundleChunkParamsSchema,
   'mobileWeb.bundle.localeCatalog': MobileWebBundleLocaleCatalogParamsSchema,
@@ -2673,6 +2676,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'workBoard.todos.list': WorkId,
   'workBoard.undoDelete': WorkId,
   'workBoard.update': WorkUpdate,
+  'workBoard.usage.get': null,
+  'workBoard.usage.reset': null,
+  'workBoard.usage.track': WorkUsageTrack,
   'workBoard.workspace.archive': WorkId,
   'workBoard.workspace.delete': WorkPermanentDelete,
   'workBoard.workspace.get': WorkId,

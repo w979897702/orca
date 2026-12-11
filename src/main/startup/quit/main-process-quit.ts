@@ -184,7 +184,14 @@ function installWillQuitHandler(): void {
           closeWorkerStores: async () => {
             const { closeEnvironmentStore } =
               await import('../../../shared/remote-runtime/host-store/runtime-environment-store-worker-client')
-            await closeEnvironmentStore()
+            const runtime = state.core.runtime
+            await Promise.all([
+              closeEnvironmentStore(),
+              runtime &&
+                import('../../work-board/work-board-worker-client')
+                  .then(({ flushWorkBoardUsage }) => flushWorkBoardUsage(runtime))
+                  .catch(() => {})
+            ])
           },
           workerStoreDeadlineMs: quitWorkerStoreDeadlineMs(updateQuitInProgress),
           shutdownDiagnostics: async () => {

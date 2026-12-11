@@ -1,3 +1,4 @@
+import { recordUsage } from '../work-board/record-usage'
 import { defineMethod } from '../../core'
 import { workBoardCall } from './host-work-board'
 import {
@@ -25,13 +26,21 @@ export const WORK_BOARD_SCHEDULE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: ReleaseScheduleSync,
-    handler: async (p, c) => workBoardCall(c, 'schedule.sync', p)
+    handler: recordUsage(
+      'desktop',
+      (p) => (p.url ? 'schedule' : undefined),
+      async (p, c) => workBoardCall(c, 'schedule.sync', p)
+    )
   }),
   defineMethod({
     name: 'workBoard.schedule.import',
     permission: 'workspace',
     share: 'not-shared',
     params: ReleaseScheduleImport,
-    handler: async (p, c) => workBoardCall(c, 'schedule.import', p)
+    handler: recordUsage(
+      'desktop',
+      () => 'importSchedule',
+      async (p, c) => workBoardCall(c, 'schedule.import', p)
+    )
   })
 ]

@@ -1,3 +1,6 @@
+import { WORK_BOARD_USAGE_CALENDAR_METHODS } from './work-board-usage-calendar-methods'
+import { recordUsage } from '../work-board/record-usage'
+
 import { WORK_BOARD_DOC_WATCH_METHODS } from './work-board-doc-watch-methods'
 import { WORK_BOARD_REVIEW_METHODS } from '../work-board/work-board-review-methods'
 import { WORK_BOARD_DELIVERY_METHODS } from './work-board-delivery-methods'
@@ -7,12 +10,7 @@ import { WORK_BOARD_WORKSPACE_METHODS } from './work-board-workspace-methods'
 import { defineMethod } from '../../core'
 import { workBoardCall, createWork, openCoordinator, workActor } from './host-work-board'
 import {
-  ReleaseCalendarSync,
-  ReleaseCalendarSaveVersion,
-  ReleaseCalendarVersion,
   WorkPins,
-  WorkCleanupExecute,
-  WorkCleanupPreview,
   WorkContext,
   WorkCoordinator,
   WorkCreate,
@@ -29,45 +27,24 @@ import {
   WorkVersion
 } from '../../../../../shared/work-items/work-board-params'
 export const WORK_BOARD_METHODS = [
+  ...WORK_BOARD_USAGE_CALENDAR_METHODS,
+
   ...WORK_BOARD_WORKSPACE_METHODS,
   ...WORK_BOARD_SCHEDULE_METHODS,
   ...WORK_BOARD_DOC_WATCH_METHODS,
   ...WORK_BOARD_PR_METHODS,
   ...WORK_BOARD_DELIVERY_METHODS,
-  defineMethod({
-    name: 'workBoard.calendar.get',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: null,
-    handler: async (_p, c) => workBoardCall(c, 'calendar.get')
-  }),
-  defineMethod({
-    name: 'workBoard.calendar.sync',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: ReleaseCalendarSync,
-    handler: async (p, c) => workBoardCall(c, 'calendar.sync', p)
-  }),
-  defineMethod({
-    name: 'workBoard.calendar.saveVersion',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: ReleaseCalendarSaveVersion,
-    handler: async (p, c) => workBoardCall(c, 'calendar.saveVersion', p)
-  }),
-  defineMethod({
-    name: 'workBoard.calendar.deleteVersion',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: ReleaseCalendarVersion,
-    handler: async (p, c) => workBoardCall(c, 'calendar.deleteVersion', p)
-  }),
+
   defineMethod({
     name: 'workBoard.pins.set',
     permission: 'workspace',
     share: 'not-shared',
     params: WorkPins,
-    handler: async (p, c) => ({ pinnedWorkIds: await workBoardCall(c, 'setPinnedWorkIds', p.ids) })
+    handler: recordUsage(
+      'desktop',
+      (p) => ('mobilePinnedCollapsed' in p ? 'pins' : 'pin'),
+      async (p, c) => ({ pinnedWorkIds: await workBoardCall(c, 'setPinnedWorkIds', p.ids) })
+    )
   }),
 
   defineMethod({
@@ -75,12 +52,16 @@ export const WORK_BOARD_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkVersion,
-    handler: async (p, c) => {
-      if (workActor(c).actorType === 'agent') {
-        throw new Error('清理 Workspace 只能由用户确认')
+    handler: recordUsage(
+      'desktop',
+      () => 'deleteCleanup',
+      async (p, c) => {
+        if (workActor(c).actorType === 'agent') {
+          throw new Error('清理 Workspace 只能由用户确认')
+        }
+        return workBoardCall(c, 'deleteWithCleanup', p.id, p)
       }
-      return workBoardCall(c, 'deleteWithCleanup', p.id, p)
-    }
+    )
   }),
 
   defineMethod({
@@ -102,23 +83,36 @@ export const WORK_BOARD_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkCreate,
-    handler: createWork
+    handler: recordUsage('desktop', (p) => (p.directDirectory ? 'direct' : 'create'), createWork)
   }),
   defineMethod({
     name: 'workBoard.update',
     permission: 'workspace',
     share: 'not-shared',
     params: WorkUpdate,
-    handler: async (p, c) => {
-      return workBoardCall(c, 'update', p.id, p, workActor(c))
-    }
+    handler: recordUsage(
+      'desktop',
+      (p, r) =>
+        r && typeof r === 'object' && 'confirmation' in r
+          ? undefined
+          : p.status === 'done'
+            ? 'complete'
+            : 'edit',
+      async (p, c) => {
+        return workBoardCall(c, 'update', p.id, p, workActor(c))
+      }
+    )
   }),
   defineMethod({
     name: 'workBoard.autoPilot.set',
     permission: 'workspace',
     share: 'not-shared',
     params: WorkAutoPilotSet,
-    handler: async (p, c) => workBoardCall(c, 'workItems.setAutoPilot', p.id, p)
+    handler: recordUsage(
+      'desktop',
+      () => 'pilot',
+      async (p, c) => workBoardCall(c, 'workItems.setAutoPilot', p.id, p)
+    )
   }),
   defineMethod({
     name: 'workBoard.stage.set',
@@ -132,30 +126,46 @@ export const WORK_BOARD_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkVersion,
-    handler: async (p, c) => workBoardCall(c, 'deleteItem', p.id, p)
+    handler: recordUsage(
+      'desktop',
+      () => 'delete',
+      async (p, c) => workBoardCall(c, 'deleteItem', p.id, p)
+    )
   }),
   defineMethod({
     name: 'workBoard.undoDelete',
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
-    handler: async (p, c) => workBoardCall(c, 'undoDelete', p.id)
+    handler: recordUsage(
+      'desktop',
+      () => 'undo',
+      async (p, c) => workBoardCall(c, 'undoDelete', p.id)
+    )
   }),
   defineMethod({
     name: 'workBoard.move',
     permission: 'workspace',
     share: 'not-shared',
     params: WorkMove,
-    handler: async (p, c) => {
-      return workBoardCall(c, 'move', p.id, p, workActor(c))
-    }
+    handler: recordUsage(
+      'desktop',
+      (p) => (p.targetStatus === 'done' ? 'complete' : 'sort'),
+      async (p, c) => {
+        return workBoardCall(c, 'move', p.id, p, workActor(c))
+      }
+    )
   }),
   defineMethod({
     name: 'workBoard.group.move',
     permission: 'workspace',
     share: 'not-shared',
     params: WorkGroupMove,
-    handler: async (p, c) => workBoardCall(c, 'workItems.moveGroup', p)
+    handler: recordUsage(
+      'desktop',
+      () => 'sort',
+      async (p, c) => workBoardCall(c, 'workItems.moveGroup', p)
+    )
   }),
   defineMethod({
     name: 'workBoard.todos.drafts',
@@ -183,7 +193,11 @@ export const WORK_BOARD_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkTodo,
-    handler: async (p, c) => workBoardCall(c, 'workItems.changeTodo', p.id, p, workActor(c))
+    handler: recordUsage(
+      'desktop',
+      () => 'todo',
+      async (p, c) => workBoardCall(c, 'workItems.changeTodo', p.id, p, workActor(c))
+    )
   }),
   defineMethod({
     name: 'workBoard.context',
@@ -209,7 +223,11 @@ export const WORK_BOARD_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkCoordinator,
-    handler: openCoordinator
+    handler: recordUsage(
+      'desktop',
+      (p) => ('presentation' in p && p.presentation === 'background' ? undefined : 'coordinator'),
+      openCoordinator
+    )
   }),
   defineMethod({
     name: 'workBoard.sessions.link',
@@ -218,37 +236,7 @@ export const WORK_BOARD_METHODS = [
     params: WorkSession,
     handler: async (p, c) => workBoardCall(c, 'linkSession', p.id, p)
   }),
-  defineMethod({
-    name: 'workBoard.cleanup.preview',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: WorkCleanupPreview,
-    handler: async (p, c) => {
-      if (workActor(c).actorType === 'agent') {
-        throw new Error('清理 Workspace 只能由用户确认')
-      }
-      return workBoardCall(c, 'cleanup.preview', p)
-    }
-  }),
-  defineMethod({
-    name: 'workBoard.cleanup.execute',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: WorkCleanupExecute,
-    handler: async (p, c) => {
-      if (workActor(c).actorType === 'agent') {
-        throw new Error('清理 Workspace 只能由用户确认')
-      }
-      return workBoardCall(c, 'cleanup.execute', p)
-    }
-  }),
-  defineMethod({
-    name: 'workBoard.cleanup.job',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: WorkId,
-    handler: async (p, c) => workBoardCall(c, 'cleanup.getJob', p.id)
-  }),
+
   defineMethod({
     name: 'workBoard.settings',
     permission: 'workspace',

@@ -1,3 +1,4 @@
+import { trackBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { useEffect, useEffectEvent, useState } from 'react'
 import {
   Select,
@@ -17,7 +18,6 @@ import {
 } from '@/components/ui/context-menu'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { WorkBoardStagePanel, type StagePanelContext } from './WorkBoardStagePanel'
-import { boardRpc, type Item } from './work-board-rpc'
 import { useAppStore } from '@/store'
 import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { loadWorkChatSender, workChatTab, workSessionKey } from './work-board-session'
@@ -148,6 +148,7 @@ export function WorkBoardStageStrip({
           }
         })
     await operation
+      .then(() => trackBoardUsage(status ? 'state' : 'run'))
       .catch((error) => {
         toast.error(error instanceof Error ? error.message : String(error))
       })
@@ -203,7 +204,12 @@ export function WorkBoardStageStrip({
                   data-stage={stage}
                   data-status={status}
                   aria-label={`${index + 1}. ${labels[stage]} · ${statuses[status]}`}
-                  onClick={() => setSelectedStage(selectedStage === stage ? null : stage)}
+                  onClick={() => {
+                    if (selectedStage !== stage) {
+                      trackBoardUsage('panel')
+                    }
+                    setSelectedStage(selectedStage === stage ? null : stage)
+                  }}
                 >
                   {pending === stage ? (
                     <Loader2 aria-hidden className="size-3 motion-safe:animate-spin" />

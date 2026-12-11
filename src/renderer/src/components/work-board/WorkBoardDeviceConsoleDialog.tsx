@@ -1,6 +1,6 @@
+import { trackBoardUsage, withBoardUsage, boardRpc } from './work-board-rpc'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { toast } from 'sonner'
-import { boardRpc } from './work-board-rpc'
 import { Cpu, RefreshCw, Search, Settings2, Smartphone, Usb } from 'lucide-react'
 import { isMacUserAgent } from '@/app-shell/platform/user-agent-platform'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
@@ -261,10 +261,15 @@ export function WorkBoardDeviceConsoleDialog({
                 value={query}
                 aria-label={deviceText('search')}
                 placeholder={deviceText('search')}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  if (!query.trim() && e.target.value.trim()) {
+                    trackBoardUsage('searchDevice')
+                  }
+                  setQuery(e.target.value)
+                }}
               />
             </div>
-            <Tabs value={platform} onValueChange={setPlatform}>
+            <Tabs value={platform} onValueChange={withBoardUsage('platform', setPlatform)}>
               <TabsList size="segmented" className="w-full">
                 {['all', 'ios', 'android'].map((k) => (
                   <TabsTrigger key={k} value={k}>

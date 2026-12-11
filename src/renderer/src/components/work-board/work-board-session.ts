@@ -1,6 +1,6 @@
+import { trackBoardUsage, boardRpc } from './work-board-rpc'
 import { createWorkspaceTabCloseCommands } from '@/lib/workspace/tabs/close/workspace-tab-close-commands'
 import { closeTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-actions'
-import { boardRpc } from './work-board-rpc'
 import { useAppStore } from '@/store'
 import { findStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
 import { revealStructuredSession } from '@/lib/agent-session/open/structured-session-restore'
@@ -22,9 +22,9 @@ export function recordWorkBoardSession({
   worktreeId,
   title
 }: WorkBoardReceipt): void {
-  void boardRpc('sessions.link', { id: workId, kind, sessionId, worktreeId, title }).catch(
-    (error) => toast.error(String(error))
-  )
+  void boardRpc('sessions.link', { id: workId, kind, sessionId, worktreeId, title })
+    .then(() => trackBoardUsage('session'))
+    .catch((error) => toast.error(String(error)))
 }
 
 export async function openWorkBoardSession(session: WorkBoardSession): Promise<void> {

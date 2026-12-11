@@ -1,3 +1,4 @@
+import { trackBoardUsage } from '@/components/work-board/work-board-rpc'
 import { MessageSquare } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
@@ -76,7 +77,10 @@ export function WorkspaceCoordinatorMenuItem({
     <Item
       onSelect={() =>
         void bind(worktreeId, active ? null : workspaceCoordinatorKey(kind, entityId), host)
-          .then(onChanged)
+          .then(() => {
+            trackBoardUsage('primary')
+            onChanged?.()
+          })
           .catch((error: unknown) => toast.error(String(error)))
       }
     >

@@ -60,6 +60,7 @@ export {
   type WorkBoardGroupSection
 } from './work-board-model'
 
+import { useMobileBoardUsage, mobileUsageAction, trackMobileSearch } from './feature-usage'
 const NO_CHANGES: NonNullable<MobileWorkBoardProps['scheduleChanges']> = []
 
 export function MobileWorkBoard({
@@ -90,6 +91,7 @@ export function MobileWorkBoard({
   hostName,
   ...reviewActions
 }: MobileWorkBoardProps) {
+  const usage = useMobileBoardUsage()
   const t = useMobileTranslation()
   const styles = useUiStyles(workBoardStylesSheet)
   const insets = useSafeAreaInsets()
@@ -142,9 +144,9 @@ export function MobileWorkBoard({
   )
   const regularDecisionsCount = regular.filter((i) => needsDecision(i, prStatuses)).length
   const entries = cockpitEntries(pinned, pinnedCollapsed, regular, prStatuses, decisionsOnly)
-  function details(item: MobileWorkBoardItem) {
+  const details = mobileUsageAction(usage, 'detail', (item: MobileWorkBoardItem) =>
     setSelectedItemId(item.id)
-  }
+  )
   async function open(item: MobileWorkBoardItem) {
     if (!onOpenCoordinator || disconnected || request.current) {
       return
@@ -226,7 +228,7 @@ export function MobileWorkBoard({
                   icon={CheckmarkCircle02Icon}
                   label={t('workBoard.brief.title', 'Today’s focus')}
 
-                  onPress={() => setAgenda('brief')}
+                  onPress={mobileUsageAction(usage, 'brief', () => setAgenda('brief'))}
                 />
                 <View pointerEvents="none" style={styles.badgeAnchor}>
                   <Badge count={focusCount} onIcon />
@@ -237,7 +239,7 @@ export function MobileWorkBoard({
                 variant="tonal"
                 icon={Calendar03Icon}
                 label={t('workBoard.calendar.title', 'Release calendar')}
-                onPress={() => setAgenda('calendar')}
+                onPress={mobileUsageAction(usage, 'releases', () => setAgenda('calendar'))}
               />
               <IconButton
                 compact
@@ -259,14 +261,14 @@ export function MobileWorkBoard({
           }
           showSearch={items.length > 0}
           query={query}
-          setQuery={setQuery}
+          setQuery={trackMobileSearch(query, usage, setQuery)}
           decisionLabel={t('workBoard.decisions', 'Decisions')}
           count={regularDecisionsCount}
           decisionsOnly={decisionsOnly}
-          toggle={() => setDecisionsOnly(!decisionsOnly)}
+          toggle={mobileUsageAction(usage, 'decisions', () => setDecisionsOnly(!decisionsOnly))}
           versions={versions}
           selectedVersion={version}
-          pickVersion={setVersion}
+          pickVersion={mobileUsageAction(usage, 'version', setVersion)}
           today={today}
         />
         {!!openError && (

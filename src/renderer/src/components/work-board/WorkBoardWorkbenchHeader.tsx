@@ -1,3 +1,4 @@
+import { trackBoardUsage, withBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { ArrowRight, ArrowUpRight, MoreHorizontal, PanelRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -10,7 +11,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
-import { boardRpc, type Item } from './work-board-rpc'
 import { WorkBoardCommandStatus } from './WorkBoardCommandStatus'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import { useBoardLabels } from './work-board-labels'
@@ -72,7 +72,14 @@ export function WorkBoardWorkbenchHeader({
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-1">
         {otherDecisions > 0 && (
-          <Button size="xs" variant="outline" onClick={nextDecision}>
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => {
+              trackBoardUsage('next')
+              nextDecision?.()
+            }}
+          >
             {t('workBoard.cockpit.nextDecision', 'Next decision ({{count}})', {
               count: otherDecisions
             })}{' '}
@@ -85,7 +92,7 @@ export function WorkBoardWorkbenchHeader({
           aria-label={detailsLabel}
           title={detailsLabel}
           aria-pressed={details}
-          onClick={() => toggleDetails()}
+          onClick={withBoardUsage('detail', toggleDetails)}
         >
           <PanelRight />
           <span className="max-sm:hidden">{detailsLabel}</span>
@@ -98,6 +105,7 @@ export function WorkBoardWorkbenchHeader({
                 id: item.id,
                 presentation: 'background'
               })
+              trackBoardUsage('coordinator')
               await onStartCoordinator(key)
             }}
           >

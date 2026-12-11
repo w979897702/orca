@@ -1,3 +1,4 @@
+import { trackBoardUsage, type Item } from './work-board-rpc'
 import { Badge } from '@/components/ui/badge'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -5,7 +6,6 @@ import {
   type WorkPrStatus
 } from '../../../../shared/work-items/pr-status'
 import { Action } from './work-board-actions'
-import type { Item } from './work-board-rpc'
 import { sendWorkCoordinatorInstruction } from './work-board-session'
 
 export function WorkBoardPrBadges({ item, pr }: { item: Item; pr: WorkPrStatus }) {
@@ -46,7 +46,10 @@ export function WorkBoardPrBadges({ item, pr }: { item: Item; pr: WorkPrStatus }
         <Action
           size="xs"
           run={() =>
-            sendWorkCoordinatorInstruction(item.id, buildPrActionInstruction(item, pr, 'fix_ci'))
+            sendWorkCoordinatorInstruction(
+              item.id,
+              buildPrActionInstruction(item, pr, 'fix_ci')
+            ).then(() => trackBoardUsage('fixCi'))
           }
         >
           {t('workBoard.sentinel.fixCi', 'Dispatch CI fix')}
@@ -59,7 +62,7 @@ export function WorkBoardPrBadges({ item, pr }: { item: Item; pr: WorkPrStatus }
             sendWorkCoordinatorInstruction(
               item.id,
               buildPrActionInstruction(item, pr, 'address_review')
-            )
+            ).then(() => trackBoardUsage('review'))
           }
         >
           {t('workBoard.sentinel.fixReview', 'Dispatch review fixes')}

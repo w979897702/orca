@@ -13,6 +13,11 @@ import {
   structuredOpenTabs,
   structuredOpenReveal
 } from '../../session/native-chat/agent-session/mobile-structured-session-open-rpc'
+import {
+  MobileBoardUsage,
+  trackMobileUsage,
+  useTrackBoardVisit
+} from '../../work-board/feature-usage'
 import { useMemo, useState } from 'react'
 import { useWorkBoardRefresh } from './use-work-board-refresh'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -66,6 +71,7 @@ export default function HostWorkBoard({
   }
   // subscribed 由主机页的 useFocusEffect 驱动，嵌入式列表则跟随挂载状态。
   const active = subscribed && connected && Boolean(client)
+  useTrackBoardVisit(subscribed, active, client)
   const board = useQuery({
     queryKey: ['work-board', hostId],
     queryFn: async () => {
@@ -254,140 +260,144 @@ export default function HostWorkBoard({
     })
   }
   return (
-    <MobileWorkBoard
-      key={hostId}
-      hostId={hostId}
-      calendar={authFailed ? undefined : board.data?.calendar}
-      prStatuses={authFailed ? undefined : board.data?.prStatuses}
-      scheduleChanges={authFailed ? undefined : board.data?.scheduleChanges}
-      scheduleUnreadCount={authFailed ? undefined : board.data?.scheduleUnreadCount}
-      hostName={hostName}
-      disconnected={!connected}
-      unreadIds={unreadIds}
-      items={authFailed ? [] : (board.data?.items ?? [])}
-      loading={board.isFetching}
-      error={
-        !connected
-          ? t('session.routeHelpers.disconnected', 'Disconnected')
-          : (board.error?.message ?? null)
-      }
-      onRefresh={() => {
-        if (connected) {
-          void board.refetch()
-        } else {
-          reconnect?.()
+    <MobileBoardUsage.Provider value={client}>
+      <MobileWorkBoard
+        key={hostId}
+        hostId={hostId}
+        calendar={authFailed ? undefined : board.data?.calendar}
+        prStatuses={authFailed ? undefined : board.data?.prStatuses}
+        scheduleChanges={authFailed ? undefined : board.data?.scheduleChanges}
+        scheduleUnreadCount={authFailed ? undefined : board.data?.scheduleUnreadCount}
+        hostName={hostName}
+        disconnected={!connected}
+        unreadIds={unreadIds}
+        items={authFailed ? [] : (board.data?.items ?? [])}
+        loading={board.isFetching}
+        error={
+          !connected
+            ? t('session.routeHelpers.disconnected', 'Disconnected')
+            : (board.error?.message ?? null)
         }
-      }}
-      onCreate={async (input) => {
-        const created = z
-          .object({ id: z.string().min(1) })
-          .parse(await request('mobileRelay.workBoard.create', input))
-        void board.refetch()
-        return created.id
-      }}
-      onChoices={async (id) =>
-        z
-          .array(z.object({ key: z.string(), title: z.string(), agent: z.string() }))
-          .parse(await request('mobileRelay.workBoard.coordinatorChoices', { id }))
-      }
-      {...(canReview ? versionReviewActions(request, board.refetch, showReview) : {})}
-      dataReviewAcks={authFailed ? undefined : board.data?.dataReviewAcks}
-      onOpenCoordinator={async (item, current, selected) => {
-        if (!client) {
-          throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
-        }
-        let target = item.coordinator
-        if (selected || !target) {
-          const opened = await request('mobileRelay.workBoard.openCoordinator', {
-            id: item.id,
-            selected,
-            presentation: 'background'
-          })
-          void board.refetch()
-          target = z.object({ session: coordinator }).parse(opened).session
-        }
-        await revealCoordinator(target, current, async (worktreeId, paneKey) => {
-          // 会话已确认可打开；先向主机发已读请求，切页后原页面的桥可能随即关闭。
-          const receipt =
-            unreadScopeVersion && request('mobileRelay.workBoard.read', { id: item.id })
-          open(worktreeId, paneKey)
-          if (receipt) {
-            await receipt
-            void cache.invalidateQueries({ queryKey: unreadKey })
+        onRefresh={() => {
+          trackMobileUsage(client, 'refresh')
+          if (connected) {
+            void board.refetch()
+          } else {
+            reconnect?.()
           }
-        })
-      }}
-      docWatch={authFailed ? undefined : board.data?.docWatch}
-      onDocAction={docWatchAction(change, async (id, current) =>
-        finishInstruction(
-          stageResult.parse(
-            await change('mobileRelay.workBoard.stage.run', { id, action: 'review_docs' })
-          ),
-          current
-        )
-      )}
-      onRepair={async (item, prUrl, action, current) => {
-        const result = stageResult.parse(
-          await change('mobileRelay.workBoard.stage.run', { id: item.id, prUrl, action })
-        )
-        await finishInstruction(result, current)
-      }}
-      workflowActions={{
-        update: async (id, ifVersion, patch) =>
-          mutationResult.parse(
-            await change('mobileRelay.workBoard.update', { id, ifVersion, ...patch })
-          ),
-        setPilot: async (id, untilStage) =>
-          mutationResult.parse(
-            await change('mobileRelay.workBoard.autoPilot.set', { id, untilStage })
-          ),
-        setStage: async (item, stage, status) => {
-          await change('mobileRelay.workBoard.stage.set', {
-            id: item.id,
-            stage,
-            status,
-            ifStageUpdatedAt: item.workflowStages?.[stage]?.updatedAt ?? null
-          })
-        },
-        runStage: async (item, stage, current) => {
-          const result = stageResult.parse(
-            await change('mobileRelay.workBoard.stage.run', {
+        }}
+        onCreate={async (input) => {
+          const created = z
+            .object({ id: z.string().min(1) })
+            .parse(await request('mobileRelay.workBoard.create', input))
+          void board.refetch()
+          return created.id
+        }}
+        onChoices={async (id) =>
+          z
+            .array(z.object({ key: z.string(), title: z.string(), agent: z.string() }))
+            .parse(await request('mobileRelay.workBoard.coordinatorChoices', { id }))
+        }
+        {...(canReview ? versionReviewActions(request, board.refetch, showReview) : {})}
+        dataReviewAcks={authFailed ? undefined : board.data?.dataReviewAcks}
+        onOpenCoordinator={async (item, current, selected) => {
+          if (!client) {
+            throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
+          }
+          let target = item.coordinator
+          if (selected || !target) {
+            const opened = await request('mobileRelay.workBoard.openCoordinator', {
               id: item.id,
-              stage,
-              ifStageUpdatedAt: item.workflowStages?.[stage]?.updatedAt ?? null
+              selected,
+              presentation: 'background'
             })
+            void board.refetch()
+            target = z.object({ session: coordinator }).parse(opened).session
+          }
+          await revealCoordinator(target, current, async (worktreeId, paneKey) => {
+            // 会话已确认可打开；先向主机发已读请求，切页后原页面的桥可能随即关闭。
+            const receipt =
+              unreadScopeVersion && request('mobileRelay.workBoard.read', { id: item.id })
+            trackMobileUsage(client, 'coordinator')
+            open(worktreeId, paneKey)
+            if (receipt) {
+              await receipt
+              void cache.invalidateQueries({ queryKey: unreadKey })
+            }
+          })
+        }}
+        docWatch={authFailed ? undefined : board.data?.docWatch}
+        onDocAction={docWatchAction(change, async (id, current) =>
+          finishInstruction(
+            stageResult.parse(
+              await change('mobileRelay.workBoard.stage.run', { id, action: 'review_docs' })
+            ),
+            current
+          )
+        )}
+        onRepair={async (item, prUrl, action, current) => {
+          const result = stageResult.parse(
+            await change('mobileRelay.workBoard.stage.run', { id: item.id, prUrl, action })
           )
           await finishInstruction(result, current)
-        }
-      }}
-      selectedItemId={selectedItemId}
-      onSelectItem={setSelectedItemId}
-      pinnedWorkIds={authFailed ? undefined : board.data?.pinnedWorkIds}
-      mobilePinnedCollapsed={authFailed ? undefined : board.data?.mobilePinnedCollapsed}
-      onSetPinnedCollapsed={async (collapsed) => {
-        const { mobilePinnedCollapsed } = z
-          .object({ mobilePinnedCollapsed: z.boolean() })
-          .parse(
-            await request('mobileRelay.workBoard.pins.set', { mobilePinnedCollapsed: collapsed })
+        }}
+        workflowActions={{
+          update: async (id, ifVersion, patch) =>
+            mutationResult.parse(
+              await change('mobileRelay.workBoard.update', { id, ifVersion, ...patch })
+            ),
+          setPilot: async (id, untilStage) =>
+            mutationResult.parse(
+              await change('mobileRelay.workBoard.autoPilot.set', { id, untilStage })
+            ),
+          setStage: async (item, stage, status) => {
+            await change('mobileRelay.workBoard.stage.set', {
+              id: item.id,
+              stage,
+              status,
+              ifStageUpdatedAt: item.workflowStages?.[stage]?.updatedAt ?? null
+            })
+          },
+          runStage: async (item, stage, current) => {
+            const result = stageResult.parse(
+              await change('mobileRelay.workBoard.stage.run', {
+                id: item.id,
+                stage,
+                ifStageUpdatedAt: item.workflowStages?.[stage]?.updatedAt ?? null
+              })
+            )
+            await finishInstruction(result, current)
+          }
+        }}
+        selectedItemId={selectedItemId}
+        onSelectItem={setSelectedItemId}
+        pinnedWorkIds={authFailed ? undefined : board.data?.pinnedWorkIds}
+        mobilePinnedCollapsed={authFailed ? undefined : board.data?.mobilePinnedCollapsed}
+        onSetPinnedCollapsed={async (collapsed) => {
+          const { mobilePinnedCollapsed } = z
+            .object({ mobilePinnedCollapsed: z.boolean() })
+            .parse(
+              await request('mobileRelay.workBoard.pins.set', { mobilePinnedCollapsed: collapsed })
+            )
+          const queryKey = ['work-board', hostId]
+          await cache.cancelQueries({ queryKey })
+          cache.setQueryData<typeof board.data>(
+            queryKey,
+            (previous) => previous && { ...previous, mobilePinnedCollapsed }
           )
-        const queryKey = ['work-board', hostId]
-        await cache.cancelQueries({ queryKey })
-        cache.setQueryData<typeof board.data>(
-          queryKey,
-          (previous) => previous && { ...previous, mobilePinnedCollapsed }
-        )
-      }}
-      onSetPins={async (ids) => {
-        const { pinnedWorkIds } = z
-          .object({ pinnedWorkIds: z.array(z.string()) })
-          .parse(await request('mobileRelay.workBoard.pins.set', { ids }))
-        const queryKey = ['work-board', hostId]
-        await cache.cancelQueries({ queryKey })
-        cache.setQueryData<typeof board.data>(
-          queryKey,
-          (previous) => previous && { ...previous, pinnedWorkIds }
-        )
-      }}
-    />
+        }}
+        onSetPins={async (ids) => {
+          const { pinnedWorkIds } = z
+            .object({ pinnedWorkIds: z.array(z.string()) })
+            .parse(await request('mobileRelay.workBoard.pins.set', { ids }))
+          const queryKey = ['work-board', hostId]
+          await cache.cancelQueries({ queryKey })
+          cache.setQueryData<typeof board.data>(
+            queryKey,
+            (previous) => previous && { ...previous, pinnedWorkIds }
+          )
+        }}
+      />
+    </MobileBoardUsage.Provider>
   )
 }

@@ -1,3 +1,4 @@
+import { recordUsage } from '../work-board/record-usage'
 import { defineMethod } from '../../core'
 import { workBoardCall } from './host-work-board'
 import { WorkPrRefresh } from '../../../../../shared/work-items/work-board-params'
@@ -15,6 +16,10 @@ export const WORK_BOARD_PR_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkPrRefresh,
-    handler: async (p, c) => workBoardCall(c, 'pr.refresh', p)
+    handler: recordUsage(
+      'desktop',
+      (p) => (p.workId ? 'pr' : undefined),
+      async (p, c) => workBoardCall(c, 'pr.refresh', p)
+    )
   })
 ]

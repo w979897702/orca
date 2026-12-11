@@ -1,3 +1,4 @@
+import { trackBoardUsage } from './work-board-rpc'
 import type { ReviewWindow } from '../../../../shared/work-items/data-review'
 import {
   BarChart3,
@@ -96,6 +97,7 @@ export function WorkBoardDailyBriefDialog({
           variant="default"
           run={async () => {
             await window.api.ui.writeClipboardText(formatDailyBriefMarkdown(brief))
+            trackBoardUsage('copyBrief')
             toast.success(t('workBoard.brief.copied', 'Daily brief copied'))
           }}
         >

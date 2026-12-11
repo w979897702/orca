@@ -1,7 +1,8 @@
+import { simulator } from './work-simulator-command'
+import { withWorkUsage } from './work-feature-usage'
 import { randomUUID } from 'node:crypto'
-import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { mobileWorkBoardItem } from '../../shared/work-items/mobile-work-board'
-import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
+import type { HandlerContext } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { resolveRepoPathArgument } from '../projects/repo-path-arguments'
 import {
@@ -32,8 +33,6 @@ type Workspace = {
   repositories: { repositoryId: string }[]
 }
 type Detail = { item: Item; workspace: Workspace | null }
-type Repository = { id: string; defaultBranch: string }
-type Lease = { owner: string; selector: string; leaseId: string }
 
 function summary(item: Item) {
   return [item.identifier, item.status, item.groupName || '未分组', item.title].join('\t')
@@ -146,7 +145,11 @@ async function repoList(ctx: HandlerContext) {
   const workspace = exclusiveWorkspace(response.result)
   const catalog =
     ctx.flags.get('full') === true
-      ? (await ctx.client.call<Repository[]>('workBoard.repositories.list')).result
+      ? (
+          await ctx.client.call<{ id: string; defaultBranch: string }[]>(
+            'workBoard.repositories.list'
+          )
+        ).result
       : undefined
   printResult(
     {
@@ -214,9 +217,9 @@ async function repoAdd(ctx: HandlerContext) {
   }
   const base =
     baseBranch ??
-    (await ctx.client.call<Repository[]>('workBoard.repositories.list')).result.find(
-      (repo) => repo.id === repositoryId
-    )?.defaultBranch
+    (
+      await ctx.client.call<{ id: string; defaultBranch: string }[]>('workBoard.repositories.list')
+    ).result.find((repo) => repo.id === repositoryId)?.defaultBranch
   if (!base) {
     invalid('未找到已登记仓库的默认分支，请核对仓库目录')
   }
@@ -228,63 +231,7 @@ async function repoAdd(ctx: HandlerContext) {
   printResult({ ...prepared, result: prepared.result.workspace }, ctx.json, details)
 }
 
-async function simulator(
-  ctx: HandlerContext,
-  action: 'status' | 'acquire' | 'release' | 'reclaim'
-) {
-  const id = required(ctx, 'id')
-  const platform = flag(ctx, 'platform', ['ios', 'android'])
-  if (action === 'status') {
-    const platforms = platform ? [platform] : ['android', 'ios']
-    const rows = await Promise.all(
-      platforms.map((platform) =>
-        ctx.client.call<{ leases: Lease[] }>('workBoard.simulator.status', { id, platform })
-      )
-    )
-    const leases = rows.flatMap((row, i) =>
-      row.result.leases.map((lease) => ({ ...lease, platform: platforms[i] }))
-    )
-    const coordinator =
-      ctx.flags.get('include-coordinator') === true
-        ? ((await ctx.client.call<Detail>('workBoard.get', { id })).result.item.orcaCoordinator ??
-          null)
-        : undefined
-    printResult({ ...rows[0], result: { leases, coordinator } }, ctx.json, details)
-    return
-  }
-  if (!platform) {
-    invalid('缺少 --platform')
-  }
-  const params: Record<string, unknown> = { id, platform }
-  if (action === 'release') {
-    let leaseId = flag(ctx, 'lease-id')
-    if (!leaseId) {
-      const owner = readInjectedAgentSessionId()
-      const response = await ctx.client.call<{ leases: Lease[] }>('workBoard.simulator.status', {
-        id,
-        platform
-      })
-      leaseId = response.result.leases.find((lease) => lease.owner === owner)?.leaseId
-      if (!leaseId) {
-        invalid('未找到当前会话的租约，请指定领取时返回的 --lease-id')
-      }
-    }
-    params.leaseId = leaseId
-  }
-  if (action === 'reclaim') {
-    if (ctx.flags.get('owner-stopped') !== true) {
-      invalid('核实原会话已停止后传入 --owner-stopped')
-    }
-    Object.assign(params, {
-      leaseId: required(ctx, 'lease-id'),
-      owner: required(ctx, 'owner'),
-      selector: required(ctx, 'selector'),
-      ownerStopped: true
-    })
-  }
-  printResult(await ctx.client.call(`workBoard.simulator.${action}`, params), ctx.json, details)
-}
-export const WORK_HANDLERS: Record<string, CommandHandler> = {
+export const WORK_HANDLERS = withWorkUsage({
   'work list': list,
   'work get': (ctx) => read(ctx, 'get'),
   'work context': (ctx) => read(ctx, 'context'),
@@ -310,4 +257,4 @@ export const WORK_HANDLERS: Record<string, CommandHandler> = {
   'work simulator release': (ctx) => simulator(ctx, 'release'),
   'work simulator acquire': (ctx) => simulator(ctx, 'acquire'),
   'work simulator reclaim': (ctx) => simulator(ctx, 'reclaim')
-}
+})

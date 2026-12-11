@@ -1,6 +1,6 @@
+import { trackBoardUsage, type Workspace } from './work-board-rpc'
 import { useTranslate } from '@/i18n/use-translate'
 import { Action } from './work-board-actions'
-import type { Workspace } from './work-board-rpc'
 export function OpenZed({ space, detail }: { space: Workspace; detail?: boolean }) {
   const t = useTranslate()
   return (
@@ -15,6 +15,9 @@ export function OpenZed({ space, detail }: { space: Workspace; detail?: boolean 
           ownerHostId: 'local',
           builtInEditorId: 'zed'
         })
+        if (r.ok) {
+          trackBoardUsage('zed')
+        }
         if (!r.ok) {
           throw new Error(
             t('workBoard.native.couldNotOpenZedValue0', 'Could not open Zed · {{value0}}', {

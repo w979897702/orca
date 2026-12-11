@@ -1,9 +1,9 @@
+import { trackBoardUsage, boardRpc, type Item, type Choice, type Workspace } from './work-board-rpc'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { useTranslate } from '@/i18n/use-translate'
 import { useState, useEffect, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { withBoardActionCleanup } from './work-board-actions'
-import { boardRpc, type Item, type Choice, type Workspace } from './work-board-rpc'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
 import { workSessionKey } from './work-board-session'
 import { readWorkBoardActivity } from './work-board-activity'
@@ -40,6 +40,7 @@ export async function newWorkSession(
         t('workBoard.native.coordinatorSessionIsUnavailable', 'Coordinator session is unavailable')
       )
     }
+    trackBoardUsage('session')
     return `orca:chat:${result.outcome.sessionId}`
   }
   const state = useAppStore.getState()

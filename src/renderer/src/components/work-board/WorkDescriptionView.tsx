@@ -1,3 +1,9 @@
+import type { Item } from './work-board-rpc'
+export type WorkDescriptionDraft = {
+  title: string
+  description: string
+  original: Pick<Item, 'title' | 'description'>
+}
 const brandIcons = { 'feishu.cn': '飞', 'figma.com': 'Fg', 'github.com': 'GH' } as const
 import { CommentMarkdownAsync } from '@/components/comment-markdown/comment-markdown-lazy'
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
