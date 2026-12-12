@@ -16,7 +16,7 @@ export type ReleaseVersionEntry = ReleaseDates & {
   source: 'feishu' | 'manual' | 'merged'
 }
 export type ReleaseCalendarHealth = {
-  status: 'ready' | 'missing_scope' | 'needs_auth' | 'unavailable' | 'error'
+  status: 'unconfigured' | 'ready' | 'missing_scope' | 'needs_auth' | 'unavailable' | 'error'
   message?: string
   hint?: string
   fixCommand?: string

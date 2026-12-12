@@ -21,7 +21,7 @@ export function useWorkBoardData(
       if (revision.current === seq) {
         receivePins(next.snapshot.pinnedWorkIds, pinsAtStart)
         setData(next)
-        setError('')
+        setError(next.sourceError)
       }
     } catch (e) {
       if (revision.current === seq) {

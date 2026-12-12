@@ -9472,6 +9472,7 @@
       "simulator": "{{platform}} simulator · {{name}}"
     },
     "brief": {
+      "ready": "Ready to finish",
       "prAlerts": "PR alerts",
       "schedule": "Schedule changes",
       "title": "Today’s focus",
@@ -9485,6 +9486,8 @@
       "observations": "Post-release observations",
       "reviewWindow": "Day {{day}} review",
       "daysLive": "{{days}} days since release",
+      "viewReview": "View review",
+      "reviewRunning": "Review in progress",
       "startReview": "Start review",
       "observed": "Mark observed",
       "runFactAudit": "FACT audit",

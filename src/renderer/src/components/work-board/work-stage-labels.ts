@@ -26,15 +26,9 @@ export { currentWorkStage } from '../../../../shared/work-items/workflow-stages'
 
 export function nextWorkStage(item: Item) {
   const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
-  let previous: WorkflowStageId | undefined
-  for (const stage of stages) {
-    const status = item.workflowStages[stage]?.status ?? 'idle'
-    if (status === 'done') {
-      previous = stage
-    }
-    if (previous && status === 'idle') {
-      return { previous, next: stage }
-    }
+  if (stages.some((id) => item.workflowStages[id]?.status === 'in_progress')) {
+    return undefined
   }
-  return undefined
+  const next = stages.find((id) => (item.workflowStages[id]?.status ?? 'idle') === 'idle')
+  return next ? { next } : undefined
 }

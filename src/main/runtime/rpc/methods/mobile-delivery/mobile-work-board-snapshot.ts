@@ -1,3 +1,4 @@
+import { parseGitHubPrUrl } from '../../../../../shared/work-items/pr-status'
 import { isDeepStrictEqual } from 'node:util'
 import type { WorkUnreadTarget } from '../../../../../shared/work-items/work-board-session'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
@@ -12,6 +13,7 @@ import * as z from 'zod'
 const displayedBoard = lazyZodSchema(() =>
   z.object({
     mobilePinnedCollapsed: mobileWorkBoardSnapshot.shape.mobilePinnedCollapsed,
+    dataReviewDispatches: mobileWorkBoardSnapshot.shape.dataReviewDispatches,
     dataReviewAcks: mobileWorkBoardSnapshot.shape.dataReviewAcks,
     pinnedWorkIds: mobileWorkBoardSnapshot.shape.pinnedWorkIds,
     items: z.array(
@@ -44,6 +46,7 @@ const displayedBoard = lazyZodSchema(() =>
           display: z
             .object({
               status: mobileWorkBoardItem.shape.status,
+              runningCount: z.number().optional(),
               pendingQuestionThreadIds: z.array(z.string()).optional()
             })
             .optional()
@@ -58,53 +61,181 @@ export const unreadScopes = new WeakMap<
   { targets: WorkUnreadTarget[]; version: number }
 >()
 
-export async function readBoard(_params: unknown, context: RpcContext) {
+type SourceHealth = NonNullable<z.infer<typeof mobileWorkBoardSnapshot>['sourceHealth']>
+const attempts = new WeakMap<RpcContext['runtime'], Map<string, number>>()
+const syncState = lazyZodSchema(() =>
+  z.object({
+    lastSyncedAt: z.string().optional(),
+    lastAttemptedAt: z.string().optional(),
+    health: z.object({ status: z.string(), message: z.string().optional() }).optional()
+  })
+)
+
+function syncHealth(value: unknown): SourceHealth[string] {
+  const { lastSyncedAt, lastAttemptedAt, health } = syncState.parse(value)
+  return {
+    status:
+      health?.status === 'unconfigured'
+        ? 'unconfigured'
+        : !health || health.status === 'ready'
+          ? 'ready'
+          : 'error',
+    lastSuccessAt: lastSyncedAt,
+    lastAttemptedAt,
+    lastError: health?.message
+  }
+}
+
+function batchHealth(rows: SourceHealth[string][]): SourceHealth[string] {
+  const failed = rows.find((r) => r.status === 'error')
+  return {
+    status: failed ? 'error' : rows.length ? 'ready' : 'unconfigured',
+    lastError: failed?.lastError,
+    lastSuccessAt: (failed ? [failed] : rows)
+      .flatMap((r) => r.lastSuccessAt ?? [])
+      .sort()
+      .at(-1),
+    lastAttemptedAt: rows
+      .flatMap((r) => r.lastAttemptedAt ?? [])
+      .sort()
+      .at(-1)
+  }
+}
+
+export async function readBoard(params: { refresh?: boolean } | undefined, context: RpcContext) {
+  const sourceHealth: SourceHealth = {}
+  async function source<T>(name: string, parse: (v: unknown) => T) {
+    try {
+      return parse(await workBoardCall(context, `${name}.get`))
+    } catch (error) {
+      sourceHealth[name] = {
+        status: 'error',
+        lastError: String(error).slice(0, 300),
+        lastAttemptedAt: new Date().toISOString()
+      }
+      return undefined
+    }
+  }
   const scheduleChange = z.object({
     recordId: z.string(),
     title: z.string(),
     workItemId: z.string().optional(),
     version: z.string().optional(),
-    toVersion: z.string().optional()
+    toVersion: z.string().optional(),
+    qaDate: z.object({ from: z.string().optional(), to: z.string().optional() }).optional(),
+    releaseDate: z.object({ from: z.string().optional(), to: z.string().optional() }).optional()
   })
-  const [snapshot, calendar, prStatuses, docWatch, scheduleChanges] = await Promise.all([
+  const [snapshot, calendar, prStatuses, docWatch, changes] = await Promise.all([
     workBoardCall(context, 'list', { includeStageContext: true }),
-    workBoardCall(context, 'calendar.get')
-      .then((value) => mobileWorkBoardSnapshot.shape.calendar.parse(value))
-      .catch(() => undefined),
-    workBoardCall(context, 'pr.get')
-      .then((value) => mobileWorkBoardSnapshot.shape.prStatuses.parse(value))
-      .catch(() => undefined),
-    workBoardCall(context, 'docWatch.get').then((v) =>
-      mobileWorkBoardSnapshot.shape.docWatch.parse(v)
-    ),
-    workBoardCall(context, 'schedule.get')
-      .then((value) => {
-        const { unreadDiff } = z
-          .object({
-            unreadDiff: z
-              .object({
-                added: z.array(scheduleChange),
-                versionChanged: z.array(scheduleChange),
-                updated: z.array(scheduleChange)
-              })
-              .optional()
-          })
-          .parse(value)
-        if (!unreadDiff) {
-          return []
-        }
-        return (['added', 'versionChanged', 'updated'] as const).flatMap((kind) =>
-          unreadDiff[kind].map((row) => ({
-            key: `${kind}:${row.recordId}`,
-            title: row.title,
-            workItemId: row.workItemId,
-            version: row.toVersion ?? row.version
+    source('calendar', (v) => {
+      sourceHealth.calendar = syncHealth(v)
+      return mobileWorkBoardSnapshot.shape.calendar.unwrap().parse(v)
+    }),
+    source('pr', (v) => mobileWorkBoardSnapshot.shape.prStatuses.unwrap().parse(v)),
+    source('docWatch', (v) => {
+      const docs = mobileWorkBoardSnapshot.shape.docWatch.unwrap().parse(v)
+      sourceHealth.docWatch = batchHealth(
+        docs.entries
+          .filter((e) => !e.muted)
+          .map((e) => ({
+            status: e.error || e.unsupported ? 'error' : 'ready',
+            lastError: e.error || (e.unsupported ? '暂不支持该资料' : undefined),
+            lastAttemptedAt: e.checkedAt,
+            lastSuccessAt: e.lastSuccessAt ?? (!e.error && e.latest ? e.checkedAt : undefined)
           }))
-        )
-      })
-      .catch(() => [])
+      )
+      return docs
+    }),
+    source('schedule', (v) => {
+      sourceHealth.schedule = syncHealth(v)
+      const { unreadDiff } = z
+        .object({
+          unreadDiff: z
+            .object({
+              added: z.array(scheduleChange),
+              versionChanged: z.array(scheduleChange),
+              updated: z.array(scheduleChange),
+              deleted: z.array(scheduleChange).optional()
+            })
+            .optional()
+        })
+        .parse(v)
+      if (!unreadDiff) {
+        return []
+      }
+      return (['added', 'versionChanged', 'updated', 'deleted'] as const).flatMap((kind) =>
+        (unreadDiff[kind] ?? []).map((row) => ({
+          key: `${kind}:${row.recordId}`,
+          title: [
+            row.title,
+            kind === 'deleted' && '已从排期移除',
+            row.qaDate && `提测 ${row.qaDate.to ?? '—'}`,
+            row.releaseDate && `发版 ${row.releaseDate.to ?? '—'}`
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          workItemId: row.workItemId,
+          version: row.toVersion ?? row.version
+        }))
+      )
+    })
   ])
   const board = displayedBoard.parse(snapshot)
+  // 历史 PR 缓存不代表活跃 Work 的健康状态。
+  const urls = new Set(
+    board.items
+      .filter((i) => !['done', 'canceled'].includes(i.status))
+      .flatMap((i) => i.deliverySummary?.prUrls ?? [])
+      .flatMap((raw) => parseGitHubPrUrl(raw)?.url ?? [])
+  )
+  const staleUrls: string[] = []
+  if (prStatuses) {
+    sourceHealth.pr = batchHealth(
+      Array.from(urls, (url) => {
+        const pr = prStatuses[url]
+        const lastAttemptedAt = pr?.lastAttemptedAt ?? pr?.fetchedAt
+        if (
+          !pr ||
+          ((pr.state !== 'MERGED' || pr.error) &&
+            (!lastAttemptedAt || Date.now() - Date.parse(lastAttemptedAt) >= 60_000))
+        ) {
+          staleUrls.push(url)
+        }
+        return {
+          status: pr?.error ? 'error' : 'ready',
+          lastError: pr?.error,
+          lastAttemptedAt,
+          lastSuccessAt: pr?.fetchedAt
+        }
+      })
+    )
+  }
+  const scheduleChanges = changes ?? []
+  if (params?.refresh) {
+    const recent = attempts.get(context.runtime) ?? new Map<string, number>()
+    attempts.set(context.runtime, recent)
+    function refresh(name: string, operation: string, cooldown: number, input: object = {}) {
+      const last = Math.max(
+        recent.get(name) ?? 0,
+        name === 'pr' ? 0 : Date.parse(sourceHealth[name]?.lastAttemptedAt ?? '1970-01-01') || 0
+      )
+      if (Date.now() - last < cooldown) {
+        return
+      }
+      recent.set(name, Date.now())
+      void workBoardCall(context, operation, input).catch((error) =>
+        console.warn('任务中心刷新失败', name, error)
+      )
+    }
+    if (staleUrls.length) {
+      refresh('pr', 'pr.refresh', 60_000, { urls: staleUrls })
+    }
+    refresh('calendar', 'calendar.sync', 3600_000)
+    refresh('docWatch', 'docWatch.refresh', 60_000)
+    if (sourceHealth.schedule.status !== 'unconfigured') {
+      refresh('schedule', 'schedule.sync', 1800_000)
+    }
+  }
   const targets = board.items
     .filter(
       (item) =>
@@ -121,8 +252,10 @@ export async function readBoard(_params: unknown, context: RpcContext) {
       : { targets, version: (prev?.version ?? 0) + 1 }
   unreadScopes.set(context.runtime, scope)
   return {
+    sourceHealth,
     unreadScopeVersion: targets.length ? scope.version : undefined,
     mobilePinnedCollapsed: board.mobilePinnedCollapsed,
+    dataReviewDispatches: board.dataReviewDispatches,
     dataReviewAcks: board.dataReviewAcks,
     pinnedWorkIds: board.pinnedWorkIds,
     calendar,
@@ -140,7 +273,7 @@ export async function readBoard(_params: unknown, context: RpcContext) {
             (session) => `orca:${session.kind}:${session.sessionId}` === orcaCoordinator
           ),
           group: groupName,
-          status: display?.status ?? item.status,
+          running: !!display?.runningCount,
           repos: repositories.map((repo) => repo.name),
           cleanRepos: repositories
             .filter((repo) => !repo.error && repo.hasChanges === false)

@@ -9131,6 +9131,7 @@
       "simulator": "{{platform}} 模拟器 · {{name}}"
     },
     "brief": {
+      "ready": "今日收口候选",
       "prAlerts": "PR 告警",
       "schedule": "排期新变动",
       "title": "今日焦点",
@@ -9144,8 +9145,10 @@
       "observations": "上线后数据观察",
       "reviewWindow": "上线 T+{{day}}",
       "daysLive": "已上线 {{days}} 天",
+      "viewReview": "查看复盘",
+      "reviewRunning": "复盘进行中",
       "startReview": "发起复盘",
-      "observed": "已观察",
+      "observed": "确认已观察",
       "runFactAudit": "Fact 核对",
       "preReviewRegression": "提审前回归",
       "listView": "清单",

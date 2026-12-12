@@ -46,7 +46,7 @@ export class ReleaseScheduleService {
       if (error.code !== 'ENOENT') {
         throw error
       }
-      return { records: [], importedByRecordId: {}, health: { status: 'ready' } }
+      return { records: [], importedByRecordId: {}, health: { status: 'unconfigured' } }
     }
   }
 
@@ -113,7 +113,11 @@ export class ReleaseScheduleService {
           truncated: false
         })
       }
-      Object.assign(stored, coords, { sourceUrl, currentUser: undefined })
+      Object.assign(stored, coords, {
+        sourceUrl,
+        currentUser: undefined,
+        lastAttemptedAt: new Date().toISOString()
+      })
       try {
         const auth = await this.read(['auth', 'status'])
         const user = auth.identities?.user
@@ -130,6 +134,10 @@ export class ReleaseScheduleService {
           Object.entries(stored.importedByRecordId).filter(([, id]) => active.has(id))
         )
         const diff = computeScheduleDiff(previous, next.records, links, stored.currentUser)
+        // 超过分页上限时，未出现在本批的条目不能判作删除。
+        if (next.truncated) {
+          delete diff.deleted
+        }
         const unread = mergeUnreadScheduleDiff(
           stored.unreadDiff,
           diff,

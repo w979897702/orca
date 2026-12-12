@@ -15,6 +15,7 @@ it('主机重开后保留固定顺序，过滤重复、无效及已删除工作�
     second = board.workItems.createItem({ title: '登录' })
     expect(board.getBoardPreferences()).toEqual({
       dataReviewAcks: {},
+      dataReviewDispatches: {},
       pinnedWorkIds: [],
       mobilePinnedCollapsed: false
     })

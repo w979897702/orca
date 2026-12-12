@@ -1,15 +1,18 @@
 import { workDocUpdates, type DocWatchSnapshot } from './doc-watch'
-import { pendingDataReviews, type DataReviewAcks } from './data-review'
+import { pendingDataReviews, type DataReviewAcks, type DataReviewDispatches } from './data-review'
 import { workPrStatus, type WorkPrStatuses } from './pr-status'
 import { releaseCountdown, type ReleaseCalendarState } from './release-calendar'
 import { boardVersions, type ReleaseWork } from './release-readiness'
 import type { ReleaseScheduleState } from './release-schedule'
 import { scheduleDiffCount } from './release-schedule-diff'
-import { workPriorityRank } from './work-board-decisions'
+import { workPriorityRank, needsReply, needsWorkDecision } from './work-board-decisions'
 import type { WorkflowPreset } from './workflow-preset'
-import { currentWorkStage, type WorkflowStages } from './workflow-stages'
+import { workflowStageIds, type WorkflowStages } from './workflow-stages'
 
 type BriefWork = ReleaseWork & {
+  display?: { status: ReleaseWork['status']; runningCount?: number }
+  running?: boolean
+  hasPendingQuestions?: boolean
   id: string
   priority: keyof typeof workPriorityRank
   workflowPreset: WorkflowPreset
@@ -24,20 +27,27 @@ export function buildDailyBrief({
   prStatuses,
   schedule,
   dataReviewAcks = {},
+  dataReviewDispatches,
+  scheduleUnreadCount,
   docWatch,
-  docItems = items,
   today
 }: {
   items: BriefWork[]
   calendar?: Pick<ReleaseCalendarState, 'versions'>
   prStatuses: WorkPrStatuses
   docWatch?: DocWatchSnapshot
-  docItems?: BriefWork[]
   dataReviewAcks?: DataReviewAcks
+  dataReviewDispatches?: DataReviewDispatches
+  scheduleUnreadCount?: number
   schedule?: Pick<ReleaseScheduleState, 'unreadDiff'>
   today: string
 }) {
-  const dataReviews = pendingDataReviews(calendar?.versions ?? [], dataReviewAcks, today)
+  const dataReviews = pendingDataReviews(
+    calendar?.versions ?? [],
+    dataReviewAcks,
+    today,
+    dataReviewDispatches
+  )
   const urgentVersions = boardVersions(items, calendar?.versions ?? [])
     .flatMap((row) => {
       const entry = row.entry
@@ -85,15 +95,31 @@ export function buildDailyBrief({
       ? 'ci'
       : prs.some((pr) => pr?.needsAttention && pr.reviewState === 'changes_requested')
         ? 'review'
-        : item.waiting
+        : needsReply(item)
           ? 'waiting'
           : null
     if (reason) {
       blockers.push({ item, reason })
     }
     if (
-      (item.status === 'in_review' || currentWorkStage(item) === 'review_deliver') &&
-      !prs.some((pr) => pr?.ciState === 'failing')
+      !reason &&
+      item.status === 'in_review' &&
+      !item.running &&
+      !item.display?.runningCount &&
+      item.deliverySummary?.reviewStatus === 'passed' &&
+      !item.deliverySummary.risks?.length &&
+      prs.length &&
+      prs.every(
+        (pr) =>
+          pr &&
+          !pr.error &&
+          pr.state === 'MERGED' &&
+          pr.ciState === 'passing' &&
+          pr.reviewState !== 'changes_requested'
+      ) &&
+      workflowStageIds[item.workflowPreset].every((id) =>
+        ['done', 'skipped'].includes(item.workflowStages[id]?.status)
+      )
     ) {
       readyToFinish.push(item)
     }
@@ -105,15 +131,26 @@ export function buildDailyBrief({
   readyToFinish.sort(byPriority)
   const diff = schedule?.unreadDiff
   const scheduleChanges = {
-    count: scheduleDiffCount(diff),
+    count: scheduleUnreadCount ?? scheduleDiffCount(diff),
     added: diff?.added.length ?? 0,
     moved: diff?.versionChanged.length ?? 0,
-    updated: diff?.updated.length ?? 0
+    updated: (diff?.updated.length ?? 0) + (diff?.deleted?.length ?? 0)
   }
-  const docUpdates = docItems
-    .filter((item) => workDocUpdates(item, docWatch).length)
-    .sort(byPriority)
+  const docUpdates = items.filter((item) => workDocUpdates(item, docWatch).length).sort(byPriority)
+  const covered = new Set([...blockers.map((b) => b.item.id), ...readyToFinish.map((i) => i.id)])
+  const decisions = items.filter((i) => needsWorkDecision(i) && !covered.has(i.id)).sort(byPriority)
+  const focusIds = new Set([
+    ...covered,
+    ...decisions.map((i) => i.id),
+    ...docUpdates.map((i) => i.id)
+  ])
   return {
+    decisions,
+    decisionRows: [
+      ...decisions,
+      ...blockers.filter((b) => b.reason === 'waiting').map((b) => b.item)
+    ].sort(byPriority),
+    prBlockers: blockers.filter((b) => b.reason !== 'waiting'),
     docUpdates,
     today,
     dataReviews,
@@ -122,12 +159,7 @@ export function buildDailyBrief({
     readyToFinish,
     scheduleChanges,
     totalFocusCount:
-      docUpdates.length +
-      dataReviews.length +
-      urgentVersions.length +
-      blockers.length +
-      readyToFinish.length +
-      scheduleChanges.count
+      focusIds.size + dataReviews.length + urgentVersions.length + scheduleChanges.count
   }
 }
 export type DailyBrief = ReturnType<typeof buildDailyBrief>
@@ -150,6 +182,10 @@ export function formatDailyBriefMarkdown(brief: DailyBrief) {
       (v) =>
         `${v.label} · ${v.date} ${milestones[v.milestone]}${v.days < 0 ? `（逾期 ${-v.days} 天）` : ''} · 已完成 ${v.done}/${v.total}${v.completionRate === null ? '' : `（${v.completionRate}%）`} · 待拍板 ${v.decisions} 项`
     )
+  )
+  section(
+    '待拍板',
+    brief.decisions.map((item) => `${item.identifier} ${item.title}`)
   )
   section(
     '高优阻塞',
@@ -176,7 +212,11 @@ export function formatDailyBriefMarkdown(brief: DailyBrief) {
   )
   section(
     '上线后数据观察',
-    brief.dataReviews.map((v) => `${v.label} · T+${v.window.slice(1)} · 已上线 ${v.days} 天`)
+    brief.dataReviews.map((v) =>
+      v.dispatch
+        ? `${v.label} · T+${v.window.slice(1)} · 复盘进行中`
+        : `${v.label} · T+${v.window.slice(1)} · 已上线 ${v.days} 天`
+    )
   )
   return lines.join('\n')
 }

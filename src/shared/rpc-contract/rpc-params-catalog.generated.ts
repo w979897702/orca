@@ -1245,6 +1245,7 @@ import {
   SkillUploadCommitRequestSchema
 } from '../skills/sharing/skill-upload-session-contract'
 import { MobileWorkUsageTrack, WorkUsageTrack } from '../work-items/feature-usage-params'
+import { MobileBoardRead } from '../work-items/mobile-work-board'
 import {
   DataReviewAck,
   DataReviewRun,
@@ -2226,7 +2227,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'mobileRelay.hosts.unwatchRows': null,
   'mobileRelay.hosts.worktrees': MobileRelayHostWorktreesParamsSchema,
   'mobileRelay.projectSections': null,
-  'mobileRelay.workBoard': null,
+  'mobileRelay.workBoard': MobileBoardRead,
   'mobileRelay.workBoard.ackDataReview': DataReviewAck,
   'mobileRelay.workBoard.autoPilot.set': WorkAutoPilotSet,
   'mobileRelay.workBoard.coordinatorChoices': WorkId,

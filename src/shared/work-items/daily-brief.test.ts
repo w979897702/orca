@@ -92,9 +92,9 @@ it('按节点和阻塞优先级汇总，排除已结束事项与 CI 失败的收
     ['3', 'review'],
     ['1', 'waiting']
   ])
-  expect(brief.readyToFinish.map((item) => item.id)).toEqual(['5', '4'])
+  expect(brief.readyToFinish.map((item) => item.id)).toEqual([])
   expect(brief.scheduleChanges).toEqual({ count: 2, added: 1, moved: 1, updated: 0 })
-  expect(brief.totalFocusCount).toBe(10)
+  expect(brief.totalFocusCount).toBe(9)
   expect(formatDailyBriefMarkdown(brief)).toEqual(
     [
       '## 今日焦点 · 2026-12-09',
@@ -103,6 +103,9 @@ it('按节点和阻塞优先级汇总，排除已结束事项与 CI 失败的收
       '- 2.1.9 · 2026-12-08 发版（逾期 1 天） · 已完成 0/1（0%） · 待拍板 1 项',
       '- 2.2.0 · 2026-12-12 封板 · 已完成 1/6（17%） · 待拍板 2 项',
       '',
+      '### 待拍板',
+      '- WORK-4 任务 4',
+      '',
       '### 高优阻塞',
       '- CI 失败 · WORK-2 任务 2',
       '- Review 需修改 · WORK-3 任务 3',
@@ -110,10 +113,6 @@ it('按节点和阻塞优先级汇总，排除已结束事项与 CI 失败的收
       '',
       '### 排期新变动',
       '- 2 项未读 · 新增 1 · 移期 1 · 更新 0',
-      '',
-      '### 今日收口候选',
-      '- WORK-5 任务 5',
-      '- WORK-4 任务 4',
       '',
       '### 上线后数据观察',
       '- 2.1.8 · T+7 · 已上线 8 天'

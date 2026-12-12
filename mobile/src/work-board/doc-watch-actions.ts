@@ -3,7 +3,8 @@ export type DocWatchAction = (
   id: string,
   action: 'review' | 'refresh' | 'ack' | 'mute' | 'unmute',
   url: string | undefined,
-  current: () => boolean
+  current: () => boolean,
+  latest?: { version: string; comments?: string }
 ) => Promise<void>
 type DocWatchMethod =
   | 'mobileRelay.workBoard.docWatch.ack'
@@ -30,13 +31,18 @@ export function docWatchAction(
   change: (method: DocWatchMethod, input: unknown) => Promise<unknown>,
   review: (id: string, current: () => boolean) => Promise<void>
 ): DocWatchAction {
-  return async (workId, action, url, current) => {
+  return async (workId, action, url, current, latest) => {
     if (action === 'review') {
       await review(workId, current)
     } else if (action === 'refresh') {
       await change('mobileRelay.workBoard.docWatch.refresh', { targets: [workId], force: true })
     } else if (action === 'ack') {
-      await change('mobileRelay.workBoard.docWatch.ack', { workId, url })
+      await change('mobileRelay.workBoard.docWatch.ack', {
+        workId,
+        url,
+        expectedVersion: latest?.version ?? null,
+        expectedComments: latest?.comments ?? null
+      })
     } else {
       await change('mobileRelay.workBoard.docWatch.setMuted', {
         workId,

@@ -74,6 +74,7 @@
       "simulator": "Simulateur {{platform}} · {{name}}"
     },
     "brief": {
+      "ready": "Prêt à terminer",
       "prAlerts": "Alertes de PR",
       "schedule": "Changements de planning",
       "title": "Priorités du jour",
@@ -87,6 +88,8 @@
       "observations": "Suivi après publication",
       "reviewWindow": "Bilan à J+{{day}}",
       "daysLive": "En ligne depuis {{days}} jours",
+      "viewReview": "Voir le bilan",
+      "reviewRunning": "Bilan en cours",
       "startReview": "Lancer le bilan",
       "observed": "Marquer comme examiné",
       "runFactAudit": "Vérifier les FACT",

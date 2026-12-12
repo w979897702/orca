@@ -6,7 +6,10 @@ import { MOBILE_WORK_BOARD_REVIEW_METHODS } from '../work-board/work-board-revie
 
 import * as z from 'zod'
 
-import { workUnreadTarget } from '../../../../../shared/work-items/mobile-work-board'
+import {
+  MobileBoardRead,
+  workUnreadTarget
+} from '../../../../../shared/work-items/mobile-work-board'
 import { defineMethod } from '../../core'
 
 import type { RpcContext } from '../../core'
@@ -69,7 +72,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
     name: 'mobileRelay.workBoard',
     permission: 'workspace',
     share: 'not-shared',
-    params: null,
+    params: MobileBoardRead,
     handler: readBoard
   }),
   defineMethod({

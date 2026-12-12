@@ -74,6 +74,7 @@
       "simulator": "{{platform}} simülatörü · {{name}}"
     },
     "brief": {
+      "ready": "Tamamlanmaya hazır",
       "prAlerts": "PR uyarıları",
       "schedule": "Takvim değişiklikleri",
       "title": "Bugünün odağı",
@@ -87,6 +88,8 @@
       "observations": "Sürüm sonrası gözlemler",
       "reviewWindow": "{{day}}. gün incelemesi",
       "daysLive": "Sürümden bu yana {{days}} gün",
+      "viewReview": "İncelemeyi aç",
+      "reviewRunning": "İnceleme sürüyor",
       "startReview": "İncelemeyi başlat",
       "observed": "İncelendi olarak işaretle",
       "runFactAudit": "FACT denetimi",

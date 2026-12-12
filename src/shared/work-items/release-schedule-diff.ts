@@ -4,7 +4,9 @@ type Resource = ScheduleRecord['resources'][number]
 type ScheduleChange = Pick<ScheduleRecord, 'recordId' | 'title'>
 export type CurrentUser = { openId: string; userName: string }
 export type ScheduleUpdate = ScheduleChange & {
-  workItemId: string
+  workItemId?: string
+  qaDate?: { from?: string; to?: string }
+  releaseDate?: { from?: string; to?: string }
   status?: { from: string; to: string }
   resources?: { from: Resource[]; to: Resource[] }
 }
@@ -16,11 +18,17 @@ export type ScheduleDiff = {
     toVersion: string
     workItemId?: string
   })[]
+  deleted?: (ScheduleChange & { workItemId?: string })[]
   updated: ScheduleUpdate[]
 }
 
 export function scheduleDiffCount(diff?: ScheduleDiff) {
-  return diff ? diff.added.length + diff.versionChanged.length + diff.updated.length : 0
+  return diff
+    ? diff.added.length +
+        diff.versionChanged.length +
+        diff.updated.length +
+        (diff.deleted?.length ?? 0)
+    : 0
 }
 
 export function scheduleIncludesUser(record: ScheduleRecord, user?: CurrentUser) {
@@ -71,17 +79,26 @@ export function computeScheduleDiff(
         workItemId
       })
     }
-    if (workItemId) {
-      const update: ScheduleUpdate = { recordId, title, workItemId }
-      if (before.status !== next.status) {
-        update.status = { from: before.status, to: next.status }
+    const update: ScheduleUpdate = { recordId, title, workItemId }
+    if (workItemId && before.status !== next.status) {
+      update.status = { from: before.status, to: next.status }
+    }
+    if (workItemId && resourceUrls(before.resources) !== resourceUrls(next.resources)) {
+      update.resources = { from: before.resources, to: next.resources }
+    }
+    for (const field of ['qaDate', 'releaseDate'] as const) {
+      if (before[field] !== next[field]) {
+        update[field] = { from: before[field], to: next[field] }
       }
-      if (resourceUrls(before.resources) !== resourceUrls(next.resources)) {
-        update.resources = { from: before.resources, to: next.resources }
-      }
-      if (update.status || update.resources) {
-        diff.updated.push(update)
-      }
+    }
+    if (update.status || update.resources || update.qaDate || update.releaseDate) {
+      diff.updated.push(update)
+    }
+  }
+  const nextIds = new Set(nextRecords.map((r) => r.recordId))
+  for (const { recordId, title } of previousRecords) {
+    if (!nextIds.has(recordId)) {
+      ;(diff.deleted ??= []).push({ recordId, title, workItemId: importedByRecordId[recordId] })
     }
   }
   return diff
@@ -107,9 +124,11 @@ export function mergeUnreadScheduleDiff(
     const prior = updates.get(row.recordId)
     updates.set(
       row.recordId,
-      prior?.workItemId === row.workItemId
+      prior && prior.workItemId === row.workItemId
         ? {
             ...row,
+            qaDate: prior.qaDate ?? row.qaDate,
+            releaseDate: prior.releaseDate ?? row.releaseDate,
             status: prior.status ?? row.status,
             resources: prior.resources ?? row.resources
           }
@@ -117,10 +136,17 @@ export function mergeUnreadScheduleDiff(
     )
   }
   const result: ScheduleDiff = { isInitial: false, added: [], versionChanged: [], updated: [] }
+  const present = new Set(records.map((r) => r.recordId))
+  const removed = new Set(unread.deleted?.map((r) => r.recordId))
+  for (const row of [...(unread.deleted ?? []), ...(delta.deleted ?? [])]) {
+    if (!present.has(row.recordId) && !added.has(row.recordId)) {
+      ;(result.deleted ??= []).push(row)
+    }
+  }
   for (const record of records) {
     const { recordId, title, version } = record
     const workItemId = links[recordId]
-    if (added.has(recordId)) {
+    if (added.has(recordId) && !removed.has(recordId)) {
       result.added.push({
         recordId,
         title,
@@ -144,7 +170,12 @@ export function mergeUnreadScheduleDiff(
       ) {
         update.resources = { from: prior.resources.from, to: record.resources }
       }
-      if (update.status || update.resources) {
+      for (const field of ['qaDate', 'releaseDate'] as const) {
+        if (prior[field] && prior[field].from !== record[field]) {
+          update[field] = { from: prior[field].from, to: record[field] }
+        }
+      }
+      if (update.status || update.resources || update.qaDate || update.releaseDate) {
         result.updated.push(update)
       }
     }

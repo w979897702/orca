@@ -1,22 +1,21 @@
-import { workDocUpdates } from '../../../src/shared/work-items/doc-watch'
-import { pendingDataReviews } from '../../../src/shared/work-items/data-review'
+import { buildDailyBrief } from '../../../src/shared/work-items/daily-brief'
 import {
+  briefItem,
+  sourceWarning,
   usePinnedCollapse,
   cockpitEntries,
   EMPTY_PR_STATUSES,
   boardVersions,
-  itemPrs,
   searchBoardItems,
   needsDecision
 } from './mobile-cockpit'
 import { MobileWorkBoardAgenda } from './MobileWorkBoardAgenda'
 import {
   normalizeVersionKey,
-  releaseCalendarDay,
-  releaseCountdown
+  releaseCalendarDay
 } from '../../../src/shared/work-items/release-calendar'
 import { MobileWorkBoardCreateSheet } from './MobileWorkBoardCreateSheet'
-import { useEffect, useRef, useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { Banner } from '../ui/components/Banner'
 import { Badge } from '../ui/components/Badge'
@@ -72,6 +71,7 @@ export function MobileWorkBoard({
   scheduleChanges = NO_CHANGES,
   onRepair,
   docWatch,
+  sourceHealth,
   onDocAction,
   loading,
   error,
@@ -80,6 +80,7 @@ export function MobileWorkBoard({
   onCreate,
   workflowActions,
   dataReviewAcks,
+  dataReviewDispatches,
   onOpenCoordinator,
   selectedItemId,
   onSelectItem: setSelectedItemId,
@@ -118,31 +119,27 @@ export function MobileWorkBoard({
     },
     []
   )
-  const items = useMemo(
-    () => allItems.filter((i) => i.status !== 'done' && i.status !== 'canceled'),
-    [allItems]
-  )
+  const items = allItems.filter((i) => i.status !== 'done' && i.status !== 'canceled')
   const selectedItem = allItems.find((i) => i.id === selectedItemId) ?? null
   const today = releaseCalendarDay(),
     versions = boardVersions(items, calendar?.versions ?? [])
-  const unpinnedItems = items.filter((i) => !pins.includes(i.id))
-  const decisions = unpinnedItems.filter((i) => needsDecision(i, prStatuses)),
-    alerts = unpinnedItems.filter((i) => itemPrs(i, prStatuses).some(({ pr }) => pr.needsAttention))
-  const dataReviews = pendingDataReviews(calendar?.versions ?? [], dataReviewAcks ?? {}, today)
-  const docItems = items.filter((item) => workDocUpdates(item, docWatch).length)
-  const focusCount =
-    docItems.length +
-    dataReviews.length +
-    decisions.length +
-    alerts.length +
-    scheduleUnreadCount +
-    versions.filter((v) => releaseCountdown(v, today)?.urgency === 'urgent').length
+  const brief = buildDailyBrief({
+    items: allItems.map(briefItem),
+    calendar,
+    prStatuses,
+    docWatch,
+    dataReviewAcks,
+    dataReviewDispatches,
+    today,
+    scheduleUnreadCount
+  })
+  const sourceError = sourceWarning(sourceHealth)
   const matching = searchBoardItems(items, query)
   const pinned = pins.flatMap((id) => matching.find((i) => i.id === id) ?? [])
   const regular = matching.filter(
     (i) => !pins.includes(i.id) && (!version || normalizeVersionKey(i.group ?? '') === version)
   )
-  const regularDecisionsCount = regular.filter((i) => needsDecision(i, prStatuses)).length
+  const filteredDecisionsCount = [...regular, ...pinned].filter(needsDecision).length
   const entries = cockpitEntries(pinned, pinnedCollapsed, regular, prStatuses, decisionsOnly)
   const details = mobileUsageAction(usage, 'detail', (item: MobileWorkBoardItem) =>
     setSelectedItemId(item.id)
@@ -231,7 +228,7 @@ export function MobileWorkBoard({
                   onPress={mobileUsageAction(usage, 'brief', () => setAgenda('brief'))}
                 />
                 <View pointerEvents="none" style={styles.badgeAnchor}>
-                  <Badge count={focusCount} onIcon />
+                  <Badge count={brief.totalFocusCount} onIcon />
                 </View>
               </View>
               <IconButton
@@ -263,7 +260,7 @@ export function MobileWorkBoard({
           query={query}
           setQuery={trackMobileSearch(query, usage, setQuery)}
           decisionLabel={t('workBoard.decisions', 'Decisions')}
-          count={regularDecisionsCount}
+          count={filteredDecisionsCount}
           decisionsOnly={decisionsOnly}
           toggle={mobileUsageAction(usage, 'decisions', () => setDecisionsOnly(!decisionsOnly))}
           versions={versions}
@@ -271,6 +268,13 @@ export function MobileWorkBoard({
           pickVersion={mobileUsageAction(usage, 'version', setVersion)}
           today={today}
         />
+        {!!sourceError && (
+          <Banner
+            tone="warning"
+            title={t('workBoard.refreshFailed', 'Refresh failed')}
+            message={sourceError}
+          />
+        )}
         {!!openError && (
           <Banner
             tone="danger"
@@ -345,15 +349,12 @@ export function MobileWorkBoard({
       {agenda && (
         <MobileWorkBoardAgenda
           mode={agenda}
-          dataReviews={dataReviews}
+          brief={brief}
           reviewActions={disconnected ? undefined : reviewActions}
           close={() => setAgenda(null)}
           today={today}
           versions={versions}
           events={calendar?.events ?? []}
-          decisions={decisions}
-          docItems={docItems}
-          alerts={alerts}
           count={scheduleUnreadCount}
           changes={scheduleChanges}
           open={(id) => {

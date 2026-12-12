@@ -134,7 +134,7 @@ export function workBoardReviewActions({ workItems, store, calendar, prefs }) {
     }
     const result = dispatch(workId, instruction).then((session) => {
       if (confirm) {
-        confirm()
+        confirm(session)
       }
       return { workId, session }
     })
@@ -148,14 +148,27 @@ export function workBoardReviewActions({ workItems, store, calendar, prefs }) {
   return {
     async runDataReview(input, actor, dispatch) {
       const today = input.today ?? releaseCalendarDay()
+      const { dataReviewAcks, dataReviewDispatches } = prefs.getBoardPreferences()
+      const key = input.version && normalizeVersionKey(input.version)
       const window =
         input.version &&
         (input.window ??
           pendingDataReviews(
             calendar.get().versions,
-            prefs.getBoardPreferences().dataReviewAcks,
-            today
+            dataReviewAcks,
+            today,
+            dataReviewDispatches
           ).find((v) => v.version === normalizeVersionKey(input.version))?.window)
+      if (key && window) {
+        const prior = dataReviewDispatches[key]?.[window]
+        if (prior) {
+          workItems.getItem(prior.workId)
+          return { workId: prior.workId, session: prior.session }
+        }
+        if (dataReviewAcks[key]?.[window]) {
+          throw new Error('本次观察已确认，请刷新任务中心')
+        }
+      }
       const { workId, instruction } = input.workId
         ? prepareWorkDataReview({ workItems, calendar }, { ...input, today })
         : prepareVersionDataReview(
@@ -168,7 +181,7 @@ export function workBoardReviewActions({ workItems, store, calendar, prefs }) {
         workId,
         instruction,
         dispatch,
-        window && (() => prefs.setDataReviewAck(input.version, window))
+        window && ((session) => prefs.setDataReviewDispatch(input.version, window, workId, session))
       )
     },
     async runPreReviewRegression({ version }, actor, dispatch) {

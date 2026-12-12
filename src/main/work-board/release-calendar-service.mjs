@@ -144,7 +144,12 @@ export class ReleaseCalendarService {
       if (error.code !== 'ENOENT') {
         throw error
       }
-      return { calendars: [], health: { status: 'ready' }, feishuVersions: [], manualVersions: [] }
+      return {
+        calendars: [],
+        health: { status: 'unconfigured' },
+        feishuVersions: [],
+        manualVersions: []
+      }
     }
   }
 

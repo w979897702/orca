@@ -48,6 +48,7 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
     deliverySummary: deliverySummary.nullish(),
     liveSummary: z.string().nullish(),
     directDirectory: z.boolean().optional(),
+    running: z.boolean().optional(),
     hasPendingQuestions: z.boolean().optional(),
     waiting: z.boolean().optional(),
     todoCount: z.number().int().nonnegative().optional(),
@@ -89,10 +90,30 @@ export const workUnreadTarget = lazyZodSchema(() =>
   })
 )
 
+const dispatchRecord = lazyZodSchema(() =>
+  z.object({ workId: z.string(), dispatchedAt: z.string() })
+)
 export const mobileWorkBoardSnapshot = lazyZodSchema(() =>
   z.object({
+    sourceHealth: z
+      .record(
+        z.string(),
+        z.object({
+          status: z.enum(['unconfigured', 'ready', 'error']),
+          lastSuccessAt: z.string().optional(),
+          lastAttemptedAt: z.string().optional(),
+          lastError: z.string().optional()
+        })
+      )
+      .optional(),
     unreadScopeVersion: z.number().optional(),
     mobilePinnedCollapsed: z.boolean().optional(),
+    dataReviewDispatches: z
+      .record(
+        z.string(),
+        z.object({ t3: dispatchRecord.optional(), t7: dispatchRecord.optional() })
+      )
+      .optional(),
     dataReviewAcks: z
       .record(z.string(), z.object({ t3: z.string().optional(), t7: z.string().optional() }))
       .optional(),
@@ -140,7 +161,9 @@ export const mobileWorkBoardSnapshot = lazyZodSchema(() =>
           reviewState: z.enum(['approved', 'changes_requested', 'commented', 'pending']),
           commentCount: z.number(),
           needsAttention: z.boolean(),
-          fetchedAt: z.string(),
+          fetchedAt: z.string().optional(),
+          lastAttemptedAt: z.string().optional(),
+          lastError: z.string().optional(),
           error: z.string().optional()
         })
       )
@@ -162,3 +185,7 @@ export const mobileWorkBoardSnapshot = lazyZodSchema(() =>
 export type MobileWorkBoardSnapshot = z.infer<typeof mobileWorkBoardSnapshot>
 export type MobileWorkBoardItem = z.infer<typeof mobileWorkBoardItem>
 export { MobileWorkUsageTrack } from './feature-usage-params'
+
+export const MobileBoardRead = lazyZodSchema(() =>
+  z.object({ refresh: z.boolean().optional() }).optional()
+)

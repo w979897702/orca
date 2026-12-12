@@ -35,12 +35,11 @@ function TaskCard({
   const alerts = itemPrs(item, prs).filter(({ pr }) => pr.needsAttention)
   const unread = Boolean(unreadIds?.has(item.id))
   const status = workBoardStatusLabel(item.status, t)
-  const indicator =
-    item.status === 'in_progress' ? (
-      <ActivityIndicator size={12} color={c.brand} />
-    ) : unread ? (
-      <View style={[s.dot, { backgroundColor: c.brand }]} />
-    ) : null
+  const indicator = item.running ? (
+    <ActivityIndicator size={12} color={c.brand} />
+  ) : unread ? (
+    <View style={[s.dot, { backgroundColor: c.brand }]} />
+  ) : null
   const signals = [
     item.waiting && t('workBoard.native.waitingReply', 'Awaiting reply'),
     item.autoPilotUntil && t('workBoard.pilot.badge', 'Auto-advancing')

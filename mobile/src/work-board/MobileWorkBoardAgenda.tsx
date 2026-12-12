@@ -1,7 +1,5 @@
-import {
-  daysSinceRelease,
-  type pendingDataReviews
-} from '../../../src/shared/work-items/data-review'
+import type { DailyBrief } from '../../../src/shared/work-items/daily-brief'
+import { daysSinceRelease } from '../../../src/shared/work-items/data-review'
 import { useState, useRef, useEffect } from 'react'
 import { Text, View } from 'react-native'
 import { MobileWorkBoardMonthGrid } from './MobileWorkBoardMonthGrid'
@@ -17,7 +15,7 @@ import { useUiColors, useUiStyles } from '../ui/theme/ui-theme'
 import { workBoardStylesSheet } from './work-board-styles'
 import { shiftMonthKey } from '../../../src/shared/work-items/release-calendar-grid'
 import {
-  releaseCountdown,
+  normalizeVersionKey,
   type ReleaseCalendarEvent,
   type ReleaseVersionEntry
 } from '../../../src/shared/work-items/release-calendar'
@@ -25,36 +23,33 @@ import { milestoneLabels, versionLabel } from './mobile-cockpit'
 import type { MobileWorkBoardItem, MobileWorkBoardProps } from './work-board-model'
 import type { VersionReviewActions } from './version-review-actions'
 export function MobileWorkBoardAgenda({
-  dataReviews,
+  brief,
   reviewActions,
   mode,
   close,
   today,
   versions,
   events,
-  docItems,
-  decisions,
-  alerts,
   changes,
   count,
   open,
   filter
 }: {
   reviewActions?: VersionReviewActions
-  dataReviews: ReturnType<typeof pendingDataReviews>
+  brief: DailyBrief
   mode: 'brief' | 'calendar'
   close: () => void
   today: string
   versions: ReleaseVersionEntry[]
   events: ReleaseCalendarEvent[]
-  docItems: MobileWorkBoardItem[]
-  decisions: MobileWorkBoardItem[]
-  alerts: MobileWorkBoardItem[]
   changes: NonNullable<MobileWorkBoardProps['scheduleChanges']>
   count: number
   open: (id: string) => void
   filter: (version: string) => void
 }) {
+  const { dataReviews, docUpdates: docItems, readyToFinish } = brief
+  const decisions = brief.decisionRows
+  const alerts = brief.prBlockers.map((b) => b.item)
   const { onRunFactAudit, onRunPreReviewRegression, onRunDataReview, onAckDataReview } =
     reviewActions ?? {}
   const t = useMobileTranslation(),
@@ -109,6 +104,7 @@ export function MobileWorkBoardAgenda({
     )
   }
   function versionActions(version: string, releaseDate?: string) {
+    const review = dataReviews.find((r) => r.version === normalizeVersionKey(version))
     const released = daysSinceRelease(releaseDate, today) >= 1
     return (
       <View style={s.actionInsets}>
@@ -123,21 +119,29 @@ export function MobileWorkBoardAgenda({
             ((current) => onRunPreReviewRegression(version, current, close))
         )}
         {actionButton(
-          t('workBoard.calendar.dataReview', 'Data review'),
-          onRunDataReview && ((current) => onRunDataReview(version, current, close)),
+          review?.dispatch
+            ? t('workBoard.calendar.viewReview', 'View review')
+            : t('workBoard.calendar.dataReview', 'Data review'),
+          onRunDataReview &&
+            ((current) => onRunDataReview(version, current, close, review?.window)),
           released
         )}
+        {review?.dispatch &&
+          actionButton(
+            t('workBoard.calendar.observed', 'Mark observed'),
+            onAckDataReview && (() => onAckDataReview(review.version, review.window))
+          )}
       </View>
     )
   }
   const labels = milestoneLabels(t),
-    upcoming = versions.filter((v) => releaseCountdown(v, today)?.urgency === 'urgent')
+    upcoming = brief.urgentVersions
   function moveMonth(offset: number) {
     setMonth(shiftMonthKey(month, offset))
     select(null)
   }
   const selected = versions.find((v) => v.version === selection?.version)
-  const workRows = (rows: MobileWorkBoardItem[]) =>
+  const workRows = (rows: Pick<MobileWorkBoardItem, 'id' | 'title' | 'identifier'>[]) =>
     rows.map((item) => (
       <ListRow
         key={item.id}
@@ -192,7 +196,7 @@ export function MobileWorkBoardAgenda({
                 />
                 <ListGroup style={{ backgroundColor: c.card }}>
                   {dataReviews.map((v) => (
-                    <View key={v.version}>
+                    <View key={v.version + v.window}>
                       <ListRow
                         title={[
                           v.label,
@@ -200,13 +204,19 @@ export function MobileWorkBoardAgenda({
                             day: v.window.slice(1)
                           })
                         ].join(' · ')}
-                        subtitle={t('workBoard.calendar.daysLive', '{{days}} days since release', {
-                          days: v.days
-                        })}
+                        subtitle={
+                          v.dispatch
+                            ? t('workBoard.calendar.reviewRunning', 'Review in progress')
+                            : t('workBoard.calendar.daysLive', '{{days}} days since release', {
+                                days: v.days
+                              })
+                        }
                       />
                       <View style={s.actionInsets}>
                         {actionButton(
-                          t('workBoard.calendar.startReview', 'Start review'),
+                          v.dispatch
+                            ? t('workBoard.calendar.viewReview', 'View review')
+                            : t('workBoard.calendar.startReview', 'Start review'),
                           onRunDataReview &&
                             ((current) => onRunDataReview(v.label, current, close, v.window)),
                           true
@@ -228,6 +238,15 @@ export function MobileWorkBoardAgenda({
                   count={decisions.length}
                 />
                 <ListGroup style={{ backgroundColor: c.card }}>{workRows(decisions)}</ListGroup>
+              </>
+            )}
+            {!!readyToFinish.length && (
+              <>
+                <SectionHeader
+                  title={t('workBoard.brief.ready', 'Ready to finish')}
+                  count={readyToFinish.length}
+                />
+                <ListGroup style={{ backgroundColor: c.card }}>{workRows(readyToFinish)}</ListGroup>
               </>
             )}
             {alerts.length > 0 && (
@@ -274,7 +293,7 @@ export function MobileWorkBoardAgenda({
                   {upcoming.map((v) => (
                     <ListRow
                       key={v.version}
-                      title={versionLabel(v, today, t)}
+                      title={[v.label, labels[v.milestone], v.date].join(' · ')}
                       navigates
                       onPress={() => filter(v.version)}
                     />

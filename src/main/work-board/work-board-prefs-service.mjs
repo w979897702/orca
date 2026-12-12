@@ -27,21 +27,48 @@ export function workBoardPrefs(directory, workItems) {
       return normalizePins(read().pinnedWorkIds, rows)
     },
     getBoardPreferences(rows = workItems.getSnapshot().items) {
-      const { pinnedWorkIds, dataReviewAcks = {}, mobilePinnedCollapsed = false } = read()
+      const {
+        pinnedWorkIds,
+        dataReviewDispatches = {},
+        dataReviewAcks = {},
+        mobilePinnedCollapsed = false
+      } = read()
       return {
         dataReviewAcks,
+        dataReviewDispatches,
         pinnedWorkIds: normalizePins(pinnedWorkIds, rows),
         mobilePinnedCollapsed
       }
+    },
+    setDataReviewDispatch(version, window, workId, session) {
+      const key = normalizeVersionKey(version)
+      const { dataReviewDispatches = {}, dataReviewAcks = {} } = read()
+      if (!key || !['t3', 't7'].includes(window)) {
+        throw new Error('版本或观察窗口无效')
+      }
+      if (dataReviewAcks[key]?.[window]) {
+        return
+      }
+      dataReviewDispatches[key] = {
+        ...dataReviewDispatches[key],
+        [window]: { workId, session, dispatchedAt: new Date().toISOString() }
+      }
+      update({ dataReviewDispatches })
     },
     setDataReviewAck(version, window) {
       const key = normalizeVersionKey(version)
       if (!key || !['t3', 't7'].includes(window)) {
         throw new Error('版本或观察窗口无效')
       }
-      const { dataReviewAcks = {} } = read()
+      const { dataReviewAcks = {}, dataReviewDispatches = {} } = read()
+      if (dataReviewDispatches[key]) {
+        delete dataReviewDispatches[key][window]
+        if (!Object.keys(dataReviewDispatches[key]).length) {
+          delete dataReviewDispatches[key]
+        }
+      }
       dataReviewAcks[key] = { ...dataReviewAcks[key], [window]: new Date().toISOString() }
-      update({ dataReviewAcks })
+      update({ dataReviewAcks, dataReviewDispatches })
       return dataReviewAcks
     },
     setPinnedWorkIds(ids) {

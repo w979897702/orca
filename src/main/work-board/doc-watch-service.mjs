@@ -102,9 +102,11 @@ export class DocWatchService {
     mkdirSync(directory, { recursive: true, mode: 0o700 })
     this.file = path.join(directory, 'doc-watch.json')
     this.targets = targets
-    this.state = existsSync(this.file)
+  }
+  get state() {
+    return (this.snapshot ??= existsSync(this.file)
       ? docWatchSnapshot.parse(JSON.parse(readFileSync(this.file, 'utf8')))
-      : { entries: [] }
+      : { entries: [] })
   }
   get() {
     return structuredClone(this.state)
@@ -112,7 +114,7 @@ export class DocWatchService {
   save(entries) {
     const state = { entries }
     writeAtomically(this.file, JSON.stringify(state), 0o600)
-    this.state = state
+    this.snapshot = state
   }
   patch(workId, url, change) {
     const entry = this.state.entries.find((e) => e.workId === workId && e.url === url)
@@ -122,8 +124,21 @@ export class DocWatchService {
     this.save(this.state.entries.map((e) => (e === entry ? { ...e, ...change(e) } : e)))
     return this.get()
   }
-  ack({ workId, url }) {
-    return this.patch(workId, url, (e) => ({ baseline: e.latest, hasUpdate: false, reasons: [] }))
+  ack({ workId, url, expectedVersion, expectedComments }) {
+    const current = this.state.entries.find((e) => e.workId === workId && e.url === url)
+    if (
+      !current ||
+      (expectedVersion !== undefined && expectedVersion !== (current.latest?.version ?? null)) ||
+      (expectedComments !== undefined && expectedComments !== (current.latest?.comments ?? null))
+    ) {
+      return { acked: false, stale: true, snapshot: this.get() }
+    }
+    const snapshot = this.patch(workId, url, (e) => ({
+      baseline: e.latest,
+      hasUpdate: false,
+      reasons: []
+    }))
+    return { acked: true, stale: false, snapshot }
   }
   setMuted({ workId, url, muted }) {
     return this.patch(workId, url, (e) => ({ muted, hasUpdate: !muted && e.reasons.length > 0 }))
@@ -149,7 +164,7 @@ export class DocWatchService {
       const old = this.state.entries.find(match)
       if (
         old?.muted ||
-        old?.unsupported ||
+        (!force && old?.unsupported) ||
         (!force && Date.now() - Date.parse(old?.checkedAt) < cooldown)
       ) {
         continue
@@ -193,6 +208,8 @@ export class DocWatchService {
             latest.version !== current.latest?.version ||
             latest.comments !== current.latest?.comments
           patch = {
+            unsupported: false,
+            lastSuccessAt: new Date().toISOString(),
             latest,
             name: defaultName ? result.title || entry.name : target.name,
             baseline,

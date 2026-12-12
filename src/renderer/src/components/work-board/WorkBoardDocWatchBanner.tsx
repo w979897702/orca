@@ -95,7 +95,12 @@ export function WorkBoardDocWatchBanner({
           <Action
             size="xs"
             run={async () => {
-              await boardRpc('docWatch.ack', { workId, url: e.url })
+              await boardRpc('docWatch.ack', {
+                workId,
+                url: e.url,
+                expectedVersion: e.latest?.version ?? null,
+                expectedComments: e.latest?.comments ?? null
+              })
               await refresh()
             }}
           >

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { coordinatorBoard } from './work-board-service.fixture'
 
-it('版本复盘复用独立工作区，成功投递才确认窗口；单需求复用原 Work', async () => {
+it('版本复盘复用独立工作区，投递后等待确认；单需求复用原 Work', async () => {
   const { board, launch } = await coordinatorBoard()
   const commands: string[] = []
   const dispatch = async (id: string, text: string) => {
@@ -46,12 +46,12 @@ it('版本复盘复用独立工作区，成功投递才确认窗口；单需求�
     expect(commands[0]).toContain('权益曝光与购买')
     expect(commands[0]).toContain('权益页已验收')
     expect(commands[0]).not.toMatch(/取消需求|忽略体检/)
-    expect(board.getBoardPreferences().dataReviewAcks['215'].t3).toMatch(/^\d{4}-/)
+    expect(board.getBoardPreferences().dataReviewDispatches['215'].t3.workId).toBe(first.workId)
     board.workItems.updateItem(first.workId, { status: 'done', ifVersion: ctx.item.version })
     expect(await board.runDataReview({ ...request, version: '215' }, {}, dispatch)).toMatchObject(
       first
     )
-    expect(board.workItems.getItem(first.workId).item.status).toBe('in_progress')
+    expect(board.workItems.getItem(first.workId).item.status).toBe('done')
     expect((await board.runDataReview({ version: '216' }, {}, dispatch)).workId).not.toBe(
       first.workId
     )

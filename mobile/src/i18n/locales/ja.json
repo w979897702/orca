@@ -74,6 +74,7 @@
       "simulator": "{{platform}} シミュレーター · {{name}}"
     },
     "brief": {
+      "ready": "完了候補",
       "prAlerts": "PR アラート",
       "schedule": "日程の変更",
       "title": "今日の重点",
@@ -87,6 +88,8 @@
       "observations": "リリース後の観測",
       "reviewWindow": "リリース {{day}} 日後",
       "daysLive": "リリースから {{days}} 日",
+      "viewReview": "振り返りを表示",
+      "reviewRunning": "振り返り中",
       "startReview": "分析を開始",
       "observed": "確認済みにする",
       "runFactAudit": "FACT 照合",

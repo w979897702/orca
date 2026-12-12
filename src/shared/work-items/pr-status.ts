@@ -13,7 +13,9 @@ export type WorkPrStatus = {
   commentCount: number
   mergeable?: string
   needsAttention: boolean
-  fetchedAt: string
+  fetchedAt?: string
+  lastAttemptedAt?: string
+  lastError?: string
   error?: string
 }
 export type WorkPrStatuses = Record<string, WorkPrStatus>

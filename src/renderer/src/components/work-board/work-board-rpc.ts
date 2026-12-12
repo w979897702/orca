@@ -2,7 +2,10 @@ import type { FeatureUsageStore } from '../../../../shared/work-items/feature-us
 import type { UsageFeatureId } from '../../../../shared/work-items/feature-usage-catalog'
 import type { DocWatchSnapshot } from '../../../../shared/work-items/doc-watch'
 import type { DeviceIdentity, DeviceInventory } from '../../../../shared/work-items/device-console'
-import type { DataReviewAcks } from '../../../../shared/work-items/data-review'
+import type {
+  DataReviewAcks,
+  DataReviewDispatches
+} from '../../../../shared/work-items/data-review'
 import type {
   ReleaseScheduleState,
   ScheduleImportResult
@@ -46,7 +49,11 @@ export type Item = Pick<
   orcaSessions?: WorkBoardSession[]
   todoTotal: number
   todoCount: number
-  display?: { pendingQuestionThreadIds?: string[]; status: MobileWorkBoardItem['status'] }
+  display?: {
+    runningCount?: number
+    pendingQuestionThreadIds?: string[]
+    status: MobileWorkBoardItem['status']
+  }
   workspaceGitStatus?: {
     repositories?: {
       repositoryId: string
@@ -139,7 +146,7 @@ type BoardResults = {
   orcaWorkspaces: ImportableWorkspace[]
   importDirect: Item[]
   'docWatch.get': DocWatchSnapshot
-  'docWatch.ack': DocWatchSnapshot
+  'docWatch.ack': { acked: boolean; stale: boolean; snapshot: DocWatchSnapshot }
   'docWatch.setMuted': DocWatchSnapshot
   'docWatch.refresh': DocWatchSnapshot
   'pr.get': WorkPrStatuses
@@ -165,6 +172,7 @@ type BoardResults = {
   get: { item: Item; workspace: Workspace | null; sessionAgents: Choice[] }
   'pins.set': { pinnedWorkIds: string[] }
   list: {
+    dataReviewDispatches?: DataReviewDispatches
     dataReviewAcks: DataReviewAcks
     pinnedWorkIds: string[]
     items: Item[]
@@ -202,19 +210,27 @@ export function boardRpc<M extends Method>(
 }
 
 export async function loadBoard() {
+  const sourceErrors: string[] = []
+  function fallback<T>(value: T) {
+    return (error: unknown) => {
+      sourceErrors.push(String(error))
+      return value
+    }
+  }
   const [snapshot, spaces, repos, settings, prs, docWatch] = await Promise.all([
     boardRpc('list'),
     boardRpc('workspace.list'),
     boardRpc('repositories.list'),
     boardRpc('settings'),
-    boardRpc('pr.get'),
-    boardRpc('docWatch.get')
+    boardRpc('pr.get').catch(fallback<WorkPrStatuses>({})),
+    boardRpc('docWatch.get').catch(fallback<DocWatchSnapshot>({ entries: [] }))
   ])
   const items: Item[] = snapshot.items.map((item) => ({
     ...item,
     docWatch: { entries: docWatch.entries.filter((e) => e.workId === item.id) }
   }))
   return {
+    sourceError: sourceErrors.join(' · '),
     snapshot: { ...snapshot, items },
     spaces: [...spaces.active, ...spaces.archived],
     repos,

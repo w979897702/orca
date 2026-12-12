@@ -18,7 +18,7 @@ import {
   trackMobileUsage,
   useTrackBoardVisit
 } from '../../work-board/feature-usage'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useWorkBoardRefresh } from './use-work-board-refresh'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -72,15 +72,22 @@ export default function HostWorkBoard({
   // subscribed 由主机页的 useFocusEffect 驱动，嵌入式列表则跟随挂载状态。
   const active = subscribed && connected && Boolean(client)
   useTrackBoardVisit(subscribed, active, client)
+  const manualRefresh = useRef(false)
   const board = useQuery({
     queryKey: ['work-board', hostId],
     queryFn: async () => {
       if (!client) {
         throw new Error(t('common.waitingForHost', 'Waiting for host…'))
       }
-      const reply = await client.sendRequest('mobileRelay.workBoard', undefined, {
-        failWhenDisconnected: true
-      })
+      const refresh = manualRefresh.current
+      manualRefresh.current = false
+      const reply = await client.sendRequest(
+        'mobileRelay.workBoard',
+        refresh ? { refresh } : undefined,
+        {
+          failWhenDisconnected: true
+        }
+      )
       if (!reply.ok) {
         throw new Error(
           isMobileMethodUnavailableError(reply.error.code, reply.error.message)
@@ -262,12 +269,9 @@ export default function HostWorkBoard({
   return (
     <MobileBoardUsage.Provider value={client}>
       <MobileWorkBoard
+        {...(authFailed ? {} : board.data)}
         key={hostId}
         hostId={hostId}
-        calendar={authFailed ? undefined : board.data?.calendar}
-        prStatuses={authFailed ? undefined : board.data?.prStatuses}
-        scheduleChanges={authFailed ? undefined : board.data?.scheduleChanges}
-        scheduleUnreadCount={authFailed ? undefined : board.data?.scheduleUnreadCount}
         hostName={hostName}
         disconnected={!connected}
         unreadIds={unreadIds}
@@ -281,6 +285,7 @@ export default function HostWorkBoard({
         onRefresh={() => {
           trackMobileUsage(client, 'refresh')
           if (connected) {
+            manualRefresh.current = true
             void board.refetch()
           } else {
             reconnect?.()
@@ -299,7 +304,6 @@ export default function HostWorkBoard({
             .parse(await request('mobileRelay.workBoard.coordinatorChoices', { id }))
         }
         {...(canReview ? versionReviewActions(request, board.refetch, showReview) : {})}
-        dataReviewAcks={authFailed ? undefined : board.data?.dataReviewAcks}
         onOpenCoordinator={async (item, current, selected) => {
           if (!client) {
             throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
@@ -326,7 +330,6 @@ export default function HostWorkBoard({
             }
           })
         }}
-        docWatch={authFailed ? undefined : board.data?.docWatch}
         onDocAction={docWatchAction(change, async (id, current) =>
           finishInstruction(
             stageResult.parse(
@@ -371,8 +374,6 @@ export default function HostWorkBoard({
         }}
         selectedItemId={selectedItemId}
         onSelectItem={setSelectedItemId}
-        pinnedWorkIds={authFailed ? undefined : board.data?.pinnedWorkIds}
-        mobilePinnedCollapsed={authFailed ? undefined : board.data?.mobilePinnedCollapsed}
         onSetPinnedCollapsed={async (collapsed) => {
           const { mobilePinnedCollapsed } = z
             .object({ mobilePinnedCollapsed: z.boolean() })

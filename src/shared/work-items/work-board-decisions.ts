@@ -2,13 +2,20 @@ import type { MobileWorkBoardItem } from './mobile-work-board'
 
 export const workPriorityRank = { urgent: 0, high: 1, medium: 2, low: 3, none: 4 }
 
-export function needsWorkDecision(
-  item: Pick<MobileWorkBoardItem, 'status' | 'waiting'> & {
-    display?: { status: MobileWorkBoardItem['status'] }
-  }
-): boolean {
-  const status = item.display?.status ?? item.status
+type DecisionItem = Pick<MobileWorkBoardItem, 'status' | 'waiting' | 'hasPendingQuestions'> & {
+  display?: { status: MobileWorkBoardItem['status']; pendingQuestionThreadIds?: string[] }
+}
+export function needsReply(item: DecisionItem) {
+  return !!(
+    item.waiting ||
+    item.hasPendingQuestions ||
+    item.display?.pendingQuestionThreadIds?.length
+  )
+}
+export function needsWorkDecision(item: DecisionItem): boolean {
   return (
-    status !== 'done' && status !== 'canceled' && (item.waiting === true || status === 'in_review')
+    item.status !== 'done' &&
+    item.status !== 'canceled' &&
+    (item.status === 'in_review' || needsReply(item))
   )
 }

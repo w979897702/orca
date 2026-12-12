@@ -27,6 +27,7 @@ export const docWatchSnapshot = z.lazy(() => {
         muted: z.boolean(),
         unsupported: z.boolean().optional(),
         checkedAt: z.string(),
+        lastSuccessAt: z.string().optional(),
         editedAt: z.string().optional(),
         updatedAt: z.string().optional(),
         checkedFileVersion: z.string().optional(),

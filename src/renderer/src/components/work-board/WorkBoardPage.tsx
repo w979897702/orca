@@ -85,13 +85,13 @@ export default function WorkBoardPage(props: {
     })
   }, [cockpit])
   const items = data?.snapshot.items ?? []
-  const { unpinnedItems, decisionCount } = commandOverview(items, pinnedIds, data?.prs ?? {})
+  const { decisionCount } = commandOverview(items, pinnedIds, data?.prs ?? {})
   const today = releaseCalendarDay()
   const brief = buildDailyBrief({
-    items: unpinnedItems,
-    docItems: items,
+    items,
     docWatch: data?.docWatch,
     calendar: calendar.state,
+    dataReviewDispatches: data?.snapshot.dataReviewDispatches,
     dataReviewAcks: data?.snapshot.dataReviewAcks,
     prStatuses: data?.prs ?? {},
     schedule: schedule.state,
@@ -241,7 +241,7 @@ export default function WorkBoardPage(props: {
                     setReleaseOpen(true)
                   }}
                   setVersion={setVersionFilter}
-                  decisionCount={groups.in_review.length}
+                  decisionCount={decisions.length}
                   {...{ placePin, removePin, pinnedCollapsed, togglePinned }}
                   prs={data.prs}
                   toggleDecisions={() => setDecisionsOnly(!decisionsOnly)}
@@ -325,6 +325,7 @@ export default function WorkBoardPage(props: {
       </div>
       {releaseOpen && data && (
         <WorkBoardReleasesView
+          dataReviews={brief.dataReviews}
           close={() => setReleaseOpen(false)}
           state={calendar.state}
           error={calendar.error}

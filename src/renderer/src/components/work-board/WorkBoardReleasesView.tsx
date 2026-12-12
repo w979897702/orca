@@ -1,3 +1,5 @@
+import type { ReviewWindow } from '../../../../shared/work-items/data-review'
+import type { DailyBrief } from '../../../../shared/work-items/daily-brief'
 import { trackBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { useState } from 'react'
 import { RefreshCw, Check, Copy, Pencil } from 'lucide-react'
@@ -34,7 +36,9 @@ type Props = {
   setTab: (tab: ReleaseTab) => void
   schedule: ReturnType<typeof useScheduleSentinel>
   refresh: () => Promise<void>
-  runDataReview: (version: string) => Promise<void>
+  dataReviews: DailyBrief['dataReviews']
+  ackDataReview: (version: string, window: ReviewWindow) => Promise<void>
+  runDataReview: (version: string, window?: ReviewWindow) => Promise<void>
   runFactAudit: (version: string) => Promise<void>
   runPreReviewRegression: (version: string) => Promise<void>
   viewVersion: (version: string | null, workId?: string) => void
@@ -51,6 +55,8 @@ export function WorkBoardReleasesView({
   setTab,
   schedule,
   refresh,
+  dataReviews,
+  ackDataReview,
   runDataReview,
   runFactAudit,
   runPreReviewRegression,
@@ -260,7 +266,13 @@ export function WorkBoardReleasesView({
                 {row ? (
                   <WorkBoardReleaseReadiness
                     row={row}
-                    {...{ runFactAudit, runPreReviewRegression, runDataReview }}
+                    {...{
+                      runFactAudit,
+                      runPreReviewRegression,
+                      runDataReview,
+                      ackDataReview,
+                      dataReviews
+                    }}
                     openWork={(id) => viewVersion(row.version, id)}
                     viewVersion={() => viewVersion(row.version)}
                     editing={editing}

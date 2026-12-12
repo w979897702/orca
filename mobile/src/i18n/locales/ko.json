@@ -74,6 +74,7 @@
       "simulator": "{{platform}} 시뮬레이터 · {{name}}"
     },
     "brief": {
+      "ready": "완료 후보",
       "prAlerts": "PR 알림",
       "schedule": "일정 변경",
       "title": "오늘의 주요 항목",
@@ -87,6 +88,8 @@
       "observations": "출시 후 관찰",
       "reviewWindow": "출시 {{day}}일차",
       "daysLive": "출시 후 {{days}}일",
+      "viewReview": "회고 보기",
+      "reviewRunning": "회고 진행 중",
       "startReview": "분석 시작",
       "observed": "확인 완료",
       "runFactAudit": "FACT 점검",

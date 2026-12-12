@@ -9,6 +9,8 @@ export function isPostReleaseDataReviewWork(item: { title?: string | null }): bo
 export type ReviewWindow = 't3' | 't7'
 export type DataReviewAcks = Record<string, Partial<Record<ReviewWindow, string>>>
 
+export type ReviewDispatch = { workId: string; dispatchedAt: string }
+export type DataReviewDispatches = Record<string, Partial<Record<ReviewWindow, ReviewDispatch>>>
 export function daysSinceRelease(releaseDate: string | undefined, today: string) {
   return releaseDate ? (Date.parse(today) - Date.parse(releaseDate)) / 86_400_000 : Number.NaN
 }
@@ -16,15 +18,38 @@ export function daysSinceRelease(releaseDate: string | undefined, today: string)
 export function pendingDataReviews(
   versions: ReleaseVersionEntry[],
   acks: DataReviewAcks,
-  today: string
+  today: string,
+  dispatched: DataReviewDispatches = {}
 ) {
-  return versions.flatMap(({ version, label, releaseDate }) => {
+  const pending = versions.flatMap<{
+    version: string
+    label: string
+    days: number
+    window: ReviewWindow
+    dispatch?: ReviewDispatch
+  }>(({ version, label, releaseDate }) => {
     const days = daysSinceRelease(releaseDate, today)
     const ack = acks[version]
-    if (!(days >= 3 && days <= 30) || ack?.t7) {
+    const window: ReviewWindow = days >= 7 ? 't7' : 't3'
+    if (!(days >= 3 && days <= 30) || ack?.t7 || ack?.[window] || dispatched[version]?.[window]) {
       return []
     }
-    const window: ReviewWindow = days >= 7 ? 't7' : 't3'
-    return ack?.[window] ? [] : [{ version, label, days, window }]
+    return [{ version, label, days, window }]
   })
+  for (const [version, windows] of Object.entries(dispatched)) {
+    const entry = versions.find((v) => v.version === version)
+    for (const window of ['t3', 't7'] as const) {
+      const dispatch = windows[window]
+      if (dispatch && !acks[version]?.[window]) {
+        pending.push({
+          version,
+          label: entry?.label ?? version,
+          days: daysSinceRelease(entry?.releaseDate, today),
+          window,
+          dispatch
+        })
+      }
+    }
+  }
+  return pending
 }

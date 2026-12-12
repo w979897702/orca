@@ -74,6 +74,7 @@
       "simulator": "Simulador de {{platform}} · {{name}}"
     },
     "brief": {
+      "ready": "Pronto para concluir",
       "prAlerts": "Alertas de PR",
       "schedule": "Alterações no cronograma",
       "title": "Foco de hoje",
@@ -87,6 +88,8 @@
       "observations": "Observações pós-lançamento",
       "reviewWindow": "Análise do dia {{day}}",
       "daysLive": "{{days}} dias desde o lançamento",
+      "viewReview": "Ver análise",
+      "reviewRunning": "Análise em andamento",
       "startReview": "Iniciar análise",
       "observed": "Marcar como observado",
       "runFactAudit": "Auditar FACT",

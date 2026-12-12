@@ -1,3 +1,5 @@
+import type { ReviewWindow } from '../../../../shared/work-items/data-review'
+import type { DailyBrief } from '../../../../shared/work-items/daily-brief'
 import { daysSinceRelease } from '../../../../shared/work-items/data-review'
 import { BarChart3, ListChecks, ExternalLink, Pencil, ShieldCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -21,12 +23,16 @@ export function WorkBoardReleaseReadiness({
   editing,
   toggleEdit,
   editor,
+  dataReviews,
+  ackDataReview,
   runDataReview,
   runFactAudit,
   runPreReviewRegression
 }: {
   row: BoardVersion<Item>
-  runDataReview: (version: string) => Promise<void>
+  dataReviews: DailyBrief['dataReviews']
+  ackDataReview: (version: string, window: ReviewWindow) => Promise<void>
+  runDataReview: (version: string, window?: ReviewWindow) => Promise<void>
   runFactAudit: (version: string) => Promise<void>
   runPreReviewRegression: (version: string) => Promise<void>
   viewVersion: () => void
@@ -38,6 +44,7 @@ export function WorkBoardReleaseReadiness({
   const t = useTranslate()
   const { statuses } = useBoardLabels()
   const isPostRelease = daysSinceRelease(row.entry?.releaseDate, releaseCalendarDay()) >= 1
+  const review = dataReviews.find((v) => v.version === row.version)
   const verdicts = reviewStatuses(t)
   const decision = t('workBoard.calendar.awaitingDecision', 'Awaiting decision')
   const pullRequests = t('workBoard.delivery.pr', 'Pull requests')
@@ -73,11 +80,18 @@ export function WorkBoardReleaseReadiness({
           <Action
             size="xs"
             variant={isPostRelease ? 'default' : 'outline'}
-            run={() => runDataReview(row.label || row.version)}
+            run={() => runDataReview(row.label || row.version, review?.window)}
           >
             <BarChart3 />
-            {t('workBoard.calendar.dataReview', 'Post-release data review')}
+            {review?.dispatch
+              ? t('workBoard.calendar.viewReview', 'View review')
+              : t('workBoard.calendar.dataReview', 'Post-release data review')}
           </Action>
+          {review?.dispatch && (
+            <Action size="xs" run={() => ackDataReview(review.version, review.window)}>
+              {t('workBoard.calendar.observed', 'Mark observed')}
+            </Action>
+          )}
           <Button size="xs" variant="outline" onClick={viewVersion}>
             {t('workBoard.calendar.view', 'View in cockpit')}
           </Button>

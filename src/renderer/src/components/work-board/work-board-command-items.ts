@@ -13,34 +13,25 @@ export function attentionPrs(item: Item, prs: WorkPrStatuses) {
   })
 }
 
-export function commandIndicator(item: Item, prs: WorkPrStatuses, unread: boolean) {
+export function commandIndicator(item: Item, _prs: WorkPrStatuses, unread: boolean) {
   const status = item.display?.status ?? item.status
   if (status === 'done' || status === 'canceled') {
     return null
   }
-  if (status === 'in_progress') {
+  if (item.display?.runningCount) {
     return 'working'
   }
-  if (
-    unread ||
-    item.waiting ||
-    item.display?.pendingQuestionThreadIds?.length ||
-    attentionPrs(item, prs).length
-  ) {
-    return 'attention'
-  }
-  return null
+  return unread ? 'attention' : null
 }
-
-export function commandNeedsDecision(item: Item, prs: WorkPrStatuses) {
-  return needsWorkDecision(item) || attentionPrs(item, prs).length > 0
+export function commandNeedsDecision(item: Item, _prs: WorkPrStatuses) {
+  return needsWorkDecision(item)
 }
-
-export function commandOverview(items: Item[], pinnedIds: readonly string[], prs: WorkPrStatuses) {
-  const pinnedSet = new Set(pinnedIds)
-  const unpinnedItems = items.filter((row) => !pinnedSet.has(row.id))
-  const decisionCount = unpinnedItems.filter((row) => commandNeedsDecision(row, prs)).length
-  return { unpinnedItems, decisionCount }
+export function commandOverview(
+  items: Item[],
+  _pinnedIds: readonly string[],
+  _prs: WorkPrStatuses
+) {
+  return { decisionCount: items.filter(needsWorkDecision).length }
 }
 
 export const groupOrder = ['in_review', 'in_progress', 'todo', 'pending'] as const
@@ -87,7 +78,12 @@ export function filterCommandItems(
       !pinnedSet.has(item.id) && (!version || normalizeVersionKey(item.groupName ?? '') === version)
   )
   const groups = { pinned, ...groupCommandItems(regular, prs) }
-  return { needle, matching, groups, decisions: groups.in_review }
+  return {
+    needle,
+    matching,
+    groups,
+    decisions: [...pinned.filter(needsWorkDecision), ...groups.in_review]
+  }
 }
 
 export function visibleCommandItems(

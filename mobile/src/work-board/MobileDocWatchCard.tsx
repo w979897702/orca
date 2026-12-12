@@ -51,7 +51,13 @@ export function MobileDocWatchCard({
           setBusy(true)
           setError('')
           try {
-            await action(item.id, op, url, () => live.current)
+            await action(
+              item.id,
+              op,
+              url,
+              () => live.current,
+              entries.find((e) => e.url === url)?.latest
+            )
           } catch (cause) {
             if (live.current) {
               setError(String(cause))

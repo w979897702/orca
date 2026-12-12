@@ -38,6 +38,7 @@ export type ReleaseScheduleState = {
   tableId?: string
   viewId?: string
   lastSyncedAt?: string
+  lastAttemptedAt?: string
   currentUser?: CurrentUser
   health: ReleaseCalendarHealth | { status: 'forbidden'; message: string; fixCommand: string }
   truncated?: boolean

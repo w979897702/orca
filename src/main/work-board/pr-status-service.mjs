@@ -50,13 +50,16 @@ export class PrStatusService {
     const pending = targets.values()
     const fetchNext = async () => {
       for (const url of pending) {
-        const fetchedAt = new Date().toISOString()
+        const lastAttemptedAt = new Date().toISOString()
         try {
           const { stdout } = await this.run('gh', ['pr', 'view', url, '--json', fields], {
             timeout: 12000,
             maxBuffer: 4 * 1024 * 1024
           })
-          cache[url] = normalizeWorkPrStatus(JSON.parse(stdout), fetchedAt)
+          cache[url] = {
+            ...normalizeWorkPrStatus(JSON.parse(stdout), new Date().toISOString()),
+            lastAttemptedAt
+          }
         } catch (cause) {
           const message = cause.timedOut ? 'GitHub PR 查询超时。' : cause.message
           const error = /gh auth login|not logged in|authentication required|HTTP 401/i.test(
@@ -74,7 +77,8 @@ export class PrStatusService {
               commentCount: 0,
               needsAttention: false
             }),
-            fetchedAt,
+            lastAttemptedAt,
+            lastError: error,
             error
           }
         }

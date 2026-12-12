@@ -74,6 +74,7 @@
       "simulator": "Симулятор {{platform}} · {{name}}"
     },
     "brief": {
+      "ready": "Готово к завершению",
       "prAlerts": "Предупреждения PR",
       "schedule": "Изменения графика",
       "title": "В фокусе сегодня",
@@ -87,6 +88,8 @@
       "observations": "Наблюдения после выпуска",
       "reviewWindow": "Анализ на день {{day}}",
       "daysLive": "Дней после выпуска: {{days}}",
+      "viewReview": "Открыть анализ",
+      "reviewRunning": "Анализ выполняется",
       "startReview": "Начать анализ",
       "observed": "Отметить просмотренным",
       "runFactAudit": "Проверить FACT",

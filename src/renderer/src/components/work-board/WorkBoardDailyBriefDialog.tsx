@@ -121,7 +121,10 @@ export function WorkBoardDailyBriefDialog({
             >
               <ul className="divide-y">
                 {brief.dataReviews.map((v) => (
-                  <li key={v.version} className="flex flex-wrap items-center gap-2 py-1.5">
+                  <li
+                    key={v.version + v.window}
+                    className="flex flex-wrap items-center gap-2 py-1.5"
+                  >
                     <span className="text-sm font-medium">{v.label}</span>
                     <Badge variant="compactMuted">
                       {t('workBoard.calendar.reviewWindow', 'Day {{day}} review', {
@@ -129,16 +132,20 @@ export function WorkBoardDailyBriefDialog({
                       })}
                     </Badge>
                     <span className="text-xs text-muted-foreground">
-                      {t('workBoard.calendar.daysLive', '{{days}} days since release', {
-                        days: v.days
-                      })}
+                      {v.dispatch
+                        ? t('workBoard.calendar.reviewRunning', 'Review in progress')
+                        : t('workBoard.calendar.daysLive', '{{days}} days since release', {
+                            days: v.days
+                          })}
                     </span>
                     <Action
                       size="xs"
                       variant="default"
                       run={() => runDataReview(v.label, v.window)}
                     >
-                      {t('workBoard.calendar.startReview', 'Start review')}
+                      {v.dispatch
+                        ? t('workBoard.calendar.viewReview', 'View review')
+                        : t('workBoard.calendar.startReview', 'Start review')}
                     </Action>
                     <Action
                       size="xs"
@@ -189,6 +196,15 @@ export function WorkBoardDailyBriefDialog({
               ))}
             </ul>
           </BriefSection>
+          {!!brief.decisionRows.length && (
+            <BriefSection
+              icon={<ChevronRight className="size-4" />}
+              title={t('workBoard.calendar.awaitingDecision', 'Awaiting decision')}
+              count={brief.decisionRows.length}
+            >
+              <ul className="divide-y">{brief.decisionRows.map((i) => workRow(i))}</ul>
+            </BriefSection>
+          )}
           {!!brief.docUpdates.length && (
             <BriefSection
               icon={<Flag className="size-4" />}
@@ -201,10 +217,10 @@ export function WorkBoardDailyBriefDialog({
           <BriefSection
             icon={<TriangleAlert className="size-4 text-status-warning" />}
             title={t('workBoard.brief.blockers', 'Priority blockers')}
-            count={brief.blockers.length}
+            count={brief.prBlockers.length}
           >
             <ul className="divide-y">
-              {brief.blockers.map(({ item, reason }) => workRow(item, reasons[reason]))}
+              {brief.prBlockers.map(({ item, reason }) => workRow(item, reasons[reason]))}
             </ul>
           </BriefSection>
           <BriefSection

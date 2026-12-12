@@ -12,7 +12,7 @@ import {
 } from '../../../src/shared/work-items/pr-status'
 import { needsWorkDecision } from '../../../src/shared/work-items/work-board-decisions'
 import type { Translate } from '../i18n/mobile-i18n'
-import type { MobileWorkBoardItem } from './work-board-model'
+import type { MobileWorkBoardItem, MobileWorkBoardProps } from './work-board-model'
 
 export function itemPrs(item: MobileWorkBoardItem, statuses: WorkPrStatuses) {
   return (item.deliverySummary?.prUrls ?? []).flatMap((url) => {
@@ -20,13 +20,7 @@ export function itemPrs(item: MobileWorkBoardItem, statuses: WorkPrStatuses) {
     return pr ? [{ url, pr }] : []
   })
 }
-export function needsDecision(item: MobileWorkBoardItem, statuses: WorkPrStatuses) {
-  return (
-    needsWorkDecision(item) ||
-    item.hasPendingQuestions ||
-    itemPrs(item, statuses).some(({ pr }) => pr.needsAttention)
-  )
-}
+export const needsDecision = needsWorkDecision
 export function searchBoardItems(items: readonly MobileWorkBoardItem[], query: string) {
   const needle = query.trim().toLowerCase()
   return items.filter((i) =>
@@ -151,14 +145,14 @@ export function cockpitEntries(
   pinned: MobileWorkBoardItem[],
   pinnedCollapsed: boolean,
   regular: MobileWorkBoardItem[],
-  prStatuses: WorkPrStatuses,
+  _prStatuses: WorkPrStatuses,
   decisionsOnly: boolean
 ) {
   const entries = pinnedEntries(pinned, pinnedCollapsed)
   for (const group of ['in_review', 'in_progress', 'todo', 'pending'] as const) {
     const rows = regular.filter(
       (i) =>
-        (needsDecision(i, prStatuses) ? 'in_review' : i.status) === group &&
+        (needsDecision(i) ? 'in_review' : i.status) === group &&
         (!decisionsOnly || group === 'in_review')
     )
     if (rows.length) {
@@ -166,4 +160,25 @@ export function cockpitEntries(
     }
   }
   return entries
+}
+
+export function sourceWarning(health: MobileWorkBoardProps['sourceHealth']) {
+  return Object.entries(health ?? {})
+    .filter(([, s]) => s.status === 'error')
+    .map(([name, s]) =>
+      [name, s.lastError, s.lastSuccessAt && new Date(s.lastSuccessAt).toLocaleString()]
+        .filter(Boolean)
+        .join(' · ')
+    )
+    .join('\n')
+}
+
+export function briefItem(i: MobileWorkBoardItem) {
+  return {
+    ...i,
+    groupName: i.group,
+    deliverySummary: i.deliverySummary ?? null,
+    workflowStages: i.workflowStages ?? {},
+    workflowPreset: i.workflowPreset ?? 'standard'
+  }
 }

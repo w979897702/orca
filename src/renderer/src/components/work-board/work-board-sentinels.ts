@@ -33,7 +33,8 @@ export function usePrPoll(
         const status = prs[pr.url]
         return !status ||
           ((status.state !== 'MERGED' || status.error) &&
-            Date.now() - Date.parse(status.fetchedAt) >= prInterval)
+            Date.now() - Date.parse(status.lastAttemptedAt ?? status.fetchedAt ?? '1970-01-01') >=
+              prInterval)
           ? [pr.url]
           : []
       })
@@ -84,7 +85,10 @@ export function useScheduleSentinel(active: boolean) {
           !cache.sourceUrl ||
           ['missing_scope', 'forbidden', 'needs_auth'].includes(cache.health.status) ||
           Date.now() -
-            Math.max(cache.lastSyncedAt ? Date.parse(cache.lastSyncedAt) : 0, lastAttempt.current) <
+            Math.max(
+              Date.parse(cache.lastAttemptedAt ?? cache.lastSyncedAt ?? '1970-01-01'),
+              lastAttempt.current
+            ) <
             scheduleInterval
         ) {
           return

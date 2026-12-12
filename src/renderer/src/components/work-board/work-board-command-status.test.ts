@@ -6,7 +6,7 @@ import { useAppStore } from '@/store'
 import { hasWorkUnread } from './work-board-unread'
 import type { Item } from './work-board-rpc'
 
-it('待拍板只提示本 Work 的未读、待答问题或 PR 告警，进行中优先转圈', () => {
+it('仅本 Work 未读亮点，真实运行中优先转圈', () => {
   const session = {
     kind: 'chat',
     sessionId: 'chat-a',
@@ -44,14 +44,14 @@ it('待拍板只提示本 Work 的未读、待答问题或 PR 告警，进行中
   expect(
     hasWorkUnread(unread, { ...item, orcaSessions: [{ ...session, sessionId: 'chat-b' }] })
   ).toBe(false)
-  expect(commandIndicator({ ...item, waiting: true }, {}, false)).toBe('attention')
+  expect(commandIndicator({ ...item, waiting: true }, {}, false)).toBeNull()
   expect(
     commandIndicator(
       { ...item, display: { status: 'todo', pendingQuestionThreadIds: ['question'] } },
       {},
       false
     )
-  ).toBe('attention')
+  ).toBeNull()
   const url = 'https://github.com/example/repo/pull/1'
   const withPr = { ...item, deliverySummary: { prUrls: [url] } }
   const prs = {
@@ -66,11 +66,20 @@ it('待拍板只提示本 Work 的未读、待答问题或 PR 告警，进行中
       fetchedAt: ''
     }
   } satisfies WorkPrStatuses
-  expect(commandIndicator(withPr, prs, false)).toBe('attention')
-  expect(commandIndicator({ ...item, status: 'in_progress' }, {}, false)).toBe('working')
-  expect(commandIndicator({ ...withPr, status: 'in_progress', waiting: true }, prs, true)).toBe(
-    'working'
-  )
+  expect(commandIndicator(withPr, prs, false)).toBeNull()
+  expect(commandIndicator({ ...item, status: 'in_progress' }, {}, false)).toBeNull()
+  expect(
+    commandIndicator(
+      {
+        ...withPr,
+        status: 'in_progress',
+        display: { status: 'in_progress', runningCount: 1 },
+        waiting: true
+      },
+      prs,
+      true
+    )
+  ).toBe('working')
   for (const status of ['done', 'canceled'] as const) {
     expect(commandIndicator({ ...item, status, waiting: true }, {}, true)).toBeNull()
   }

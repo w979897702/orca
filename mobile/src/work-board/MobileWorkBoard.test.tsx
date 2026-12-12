@@ -54,29 +54,29 @@ const props: MobileWorkBoardProps = {
   onRefresh: vi.fn()
 }
 
-it('待拍板筛选数随固定、版本和搜索变化，与普通分组一致', () => {
+it('待拍板筛选数包含匹配的固定项，今日焦点不受筛选影响', () => {
   let view!: ReactTestRenderer
   act(() => {
     view = create(createElement(MobileWorkBoard, props))
   })
   const filters = () => view.root.findByType(MobileWorkBoardFilters).props
-  function expectCount(count: number) {
+  function expectCount(count: number, pinned = 1) {
     const entries: CockpitEntry[] = view.root.findByType(MobileWorkBoardList).props.entries
     const header = entries.find((e) => 'count' in e && e.group === 'in_review')
     expect(header && 'count' in header ? header.count : 0).toBe(count)
-    expect(filters().count).toBe(count)
+    expect(filters().count).toBe(count + pinned)
   }
   try {
     const focus = () => view.root.findByType(Badge)
-    expect(focus().props.count).toBe(2)
+    expect(focus().props.count).toBe(3)
     act(() =>
       view.root
         .findAllByType(IconButton)
         .find((button) => button.props.label === 'Today’s focus')!
         .props.onPress()
     )
-    expect(view.root.findByType(MobileWorkBoardAgenda).props.decisions).toEqual(
-      props.items.slice(1)
+    expect(view.root.findByType(MobileWorkBoardAgenda).props.brief.decisions).toHaveLength(
+      props.items.length
     )
     expectCount(2)
     act(() => filters().pickVersion('217'))
@@ -84,7 +84,7 @@ it('待拍板筛选数随固定、版本和搜索变化，与普通分组一致'
     act(() => filters().setQuery('固定项'))
     expectCount(0)
     act(() => view.update(createElement(MobileWorkBoard, { ...props, pinnedWorkIds: [] })))
-    expectCount(1)
+    expectCount(1, 0)
     expect(focus().props.count).toBe(3)
   } finally {
     act(() => view.unmount())
@@ -133,7 +133,7 @@ it('卡片随主机未读标记亮点和消点，运行中仍显示转圈', asyn
   const item = { ...props.items[0]!, liveSummary: '交付结果' }
   const list = (unread: boolean, working = false) =>
     createElement(List, {
-      entries: [{ ...item, status: working ? 'in_progress' : 'in_review' }],
+      entries: [{ ...item, running: working, status: working ? 'in_progress' : 'in_review' }],
       unreadIds: new Set(unread ? [item.id] : []),
       pinnedCollapsed: false,
       prs: {},

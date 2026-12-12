@@ -74,6 +74,7 @@
       "simulator": "{{platform}} 模擬器 · {{name}}"
     },
     "brief": {
+      "ready": "今日收尾候選",
       "prAlerts": "PR 警示",
       "schedule": "排程異動",
       "title": "今日焦點",
@@ -87,6 +88,8 @@
       "observations": "上線後資料觀察",
       "reviewWindow": "上線 T+{{day}}",
       "daysLive": "已上線 {{days}} 天",
+      "viewReview": "查看復盤",
+      "reviewRunning": "復盤進行中",
       "startReview": "開始複盤",
       "observed": "已觀察",
       "runFactAudit": "Fact 核對",
