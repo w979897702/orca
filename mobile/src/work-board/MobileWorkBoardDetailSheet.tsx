@@ -1,3 +1,4 @@
+import { itemPrs, prStatusLabel } from './mobile-cockpit'
 import { MobileDocWatchCard } from './MobileDocWatchCard'
 import { MobileWorkBoardWorkflow } from './MobileWorkBoardWorkflow'
 import { formatAgentTypeLabel } from '../../../src/shared/agent-status/presentation/agent-type-label'
@@ -62,6 +63,23 @@ export function MobileWorkBoardDetailSheet({
   const properties = t('workBoard.detail.properties', 'Details')
   const details = item && (
     <>
+      {itemPrs(item, prStatuses ?? {})
+        .filter(({ url }) => item.prDiscovery?.urls.includes(url))
+        .map(({ url, pr }) => (
+          <Text key={url} selectable variant="footnote" style={styles.deliveryText}>
+            {t('components.smartWorkspaceSourceRow.pullRequest', 'PR #{{number}}', {
+              number: Number(url.split('/').pop())
+            })}{' '}
+            · {prStatusLabel(pr, t)}
+            {pr.title && ' · ' + pr.title}
+          </Text>
+        ))}
+      {item.prDiscovery?.candidates.map((url) => (
+        <Text key={url} selectable variant="footnote">
+          {t('workBoard.sentinel.candidate', 'Unverified PR')} {url}
+        </Text>
+      ))}
+      {item.prDiscovery?.error && <Text variant="footnote">{item.prDiscovery.error}</Text>}
       <MobileDocWatchCard
         key={item.id + '-watch'}
         item={item}

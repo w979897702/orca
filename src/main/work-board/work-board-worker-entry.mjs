@@ -9,6 +9,7 @@ const operations = new Set([
   'docWatch.setMuted',
   'docWatch.refresh',
   'pr.get',
+  'pr.adopt',
   'pr.refresh',
   'schedule.ackDiff',
   'schedule.get',

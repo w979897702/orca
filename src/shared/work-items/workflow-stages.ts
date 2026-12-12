@@ -77,6 +77,10 @@ const reviewModeNames = {
 }
 
 type AutoPilotItem = {
+  title?: string
+  description?: string
+  contextSyncWarning?: string
+  directDirectory?: boolean
   identifier: string
   workflowPreset: WorkflowPreset
   autoPilotUntil?: WorkflowStageId | null
@@ -110,6 +114,17 @@ function stageAction(stage: WorkflowStageId, mediaPrep?: boolean, hasMobileRepo?
   return instructions[stage][1] + hint + factAudit
 }
 
+export function quickFixChecks(item: AutoPilotItem, mobile?: boolean) {
+  if (
+    item.workflowPreset !== 'quick_fix' ||
+    (!mobile &&
+      !/埋点|tracking|ODS|Firebase|analytics/i.test([item.title, item.description].join(' ')))
+  ) {
+    return ''
+  }
+  return '按影响补检：涉及埋点时核对触发时机、字段、顺序与去重，分别自查 Firebase 和 Self-Hosted ODS。端上改动按 mobile-fact-audit --mode work 核对双端实现与 FACT，交付时记录结论。'
+}
+
 export function autoPilotInstruction(
   item: AutoPilotItem,
   mediaPrep?: boolean,
@@ -121,12 +136,15 @@ export function autoPilotInstruction(
   return [
     `自动驾驶至 ${item.autoPilotUntil}（含该阶段）。每一阶段检查通过后运行 \`orca work stage set ${item.identifier} <stageId> done\`。`,
     `推进前读取 \`orca work get ${item.identifier} --json\` 核对最新目标、预设和进度。关闭自动驾驶、Work 已结束或已到达截止阶段时立即停止。按顺序跳过 done 和 skipped，在截止阶段以内将下一阶段标为 in_progress 并执行其指令。阶段顺序与要求如下：`,
+    quickFixChecks(item, hasMobileRepo),
     ...workflowStageIds[item.workflowPreset].map(
       (id) => `- ${id}：${stageAction(id, mediaPrep, hasMobileRepo)}`
     ),
     '强制刹车红线：遇到以下任一情况，立即暂停并等待用户决定：① 需要用户做关键方案取舍；② 独立交叉复核未通过或打回超过 2 轮；③ UI 或埋点验收发现差异或失败；④ 准备执行 git merge、提 PR 合入、数据库变更，或需要用户协助登录。',
     `收尾前可用 \`orca work delivery set ${item.identifier} ...\` 填写 PR 链接、独立复核结论、UI 与埋点验收摘要及风险。`
-  ].join('\n')
+  ]
+    .filter(Boolean)
+    .join('\n')
 }
 
 export function workflowStageInstruction(
@@ -138,22 +156,35 @@ export function workflowStageInstruction(
   stage: WorkflowStageId,
   workspace?: {
     hasMediaPrep?: boolean
+    branchName?: string
+    agentsError?: string | null
+    workspaceAvailable?: boolean
     repositories: { name: string }[]
     resources?: { name: string; url: string }[]
   } | null
 ): string {
   const hasMobileRepo = workspace?.repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
+  const body = item.description.trim()
+  const managed =
+    workspace?.branchName &&
+    !item.directDirectory &&
+    !item.contextSyncWarning &&
+    !workspace.agentsError &&
+    workspace.workspaceAvailable !== false
   const [name] = instructions[stage]
   const title = item.workflowPreset === 'quick_fix' && stage === 'review_deliver' ? '交付' : name
   return [
     `执行 ${item.identifier}「${item.title}」的「${title}」阶段。`,
-    item.description.trim() && `需求正文\n${item.description.trim()}`,
+    managed && body.length > 1200
+      ? `需求摘要：${body.slice(0, 240)}…\n开始前用 orca work get ${item.identifier} --json 或工作区 AGENTS.md 读取最新完整正文。若均不可读，请暂停并请用户提供全文。`
+      : body && `需求正文\n${body}`,
     workspace?.resources?.length &&
       `资料链接\n${workspace.resources.map((r) => `${r.name} ${r.url}`).join('\n')}`,
     workspace?.repositories.length &&
       `工作区仓库：${workspace.repositories.map((r) => r.name).join('、')}`,
     `交叉复核：${reviewModeNames[item.crossReviewMode]}（${item.crossReviewMode}）。`,
     stageAction(stage, workspace?.hasMediaPrep, hasMobileRepo),
+    !item.autoPilotUntil && quickFixChecks(item, hasMobileRepo),
     autoPilotInstruction(item, workspace?.hasMediaPrep, hasMobileRepo),
     `本阶段完成后可用 \`orca work stage set ${item.identifier} ${stage} done\` 更新进度。`
   ]

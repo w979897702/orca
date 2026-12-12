@@ -25,7 +25,7 @@ import { boardRpc, type Item, type Workspace } from './work-board-rpc'
 import { workStageLabels } from './work-stage-labels'
 
 import {
-  parseGitHubPrUrl,
+  workPrUrls,
   workPrStatus,
   type WorkPrStatuses
 } from '../../../../shared/work-items/pr-status'
@@ -135,7 +135,7 @@ export function WorkBoardDeliveryTab({
             <Action
               size="xs"
               variant="ghost"
-              disabled={!summary?.prUrls?.some(parseGitHubPrUrl)}
+              disabled={ended && !summary?.prUrls?.length}
               run={async () => {
                 await boardRpc('pr.refresh', { workId: item.id })
                 await refresh()
@@ -194,8 +194,8 @@ export function WorkBoardDeliveryTab({
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 [&>dt]:text-muted-foreground">
             <dt>{fields.prUrls}</dt>
             <dd>
-              {summary?.prUrls?.length
-                ? summary.prUrls.map((url) => {
+              {workPrUrls(item).length
+                ? workPrUrls(item).map((url) => {
                     const pr = workPrStatus(url, prs)
                     return (
                       <div key={url} className="mb-2 grid gap-1 last:mb-0">
@@ -210,10 +210,35 @@ export function WorkBoardDeliveryTab({
                           {url} <ExternalLink aria-hidden className="inline size-3" />
                         </a>
                         {pr && <WorkBoardPrBadges item={item} pr={pr} />}
+                        {item.prDiscovery?.urls.includes(url) && (
+                          <Action
+                            size="xs"
+                            variant="outline"
+                            run={async () => {
+                              await boardRpc('delivery.set', { id: item.id, adoptPrUrl: url })
+                              await refresh()
+                            }}
+                          >
+                            {t('workBoard.sentinel.adopt', 'Add to delivery')}
+                          </Action>
+                        )}
                       </div>
                     )
                   })
                 : '—'}
+              {item.prDiscovery?.error && (
+                <p className="text-destructive">{item.prDiscovery.error}</p>
+              )}
+              {item.prDiscovery?.candidates.map((url) => (
+                <button
+                  type="button"
+                  key={url}
+                  className="block break-all text-left underline"
+                  onClick={() => void openSystemHttpLink(url)}
+                >
+                  {t('workBoard.sentinel.candidate', 'Unverified PR')} {url}
+                </button>
+              ))}
             </dd>
             <dt>{fields.reviewSummary}</dt>
             <dd>

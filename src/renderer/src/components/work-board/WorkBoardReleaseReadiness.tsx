@@ -1,3 +1,10 @@
+import {
+  workPrUrls,
+  workPrStatus,
+  type WorkPrStatus,
+  type WorkPrStatuses
+} from '../../../../shared/work-items/pr-status'
+import { gateLabel, reviewGateLabel } from '../../../../shared/work-items/release-readiness'
 import type { ReviewWindow } from '../../../../shared/work-items/data-review'
 import type { DailyBrief } from '../../../../shared/work-items/daily-brief'
 import { daysSinceRelease } from '../../../../shared/work-items/data-review'
@@ -23,6 +30,8 @@ export function WorkBoardReleaseReadiness({
   editing,
   toggleEdit,
   editor,
+  prs,
+  dataReviewAcks,
   dataReviews,
   ackDataReview,
   runDataReview,
@@ -30,6 +39,8 @@ export function WorkBoardReleaseReadiness({
   runPreReviewRegression
 }: {
   row: BoardVersion<Item>
+  prs: WorkPrStatuses
+  dataReviewAcks: DailyBrief['dataReviewAcks']
   dataReviews: DailyBrief['dataReviews']
   ackDataReview: (version: string, window: ReviewWindow) => Promise<void>
   runDataReview: (version: string, window?: ReviewWindow) => Promise<void>
@@ -44,7 +55,29 @@ export function WorkBoardReleaseReadiness({
   const t = useTranslate()
   const { statuses } = useBoardLabels()
   const isPostRelease = daysSinceRelease(row.entry?.releaseDate, releaseCalendarDay()) >= 1
-  const review = dataReviews.find((v) => v.version === row.version)
+  const review =
+    dataReviews.find((v) => v.version === row.version && v.dispatch) ??
+    dataReviews.find((v) => v.version === row.version)
+  function prLabel(pr?: WorkPrStatus) {
+    if (!pr || pr.error) {
+      return '—'
+    }
+    if (pr.state === 'MERGED') {
+      return t('workBoard.sentinel.merged', 'Merged')
+    }
+    if (pr.state === 'CLOSED') {
+      return t('auto.components.github.PRFilterSections.0fd3249e2e', 'Closed')
+    }
+    if (pr.ciState === 'failing') {
+      return t('workBoard.sentinel.ciFailed', 'CI failed')
+    }
+    if (pr.reviewState === 'changes_requested') {
+      return t('workBoard.sentinel.reviewChanges', 'Review changes requested')
+    }
+    return pr.ciState === 'pending'
+      ? t('workBoard.sentinel.ciPending', 'CI running')
+      : t('auto.components.github.PRFilterSections.d78b60b5c2', 'Open')
+  }
   const verdicts = reviewStatuses(t)
   const decision = t('workBoard.calendar.awaitingDecision', 'Awaiting decision')
   const pullRequests = t('workBoard.delivery.pr', 'Pull requests')
@@ -68,14 +101,24 @@ export function WorkBoardReleaseReadiness({
           <Action
             size="xs"
             variant={isPostRelease ? 'outline' : 'default'}
-            run={() => runFactAudit(row.label || row.version)}
+            run={async () =>
+              row.fact ? openWork(row.fact.id) : runFactAudit(row.label || row.version)
+            }
           >
             <ShieldCheck />
-            {t('workBoard.calendar.runFactAudit', 'Version FACT audit')}
+            {t('workBoard.calendar.runFactAudit', 'Version FACT audit')} · {gateLabel(row.fact, t)}
           </Action>
-          <Action size="xs" run={() => runPreReviewRegression(row.label || row.version)}>
+          <Action
+            size="xs"
+            run={async () =>
+              row.regression
+                ? openWork(row.regression.id)
+                : runPreReviewRegression(row.label || row.version)
+            }
+          >
             <ListChecks />
-            {t('workBoard.calendar.preReviewRegression', 'Pre-submission regression')}
+            {t('workBoard.calendar.preReviewRegression', 'Pre-submission regression')} ·{' '}
+            {gateLabel(row.regression, t)}
           </Action>
           <Action
             size="xs"
@@ -85,7 +128,8 @@ export function WorkBoardReleaseReadiness({
             <BarChart3 />
             {review?.dispatch
               ? t('workBoard.calendar.viewReview', 'View review')
-              : t('workBoard.calendar.dataReview', 'Post-release data review')}
+              : t('workBoard.calendar.dataReview', 'Post-release data review')}{' '}
+            · {reviewGateLabel(review, dataReviewAcks[row.version], t)}
           </Action>
           {review?.dispatch && (
             <Action size="xs" run={() => ackDataReview(review.version, review.window)}>
@@ -112,7 +156,7 @@ export function WorkBoardReleaseReadiness({
           </Badge>
         ))}
       </div>
-      {!row.items.length ? (
+      {!row.requirements.length ? (
         <p className="text-xs text-muted-foreground">
           {t('workBoard.calendar.noWork', 'No work items in this version.')}
         </p>
@@ -140,13 +184,14 @@ export function WorkBoardReleaseReadiness({
               </tr>
             </thead>
             <tbody className="divide-y">
-              {row.items.map((item) => {
+              {row.requirements.map((item) => {
                 const stages = workflowStageIds[item.workflowPreset]
                 const progressed = stages.filter((id) =>
                   ['done', 'skipped'].includes(item.workflowStages[id]?.status)
                 ).length
                 const active = currentWorkStage(item)
                 const status = item.display?.status ?? item.status
+                const urls = workPrUrls(item)
                 const delivery = item.deliverySummary
                 const risks = delivery?.risks ?? []
                 return (
@@ -183,14 +228,16 @@ export function WorkBoardReleaseReadiness({
                       </span>
                     </td>
                     <td className="pr-3 whitespace-nowrap">
-                      {delivery?.prUrls?.length
-                        ? delivery.prUrls.map((url) => {
+                      {urls.length
+                        ? urls.map((url) => {
+                            const pr = workPrStatus(url, prs)
+                            const label = prLabel(pr)
                             const number = url.match(/\/pull\/(\d+)\/?(?:[?#].*)?$/)?.[1]
                             return (
                               <a
                                 key={url}
                                 href={url}
-                                title={url}
+                                title={pr?.error ?? url}
                                 className="relative z-10 flex w-fit items-center gap-0.5 whitespace-nowrap underline underline-offset-2"
                                 onClick={(event) => {
                                   event.preventDefault()
@@ -198,6 +245,17 @@ export function WorkBoardReleaseReadiness({
                                 }}
                               >
                                 {number ? `#${number}` : pullRequests}
+                                <Badge
+                                  variant={
+                                    pr?.needsAttention
+                                      ? 'urgent'
+                                      : pr?.state === 'MERGED'
+                                        ? 'merged'
+                                        : 'compactOutline'
+                                  }
+                                >
+                                  {label}
+                                </Badge>
                                 <ExternalLink className="size-3" />
                               </a>
                             )

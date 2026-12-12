@@ -63,6 +63,7 @@ export async function openWorkBoard(
     }
   })
   const prefs = workBoardPrefs(path.dirname(store.databasePath), workItems)
+  const pr = new PrStatusService(path.dirname(store.databasePath), workItems, undefined, store)
   const calendar = new ReleaseCalendarService(path.dirname(store.databasePath))
   const locks = new Map()
   const source = createHash('sha256').update(path.resolve(store.databasePath)).digest('hex')
@@ -410,7 +411,7 @@ export async function openWorkBoard(
     },
     usage,
     docWatch: createDocWatch(userData, workItems, store),
-    pr: new PrStatusService(path.dirname(store.databasePath), workItems),
+    pr,
     readDeliveryImage(id, filePath) {
       return readRegisteredDeliveryImage(workItems.getItem(id).item.deliverySummary, filePath)
     },
@@ -428,7 +429,7 @@ export async function openWorkBoard(
       return {
         ...snapshot,
         ...prefs.getBoardPreferences(snapshot.items),
-        items: await display(snapshot.items, rows, includeStageContext)
+        items: pr.discovery.decorate(await display(snapshot.items, rows, includeStageContext))
       }
     },
     async get(id) {

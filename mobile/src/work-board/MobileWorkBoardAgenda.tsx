@@ -1,3 +1,4 @@
+import { gateLabel, reviewGateLabel } from '../../../src/shared/work-items/release-readiness'
 import type { DailyBrief } from '../../../src/shared/work-items/daily-brief'
 import { daysSinceRelease } from '../../../src/shared/work-items/data-review'
 import { useState, useRef, useEffect } from 'react'
@@ -104,24 +105,36 @@ export function MobileWorkBoardAgenda({
     )
   }
   function versionActions(version: string, releaseDate?: string) {
-    const review = dataReviews.find((r) => r.version === normalizeVersionKey(version))
+    const key = normalizeVersionKey(version) ?? ''
+    const row = brief.versions.find((v) => v.version === key)
+    const review =
+      dataReviews.find((r) => r.version === key && r.dispatch) ??
+      dataReviews.find((r) => r.version === key)
     const released = daysSinceRelease(releaseDate, today) >= 1
     return (
       <View style={s.actionInsets}>
         {actionButton(
-          t('workBoard.calendar.runFactAudit', 'FACT audit'),
-          onRunFactAudit && ((current) => onRunFactAudit(version, current, close)),
+          t('workBoard.calendar.runFactAudit', 'FACT audit') + ' · ' + gateLabel(row?.fact, t),
+          row?.fact
+            ? async () => open(row.fact!.id)
+            : onRunFactAudit && ((current) => onRunFactAudit(version, current, close)),
           !released
         )}
         {actionButton(
-          t('workBoard.calendar.preReviewRegression', 'Pre-submission regression'),
-          onRunPreReviewRegression &&
-            ((current) => onRunPreReviewRegression(version, current, close))
+          t('workBoard.calendar.preReviewRegression', 'Pre-submission regression') +
+            ' · ' +
+            gateLabel(row?.regression, t),
+          row?.regression
+            ? async () => open(row.regression!.id)
+            : onRunPreReviewRegression &&
+                ((current) => onRunPreReviewRegression(version, current, close))
         )}
         {actionButton(
-          review?.dispatch
+          (review?.dispatch
             ? t('workBoard.calendar.viewReview', 'View review')
-            : t('workBoard.calendar.dataReview', 'Data review'),
+            : t('workBoard.calendar.dataReview', 'Data review')) +
+            ' · ' +
+            reviewGateLabel(review, brief.dataReviewAcks[key], t),
           onRunDataReview &&
             ((current) => onRunDataReview(version, current, close, review?.window)),
           released

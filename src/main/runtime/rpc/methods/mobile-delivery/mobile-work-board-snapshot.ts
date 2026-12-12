@@ -1,4 +1,4 @@
-import { parseGitHubPrUrl } from '../../../../../shared/work-items/pr-status'
+import { workPrUrls, parseGitHubPrUrl } from '../../../../../shared/work-items/pr-status'
 import { isDeepStrictEqual } from 'node:util'
 import type { WorkUnreadTarget } from '../../../../../shared/work-items/work-board-session'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
@@ -185,7 +185,7 @@ export async function readBoard(params: { refresh?: boolean } | undefined, conte
   const urls = new Set(
     board.items
       .filter((i) => !['done', 'canceled'].includes(i.status))
-      .flatMap((i) => i.deliverySummary?.prUrls ?? [])
+      .flatMap(workPrUrls)
       .flatMap((raw) => parseGitHubPrUrl(raw)?.url ?? [])
   )
   const staleUrls: string[] = []
@@ -211,25 +211,23 @@ export async function readBoard(params: { refresh?: boolean } | undefined, conte
     )
   }
   const scheduleChanges = changes ?? []
+  const recent = attempts.get(context.runtime) ?? new Map<string, number>()
+  attempts.set(context.runtime, recent)
+  function refresh(name: string, operation: string, cooldown: number, input: object = {}) {
+    const last = Math.max(
+      recent.get(name) ?? 0,
+      name === 'pr' ? 0 : Date.parse(sourceHealth[name]?.lastAttemptedAt ?? '1970-01-01') || 0
+    )
+    if (Date.now() - last < cooldown) {
+      return
+    }
+    recent.set(name, Date.now())
+    void workBoardCall(context, operation, input).catch((error) =>
+      console.warn('任务中心刷新失败', name, error)
+    )
+  }
+  refresh('pr', 'pr.refresh', params?.refresh ? 60_000 : 120_000, { urls: staleUrls })
   if (params?.refresh) {
-    const recent = attempts.get(context.runtime) ?? new Map<string, number>()
-    attempts.set(context.runtime, recent)
-    function refresh(name: string, operation: string, cooldown: number, input: object = {}) {
-      const last = Math.max(
-        recent.get(name) ?? 0,
-        name === 'pr' ? 0 : Date.parse(sourceHealth[name]?.lastAttemptedAt ?? '1970-01-01') || 0
-      )
-      if (Date.now() - last < cooldown) {
-        return
-      }
-      recent.set(name, Date.now())
-      void workBoardCall(context, operation, input).catch((error) =>
-        console.warn('任务中心刷新失败', name, error)
-      )
-    }
-    if (staleUrls.length) {
-      refresh('pr', 'pr.refresh', 60_000, { urls: staleUrls })
-    }
     refresh('calendar', 'calendar.sync', 3600_000)
     refresh('docWatch', 'docWatch.refresh', 60_000)
     if (sourceHealth.schedule.status !== 'unconfigured') {

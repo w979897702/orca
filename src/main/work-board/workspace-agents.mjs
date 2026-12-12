@@ -1,6 +1,6 @@
 import { defaultRoleRouting, isMobileWorkspace } from '../../shared/work-items/role-routing.ts'
 import { hasMediaPrep } from './workspace-media-prep.mjs'
-import { autoPilotInstruction } from '../../shared/work-items/workflow-stages.ts'
+import { quickFixChecks, autoPilotInstruction } from '../../shared/work-items/workflow-stages.ts'
 import { writeAtomically } from './atomic-text-file.mjs'
 import { existsSync, lstatSync, readFileSync, readdirSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
@@ -209,6 +209,8 @@ const standardWorkflow = [
 ]
 
 function renderWorkItem(item, routes, workspace) {
+  const mobile = workspace.repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
+  const checks = quickFixChecks(item, mobile)
   const quickFix = item.workflowPreset === 'quick_fix'
   const review = crossReview[item.crossReviewMode]
   // 需求中的受管标记仅作正文，避免破坏后续区块定位。
@@ -238,6 +240,7 @@ function renderWorkItem(item, routes, workspace) {
           '- 本 Work 为**日常小改直跑模式**。跳过前置方案拍板和逐轮访谈，直接派工实现并验证。范围扩大、影响共享契约或遇到关键取舍时暂停并请用户确认。'
         ]
       : standardWorkflow),
+    ...(!item.autoPilotUntil && checks ? [checks] : []),
     '- Web 改动、评审和验收优先使用 `mobile-web` 仓库，包括 Paramia 官网、分享 H5 等。',
     '- 用户明确指定仓库时按其要求执行。派工前核对当前 Work 中对应仓库的工作树，缺少时按 `manage-work-items` Skill 添加并等待 `ready`，在任务说明里写明实际工作树路径。',
     `- 交叉复核：${review.instruction}`,
@@ -248,14 +251,7 @@ function renderWorkItem(item, routes, workspace) {
         ]),
     '',
     ...(item.autoPilotUntil
-      ? [
-          autoPilotInstruction(
-            item,
-            hasMediaPrep(workspace),
-            workspace.repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
-          ),
-          ''
-        ]
+      ? [autoPilotInstruction(item, hasMediaPrep(workspace), mobile), '']
       : []),
     '## 当前需求',
     '',

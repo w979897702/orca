@@ -1,6 +1,6 @@
 import { workDocUpdates, type DocWatchSnapshot } from './doc-watch'
 import { pendingDataReviews, type DataReviewAcks, type DataReviewDispatches } from './data-review'
-import { workPrStatus, type WorkPrStatuses } from './pr-status'
+import { workPrUrls, workPrStatus, type WorkPrStatuses } from './pr-status'
 import { releaseCountdown, type ReleaseCalendarState } from './release-calendar'
 import { boardVersions, type ReleaseWork } from './release-readiness'
 import type { ReleaseScheduleState } from './release-schedule'
@@ -48,7 +48,8 @@ export function buildDailyBrief({
     today,
     dataReviewDispatches
   )
-  const urgentVersions = boardVersions(items, calendar?.versions ?? [])
+  const versions = boardVersions(items, calendar?.versions ?? [])
+  const urgentVersions = versions
     .flatMap((row) => {
       const entry = row.entry
       if (!entry) {
@@ -90,7 +91,7 @@ export function buildDailyBrief({
     if (status === 'done' || status === 'canceled') {
       continue
     }
-    const prs = (item.deliverySummary?.prUrls ?? []).map((url) => workPrStatus(url, prStatuses))
+    const prs = workPrUrls(item).map((url) => workPrStatus(url, prStatuses))
     const reason = prs.some((pr) => pr?.needsAttention && pr.ciState === 'failing')
       ? 'ci'
       : prs.some((pr) => pr?.needsAttention && pr.reviewState === 'changes_requested')
@@ -108,7 +109,7 @@ export function buildDailyBrief({
       !item.display?.runningCount &&
       item.deliverySummary?.reviewStatus === 'passed' &&
       !item.deliverySummary.risks?.length &&
-      prs.length &&
+      item.deliverySummary.prUrls?.length &&
       prs.every(
         (pr) =>
           pr &&
@@ -145,6 +146,8 @@ export function buildDailyBrief({
     ...docUpdates.map((i) => i.id)
   ])
   return {
+    versions,
+    dataReviewAcks,
     decisions,
     decisionRows: [
       ...decisions,

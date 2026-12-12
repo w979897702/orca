@@ -290,7 +290,7 @@ export function MobileWorkBoardWorkflow({
           </>
         )}
         <DeliverySummary item={item} onError={setNotice} />
-        {itemPrs(item, prStatuses).map(({ url, pr }) => (
+        {itemPrs(item, prStatuses, true).map(({ url, pr }) => (
           <View key={url} style={styles.deliverySurface}>
             <Text style={styles.deliveryText}>{pr.title || url}</Text>
             <Text style={styles.summaryLine}>{prStatusLabel(pr, t)}</Text>

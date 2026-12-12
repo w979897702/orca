@@ -1,10 +1,10 @@
 import { normalizeVersionKey } from './release-calendar'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
-import { mobileWorkBoardItem } from './mobile-work-board'
+import { deliveryFields, mobileWorkBoardItem } from './mobile-work-board'
 import { crossReviewModes, workflowPresets } from './workflow-preset'
 
-import { deliveryReviewStatuses, maxUiEvidenceImages, isUiEvidencePath } from './workflow-delivery'
+import { maxUiEvidenceImages, isUiEvidencePath } from './workflow-delivery'
 import { workflowStageIds, workflowStageStatuses } from './workflow-stages'
 
 const id = lazyZodSchema(() => z.string().min(1))
@@ -31,18 +31,17 @@ export const WorkDeliveryReadImage = lazyZodSchema(() =>
   WorkId.extend({ path: evidencePath, variant: z.enum(['thumb', 'original']).optional() })
 )
 export const WorkDeliverySet = lazyZodSchema(() =>
-  WorkId.extend({
-    prUrls: z.array(z.url({ protocol: /^https?$/ })).optional(),
-    reviewStatus: z.enum(deliveryReviewStatuses).optional(),
-    reviewSummary: z.string().optional(),
-    uiEvidence: z
-      .array(z.object({ path: evidencePath, caption: z.string().optional() }))
-      .max(maxUiEvidenceImages)
-      .optional(),
-    uiSummary: z.string().optional(),
-    trackingSummary: z.string().optional(),
-    risks: z.array(id).optional()
-  }).refine((p) => Object.keys(p).some((key) => key !== 'id'), '请指定交付单字段')
+  deliveryFields
+    .extend({
+      id,
+      adoptPrUrl: z.url().optional(),
+      uiEvidence: z
+        .array(z.object({ path: evidencePath, caption: z.string().optional() }))
+        .max(maxUiEvidenceImages)
+        .optional(),
+      risks: z.array(id).optional()
+    })
+    .refine((p) => Object.keys(p).length > 1, '请指定交付单字段')
 )
 export const WorkStageSet = lazyZodSchema(() =>
   WorkId.extend({

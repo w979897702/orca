@@ -16,6 +16,7 @@ export function usePrPoll(
   prs: WorkPrStatuses | undefined,
   refresh: () => Promise<void>
 ) {
+  const lastScan = useRef(0)
   const pending = useRef(false)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -38,9 +39,10 @@ export function usePrPoll(
           ? [pr.url]
           : []
       })
-    if (!urls.length) {
+    if (!urls.length && Date.now() - lastScan.current < 2 * prInterval) {
       return
     }
+    lastScan.current = Date.now()
     pending.current = true
     void boardRpc('pr.refresh', { urls: [...new Set(urls)] })
       .then(async () => {

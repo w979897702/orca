@@ -34,6 +34,7 @@ export const LOCALIZATION_SURFACES = {
       path.join('src', 'main'),
       // Shared copy the desktop draws (the phone draws it too).
       path.join('src', 'shared', 'work-items', 'doc-watch-labels.ts'),
+      path.join('src', 'shared', 'work-items', 'release-readiness.ts'),
       path.join('src', 'shared', 'bots', 'bot-item-note-lines.ts'),
       path.join('src', 'shared', 'bots', 'bot-first-look-words.ts'),
       path.join('src', 'shared', 'bots', 'bot-failure-copy.ts'),
@@ -84,6 +85,7 @@ export const LOCALIZATION_SURFACES = {
       path.join('src', 'shared', 'bots', 'bot-row-line.ts'),
       path.join('src', 'shared', 'bots', 'bot-usage-limit-stop.ts'),
       path.join('src', 'shared', 'work-items', 'doc-watch-labels.ts'),
+      path.join('src', 'shared', 'work-items', 'release-readiness.ts'),
       path.join('src', 'shared', 'bots', 'bot-item-note-lines.ts'),
       path.join('src', 'shared', 'bots', 'bot-first-look-words.ts'),
       path.join('src', 'shared', 'bots', 'bot-failure-copy.ts'),

@@ -4,8 +4,8 @@ import { Button } from '../ui/components/Button'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useUiStyles } from '../ui/theme/ui-theme'
 import { workBoardStylesSheet } from './work-board-styles'
-import { extractWatchableWorkDocs, workDocEntries } from '../../../src/shared/work-items/doc-watch'
-import { docReasonLabel } from '../../../src/shared/work-items/doc-watch-labels'
+import { docWatchControls } from '../../../src/shared/work-items/doc-watch'
+import { docWatchStatus, docReasonLabel } from '../../../src/shared/work-items/doc-watch-labels'
 import type { MobileWorkBoardItem, MobileWorkBoardProps } from './work-board-model'
 
 export function MobileDocWatchCard({
@@ -28,13 +28,13 @@ export function MobileDocWatchCard({
       live.current = false
     }
   }, [])
-  const entries = workDocEntries(item, watch)
-  if (
-    ['done', 'canceled'].includes(item.status) ||
-    (!entries.length &&
-      !extractWatchableWorkDocs(item.stageContext?.description ?? '', item.stageContext?.resources)
-        .length)
-  ) {
+  const entries = docWatchControls(
+    item.id,
+    watch,
+    item.stageContext?.description ?? '',
+    item.stageContext?.resources
+  )
+  if (['done', 'canceled'].includes(item.status) || !entries.length) {
     return null
   }
   function button(label: string, op: Parameters<NonNullable<typeof action>>[1], url?: string) {
@@ -73,21 +73,28 @@ export function MobileDocWatchCard({
   }
   return (
     <View style={s.deliverySurface}>
-      <Text style={s.rowTitle}>{t('workBoard.docWatch.title', 'PRD / Figma updates')}</Text>
-      <View style={s.formChips}>
-        {entries.some((e) => e.hasUpdate && !e.muted) &&
-          button(t('workBoard.docWatch.review', 'Ask coordinator to assess impact'), 'review')}
+      <View style={s.cardTop}>
+        <Text style={s.rowTitle}>{t('workBoard.sentinel.watch', 'Document watch')}</Text>
         {button(t('workBoard.docWatch.check', 'Check for updates'), 'refresh')}
       </View>
+      {entries.some((e) => e.hasUpdate && !e.muted) &&
+        button(t('workBoard.docWatch.review', 'Ask coordinator to assess impact'), 'review')}
+
       {entries.map((e) => (
-        <View key={e.url}>
-          <Text selectable style={s.summaryLine}>
-            {[e.name, ...e.reasons.map((r) => docReasonLabel(r, t))].join(' · ')}
-          </Text>
-          <Text selectable numberOfLines={1} style={s.summaryLine}>
-            {e.url}
-          </Text>
-          {!!e.error && <Text style={s.summaryLine}>{e.error}</Text>}
+        <View key={e.url} style={s.cardTop}>
+          <View style={{ flex: 1 }}>
+            <Text selectable style={s.summaryLine}>
+              {[e.name, docWatchStatus(e, t), ...e.reasons.map((r) => docReasonLabel(r, t))].join(
+                ' · '
+              )}
+            </Text>
+            {entries.some((other) => other.name === e.name && other.url !== e.url) && (
+              <Text selectable numberOfLines={1} style={s.summaryLine}>
+                {e.url}
+              </Text>
+            )}
+            {!!e.error && <Text style={s.summaryLine}>{e.error}</Text>}
+          </View>
           <View style={s.formChips}>
             {e.hasUpdate && button(t('workBoard.docWatch.ack', 'Mark as synced'), 'ack', e.url)}
             {e.muted

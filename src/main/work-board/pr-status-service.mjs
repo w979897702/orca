@@ -1,3 +1,4 @@
+import { PrDiscovery } from './pr-discovery.mjs'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { normalizeWorkPrStatus, parseGitHubPrUrl } from '../../shared/work-items/pr-status.ts'
@@ -8,8 +9,9 @@ const fields =
   'url,title,state,mergeable,reviewDecision,statusCheckRollup,comments,reviews,updatedAt'
 
 export class PrStatusService {
-  constructor(directory, workItems, run = runWorkBoardCommand) {
+  constructor(directory, workItems, run = runWorkBoardCommand, store) {
     this.filename = path.join(directory, 'pr-status.json')
+    this.discovery = new PrDiscovery(directory, store)
     this.workItems = workItems
     this.run = run
     this.queue = Promise.resolve()
@@ -24,6 +26,18 @@ export class PrStatusService {
       }
       throw error
     }
+  }
+
+  adopt(id, url) {
+    const item = this.discovery
+      .decorate(this.workItems.getSnapshot().items)
+      .find((i) => i.id === id)
+    if (!item?.prDiscovery?.urls.includes(url)) {
+      throw new Error('PR 归属已变化，请刷新后重试。')
+    }
+    return this.workItems.setDelivery(id, {
+      prUrls: [...(item.deliverySummary?.prUrls ?? []), url]
+    })
   }
 
   refresh(params = {}) {
@@ -47,6 +61,15 @@ export class PrStatusService {
       })
     )
     const cache = this.get()
+    const discovered =
+      this.discovery.store &&
+      (await this.discovery.refresh(
+        this.run,
+        fields,
+        cache,
+        workId,
+        this.workItems.getSnapshot().items
+      ))
     const pending = targets.values()
     const fetchNext = async () => {
       for (const url of pending) {
@@ -84,8 +107,8 @@ export class PrStatusService {
         }
       }
     }
-    await Promise.all(Array.from({ length: Math.min(3, targets.size) }, fetchNext))
-    if (targets.size) {
+    await Promise.all(Array.from({ length: Math.min(2, targets.size) }, fetchNext))
+    if (targets.size || discovered) {
       writeAtomically(this.filename, `${JSON.stringify(cache)}\n`, 0o600)
     }
     return cache

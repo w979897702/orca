@@ -17,9 +17,17 @@ export function WorkBoardPrBadges({ item, pr }: { item: Item; pr: WorkPrStatus }
       </span>
     )
   }
-  const actionable = pr.state === 'OPEN' && !['done', 'canceled'].includes(item.status)
+  const actionable =
+    !item.prDiscovery?.urls.includes(pr.url) &&
+    pr.state === 'OPEN' &&
+    !['done', 'canceled'].includes(item.status)
   return (
     <div className="flex flex-wrap items-center gap-1">
+      {pr.state === 'OPEN' && pr.ciState === 'none' && pr.reviewState === 'pending' && (
+        <Badge variant="compactOutline">
+          {t('auto.components.github.PRFilterSections.d78b60b5c2', 'Open')}
+        </Badge>
+      )}
       {pr.ciState === 'passing' && (
         <Badge variant="success">{t('workBoard.sentinel.ciPassing', 'CI passed')}</Badge>
       )}

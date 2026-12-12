@@ -6,6 +6,7 @@ import {
   type ReleaseVersionEntry
 } from '../../../src/shared/work-items/release-calendar'
 import {
+  workPrUrls,
   workPrStatus,
   type WorkPrStatus,
   type WorkPrStatuses
@@ -14,11 +15,17 @@ import { needsWorkDecision } from '../../../src/shared/work-items/work-board-dec
 import type { Translate } from '../i18n/mobile-i18n'
 import type { MobileWorkBoardItem, MobileWorkBoardProps } from './work-board-model'
 
-export function itemPrs(item: MobileWorkBoardItem, statuses: WorkPrStatuses) {
-  return (item.deliverySummary?.prUrls ?? []).flatMap((url) => {
-    const pr = workPrStatus(url, statuses)
-    return pr ? [{ url, pr }] : []
-  })
+export function itemPrs(
+  item: MobileWorkBoardItem,
+  statuses: WorkPrStatuses,
+  registeredOnly = false
+) {
+  return (registeredOnly ? (item.deliverySummary?.prUrls ?? []) : workPrUrls(item)).flatMap(
+    (url) => {
+      const pr = workPrStatus(url, statuses)
+      return pr ? [{ url, pr }] : []
+    }
+  )
 }
 export const needsDecision = needsWorkDecision
 export function searchBoardItems(items: readonly MobileWorkBoardItem[], query: string) {

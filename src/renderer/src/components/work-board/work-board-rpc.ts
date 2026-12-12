@@ -26,7 +26,7 @@ import type { WorkflowStages, WorkflowStageId } from '../../../../shared/work-it
 
 export type Item = Pick<
   MobileWorkBoardItem,
-  'id' | 'identifier' | 'title' | 'priority' | 'status' | 'waiting'
+  'id' | 'identifier' | 'title' | 'priority' | 'status' | 'waiting' | 'prDiscovery'
 > & {
   docWatch?: DocWatchSnapshot
   description: string

@@ -141,6 +141,16 @@ export class DocWatchService {
     return { acked: true, stale: false, snapshot }
   }
   setMuted({ workId, url, muted }) {
+    if (muted && !this.state.entries.some((e) => e.workId === workId && e.url === url)) {
+      const target = this.targets().find((e) => e.workId === workId && e.url === url)
+      if (target) {
+        this.save([
+          ...this.state.entries,
+          { ...target, checkedAt: '', muted, hasUpdate: false, reasons: [] }
+        ])
+        return this.get()
+      }
+    }
     return this.patch(workId, url, (e) => ({ muted, hasUpdate: !muted && e.reasons.length > 0 }))
   }
   refresh(params = {}) {

@@ -3,8 +3,8 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { Action } from './work-board-actions'
 import { sendWorkCoordinatorInstruction } from './work-board-session'
 import { buildDocWatchReviewInstruction } from '../../../../shared/work-items/doc-watch-instruction'
-import { docReasonLabel } from '../../../../shared/work-items/doc-watch-labels'
-import { workDocEntries, workDocUpdates } from '../../../../shared/work-items/doc-watch'
+import { docWatchStatus, docReasonLabel } from '../../../../shared/work-items/doc-watch-labels'
+import { docWatchControls, workDocUpdates } from '../../../../shared/work-items/doc-watch'
 
 export function WorkBoardDocWatchBanner({
   item,
@@ -20,38 +20,51 @@ export function WorkBoardDocWatchBanner({
   const t = useTranslate()
   const locale = useIntlLocale()
   const watch = item.docWatch
-  const entries = workDocEntries(item, watch)
+
   const updates = workDocUpdates(item, watch)
   const workId = item.id
   if (item.status === 'done' || item.status === 'canceled') {
     return null
   }
-  if (controls || (item.directDirectory && entries.length && !updates.length)) {
+  if (controls) {
+    const entries = docWatchControls(item.id, watch, item.description, workspace?.resources)
+    if (!entries.length) {
+      return null
+    }
     return (
-      <div className="flex flex-wrap items-center gap-1">
-        <Action
-          size="xs"
-          run={async () => {
-            await boardRpc('docWatch.refresh', { targets: [workId], force: true })
-            await refresh()
-          }}
-        >
-          {t('workBoard.docWatch.check', 'Check for updates')}
-        </Action>
-        {entries.map((e) => (
+      <section className="mb-3 grid gap-1 text-xs">
+        <div className="flex items-center justify-between">
+          <strong>{t('workBoard.sentinel.watch', 'Document watch')}</strong>
           <Action
-            key={e.url}
             size="xs"
             run={async () => {
-              await boardRpc('docWatch.setMuted', { workId, url: e.url, muted: !e.muted })
+              await boardRpc('docWatch.refresh', { targets: [workId], force: true })
               await refresh()
             }}
           >
-            {e.muted
-              ? t('workBoard.docWatch.unmute', 'Resume watching')
-              : t('workBoard.docWatch.mute', 'Mute link')}{' '}
-            · {e.name}
+            {t('workBoard.docWatch.check', 'Check for updates')}
           </Action>
+        </div>
+        {entries.map((e) => (
+          <div key={e.url} className="flex items-center gap-2">
+            <span title={e.url} className="min-w-0 flex-1 truncate">
+              {entries.some((other) => other.name === e.name && other.url !== e.url)
+                ? `${e.name} · ${new URL(e.url).pathname.split('/').pop()}`
+                : e.name}
+            </span>
+            <span className="text-muted-foreground">{docWatchStatus(e, t)}</span>
+            <Action
+              size="xs"
+              run={async () => {
+                await boardRpc('docWatch.setMuted', { workId, url: e.url, muted: !e.muted })
+                await refresh()
+              }}
+            >
+              {e.muted
+                ? t('workBoard.docWatch.unmute', 'Resume watching')
+                : t('workBoard.docWatch.mute', 'Mute link')}
+            </Action>
+          </div>
         ))}
         {entries
           .filter((e) => e.error && !e.muted)
@@ -60,7 +73,7 @@ export function WorkBoardDocWatchBanner({
               {e.name} · {e.error}
             </span>
           ))}
-      </div>
+      </section>
     )
   }
   if (!updates.length) {

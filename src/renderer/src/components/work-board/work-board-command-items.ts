@@ -1,13 +1,17 @@
 import { normalizeVersionKey } from '../../../../shared/work-items/release-calendar'
 import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
-import { workPrStatus, type WorkPrStatuses } from '../../../../shared/work-items/pr-status'
+import {
+  workPrUrls,
+  workPrStatus,
+  type WorkPrStatuses
+} from '../../../../shared/work-items/pr-status'
 import type { Item } from './work-board-rpc'
 
 export function attentionPrs(item: Item, prs: WorkPrStatuses) {
   if (['done', 'canceled'].includes(item.display?.status ?? item.status)) {
     return []
   }
-  return (item.deliverySummary?.prUrls ?? []).flatMap((raw) => {
+  return workPrUrls(item).flatMap((raw) => {
     const pr = workPrStatus(raw, prs)
     return pr?.needsAttention ? [pr] : []
   })

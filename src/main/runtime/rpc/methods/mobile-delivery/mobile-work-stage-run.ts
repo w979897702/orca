@@ -27,6 +27,8 @@ const stageItem = lazyZodSchema(() =>
     identifier: z.string(),
     title: z.string(),
     description: z.string(),
+    contextSyncWarning: z.string().optional(),
+    directDirectory: z.boolean().optional(),
     workflowPreset: z.enum(workflowPresets),
     crossReviewMode: z.enum(crossReviewModes),
     autoPilotUntil: stageId.nullish(),
@@ -55,6 +57,9 @@ export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, 
       }),
       workspace: z
         .object({
+          branchName: z.string().optional(),
+          agentsError: z.string().nullish(),
+          workspaceAvailable: z.boolean().optional(),
           hasMediaPrep: z.boolean().optional(),
           repositories: z.array(z.object({ name: z.string() })),
           resources: z.array(z.object({ name: z.string(), url: z.string() })).optional()

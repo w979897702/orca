@@ -15,7 +15,14 @@ export const WORK_BOARD_DELIVERY_METHODS = [
     handler: recordUsage(
       'desktop',
       () => 'delivery',
-      async ({ id, ...patch }, c) => workBoardCall(c, 'workItems.setDelivery', id, patch)
+      async ({ id, adoptPrUrl, ...patch }, c) => {
+        if (adoptPrUrl && Object.keys(patch).length) {
+          throw new Error('请单独采纳 PR')
+        }
+        return adoptPrUrl
+          ? workBoardCall(c, 'pr.adopt', id, adoptPrUrl)
+          : workBoardCall(c, 'workItems.setDelivery', id, patch)
+      }
     )
   }),
   defineMethod({

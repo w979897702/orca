@@ -1,3 +1,4 @@
+import { workPrUrls } from './pr-status'
 import { isPostReleaseDataReviewWork } from './data-review'
 import type { MobileWorkBoardItem } from './mobile-work-board'
 import {
@@ -11,7 +12,7 @@ import type { WorkDeliverySummary } from './workflow-delivery'
 
 export type ReleaseWork = Pick<
   MobileWorkBoardItem,
-  'identifier' | 'title' | 'status' | 'waiting'
+  'identifier' | 'title' | 'status' | 'waiting' | 'prDiscovery'
 > & {
   groupName: string | null
   display?: { status: MobileWorkBoardItem['status'] }
@@ -23,6 +24,9 @@ export type BoardVersion<T extends ReleaseWork = ReleaseWork> = {
   label: string
   entry?: ReleaseVersionEntry
   items: T[]
+  requirements: T[]
+  fact?: T
+  regression?: T
   total: number
   done: number
   decisions: number
@@ -40,6 +44,7 @@ export function emptyBoardVersion<T extends ReleaseWork>(
     version,
     label,
     items: [],
+    requirements: [],
     total: 0,
     done: 0,
     decisions: 0,
@@ -73,16 +78,25 @@ export function boardVersions<T extends ReleaseWork>(items: T[], calendar: Relea
       row.label = item.groupName!
     }
     row.items.push(item)
-    if (isPostReleaseDataReviewWork(item)) {
+    if (item.status === 'canceled' || isPostReleaseDataReviewWork(item)) {
       continue
     }
+    if (item.title.endsWith(' 版本 Fact 核对')) {
+      row.fact ??= item
+      continue
+    }
+    if (item.title.endsWith(' 版本提审前回归')) {
+      row.regression ??= item
+      continue
+    }
+    row.requirements.push(item)
     row.total++
     const status = item.display?.status ?? item.status
     row.activeWork ||= status !== 'done' && status !== 'canceled'
     row.done += Number(status === 'done')
     row.decisions += Number(needsWorkDecision(item))
     row.reviewed += Number(item.deliverySummary?.reviewStatus === 'passed')
-    row.withPr += Number(!!item.deliverySummary?.prUrls?.length)
+    row.withPr += Number(!!workPrUrls(item).length)
     row.withRisks += Number(!!item.deliverySummary?.risks?.length)
   }
   return [...versions.values()].sort(compareReleaseVersions)
@@ -129,7 +143,7 @@ export function releaseProgressSummary(row: BoardVersion, today: string): string
     }
     for (const item of items) {
       lines.push(`- ${item.identifier} ${item.title}`)
-      for (const url of item.deliverySummary?.prUrls ?? []) {
+      for (const url of workPrUrls(item)) {
         lines.push(`  - PR：<${url}>`)
       }
       for (const risk of item.deliverySummary?.risks ?? []) {
@@ -138,4 +152,29 @@ export function releaseProgressSummary(row: BoardVersion, today: string): string
     }
   }
   return lines.join('\n')
+}
+
+type Translate = (key: string, fallback: string) => string
+export function gateLabel(work: ReleaseWork | undefined, t: Translate) {
+  if (!work) {
+    return t('workBoard.sentinel.notStarted', 'Not started')
+  }
+  return work.status === 'done'
+    ? t('workBoard.sentinel.complete', 'Completed')
+    : t('workBoard.sentinel.ongoing', 'In progress')
+}
+export function reviewGateLabel(
+  review: { dispatch?: unknown } | undefined,
+  ack: { t3?: string; t7?: string } | undefined,
+  t: Translate
+) {
+  if (review?.dispatch) {
+    return t('workBoard.calendar.reviewRunning', 'Review in progress')
+  }
+  if (review) {
+    return t('workBoard.sentinel.due', 'Due')
+  }
+  return ack?.t3 || ack?.t7
+    ? t('workBoard.sentinel.seen', 'Observed')
+    : t('workBoard.sentinel.notDue', 'Not due')
 }

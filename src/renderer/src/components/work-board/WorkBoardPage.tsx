@@ -325,7 +325,8 @@ export default function WorkBoardPage(props: {
       </div>
       {releaseOpen && data && (
         <WorkBoardReleasesView
-          dataReviews={brief.dataReviews}
+          prs={data.prs}
+          brief={brief}
           close={() => setReleaseOpen(false)}
           state={calendar.state}
           error={calendar.error}

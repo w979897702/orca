@@ -17,7 +17,7 @@ export const mobileWorkflowStages = lazyZodSchema(
     ) satisfies z.ZodType<WorkflowStages>
 )
 
-const deliverySummary = lazyZodSchema(
+export const deliveryFields = lazyZodSchema(
   () =>
     z.object({
       prUrls: z.array(z.url({ protocol: /^https?$/ })).optional(),
@@ -25,8 +25,7 @@ const deliverySummary = lazyZodSchema(
       reviewSummary: z.string().optional(),
       uiSummary: z.string().optional(),
       trackingSummary: z.string().optional(),
-      risks: z.array(z.string()).optional(),
-      updatedAt: z.string().optional()
+      risks: z.array(z.string()).optional()
     }) satisfies z.ZodType<WorkDeliverySummary>
 )
 
@@ -45,7 +44,14 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
     crossReviewMode: z.enum(crossReviewModes).optional(),
     workflowStages: mobileWorkflowStages.optional(),
     autoPilotUntil: z.string().nullish(),
-    deliverySummary: deliverySummary.nullish(),
+    prDiscovery: z
+      .object({
+        urls: z.array(z.string()),
+        candidates: z.array(z.string()),
+        error: z.string().optional()
+      })
+      .optional(),
+    deliverySummary: deliveryFields.extend({ updatedAt: z.string().optional() }).nullish(),
     liveSummary: z.string().nullish(),
     directDirectory: z.boolean().optional(),
     running: z.boolean().optional(),

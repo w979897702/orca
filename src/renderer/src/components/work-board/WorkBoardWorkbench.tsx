@@ -329,6 +329,7 @@ export function WorkBoardWorkbench({
                   )}
                 </section>
                 <fieldset disabled={readOnly}>
+                  <WorkBoardDocWatchBanner controls {...{ item, workspace, refresh }} />
                   <WorkTodos id={item.id} refresh={refresh} />
                 </fieldset>
               </div>

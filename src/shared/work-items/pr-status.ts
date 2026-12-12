@@ -43,6 +43,13 @@ export function parseGitHubPrUrl(raw: string) {
   }
 }
 
+export function workPrUrls(item: {
+  deliverySummary?: { prUrls?: string[] } | null
+  prDiscovery?: { urls: string[] }
+}) {
+  return [...new Set([...(item.deliverySummary?.prUrls ?? []), ...(item.prDiscovery?.urls ?? [])])]
+}
+
 export function workPrStatus(raw: string, statuses: WorkPrStatuses) {
   const pr = parseGitHubPrUrl(raw)
   return pr ? statuses[pr.url] : undefined

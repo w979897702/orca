@@ -1,3 +1,4 @@
+import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import type { ReviewWindow } from '../../../../shared/work-items/data-review'
 import type { DailyBrief } from '../../../../shared/work-items/daily-brief'
 import { trackBoardUsage, boardRpc, type Item } from './work-board-rpc'
@@ -36,7 +37,8 @@ type Props = {
   setTab: (tab: ReleaseTab) => void
   schedule: ReturnType<typeof useScheduleSentinel>
   refresh: () => Promise<void>
-  dataReviews: DailyBrief['dataReviews']
+  prs: WorkPrStatuses
+  brief: DailyBrief
   ackDataReview: (version: string, window: ReviewWindow) => Promise<void>
   runDataReview: (version: string, window?: ReviewWindow) => Promise<void>
   runFactAudit: (version: string) => Promise<void>
@@ -55,7 +57,8 @@ export function WorkBoardReleasesView({
   setTab,
   schedule,
   refresh,
-  dataReviews,
+  prs,
+  brief: { dataReviews, dataReviewAcks },
   ackDataReview,
   runDataReview,
   runFactAudit,
@@ -271,6 +274,8 @@ export function WorkBoardReleasesView({
                       runPreReviewRegression,
                       runDataReview,
                       ackDataReview,
+                      prs,
+                      dataReviewAcks,
                       dataReviews
                     }}
                     openWork={(id) => viewVersion(row.version, id)}
