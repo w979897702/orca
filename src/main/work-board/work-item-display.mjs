@@ -68,7 +68,10 @@ export function projectWorkItems(
       let status = item.status
       if (workspaceRunning) {
         status = 'in_progress'
-      } else if (['in_progress', 'in_review'].includes(status) && pendingQuestionThreadIds.length) {
+      } else if (
+        ['in_progress', 'in_review'].includes(status) &&
+        (workspaceRunning === false || pendingQuestionThreadIds.length)
+      ) {
         status = 'in_review'
       }
       return {
@@ -86,12 +89,7 @@ export function projectWorkItems(
     if (status === 'pending' && runningCount) {
       status = 'in_progress'
     } else if (['in_progress', 'in_review'].includes(status)) {
-      if (runningCount) {
-        status = 'in_progress'
-      }
-      if (pendingQuestionThreadIds.length) {
-        status = 'in_review'
-      }
+      status = pendingQuestionThreadIds.length || !runningCount ? 'in_review' : 'in_progress'
     }
     return {
       ...item,

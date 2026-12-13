@@ -123,8 +123,10 @@ export function MobileWorkBoard({
   const selectedItem = allItems.find((i) => i.id === selectedItemId) ?? null
   const today = releaseCalendarDay(),
     versions = boardVersions(items, calendar?.versions ?? [])
+  const docItems = allItems.map(briefItem)
   const brief = buildDailyBrief({
-    items: allItems.map(briefItem),
+    items: docItems.filter((i) => !pins.includes(i.id)),
+    docItems,
     calendar,
     prStatuses,
     docWatch,
@@ -139,7 +141,7 @@ export function MobileWorkBoard({
   const regular = matching.filter(
     (i) => !pins.includes(i.id) && (!version || normalizeVersionKey(i.group ?? '') === version)
   )
-  const filteredDecisionsCount = [...regular, ...pinned].filter(needsDecision).length
+  const filteredDecisionsCount = regular.filter((i) => needsDecision(i, prStatuses)).length
   const entries = cockpitEntries(pinned, pinnedCollapsed, regular, prStatuses, decisionsOnly)
   const details = mobileUsageAction(usage, 'detail', (item: MobileWorkBoardItem) =>
     setSelectedItemId(item.id)

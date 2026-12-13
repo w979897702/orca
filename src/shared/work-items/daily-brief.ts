@@ -23,6 +23,7 @@ type BlockReason = keyof typeof reasonRank
 
 export function buildDailyBrief({
   items,
+  docItems = items,
   calendar,
   prStatuses,
   schedule,
@@ -33,6 +34,7 @@ export function buildDailyBrief({
   today
 }: {
   items: BriefWork[]
+  docItems?: BriefWork[]
   calendar?: Pick<ReleaseCalendarState, 'versions'>
   prStatuses: WorkPrStatuses
   docWatch?: DocWatchSnapshot
@@ -48,7 +50,7 @@ export function buildDailyBrief({
     today,
     dataReviewDispatches
   )
-  const versions = boardVersions(items, calendar?.versions ?? [])
+  const versions = boardVersions(docItems, calendar?.versions ?? [])
   const urgentVersions = versions
     .flatMap((row) => {
       const entry = row.entry
@@ -137,7 +139,9 @@ export function buildDailyBrief({
     moved: diff?.versionChanged.length ?? 0,
     updated: (diff?.updated.length ?? 0) + (diff?.deleted?.length ?? 0)
   }
-  const docUpdates = items.filter((item) => workDocUpdates(item, docWatch).length).sort(byPriority)
+  const docUpdates = docItems
+    .filter((item) => workDocUpdates(item, docWatch).length)
+    .sort(byPriority)
   const covered = new Set([...blockers.map((b) => b.item.id), ...readyToFinish.map((i) => i.id)])
   const decisions = items.filter((i) => needsWorkDecision(i) && !covered.has(i.id)).sort(byPriority)
   const focusIds = new Set([

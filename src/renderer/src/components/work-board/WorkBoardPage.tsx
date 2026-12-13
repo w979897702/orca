@@ -85,17 +85,17 @@ export default function WorkBoardPage(props: {
     })
   }, [cockpit])
   const items = data?.snapshot.items ?? []
-  const { decisionCount } = commandOverview(items, pinnedIds, data?.prs ?? {})
-  const today = releaseCalendarDay()
+  const { unpinnedItems, decisionCount } = commandOverview(items, pinnedIds, data?.prs ?? {})
   const brief = buildDailyBrief({
-    items,
+    items: unpinnedItems,
+    docItems: items,
     docWatch: data?.docWatch,
     calendar: calendar.state,
     dataReviewDispatches: data?.snapshot.dataReviewDispatches,
     dataReviewAcks: data?.snapshot.dataReviewAcks,
     prStatuses: data?.prs ?? {},
     schedule: schedule.state,
-    today
+    today: releaseCalendarDay()
   })
   const versions = boardVersions(items, calendar.state)
   const version = versions.some((v) => v.version === versionFilter) ? versionFilter : null

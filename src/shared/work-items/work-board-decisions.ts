@@ -13,9 +13,6 @@ export function needsReply(item: DecisionItem) {
   )
 }
 export function needsWorkDecision(item: DecisionItem): boolean {
-  return (
-    item.status !== 'done' &&
-    item.status !== 'canceled' &&
-    (item.status === 'in_review' || needsReply(item))
-  )
+  const status = item.display?.status ?? item.status
+  return status !== 'done' && status !== 'canceled' && (status === 'in_review' || needsReply(item))
 }

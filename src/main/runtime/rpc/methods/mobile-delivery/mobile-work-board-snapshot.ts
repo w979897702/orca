@@ -271,6 +271,8 @@ export async function readBoard(params: { refresh?: boolean } | undefined, conte
             (session) => `orca:${session.kind}:${session.sessionId}` === orcaCoordinator
           ),
           group: groupName,
+          status: display?.status ?? item.status,
+          originalStatus: item.status,
           running: !!display?.runningCount,
           repos: repositories.map((repo) => repo.name),
           cleanRepos: repositories

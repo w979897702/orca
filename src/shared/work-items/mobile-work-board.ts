@@ -29,12 +29,17 @@ export const deliveryFields = lazyZodSchema(
     }) satisfies z.ZodType<WorkDeliverySummary>
 )
 
+const workStatus = lazyZodSchema(() =>
+  z.enum(['todo', 'in_progress', 'in_review', 'pending', 'done', 'canceled'])
+)
+
 export const mobileWorkBoardItem = lazyZodSchema(() =>
   z.object({
     id: z.string(),
     identifier: z.string(),
     title: z.string(),
-    status: z.enum(['todo', 'in_progress', 'in_review', 'pending', 'done', 'canceled']),
+    status: workStatus,
+    originalStatus: workStatus.optional(),
     priority: z.enum(['none', 'low', 'medium', 'high', 'urgent']),
     group: z.string().nullable(),
     workspaceBinding: z.enum(['none', 'exclusive', 'legacy-shared']).optional(),

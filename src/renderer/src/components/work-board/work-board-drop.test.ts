@@ -99,8 +99,8 @@ describe('指挥舱固定顺序', () => {
       'e'
     ])
     expect(visibleCommandItems(groups, true, false).map((i) => i.id)).toEqual(['c', 'a', 'b', 'd'])
-    expect(decisions.map((i) => i.id)).toEqual(['b', 'd'])
-    expect(commandOverview(items, pins, {}).decisionCount).toBe(2)
+    expect(decisions.map((i) => i.id)).toEqual(['d'])
+    expect(commandOverview(items, pins, {}).decisionCount).toBe(1)
     expect(commandOverview(items, [], {}).decisionCount).toBe(2)
     expect(groups.in_review).toHaveLength(1)
     expect(filterCommandItems(items, '', '216', {}, pins).groups.in_review).toHaveLength(0)

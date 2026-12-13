@@ -27,7 +27,9 @@ export function itemPrs(
     }
   )
 }
-export const needsDecision = needsWorkDecision
+export function needsDecision(item: MobileWorkBoardItem, statuses: WorkPrStatuses) {
+  return needsWorkDecision(item) || itemPrs(item, statuses).some(({ pr }) => pr.needsAttention)
+}
 export function searchBoardItems(items: readonly MobileWorkBoardItem[], query: string) {
   const needle = query.trim().toLowerCase()
   return items.filter((i) =>
@@ -152,14 +154,14 @@ export function cockpitEntries(
   pinned: MobileWorkBoardItem[],
   pinnedCollapsed: boolean,
   regular: MobileWorkBoardItem[],
-  _prStatuses: WorkPrStatuses,
+  prStatuses: WorkPrStatuses,
   decisionsOnly: boolean
 ) {
   const entries = pinnedEntries(pinned, pinnedCollapsed)
   for (const group of ['in_review', 'in_progress', 'todo', 'pending'] as const) {
     const rows = regular.filter(
       (i) =>
-        (needsDecision(i) ? 'in_review' : i.status) === group &&
+        (needsDecision(i, prStatuses) ? 'in_review' : i.status) === group &&
         (!decisionsOnly || group === 'in_review')
     )
     if (rows.length) {
@@ -183,6 +185,8 @@ export function sourceWarning(health: MobileWorkBoardProps['sourceHealth']) {
 export function briefItem(i: MobileWorkBoardItem) {
   return {
     ...i,
+    status: i.originalStatus ?? i.status,
+    display: { status: i.status },
     groupName: i.group,
     deliverySummary: i.deliverySummary ?? null,
     workflowStages: i.workflowStages ?? {},
