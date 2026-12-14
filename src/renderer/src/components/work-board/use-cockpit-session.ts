@@ -1,4 +1,4 @@
-import { useLayoutEffect, useEffectEvent, useState } from 'react'
+import { useCallback, useLayoutEffect, useEffectEvent, useState } from 'react'
 import { useAppStore } from '@/store'
 import {
   registerWorkBoardNavigation,
@@ -8,6 +8,8 @@ import { workSessionKey } from '../../../../shared/work-items/work-board-session
 import { updateDismissedSessions, useSelectedWorkSession } from './work-board-dismissed-sessions'
 import type { Item } from './work-board-rpc'
 
+export type SessionFocusRequest = { workId: string; key: string }
+
 type Keys = Record<string, string | undefined>
 
 export function useCockpitSession(
@@ -16,7 +18,13 @@ export function useCockpitSession(
   selected: Item | undefined,
   open: (id: string) => void
 ) {
-  const [selectionRevision, bumpSelection] = useState(0)
+  const [request, setRequest] = useState<SessionFocusRequest>()
+  if (request && (!active || request.workId !== selected?.id)) {
+    setRequest(undefined)
+  }
+  const consumeFocus = useCallback((handled: SessionFocusRequest) => {
+    setRequest((pending) => (pending === handled ? undefined : pending))
+  }, [])
   const [keys, setKeys] = useState<Keys>({})
   const selection = useSelectedWorkSession(selected, selected && keys[selected.id])
   if (selected && selection.selectedDismissed) {
@@ -24,7 +32,7 @@ export function useCockpitSession(
   }
   function focusSession(workId: string, key: string) {
     updateDismissedSessions(workId, { [key]: null })
-    bumpSelection((n) => n + 1)
+    setRequest({ workId, key })
     open(workId)
     setKeys((previous) => ({ ...previous, [workId]: key }))
   }
@@ -54,12 +62,14 @@ export function useCockpitSession(
     if (!selected) {
       return
     }
-    bumpSelection((n) => n + 1)
+    setRequest(key ? { workId: selected.id, key } : undefined)
     selection.restore(key)
     if (focusChat) {
       open(selected.id)
     }
     setKeys((previous) => ({ ...previous, [selected.id]: key }))
   }
-  return { selectionRevision, session: selection.session, selectSession, focusSession }
+  const { session } = selection
+  const focusRequest = session && request?.key === workSessionKey(session) ? request : undefined
+  return { focusRequest, consumeFocus, session, selectSession, focusSession }
 }

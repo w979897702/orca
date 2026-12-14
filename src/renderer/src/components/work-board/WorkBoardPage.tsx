@@ -137,7 +137,7 @@ export default function WorkBoardPage(props: {
     }
     setFocusedChatWorkId(id)
   })
-  const { session, selectSession, focusSession } = selection
+  const { session, focusSession } = selection
   async function openImported(created: Item[], pin: boolean) {
     await refresh()
     if (pin) {
@@ -247,12 +247,7 @@ export default function WorkBoardPage(props: {
                   toggleDecisions={() => setDecisionsOnly(!decisionsOnly)}
                   toggleHistory={() => setHistory(!history)}
                   selected={item?.id}
-                  select={(id) => {
-                    if (id === item?.id) {
-                      selectSession(session && workSessionKey(session))
-                    }
-                    select(id)
-                  }}
+                  select={select}
                   {...{ move, groups, decisionsOnly, history }}
                   collapse={() => setListCollapsed(true)}
                 />

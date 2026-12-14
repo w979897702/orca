@@ -1,3 +1,4 @@
+import type { SessionFocusRequest } from './use-cockpit-session'
 import { trackBoardUsage, withBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { WorkBoardDocWatchBanner } from './WorkBoardDocWatchBanner'
 import { WorkBoardNativeWorkspaceHost } from './WorkBoardNativeWorkspaceHost'
@@ -43,7 +44,8 @@ export function WorkBoardWorkbench({
   selectSession,
   mountChat,
   primaryWorktreeId,
-  selectionRevision,
+  focusRequest,
+  consumeFocus,
   readOnly,
   nextDecision,
   otherDecisions,
@@ -57,7 +59,8 @@ export function WorkBoardWorkbench({
   session?: WorkBoardSession
   selectSession: (key?: string, focusChat?: boolean) => void
   primaryWorktreeId: string | null
-  selectionRevision: number
+  focusRequest?: SessionFocusRequest
+  consumeFocus: (request: SessionFocusRequest) => void
   readOnly: boolean
   mountChat: RefCallback<HTMLDivElement>
   openSimulatorSettings: () => void
@@ -194,7 +197,7 @@ export function WorkBoardWorkbench({
               key={primaryWorktreeId}
               worktreeId={primaryWorktreeId}
               workspacePath={workspace?.workspacePath}
-              {...{ session, selectionRevision }}
+              {...{ session, focusRequest, consumeFocus }}
             />
           ) : (
             <WorkBoardSessionTabBar

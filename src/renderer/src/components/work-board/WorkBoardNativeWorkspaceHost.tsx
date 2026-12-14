@@ -1,7 +1,9 @@
+import type { SessionFocusRequest } from './use-cockpit-session'
 import {
   isWorkspaceOwnedByThisWindow,
   useWindowOwnershipSnapshot
 } from '@/lib/workspace/ownership/window-ownership-client'
+import { holdEmptyWorkspaceDefaultSurfaceForLaunch } from '@/lib/workspace/activation/initial-surface/empty-workspace-default-surface-claims'
 import { workBoardHostsWorkspace } from '@/lib/workspace/activation/work-board-host'
 import { useLayoutEffect } from 'react'
 import { toast } from 'sonner'
@@ -11,20 +13,31 @@ import { WorkspacePaneOverlayLayers } from '@/components/terminal/workbench/Work
 import { useAppStore } from '@/store'
 import { refreshLocalStructuredSessionWorktreeTabs } from '@/runtime/local-structured-session-tabs-sync/inventory-refresh'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
-import { prepareWorkChat, workSessionTab } from './work-board-session'
+import { prepareWorkChatAfterRefresh, workSessionTab } from './work-board-session'
 
 const noPortals: [] = []
+
+function hasActiveTab(worktreeId: string) {
+  const { groupsByWorktree, unifiedTabsByWorktree } = useAppStore.getState()
+  return groupsByWorktree[worktreeId]?.some((group) =>
+    unifiedTabsByWorktree[worktreeId]?.some(
+      (tab) => tab.id === group.activeTabId && tab.groupId === group.id
+    )
+  )
+}
 
 export function WorkBoardNativeWorkspaceHost({
   worktreeId,
   workspacePath,
   session,
-  selectionRevision
+  focusRequest,
+  consumeFocus
 }: {
   worktreeId: string
   workspacePath?: string
   session?: WorkBoardSession
-  selectionRevision: number
+  focusRequest?: SessionFocusRequest
+  consumeFocus: (request: SessionFocusRequest) => void
 }) {
   const path =
     useAppStore((s) => s.getKnownWorktreeById(worktreeId, 'local')?.path) ?? workspacePath ?? ''
@@ -57,13 +70,22 @@ export function WorkBoardNativeWorkspaceHost({
       return
     }
     const abort = new AbortController()
+    // 空工作区恢复聊天期间，避免启动流程抢先创建默认终端。
+    const release =
+      kind === 'chat' && sessionId && !hasActiveTab(worktreeId)
+        ? holdEmptyWorkspaceDefaultSurfaceForLaunch(worktreeId)
+        : undefined
     async function restore() {
       const target = kind && sessionId ? { kind, sessionId, worktreeId } : null
-      await (target?.kind === 'chat'
-        ? prepareWorkChat(target, abort.signal)
-        : refreshLocalStructuredSessionWorktreeTabs(worktreeId))
-      if (!target || abort.signal.aborted) {
+      await refreshLocalStructuredSessionWorktreeTabs(worktreeId)
+      if (!target || abort.signal.aborted || (!focusRequest && hasActiveTab(worktreeId))) {
         return
+      }
+      if (target.kind === 'chat') {
+        await prepareWorkChatAfterRefresh(target, abort.signal)
+        if (abort.signal.aborted || (!focusRequest && hasActiveTab(worktreeId))) {
+          return
+        }
       }
       const state = useAppStore.getState()
       const tab = workSessionTab(state, target)
@@ -72,13 +94,23 @@ export function WorkBoardNativeWorkspaceHost({
         state.activateTab(tab.id, { worktreeId, preservePreview: true })
       }
     }
-    void restore().catch((error) => {
-      if (!abort.signal.aborted) {
-        toast.error(String(error))
-      }
-    })
-    return () => abort.abort()
-  }, [worktreeId, kind, sessionId, selectionRevision, localOwner])
+    void restore()
+      .catch((error) => {
+        if (!abort.signal.aborted) {
+          toast.error(String(error))
+        }
+      })
+      .finally(() => {
+        release?.()
+        if (focusRequest && !abort.signal.aborted) {
+          consumeFocus(focusRequest)
+        }
+      })
+    return () => {
+      abort.abort()
+      release?.()
+    }
+  }, [worktreeId, kind, sessionId, focusRequest, consumeFocus, localOwner])
 
   const tree = layout ?? (focusedGroupId && { type: 'leaf' as const, groupId: focusedGroupId })
   if (!localOwner || !ownsHost || !tree) {

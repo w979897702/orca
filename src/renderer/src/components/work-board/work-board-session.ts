@@ -123,8 +123,15 @@ export async function prepareWorkChat(
   session: Pick<WorkBoardSession, 'worktreeId' | 'sessionId' | 'kind'>,
   signal: AbortSignal
 ) {
+  await refreshLocalStructuredSessionWorktreeTabs(session.worktreeId)
+  return prepareWorkChatAfterRefresh(session, signal)
+}
+
+export async function prepareWorkChatAfterRefresh(
+  session: Pick<WorkBoardSession, 'worktreeId' | 'sessionId' | 'kind'>,
+  signal: AbortSignal
+) {
   const { worktreeId, sessionId } = session
-  await refreshLocalStructuredSessionWorktreeTabs(worktreeId)
   if (signal.aborted || workChatTab(useAppStore.getState(), session)?.agentSessionAgent) {
     return
   }
