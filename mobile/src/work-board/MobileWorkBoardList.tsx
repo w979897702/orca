@@ -46,9 +46,7 @@ function TaskCard({
   ]
   const progress = workStageProgress(item, t)
   const context =
-    (item.workflowPreset === 'standard' && progress
-      ? [progress, item.liveSummary].filter(Boolean).join(' · ')
-      : item.liveSummary || progress) ||
+    progress ||
     item.repos.join(' · ') ||
     (item.directDirectory && t('workBoard.direct.label', 'Original directory'))
   const summary = [...signals, context].filter(Boolean).join(' · ') || status
