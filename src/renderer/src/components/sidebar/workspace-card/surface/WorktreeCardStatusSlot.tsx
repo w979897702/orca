@@ -12,7 +12,7 @@ import { FilledBellIcon } from '../identity/worktree-card-glyphs'
 import StatusIndicator from './StatusIndicator'
 import { useWorktreeActivityStatus } from '../activity/use-worktree-activity-status'
 import { laneStatusWithLineage } from './worktree-card-lineage-lane-status'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store/index'
 import {
   selectEphemeralVmWorkspaceRuntime,
@@ -128,7 +128,7 @@ export function WorktreeCardStatusSlot({
   const isReviewStale = reviewStale || Boolean(collectionChecks?.stale)
   const liveStatus = laneStatusWithLineage(useWorktreeActivityStatus(worktreeId), lineageStatus)
   const status = statusOverride ?? liveStatus
-  const hideActivityDot = status === 'done' || status === 'active'
+  const hideActivityDot = status !== 'working'
   const activityIconVisibility = hideActivityDot ? 'invisible' : undefined
   // One subscription per card: rows mount by the hundreds, and every listener runs on each store write.
   const { isSleeping, vmRuntime, vmWaking } = useAppStore(
@@ -179,8 +179,7 @@ export function WorktreeCardStatusSlot({
   const passiveStatusAnnouncement = hasHeldBrowserPrompt
     ? `${statusWithUnread} · ${pendingPromptLabel}`
     : statusWithUnread
-  const showPassiveAlert =
-    showStatus && (hasHeldBrowserPrompt || (newCardStyle && isUnread && status !== 'working'))
+  const showPassiveAlert = showStatus && isUnread && status !== 'working'
   const passiveAlertSizeClassName = newCardStyle ? 'size-5' : 'size-4'
   const reviewStaleProps = isReviewStale
     ? { ref: observeOffscreenAnimation, onAnimationStart: handleShimmerAnimationStart }
@@ -280,11 +279,10 @@ export function WorktreeCardStatusSlot({
     ? t('auto.components.sidebar.WorktreeCardStatusSlot.markAsRead', 'Mark as read')
     : t('auto.components.sidebar.WorktreeCardStatusSlot.markAsUnread', 'Mark as unread')
   const statusTooltipLabel = vmState ? getVmStateLabel(vmState, t) : passiveStatusLabel
-  // 运行和审批各有状态图标，鼠标悬停后仍可标为已读。
-  const showsUnreadBell =
-    isUnread && !(showStatus && !vmState && (status === 'working' || status === 'permission'))
+  // 运行圈优先，悬停仍能切换已读状态。
+  const showsUnreadDot = isUnread && !(showStatus && !vmState && status === 'working')
   const tooltip = [
-    showStatus && !showsUnreadBell ? statusTooltipLabel : null,
+    showStatus && !showsUnreadDot ? statusTooltipLabel : null,
     hasHeldBrowserPrompt ? pendingPromptLabel : null,
     unreadTooltip
   ]
@@ -296,18 +294,6 @@ export function WorktreeCardStatusSlot({
   ]
     .filter(Boolean)
     .join(' · ')
-
-  const classicAlertDot = (
-    <span
-      data-worktree-unread-alert=""
-      className={cn(
-        unreadAlertDotClassName,
-        !hasHeldBrowserPrompt &&
-          'transition-opacity group-hover/unread:opacity-0 group-focus-within/unread:opacity-0'
-      )}
-      aria-hidden="true"
-    />
-  )
 
   return (
     <>
@@ -353,14 +339,12 @@ export function WorktreeCardStatusSlot({
               ) : (
                 <span className="sr-only">{actionLabel}</span>
               )
-            ) : showsUnreadBell ? (
-              <>
-                <FilledBellIcon
-                  className="size-[13px] text-unread-bell drop-shadow-sm"
-                  data-status-glyph-ink="bell"
-                />
-                {hasHeldBrowserPrompt ? classicAlertDot : null}
-              </>
+            ) : showsUnreadDot ? (
+              <span
+                data-worktree-unread-alert=""
+                className="size-2 rounded-full bg-unread"
+                aria-hidden="true"
+              />
             ) : showStatus ? (
               <>
                 {vmState ? (
@@ -379,22 +363,13 @@ export function WorktreeCardStatusSlot({
                   />
                 )}
                 {isUnread ? (
-                  <>
-                    <FilledBellIcon className="absolute size-[13px] text-unread-bell opacity-0 drop-shadow-sm transition-opacity group-hover/unread:opacity-100 group-focus-within/unread:opacity-100" />
-                    {hasHeldBrowserPrompt || status !== 'working' ? classicAlertDot : null}
-                  </>
+                  <FilledBellIcon className="absolute size-[13px] text-unread-bell opacity-0 drop-shadow-sm transition-opacity group-hover/unread:opacity-100 group-focus-within/unread:opacity-100" />
                 ) : (
-                  <>
-                    <Bell className="absolute size-3 text-muted-foreground/40 opacity-0 transition-opacity group-hover/unread:opacity-100 group-focus-within/unread:opacity-100" />
-                    {hasHeldBrowserPrompt ? classicAlertDot : null}
-                  </>
+                  <Bell className="absolute size-3 text-muted-foreground/40 opacity-0 transition-opacity group-hover/unread:opacity-100 group-focus-within/unread:opacity-100" />
                 )}
               </>
             ) : (
-              <>
-                <Bell className="size-3 text-muted-foreground/40 can-hover:opacity-0 transition-opacity group-hover:opacity-100 group-hover/unread:opacity-100 group-focus-within/unread:opacity-100" />
-                {hasHeldBrowserPrompt ? classicAlertDot : null}
-              </>
+              <Bell className="size-3 text-muted-foreground/40 can-hover:opacity-0 transition-opacity group-hover:opacity-100 group-hover/unread:opacity-100 group-focus-within/unread:opacity-100" />
             )}
           </button>
         </TooltipTrigger>

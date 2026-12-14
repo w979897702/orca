@@ -76,7 +76,7 @@ function WorktreeAgentRowComponent({
 
   const content = (
     <View style={[styles.row, { paddingLeft: depth * AGENT_ROW_INDENT_PER_DEPTH }]}>
-      <AgentStateDot state={dotState} />
+      {dotState === 'working' ? <AgentStateDot state={dotState} /> : null}
       {/* Use desktop-style agent identity logo instead of two-letter code. */}
       {!childRow && agent.agentType ? (
         <MobileAgentIcon agentId={agent.agentType} size={13} />

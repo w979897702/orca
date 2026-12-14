@@ -142,6 +142,23 @@ function HandToBotMount(): React.JSX.Element | null {
   ) : null
 }
 
+// Requests arrive through each dialog's own subscription, independently of page layout.
+const BotDialogMounts = memo(function BotDialogMounts(): React.JSX.Element {
+  return (
+    <>
+      <BotShareReceiveMount />
+      <BotTemplatesMount />
+      <HandToBotMount />
+      <SlackSetupMount />
+      <DiscordSetupMount />
+      <TelegramSetupMount />
+      <Suspense fallback={null}>
+        <GitHubInstallMount />
+      </Suspense>
+    </>
+  )
+})
+
 function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
   const { activeView, hasActiveWorktree, activePendingCreationId, creationLayoutActive } = layout
   const boardActive = activeView === 'work-board'
@@ -174,22 +191,18 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       {activeView === 'space' ? <WorkspaceSpacePage /> : null}
       {activeView === 'mobile' ? <MobilePage /> : null}
       {activeView === 'plugins' ? <PluginsPage /> : null}
-      <BotShareReceiveMount />
-      <BotTemplatesMount />
-      <HandToBotMount />
-      <SlackSetupMount />
-      <DiscordSetupMount />
-      <TelegramSetupMount />
-      <Suspense fallback={null}>
-        <GitHubInstallMount />
-      </Suspense>
+      <BotDialogMounts />
       {activeView === 'terminal' && creationLayoutActive && activePendingCreationId ? (
         <PendingCreationSurface
           creationId={activePendingCreationId}
           reserveCollapsedSidebarHeaderSpace={layout.leftTitlebarChromeLayout.isFloating}
         />
       ) : null}
-      {activeView === 'terminal' && !hasActiveWorktree && !creationLayoutActive ? (
+      {activeView === 'terminal' &&
+      !hasActiveWorktree &&
+      !creationLayoutActive &&
+      !layout.workspaceWindowMode &&
+      !layout.botWindowMode ? (
         <Landing />
       ) : null}
     </>
@@ -247,6 +260,8 @@ export function AppWorkspaceShell(props: {
         className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
         data-shell-card=""
         data-shell-card-no-status-bar={layout.statusBarShown === false ? '' : undefined}
+        data-workspace-window={layout.workspaceWindowMode ? '' : undefined}
+        data-bot-window={layout.botWindowMode ? '' : undefined}
       >
         {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
         <div className="flex flex-col flex-1 min-w-0 min-h-0">

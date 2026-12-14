@@ -90,6 +90,8 @@ export function agentStateProgressLabel(
   return withRingPercent(baseLabel, progressRing(state, progress))
 }
 
+export const WorkspaceAgentStatusContext = React.createContext(false)
+
 /** Render the compact state glyph used by agent rows and terminal tabs. */
 export const AgentStateDot = React.memo(function AgentStateDot({
   state,
@@ -99,8 +101,12 @@ export const AgentStateDot = React.memo(function AgentStateDot({
   tooltipSide,
   progress,
   unread = false
-}: Props): React.JSX.Element {
+}: Props): React.JSX.Element | null {
   const t = useTranslate()
+  const workspaceRow = React.useContext(WorkspaceAgentStatusContext)
+  if (workspaceRow) {
+    return state === 'working' ? <AgentWorkingSpinner size={size === 'md' ? 12 : 10} /> : null
+  }
   const box = size === 'md' ? 'h-3 w-3' : 'h-2.5 w-2.5'
   const inner = size === 'md' ? 'size-2' : 'size-1.5'
   // The ring fills the box like the check and question glyphs; smaller it read as a blob.

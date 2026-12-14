@@ -22,7 +22,7 @@ export function createWebUiNativeWindowApi() {
   return {
     // Why: a paired web client has no OS sleep signal; occlusion-driven visibilitychange already covers wake recovery.
     onSystemResumed: () => noopUnsubscribe,
-    syncTrafficLights: () => {},
+    syncWindowChrome: () => {},
     setMarkdownEditorFocused: () => {},
     setRichMarkdownContextMenuTarget: () => {},
     markPlainTextContextMenuTarget: () => {},
@@ -30,6 +30,7 @@ export function createWebUiNativeWindowApi() {
     setFloatingFocus: () => {},
     setDeviceConsoleOpen: () => {},
     setShortcutRecorderFocused: () => {},
+    setSandboxedFrameFocused: () => {},
     onRichMarkdownContextCommand: () => noopUnsubscribe,
     onFullscreenChanged: () => noopUnsubscribe,
     minimize: () => {},
@@ -39,6 +40,7 @@ export function createWebUiNativeWindowApi() {
     onWindowActiveChanged: onWebWindowActiveChanged,
     requestClose: () => {},
     popupMenu: () => {},
+    openSettings: () => {},
     onWindowCloseRequested: () => noopUnsubscribe,
     confirmWindowClose: () => {},
     cancelWindowClose: () => {},

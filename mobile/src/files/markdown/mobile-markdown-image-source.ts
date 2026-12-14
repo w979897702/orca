@@ -12,6 +12,7 @@ import {
   relativePathInsideRoot,
   resolveRuntimePath
 } from '../../../../src/shared/file-access/cross-platform-path'
+import { translate } from '../../i18n/mobile-i18n'
 import { routeMarkdownHref } from '../../components/markdown/links/markdown-href-routing'
 import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-operations'
 import { loadMobileFilePreview } from '../preview/mobile-file-preview-request'
@@ -120,7 +121,11 @@ async function readImage(
   if (result.status === 'ready' && result.kind === 'svg' && !result.truncated) {
     return svgMarkupDataUri(result.content)
   }
-  throw new Error('message' in result ? result.message : 'Unable to load image')
+  throw new Error(
+    'message' in result
+      ? result.message
+      : translate('files.markdownPreviewImage.loadFailed', 'Unable to load image')
+  )
 }
 
 function fileVersion(stat: { mtime: number; size: number; ctime?: number }) {

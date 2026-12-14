@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import { spawnProcess } from '@orca/process-host'
 import { ipcMain } from 'electron'
-import { getTrustedUIRendererWindow } from '../ipc/ui'
+import { mainWindow } from '../window/app-window-registry'
 import { safelyRevealWindow } from '../window/activation/focus-existing-window'
 import {
   simulatorWindowEnabled,
@@ -56,7 +56,7 @@ export async function startSimulatorWindowHost(
   let readyRenderer: number | undefined
   let pendingOpen = false
   const onConsoleReady = (event: Electron.IpcMainEvent, ready: boolean) => {
-    const window = getTrustedUIRendererWindow()
+    const window = mainWindow()
     if (window?.webContents !== event.sender) {
       return
     }
@@ -129,7 +129,7 @@ export async function startSimulatorWindowHost(
       'action' in message &&
       message.action === 'toggleDeviceConsole'
     ) {
-      const window = getTrustedUIRendererWindow()
+      const window = mainWindow()
       const mode = deviceConsoleHotkeyMode(
         process.platform,
         process.env,

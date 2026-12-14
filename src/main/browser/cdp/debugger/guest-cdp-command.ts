@@ -6,6 +6,7 @@ import {
   changeOffscreenPageViewport
 } from '../../backends/offscreen-page-viewport-capture-gate'
 import { withAgentInputInjection } from '../input/agent-input-injection'
+import { invalidateWheelRouteCache } from '../input/cross-site-frame-wheel-flush'
 import { sendOffscreenPagePointerInput } from '../input/offscreen-frame-pointer-route'
 import {
   readRemoteCliAdmittedPage,
@@ -69,14 +70,19 @@ export function sendGuestCdpCommand(
           : guest.debugger.sendCommand(rawMethod, rawParams, rawSessionId)
       )
     }
-    return trackRemoteCliInput(guest.id, method, params, () =>
-      method === 'Input.dispatchMouseEvent' &&
-      sessionId === undefined &&
-      params &&
-      guest.isOffscreen()
-        ? sendOffscreenPagePointerInput(guest, sendRaw, params, !beforePointerSend)
-        : sendRaw(method, params, sessionId)
-    )
+    return trackRemoteCliInput(guest.id, method, params, () => {
+      if (method === 'Input.dispatchMouseEvent' && sessionId === undefined && params) {
+        // Page-level CDP wheels miss cross-site frames when the top document cannot scroll or is clipped.
+        if (guest.isOffscreen() || params.type === 'mouseWheel') {
+          return sendOffscreenPagePointerInput(guest, sendRaw, params, {
+            retryLostSession: !beforePointerSend,
+            readDeviceMetricsEpoch: () => readGuestDeviceMetricsEpoch(guest)
+          })
+        }
+        invalidateWheelRouteCache(guest)
+      }
+      return sendRaw(method, params, sessionId)
+    })
   }
   // Input already sent remains valid after revocation; its response carries no page data.
   if (method.startsWith('Input.')) {

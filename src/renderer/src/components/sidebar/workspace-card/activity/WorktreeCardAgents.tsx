@@ -1,3 +1,4 @@
+import { WorkspaceAgentStatusContext } from '@/components/agent/status/AgentStateDot'
 import { AgentBranches } from './WorktreeAgentBranches'
 import { useWorkCoordinatorBinding } from '@/components/tab-bar/model/use-work-coordinator-binding'
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
@@ -42,14 +43,16 @@ export default React.memo(function WorktreeCardAgents({
   )
   const roots = useHostRootKeys(worktreeId, executionHostId, allRoots)
   return roots.length ? (
-    <WorktreeCardAgentsGate
-      worktreeId={worktreeId}
-      executionHostId={executionHostId}
-      newCardStyle={newCardStyle}
-      roots={roots}
-      hostFiltered={roots !== allRoots}
-      className={className}
-    />
+    <WorkspaceAgentStatusContext.Provider value>
+      <WorktreeCardAgentsGate
+        worktreeId={worktreeId}
+        executionHostId={executionHostId}
+        newCardStyle={newCardStyle}
+        roots={roots}
+        hostFiltered={roots !== allRoots}
+        className={className}
+      />
+    </WorkspaceAgentStatusContext.Provider>
   ) : null
 })
 

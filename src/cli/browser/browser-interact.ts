@@ -18,7 +18,7 @@ import { getFlagOrStdinPayload } from '../arguments/flag-or-stdin-payload'
 import { resolveRepoPathArgument } from '../projects/repo-path-arguments'
 import { printResult } from '../output/command-result-output'
 import {
-  getOptionalStringFlag,
+  getOptionalStringFlagAllowingEmpty,
   getRequiredStringFlag,
   getRequiredStringFlagAllowingEmpty
 } from '../arguments/flags'
@@ -188,7 +188,7 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
     const locator = getRequiredStringFlag(flags, 'locator')
     const value = getRequiredStringFlag(flags, 'value')
     const action = getRequiredStringFlag(flags, 'action')
-    const text = getOptionalStringFlag(flags, 'text')
+    const text = getOptionalStringFlagAllowingEmpty(flags, 'text')
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<unknown>('browser.find', {
       locator,

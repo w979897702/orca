@@ -1,3 +1,4 @@
+import { appStoreActions } from '@/store/actions'
 import {
   ChartBar,
   Calendar,
@@ -79,7 +80,7 @@ export function WorkBoardToolbar({
   const [usage, setUsage] = useState(false)
   const t = useTranslate()
   const sidebarOpen = useAppStore((s) => s.sidebarOpen)
-  const toggleSidebar = useAppStore((s) => s.toggleSidebar)
+  const toggleSidebar = appStoreActions.toggleSidebar
   const sidebarLabel = sidebarOpen
     ? t('workBoard.inbox.collapseSidebar', 'Collapse sidebar')
     : t('workBoard.inbox.expandSidebar', 'Expand sidebar')

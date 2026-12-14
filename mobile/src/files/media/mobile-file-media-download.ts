@@ -3,9 +3,7 @@ import {
   readPageDeviceStore,
   type PageDeviceStoreWriteOp
 } from '../../mobile-web-shell/bridge/page-storage/page-device-store'
-import * as z from 'zod'
-import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
-import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
+import { translate } from '../../i18n/mobile-i18n'
 import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-operations'
 import type { MobileWorktreeFileMedia } from './mobile-file-media'
 import type { MobileTerminalArtifactPreviewSource } from '../terminal-artifacts/mobile-terminal-artifact-grant-refresh'
@@ -14,59 +12,22 @@ import { isMobileMethodUnavailableError } from '../../transport/rpc/mobile-metho
 import { decodeCanonicalBase64Bytes } from '../../transport/encryption/base64-byte-codec'
 import { pairedE2EENativeCodec } from '../../transport/encryption/paired-e2ee-native-codec'
 
-export const MOBILE_MEDIA_CHUNK_BYTES = 384 * 1024
-export const MOBILE_MEDIA_MAX_BYTES = 256 * 1024 * 1024
-
-const mediaStatSchema = z.looseObject({
-  size: z.number().int().nonnegative(),
-  isDirectory: z.boolean(),
-  mtime: z.number().finite(),
-  ctime: z.number().finite().optional()
-})
-
-const mediaChunkSchema = z.looseObject({
-  contentBase64: z.string().max((MOBILE_MEDIA_CHUNK_BYTES * 4) / 3),
-  bytesRead: z.number().int().min(0).max(MOBILE_MEDIA_CHUNK_BYTES),
-  eof: z.boolean()
-})
-
-export const mobileFileStatRead = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'files.media-preview-stat',
-    method: 'files.stat',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('media-file-stat', mediaStatSchema)
-  })
-)
-const chunkRead = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'files.media-preview-chunk',
-    method: 'files.readChunk',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('media-file-chunk', mediaChunkSchema)
-  })
-)
-export const artifactStat = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'files.terminal-artifact-media-stat',
-    method: 'files.statTerminalArtifact',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('media-file-stat', mediaStatSchema)
-  })
-)
-const terminalArtifactChunkRead = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'files.terminal-artifact-media-chunk',
-    method: 'files.readTerminalArtifactChunk',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('media-file-chunk', mediaChunkSchema)
-  })
-)
-
+import {
+  MOBILE_MEDIA_CHUNK_BYTES,
+  MOBILE_MEDIA_MAX_BYTES,
+  mobileFileStatRead,
+  artifactStat,
+  chunkRead,
+  terminalArtifactChunkRead
+} from './mobile-file-media-operations'
+export {
+  MOBILE_MEDIA_CHUNK_BYTES,
+  MOBILE_MEDIA_MAX_BYTES,
+  mobileFileStatRead,
+  artifactStat,
+  chunkRead,
+  terminalArtifactChunkRead
+} from './mobile-file-media-operations'
 export type MobileMediaDownloadTarget =
   | Pick<MobileWorktreeFileMedia, 'worktreeId' | 'relativePath'>
   | { source: 'terminalArtifact'; artifact: MobileTerminalArtifactPreviewSource }
@@ -87,7 +48,13 @@ export class MobileMediaHostOutdatedError extends Error {
 
 // Typed so the shell can name the limit to the page; retrying cannot help.
 export class MobileMediaTooLargeError extends Error {
-  constructor(message = 'Files larger than 256 MB cannot be previewed on mobile') {
+  constructor(
+    message = translate(
+      'files.mediaPreview.tooLarge',
+      'Files larger than {{max}} MB cannot be previewed on mobile',
+      { max: Math.round(MOBILE_MEDIA_MAX_BYTES / (1024 * 1024)) }
+    )
+  ) {
     super(message)
     this.name = 'MobileMediaTooLargeError'
   }
@@ -119,7 +86,8 @@ export type MobileMediaDownloadOptions = {
   /** Renew a stale terminal-artifact grant when stat refuses it. */
   refreshTerminalArtifactSource?: (
     source: MobileTerminalArtifactPreviewSource,
-    refusal: RpcFailure['error']
+    refusal: RpcFailure['error'],
+    signal?: AbortSignal
   ) => Promise<MobileTerminalArtifactPreviewSource | null>
 }
 
@@ -175,7 +143,8 @@ export async function downloadMobileFileMedia(
     if (!statReply.ok && activeArtifact && download.refreshTerminalArtifactSource) {
       const refreshed = await download.refreshTerminalArtifactSource(
         activeArtifact,
-        statReply.error
+        statReply.error,
+        signal
       )
       if (refreshed && !signal.aborted) {
         activeArtifact = refreshed
@@ -191,14 +160,21 @@ export async function downloadMobileFileMedia(
     const stat = interpretStat(statReply)
     checkDownloadActive(signal)
     if (stat.isDirectory || (stat.size === 0 && !download.allowEmpty)) {
-      throw new Error(download.emptyMessage ?? 'This file has no playable media')
+      throw new Error(
+        download.emptyMessage ??
+          translate('files.mediaPreview.noPlayableMedia', 'This file has no playable media')
+      )
     }
     const maxBytes = download.maxBytes ?? MOBILE_MEDIA_MAX_BYTES
     if (stat.size > maxBytes) {
       throw new MobileMediaTooLargeError(
         maxBytes === MOBILE_MEDIA_MAX_BYTES
           ? undefined
-          : `Files larger than ${Math.round(maxBytes / (1024 * 1024))} MB cannot be previewed on mobile`
+          : translate(
+              'files.mediaPreview.tooLarge',
+              'Files larger than {{max}} MB cannot be previewed on mobile',
+              { max: Math.round(maxBytes / (1024 * 1024)) }
+            )
       )
     }
     const cachedUri = await download.reuseCached?.({
@@ -307,7 +283,7 @@ export async function downloadMobileFileMedia(
   }
 }
 
-function decodeChunkBase64(value: string): Uint8Array {
+export function decodeChunkBase64(value: string): Uint8Array {
   const native = pairedE2EENativeCodec()
   const bytes = native ? native.decodeBase64(value) : decodeCanonicalBase64Bytes(value)
   if (!bytes) {

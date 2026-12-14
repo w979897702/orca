@@ -1,3 +1,7 @@
+import {
+  isWorkspaceOwnedByThisWindow,
+  useWindowOwnershipSnapshot
+} from '@/lib/workspace/ownership/window-ownership-client'
 import { workBoardHostsWorkspace } from '@/lib/workspace/activation/work-board-host'
 import { useLayoutEffect } from 'react'
 import { toast } from 'sonner'
@@ -24,6 +28,7 @@ export function WorkBoardNativeWorkspaceHost({
 }) {
   const path =
     useAppStore((s) => s.getKnownWorktreeById(worktreeId, 'local')?.path) ?? workspacePath ?? ''
+  const localOwner = isWorkspaceOwnedByThisWindow(worktreeId, 'local', useWindowOwnershipSnapshot())
   const ownsHost = useAppStore((s) => workBoardHostsWorkspace(s, worktreeId))
   const layout = useAppStore((s) => s.layoutByWorktree[worktreeId])
   const focusedGroupId = useAppStore(
@@ -34,7 +39,9 @@ export function WorkBoardNativeWorkspaceHost({
     if (state.activeView !== 'work-board') {
       return
     }
-    state.setActiveWorktree(worktreeId, 'local')
+    if (!state.setActiveWorktree(worktreeId, 'local')) {
+      return
+    }
     state.ensureWorktreeRootGroup(worktreeId)
     useAppStore.setState({ workBoardHostedWorktreeId: worktreeId })
     return () => {
@@ -42,7 +49,7 @@ export function WorkBoardNativeWorkspaceHost({
         useAppStore.setState({ workBoardHostedWorktreeId: null })
       }
     }
-  }, [worktreeId])
+  }, [worktreeId, localOwner])
   const kind = session?.kind
   const sessionId = session?.worktreeId === worktreeId ? session.sessionId : undefined
   useLayoutEffect(() => {
@@ -71,10 +78,10 @@ export function WorkBoardNativeWorkspaceHost({
       }
     })
     return () => abort.abort()
-  }, [worktreeId, kind, sessionId, selectionRevision])
+  }, [worktreeId, kind, sessionId, selectionRevision, localOwner])
 
   const tree = layout ?? (focusedGroupId && { type: 'leaf' as const, groupId: focusedGroupId })
-  if (!ownsHost || !tree) {
+  if (!localOwner || !ownsHost || !tree) {
     return null
   }
   return (

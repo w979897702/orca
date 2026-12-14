@@ -1,32 +1,12 @@
 import { defineMethod } from '../../core'
 import { FETCH_LOOPBACK_RESOURCE_METHOD } from './fetch-loopback-resource'
+import { resolveViewerClipboardCapture } from '../../../../browser/guest-lifecycle/input/browser-streamed-clipboard-rpc'
 import { assertRpcClipboardTextWriteWithinLimit } from '../../clipboard/rpc-clipboard-text-validation'
 import {
   BrowserTarget,
   ExpectUrlBrowserTarget
 } from '../../../../../shared/rpc-contract/rpc-param-primitives'
-import {
-  ClipboardWrite,
-  CookieDelete,
-  CookieGet,
-  CookieSet,
-  DialogAccept,
-  Geolocation,
-  InterceptEnable,
-  GuardedMouseClick,
-  GuardedMouseDown,
-  MouseButton,
-  MouseWheel,
-  MouseXY,
-  SetCredentials,
-  SetDevice,
-  SetHeaders,
-  SetMedia,
-  SetOffline,
-  StorageKey,
-  StorageKeyValue,
-  Viewport
-} from '../../../../../shared/rpc-contract/browser/browser-params'
+import * as paramsSchema from '../../../../../shared/rpc-contract/browser/browser-params'
 import {
   DropFiles,
   MouseClick
@@ -44,42 +24,42 @@ export const BROWSER_EXTRA_METHODS = [
     name: 'browser.cookie.get',
     permission: 'workspace',
     share: 'not-shared',
-    params: CookieGet,
+    params: paramsSchema.CookieGet,
     handler: async (params, { runtime }) => runtime.browserCookieGet(params)
   }),
   defineMethod({
     name: 'browser.cookie.set',
     permission: 'workspace',
     share: 'not-shared',
-    params: CookieSet,
+    params: paramsSchema.CookieSet,
     handler: async (params, { runtime }) => runtime.browserCookieSet(params)
   }),
   defineMethod({
     name: 'browser.cookie.delete',
     permission: 'workspace',
     share: 'not-shared',
-    params: CookieDelete,
+    params: paramsSchema.CookieDelete,
     handler: async (params, { runtime }) => runtime.browserCookieDelete(params)
   }),
   defineMethod({
     name: 'browser.viewport',
     permission: 'workspace',
     share: 'not-shared',
-    params: Viewport,
+    params: paramsSchema.Viewport,
     handler: async (params, { runtime }) => runtime.browserSetViewport(params)
   }),
   defineMethod({
     name: 'browser.geolocation',
     permission: 'workspace',
     share: 'not-shared',
-    params: Geolocation,
+    params: paramsSchema.Geolocation,
     handler: async (params, { runtime }) => runtime.browserSetGeolocation(params)
   }),
   defineMethod({
     name: 'browser.intercept.enable',
     permission: 'workspace',
     share: 'not-shared',
-    params: InterceptEnable,
+    params: paramsSchema.InterceptEnable,
     handler: async (params, { runtime }) => runtime.browserInterceptEnable(params)
   }),
   defineMethod({
@@ -100,28 +80,32 @@ export const BROWSER_EXTRA_METHODS = [
     name: 'browser.mouseMove',
     permission: 'workspace',
     share: 'not-shared',
-    params: MouseXY,
+    params: paramsSchema.MouseXY,
     handler: async (params, { runtime }) => runtime.browserMouseMove(params)
   }),
   defineMethod({
     name: 'browser.mouseDown',
     permission: 'workspace',
     share: 'not-shared',
-    params: MouseButton,
-    handler: async (params, { runtime }) => runtime.browserMouseDown(params)
+    params: paramsSchema.MouseButton,
+    handler: async (p, { runtime, caller }) =>
+      runtime.browserMouseDown({
+        ...p,
+        captureClipboard: resolveViewerClipboardCapture(p, caller)
+      })
   }),
   defineMethod({
     name: 'browser.mouseDownGuarded',
     permission: 'workspace',
     share: 'not-shared',
-    params: GuardedMouseDown,
+    params: paramsSchema.GuardedMouseDown,
     handler: async (params, { runtime }) => runtime.browserMouseDown(params)
   }),
   defineMethod({
     name: 'browser.mouseClickGuarded',
     permission: 'workspace',
     share: 'not-shared',
-    params: GuardedMouseClick,
+    params: paramsSchema.GuardedMouseClick,
     handler: async (params, { runtime }) => runtime.browserMouseClickGuarded(params)
   }),
   defineMethod({
@@ -129,7 +113,11 @@ export const BROWSER_EXTRA_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: MouseClick,
-    handler: async (params, { runtime }) => runtime.browserMouseClick(params)
+    handler: async (p, { runtime, caller }) =>
+      runtime.browserMouseClick({
+        ...p,
+        captureClipboard: resolveViewerClipboardCapture(p, caller)
+      })
   }),
   defineMethod({
     name: 'browser.dropFiles',
@@ -142,8 +130,12 @@ export const BROWSER_EXTRA_METHODS = [
     name: 'browser.mouseUp',
     permission: 'workspace',
     share: 'not-shared',
-    params: MouseButton,
-    handler: async (params, { runtime }) => runtime.browserMouseUp(params)
+    params: paramsSchema.MouseButton,
+    handler: async (p, { runtime, caller }) =>
+      runtime.browserMouseUp({
+        ...p,
+        captureClipboard: resolveViewerClipboardCapture(p, caller)
+      })
   }),
   defineMethod({
     name: 'browser.zoom',
@@ -184,42 +176,42 @@ export const BROWSER_EXTRA_METHODS = [
     name: 'browser.mouseWheel',
     permission: 'workspace',
     share: 'not-shared',
-    params: MouseWheel,
+    params: paramsSchema.MouseWheel,
     handler: async (params, { runtime }) => runtime.browserMouseWheel(params)
   }),
   defineMethod({
     name: 'browser.setDevice',
     permission: 'workspace',
     share: 'not-shared',
-    params: SetDevice,
+    params: paramsSchema.SetDevice,
     handler: async (params, { runtime }) => runtime.browserSetDevice(params)
   }),
   defineMethod({
     name: 'browser.setOffline',
     permission: 'workspace',
     share: 'not-shared',
-    params: SetOffline,
+    params: paramsSchema.SetOffline,
     handler: async (params, { runtime }) => runtime.browserSetOffline(params)
   }),
   defineMethod({
     name: 'browser.setHeaders',
     permission: 'workspace',
     share: 'not-shared',
-    params: SetHeaders,
+    params: paramsSchema.SetHeaders,
     handler: async (params, { runtime }) => runtime.browserSetHeaders(params)
   }),
   defineMethod({
     name: 'browser.setCredentials',
     permission: 'workspace',
     share: 'not-shared',
-    params: SetCredentials,
+    params: paramsSchema.SetCredentials,
     handler: async (params, { runtime }) => runtime.browserSetCredentials(params)
   }),
   defineMethod({
     name: 'browser.setMedia',
     permission: 'workspace',
     share: 'not-shared',
-    params: SetMedia,
+    params: paramsSchema.SetMedia,
     handler: async (params, { runtime }) => runtime.browserSetMedia(params)
   }),
   defineMethod({
@@ -233,7 +225,7 @@ export const BROWSER_EXTRA_METHODS = [
     name: 'browser.clipboardWrite',
     permission: 'workspace',
     share: 'not-shared',
-    params: ClipboardWrite,
+    params: paramsSchema.ClipboardWrite,
     handler: async (params, { runtime }) => {
       await assertRpcClipboardTextWriteWithinLimit(params.text)
       return runtime.browserClipboardWrite(params)
@@ -243,7 +235,7 @@ export const BROWSER_EXTRA_METHODS = [
     name: 'browser.dialogAccept',
     permission: 'workspace',
     share: 'not-shared',
-    params: DialogAccept,
+    params: paramsSchema.DialogAccept,
     handler: async (params, { runtime }) => runtime.browserDialogAccept(params)
   }),
   defineMethod({
@@ -257,14 +249,14 @@ export const BROWSER_EXTRA_METHODS = [
     name: 'browser.storage.local.get',
     permission: 'workspace',
     share: 'not-shared',
-    params: StorageKey,
+    params: paramsSchema.StorageKey,
     handler: async (params, { runtime }) => runtime.browserStorageLocalGet(params)
   }),
   defineMethod({
     name: 'browser.storage.local.set',
     permission: 'workspace',
     share: 'not-shared',
-    params: StorageKeyValue,
+    params: paramsSchema.StorageKeyValue,
     handler: async (params, { runtime }) => runtime.browserStorageLocalSet(params)
   }),
   defineMethod({
@@ -278,14 +270,14 @@ export const BROWSER_EXTRA_METHODS = [
     name: 'browser.storage.session.get',
     permission: 'workspace',
     share: 'not-shared',
-    params: StorageKey,
+    params: paramsSchema.StorageKey,
     handler: async (params, { runtime }) => runtime.browserStorageSessionGet(params)
   }),
   defineMethod({
     name: 'browser.storage.session.set',
     permission: 'workspace',
     share: 'not-shared',
-    params: StorageKeyValue,
+    params: paramsSchema.StorageKeyValue,
     handler: async (params, { runtime }) => runtime.browserStorageSessionSet(params)
   }),
   defineMethod({

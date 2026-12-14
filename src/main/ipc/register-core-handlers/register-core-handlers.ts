@@ -1,5 +1,7 @@
 import { simulatorWindowEnabled } from '../../work-board/simulator-window-state'
 import path from 'node:path'
+import { registerDesktopReceipts } from '../settings/desktop-cli-receipts'
+import { registerAgentCliAutoUpdate } from '../settings/agent-cli-auto-update'
 import { app } from 'electron'
 import { registerAppHandlers } from '../app'
 import { registerBunAotRuntimeHandlers } from '../bun-aot-runtime'
@@ -30,7 +32,6 @@ import { registerLazyNativeChatHandlers } from '../lazy-native-chat-handlers'
 import { registerLazyNativeChatFrameCaptureHandler } from '../../window/capture/lazy-native-chat-frame-capture'
 import { registerNotificationHandlers } from '../notifications/notifications'
 import { setAgentBrowserBridgeRef, registerBrowserHandlers } from '../browser/browser'
-import { setTrustedBrowserRendererWebContentsId } from '../browser/browser-renderer-trust'
 import { registerSessionHandlers } from '../session'
 import { registerSettingsHandlers } from '../settings/settings'
 import { installFloatingWorkspaceKeybindingSync } from '../../keybindings/floating-workspace-keybinding-sync'
@@ -43,7 +44,7 @@ import { registerLazyAutomationHandlers } from '../lazy-automations-handlers'
 import { registerLazyKeybindingHandlers } from '../lazy-keybindings-handlers'
 import { registerTelemetryHandlers } from '../telemetry'
 import { registerPluginHandlers } from '../plugins/plugins'
-import { registerUIHandlers, setTrustedUIRendererWebContentsId } from '../ui'
+import { registerUIHandlers } from '../ui'
 import { registerLazyEmulatorHandlers } from '../emulator/lazy-emulator-handlers'
 import { registerLazySpeechHandlers } from '../lazy-speech-handlers'
 import { registerOrcaProfileHandlers } from '../profiles/orca-profiles'
@@ -53,8 +54,6 @@ import { getPtyIdForPaneKey } from '../pty/pane/key-state'
 import { registerLazyClaudeAccountHandlers } from '../accounts/lazy-claude-accounts-handlers'
 import { registerUpdaterHandlers } from '../../updater/lifecycle/updater-ipc-handlers'
 import { registerLazyClipboardHandlers } from '../../window/clipboard/lazy-clipboard-ipc-handlers'
-import { setTrustedClipboardRendererWebContentsId } from '../../window/clipboard/clipboard-ipc-sender-trust'
-import { isDashboardPopoutRenderer } from '../../window/dashboard-popout-window'
 import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
 import type { CodexAccountService } from '../../codex-accounts/service'
 import type { ClaudeAccountService } from '../../claude-accounts/service'
@@ -82,7 +81,6 @@ export async function registerCoreHandlers(
   codexAccounts: CodexAccountService,
   claudeAccounts: ClaudeAccountService,
   rateLimits: RateLimitService,
-  mainWindowWebContentsId: number | null = null,
   automations?: AutomationService,
   commitMessageAgentEnv?: CommitMessageAgentEnvironmentResolvers,
   agentAwakeService?: AgentAwakeService,
@@ -92,10 +90,6 @@ export async function registerCoreHandlers(
   pluginService?: PluginService,
   marketplaceServices?: PluginMarketplaceHandlerServicesSource
 ): Promise<void> {
-  // macOS activation can replace the window without ending the app; refresh trusted IDs but register IPC once.
-  setTrustedBrowserRendererWebContentsId(mainWindowWebContentsId)
-  setTrustedClipboardRendererWebContentsId(mainWindowWebContentsId)
-  setTrustedUIRendererWebContentsId(mainWindowWebContentsId)
   setAgentBrowserBridgeRef(runtime.getAgentBrowserBridge())
   const { rendererCheckpoint } = lifecycleOptions
   if (!rendererCheckpoint) {
@@ -107,8 +101,19 @@ export async function registerCoreHandlers(
       onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch,
       onRelaunchCommitted: lifecycleOptions.onRelaunchCommitted,
       onQuit: lifecycleOptions.onQuit,
-      // Restart/profile switching closes this through will-quit; this callback covers relaunch exit.
-      onBeforeRelaunchExit: () => closeNotificationDismissalsBeforeRelaunch(runtime)
+      // Restart/profile switching closes these through will-quit; this callback covers relaunch exit.
+      onBeforeRelaunchExit: async () => {
+        // Settle both first: a failed dismissal close must not cut the cookie save short.
+        const [dismissals] = await Promise.allSettled([
+          closeNotificationDismissalsBeforeRelaunch(runtime),
+          import('../../browser/cookies/session-restore/browser-session-cookie-save-now').then(
+            ({ flushBrowserSessionCookiesBeforeExit }) => flushBrowserSessionCookiesBeforeExit()
+          )
+        ])
+        if (dismissals.status === 'rejected') {
+          throw dismissals.reason
+        }
+      }
     })
     registerBunAotRuntimeHandlers(store)
     registerWslDistroUnregisteredHandler()
@@ -132,6 +137,8 @@ export async function registerCoreHandlers(
     registerStatsHandlers(stats)
     registerNotificationHandlers(store, runtime)
     registerSettingsHandlers(store, agentAwakeService)
+    registerAgentCliAutoUpdate(runtime)
+    registerDesktopReceipts(runtime)
     registerLazySkillsHandlers(store, runtime)
     registerLazySkillDeleteIpcHandlers(store, runtime)
     if (automations) {
@@ -165,10 +172,12 @@ export async function registerCoreHandlers(
     })
     registerBrowserHandlers(store)
     registerSessionHandlers(store, runtime)
-    registerUIHandlers(store, { isDashboardPopoutRenderer })
+    registerUIHandlers(store)
     registerLazyEmulatorHandlers((id) => runtime.getEmulatorBridge()?.getIosVideoStreamUrl(id))
     registerLazyWorkspacePortHandlers(store)
-    registerFilesystemHandlers(store, commitMessageAgentEnv)
+    registerFilesystemHandlers(store, commitMessageAgentEnv, (path) =>
+      runtime.beforeEditorSave(path)
+    )
     registerFilesystemWatcherHandlers()
     registerRuntimeHandlers(runtime)
     if (simulatorWindowEnabled(process.platform, process.env)) {
@@ -191,7 +200,8 @@ export async function registerCoreHandlers(
     const hostsReady = registerRuntimeHostHandlers(
       store,
       () => runtime.getConnectorCloud()?.knownAccount() ?? null,
-      lifecycleOptions.hostInitialization
+      lifecycleOptions.hostInitialization,
+      (environmentId) => Boolean(runtime.remoteServerLayouts?.isPureClientOrFrozen(environmentId))
     )
     if (process.platform === 'win32' || canCreateWslHostService()) {
       const [{ registerWslMoveWiring }, { registerWslDriveProjectHandlers }] = await Promise.all([

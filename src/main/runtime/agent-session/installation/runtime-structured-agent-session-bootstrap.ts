@@ -1,23 +1,15 @@
 import { readWorkspaceCoordinatorInstructions } from './read-workspace-coordinator-instructions'
-import {
-  workspaceCoordinatorRoleKey,
-  coordinatorTurnUpdate
-} from '../launch/workspace-coordinator-instructions'
+import * as coordinator from '../launch/workspace-coordinator-instructions'
 import { BoundedMap } from '../../../../shared/collections/bounded-map'
-import {
-  readStructuredAgentSessionRecord,
-  resolveStructuredWorkerIdentityForRoot
-} from '../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
+import * as workerAuthority from '../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
+import { bindWorkerRuntime } from '../../orchestration/workers/launch/worker-runtime'
 import { crewChatStatusChange } from '../../orchestration/crew/crew-changes'
 import { resolveHostStructuredAgentLaunchEnvironment } from '../launch/structured-agent-launch-support'
 import {
   ensureStructuredAgentSessionHost as installStructuredAgentSessionHost,
   type StructuredAgentSessionHostRequest
 } from './structured-agent-session-runtime'
-import {
-  createStructuredAttentionMobileDelivery,
-  readStructuredAttentionWorkspaceLabels
-} from '../lifecycle/structured-agent-session-mobile-attention'
+import * as attention from '../lifecycle/structured-agent-session-mobile-attention'
 import {
   createStructuredAgentSessionLogger,
   neverThrowingStructuredAgentSessionLogger
@@ -35,6 +27,7 @@ import {
   structuredWorkerOwesWork
 } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-custody'
 import { structuredAgentSettingGates } from '../launch/structured-agent-setting-gates'
+import { structuredChatWorkspaceTrustDecision } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
 import { claudeCliFlagSupport } from '../../../claude/cli-capabilities/claude-cli-flag-support'
 import { nativeChatIdleStopMs } from '../../../../shared/native-chat/settings/native-chat-idle-stop'
 import { prWatchWorkspaceSources } from '../lifecycle/pr-watch-workspace-sources'
@@ -52,7 +45,9 @@ type StructuredHostDeps = Exclude<
   Parameters<typeof installStructuredAgentSessionHost>[0],
   () => unknown
 >
-type StructuredAttentionDeps = Parameters<typeof createStructuredAttentionMobileDelivery>[0]
+type StructuredAttentionDeps = Parameters<
+  typeof attention.createStructuredAttentionMobileDelivery
+>[0]
 type TurnStopReporterDeps = Parameters<typeof chatWorkerTurnStopReporter>[0]
 type FirstWorkRenameStore = Parameters<typeof firstWorkRenameDeps>[0]
 type FirstWorkRenameRuntime = Parameters<typeof firstWorkRenameDeps>[1]
@@ -112,6 +107,9 @@ export type RuntimeStructuredAgentSessionHostBootstrapContext = {
   >
   prepareStructuredAgentLaunchAccountHome: NonNullable<
     StructuredHostDeps['prepareLaunchAccountHome']
+  >
+  prepareSelectedCodexHomeForChat: NonNullable<
+    StructuredHostDeps['prepareSelectedCodexHomeForChat']
   >
   codexSystemDefaultHomeSelected: NonNullable<StructuredHostDeps['codexSystemDefaultHomeSelected']>
   onStructuredRequestFailureForErrorMail: NonNullable<StructuredHostDeps['onRequestFailure']>
@@ -180,9 +178,12 @@ export async function ensureRuntimeStructuredAgentSessionHost(
     const bot = context.botStructuredSessionHostDeps(() => context.requireStore())
     const coordinatorLaunches = new BoundedMap<string, boolean>({ maxEntries: 256 })
     const turnUpdate = (sessionId: string, held?: string | null) => {
-      const record = readStructuredAgentSessionRecord(sessionId)
+      const record = workerAuthority.readStructuredAgentSessionRecord(sessionId)
       return record
-        ? coordinatorTurnUpdate(readWorkspaceCoordinatorInstructions(context, record), held)
+        ? coordinator.coordinatorTurnUpdate(
+            readWorkspaceCoordinatorInstructions(context, record),
+            held
+          )
         : null
     }
     return {
@@ -212,7 +213,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
           const rebuilt = coordinatorLaunches.get(id)
           coordinatorLaunches.delete(id)
           return rebuilt !== undefined
-            ? { key: workspaceCoordinatorRoleKey, rebuilt }
+            ? { key: coordinator.workspaceCoordinatorRoleKey, rebuilt }
             : (bot.turnContext.launchedInstructions?.(id) ?? null)
         },
         plan: async (id, message, held, clientMessageId) =>
@@ -233,6 +234,11 @@ export async function ensureRuntimeStructuredAgentSessionHost(
         isEnabled: () => context.requireStore().getSettings().nativeChatInlineVisuals !== false
       },
       ...structuredAgentSettingGates(() => context.requireStore().getSettings()),
+      workspaceTrust: {
+        workspaceTrustSettings: () => context.requireStore().getSettings(),
+        workspaceTrustRepoDecision: (location) =>
+          structuredChatWorkspaceTrustDecision(location, context.requireStore())
+      },
       launchAccountHome: (record, purpose) =>
         context.resolveStructuredAgentLaunchAccountHome(record, purpose),
       resolveSwitchAccountHome: (agent, record, permissionMode) =>
@@ -244,10 +250,13 @@ export async function ensureRuntimeStructuredAgentSessionHost(
         ),
       prepareLaunchAccountHome: (record, launchDirectory) =>
         context.prepareStructuredAgentLaunchAccountHome(record, launchDirectory),
+      prepareSelectedCodexHomeForChat: () => context.prepareSelectedCodexHomeForChat(),
       codexSystemDefaultHomeSelected: () => context.codexSystemDefaultHomeSelected(),
       onRequestFailure: (failure) => context.onStructuredRequestFailureForErrorMail(failure),
       onIdleProviderDeath: (death) => context.onStructuredIdleProviderDeathForMail(death),
       onUserClosedProvider: (closed) => context.onStructuredUserClosedProviderForMail(closed),
+      bindWorkerRuntime: (sessionId) =>
+        bindWorkerRuntime(sessionId, context.getExistingOrchestrationDb),
       readWorkerDockPresence: (sessionId) =>
         context.readWorkerDockSource(workerDockSourceOfSession(sessionId)),
       // Structured chat has no CLI hooks; this projection drives first-work renaming.
@@ -269,10 +278,10 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       onSessionTabHidden: (sessionId) => context.onStructuredSessionTabHidden(sessionId),
       queuedAgentMessageOwed: (sessionId, from) => context.structuredChatMailOwed(sessionId, from),
       assertNoTerminalWriter: (record) => context.assertStructuredChatAcquireAdmissible(record),
-      attentionDelivery: createStructuredAttentionMobileDelivery({
+      attentionDelivery: attention.createStructuredAttentionMobileDelivery({
         readNotificationSettings: () => context.requireStore().getSettings().notifications,
         readWorkspaceLabels: (scope) =>
-          readStructuredAttentionWorkspaceLabels(context.requireStore(), scope),
+          attention.readStructuredAttentionWorkspaceLabels(context.requireStore(), scope),
         ...context.botAttentionDeliveryDeps(),
         // The same contexts the session's chat row carries.
         readOrchestration: (paneKey) => context.readOrchestrationForPaneKey(paneKey),
@@ -287,11 +296,12 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       // Re-read dispatch ownership each sweep; absence of a database cannot keep the worker alive.
       hasOpenDispatch: (record) =>
         structuredWorkerOwesWork(context.getOrchestrationDbIfAvailable(), record),
-      // The worker itself, not a /clear successor; the DB may be unopened right after a restart.
-      autoFallsBackToAsk: (sessionId) =>
-        resolveStructuredWorkerIdentityForRoot(sessionId, context.getExistingOrchestrationDb()) !==
-        null,
-      autoVersionFallback: acpAutoVersionFallbackAllowed
+      // Workers fall back to Ask when a CLI meets its launch floor and only predates Auto; regular chats keep the upgrade prompt.
+      autoVersionFallback: (agent, installed, minimum, sessionId) =>
+        workerAuthority.resolveStructuredWorkerIdentityForRoot(
+          sessionId,
+          context.getExistingOrchestrationDb()
+        ) !== null && acpAutoVersionFallbackAllowed(agent, installed, minimum)
     }
   }, request).then(async () => {
     if (installs) {

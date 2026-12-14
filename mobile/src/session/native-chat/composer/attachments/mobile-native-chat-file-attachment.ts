@@ -1,12 +1,12 @@
 import { formatNativeChatFileReference } from '../../../../../../src/shared/native-chat/input/composer/agent-image-paste'
 import { chatTextAttachmentName } from '../../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
+import { translate } from '../../../../i18n/mobile-i18n'
 import {
-  MobileFileTooLargeError,
   MOBILE_PICKED_FILE_MAX_BYTES,
+  MobileFileTooLargeError,
   ImageLibraryPermissionError,
   type PickedMobileFile
 } from '../../../../platform/media-picking/media-picker-contract'
-import { translate } from '../../../../i18n/mobile-i18n'
 import { CLIPBOARD_IMAGE_TOO_LARGE_ERROR } from '../../../../../../src/shared/clipboard/clipboard-image'
 import type { AgentSessionAttachmentUploadCommitResult } from '../../../../../../src/shared/agent-session/agent-session-attachments'
 
@@ -31,11 +31,10 @@ export function nativeChatTextWithFileReferences(
 
 function nativeChatFileAttachFailureMessage(error: unknown, fileName?: string): string {
   if (error instanceof MobileFileTooLargeError) {
-    return translate(
-      'files.fileExplorerUpload.tooLarge',
-      "Files over {{max}} MB can't be uploaded from the phone yet.",
-      { max: MOBILE_PICKED_FILE_MAX_BYTES / (1024 * 1024) }
-    )
+    return translate('chat.fileAttachment.overLimit', '{{fileName}} is over {{max}} MB', {
+      fileName: error.fileName ?? translate('chat.fileAttachment.thatFile', 'That file'),
+      max: Math.floor(MOBILE_PICKED_FILE_MAX_BYTES / (1024 * 1024))
+    })
   }
   if (error instanceof ImageLibraryPermissionError) {
     return translate('chat.useImageUpload.permissionDenied', 'Photo permission denied')
@@ -44,8 +43,10 @@ function nativeChatFileAttachFailureMessage(error: unknown, fileName?: string): 
     return translate('chat.useImageUpload.imageTooLarge', 'Image too large to attach')
   }
   return fileName
-    ? `Couldn't upload ${chatTextAttachmentName(fileName)}`
-    : "Couldn't attach that file"
+    ? translate('chat.fileAttachment.uploadFailed', "Couldn't upload {{name}}", {
+        name: chatTextAttachmentName(fileName)
+      })
+    : translate('chat.fileAttachment.attachFailed', "Couldn't attach that file")
 }
 
 // Keep successfully uploaded files when a later pick/upload fails; only the failing chip is removed.

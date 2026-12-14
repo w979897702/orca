@@ -1,5 +1,5 @@
 import { Bell, ChevronDown, ChevronRight } from 'lucide-react-native'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, Text } from 'react-native'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { pressedStyle, spacing } from '../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
@@ -63,7 +63,7 @@ export function WorktreeAgentChildToggle({
     >
       {expanded ? null : (
         <>
-          {signalState ? <AgentStateDot state={signalState} /> : null}
+          {signalState === 'working' ? <AgentStateDot state={signalState} /> : null}
           {unread ? <Bell size={12} color={colors.statusAmber} fill={colors.statusAmber} /> : null}
           <Text style={styles.count}>+{count}</Text>
         </>
@@ -130,9 +130,6 @@ export function WorktreeAgentIdleGroupRow({
         onToggle()
       }}
     >
-      <View style={styles.idleDot}>
-        <AgentStateDot state="idle" />
-      </View>
       <Text style={styles.idleLabel} numberOfLines={1}>
         {t('components.worktreeAgentList.idleChildCount', '{{count}} idle', { count })}
       </Text>
@@ -168,9 +165,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     marginTop: 3
   },
   // Group header is meta, not an agent: dim it so it doesn't read as another row.
-  idleDot: {
-    opacity: 0.6
-  },
   idleLabel: {
     fontSize: 11,
     color: colors.textMuted,

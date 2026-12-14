@@ -1,11 +1,7 @@
 import { webContents } from 'electron'
 import { rendererPublicationThrottle } from '../../../window/visibility/renderer-publication-throttle'
 import { BrowserManagerState } from './browser-manager-state'
-import {
-  type AgentInputFocusGuardMode,
-  focusGuardUnavailableError,
-  guardPaneFocusForAgentInput
-} from '../../cdp/input/agent-input-focus-guard'
+import * as focusGuard from '../../cdp/input/agent-input-focus-guard'
 import {
   BrowserAgentActivity,
   type AgentCommandLease,
@@ -17,6 +13,7 @@ import { browserPopupPageId, browserPopupPageWebContentsId } from '../popups/bro
 import { resolveBrowserRouteGuestPopupOpener } from '../../routing/guest-authority/browser-route-guest-popup-ownership'
 import type { RpcCallerIdentity } from '../../../runtime/rpc/callers/rpc-caller-identity'
 import { printForBrowserViewer } from '../prompts/browser-print-viewers'
+import * as clipboard from '../input/browser-streamed-clipboard-rpc'
 
 export abstract class BrowserManagerVisibility extends BrowserManagerState {
   protected readonly capturePaintHolds = new Map<Electron.WebContents, Map<string, number>>()
@@ -74,6 +71,10 @@ export abstract class BrowserManagerVisibility extends BrowserManagerState {
     const ownerTabId =
       pageGuestId === null ? null : this.resolveBrowserTabIdForGuestWebContentsId(pageGuestId)
     this.pageInputCredit.withdraw(ownerTabId ?? browserPageId)
+    const guests = [pageGuestId, ...(ownerTabId ? this.guestIdsInTab(ownerTabId) : [])]
+    clipboard.clearStreamedBrowserClipboardCreditOnAgentWithdraw(guests, ownerTabId, (id) =>
+      this.resolveBrowserTabIdForGuestWebContentsId(id)
+    )
   }
 
   private leadAgentOnPage(browserPageId: string): void {
@@ -142,6 +143,10 @@ export abstract class BrowserManagerVisibility extends BrowserManagerState {
 
   /** Credits a guest's activating input (or a DOM-activated tap) to the command delivering it, under the tab a link it opens would join. */
   creditPageInput(guestWebContentsId: number): void {
+    clipboard.clearStreamedBrowserClipboardCreditForCaller(
+      guestWebContentsId,
+      this.isPersonCommandRunning(guestWebContentsId)
+    )
     if (this.pageInputCredit.idle) {
       return
     }
@@ -335,17 +340,17 @@ export abstract class BrowserManagerVisibility extends BrowserManagerState {
   // Agent input moves Chromium focus into the guest; the pane restores the user's focus.
   guardUserFocusForAgentInput(
     guestWebContentsId: number,
-    mode?: AgentInputFocusGuardMode
+    mode?: focusGuard.AgentInputFocusGuardMode
   ): Promise<() => void> {
     const browserPageId = this.resolveBrowserTabIdForGuestWebContentsId(guestWebContentsId)
     if (!browserPageId) {
-      return Promise.reject(focusGuardUnavailableError('missing_page'))
+      return Promise.reject(focusGuard.focusGuardUnavailableError('missing_page'))
     }
     const renderer = this.resolveRendererForBrowserTab(browserPageId)
     if (!renderer) {
-      return Promise.reject(focusGuardUnavailableError('missing_renderer'))
+      return Promise.reject(focusGuard.focusGuardUnavailableError('missing_renderer'))
     }
-    return guardPaneFocusForAgentInput(renderer, browserPageId, mode)
+    return focusGuard.guardPaneFocusForAgentInput(renderer, browserPageId, mode)
   }
 }
 

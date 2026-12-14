@@ -3,7 +3,7 @@ import type {
   PanZoomInsets,
   PanZoomSize
 } from '../../../../../src/shared/document-preview/pan-zoom-view'
-import { useReducedMotionEnabled } from '../../../platform/accessibility/use-reduced-motion'
+import { useReduceMotion } from '../../../platform/accessibility/use-reduced-motion'
 import { useMobilePanZoom } from './use-mobile-pan-zoom'
 
 type Props = {
@@ -30,7 +30,7 @@ export function MobilePanZoomImage({
 }: Props) {
   const [loaded, setLoaded] = useState<{ uri: string; size: PanZoomSize } | null>(null)
   const content = size ?? (loaded?.uri === uri ? loaded.size : null)
-  const reducedMotion = useReducedMotionEnabled()
+  const reducedMotion = useReduceMotion()
   const panZoom = useMobilePanZoom(content, upscale, insets, onDismiss)
 
   const onLoad = (event: SyntheticEvent<HTMLImageElement>): void => {

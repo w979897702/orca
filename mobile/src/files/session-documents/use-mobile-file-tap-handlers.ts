@@ -1,4 +1,5 @@
 import { isChatAttachmentStorePath } from '../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
+import { translate } from '../../i18n/mobile-i18n'
 import { classifyMobileArtifact } from '../preview/mobile-artifact-kind'
 import { mobileFileMediaMime } from '../media/mobile-file-media'
 import {
@@ -161,7 +162,12 @@ export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
         scheduleDelayedAction: current.scheduleDelayedAction,
         onOpenFailed: ({ kind, message, pathText }) => {
           if (kind === 'failed') {
-            current.reportChatTapFailure(message?.trim() || `Couldn't open ${pathText}`)
+            current.reportChatTapFailure(
+              message?.trim() ||
+                translate('files.markdownFileLink.openFailed', "Couldn't open {{path}}", {
+                  path: pathText
+                })
+            )
           }
         }
       })
@@ -246,7 +252,12 @@ export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
       switchSessionTab: current.switchSessionTab,
       scheduleDelayedAction: current.scheduleDelayedAction,
       onOpenFailed: ({ message }) =>
-        current.reportChatTapFailure(message?.trim() || `Couldn't open ${pathText}`)
+        current.reportChatTapFailure(
+          message?.trim() ||
+            translate('files.markdownFileLink.openFailed', "Couldn't open {{path}}", {
+              path: pathText
+            })
+        )
     })
   }, [])
 

@@ -1,6 +1,7 @@
 import { isAgentNeedsInputAlert } from './mobile-push-alert'
 import type {
   HostNotificationSettings,
+  NotificationSettings,
   NotificationDispatchRequest
 } from './notification-settings-types'
 
@@ -30,4 +31,10 @@ export function isNotificationSourceEnabled(
   return isAgentNeedsInputAlert(source, agentState)
     ? settings.agentNeedsInput
     : settings.agentTaskComplete
+}
+
+export function alertsOnViewedPrompts(
+  settings: Pick<NotificationSettings, 'suppressWhenFocused'> | undefined
+): boolean {
+  return settings?.suppressWhenFocused === false
 }

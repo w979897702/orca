@@ -120,7 +120,8 @@ export class StructuredAgentSessionClientDelivery {
         this.queue.captureSelection
       ),
       readBackgroundTasks,
-      onJournalPublished: (sessionId, journal) => this.publishJournal(sessionId, journal),
+      onJournalPublished: (sessionId, journal, activity = true) =>
+        this.publishJournal(sessionId, journal, activity),
       readCurrentWork: (sessionId, journal) => this.currentWork(sessionId, journal),
       readWorkFrame: (sessionId, journal, rows) =>
         this.statusFeed.journalProjection.workFrame(sessionId, journal, rows),

@@ -36,19 +36,19 @@ it('运行中的经典卡片显示运行圈，隐藏未读蓝点', () => {
   expect(container.querySelector('button [data-worktree-unread-alert]')).toBeNull()
 })
 
-it('keeps the question glyph, with an unread dot, on an unread classic card waiting on permission', () => {
+it('待授权的未读卡片只显示未读蓝点', () => {
   const container = renderUnreadClassicSlot('permission')
-  expect(container.querySelector('button svg.text-agent-question')).not.toBeNull()
+  expect(container.querySelector('button svg.text-agent-question')).toBeNull()
   expect(container.querySelector('button [data-worktree-unread-alert]')).not.toBeNull()
 })
 
-it('keeps the unread bell on a classic card whose ended turn is monitoring a background shell', () => {
+it('后台监控中的未读卡片显示未读蓝点', () => {
   const container = renderUnreadClassicSlot('monitoring')
-  expect(container.querySelector('button > svg.text-unread-bell')).not.toBeNull()
-  expect(container.querySelector('button [data-worktree-unread-alert]')).toBeNull()
+  expect(container.querySelector('button > svg.text-unread-bell')).toBeNull()
+  expect(container.querySelector('button [data-worktree-unread-alert]')).not.toBeNull()
 })
 
-it('keeps the unread bell on a classic card whose VM is not running', () => {
+it('虚拟机已暂停时显示未读蓝点', () => {
   useAppStore.setState({
     ephemeralVmRuntimesByWorkspaceId: {
       [worktreeId]: {
@@ -61,11 +61,11 @@ it('keeps the unread bell on a classic card whose VM is not running', () => {
     }
   })
   const container = renderUnreadClassicSlot('working')
-  expect(container.querySelector('button > svg.text-unread-bell')).not.toBeNull()
-  expect(container.querySelector('button [data-worktree-unread-alert]')).toBeNull()
+  expect(container.querySelector('button > svg.text-unread-bell')).toBeNull()
+  expect(container.querySelector('button [data-worktree-unread-alert]')).not.toBeNull()
 })
 
-it('shows the held browser prompt dot on a read classic card without flipping the unread toggle label', () => {
+it('已读卡片有待处理的浏览器提示时保留标为未读操作且不显示蓝点', () => {
   const { container } = render(
     <TooltipProvider>
       <WorktreeCardStatusSlot
@@ -83,6 +83,6 @@ it('shows the held browser prompt dot on a read classic card without flipping th
   )
   const button = container.querySelector('button')
   expect(button?.getAttribute('aria-label')).toBe('Mark as unread')
-  expect(container.querySelector('button [data-worktree-unread-alert]')).not.toBeNull()
+  expect(container.querySelector('button [data-worktree-unread-alert]')).toBeNull()
   expect(container.querySelector('button > svg.text-unread-bell')).toBeNull()
 })

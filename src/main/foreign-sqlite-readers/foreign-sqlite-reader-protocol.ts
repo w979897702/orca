@@ -136,6 +136,13 @@ type BrowserHistoryRequest = {
   format: BrowserHistorySqliteFormat
 }
 
+type BrowserSiteCookieSourceRequest = {
+  id: number
+  kind: 'browserSiteCookieSource'
+  site: string
+  nowMs: number
+}
+
 export type ForeignSqliteReaderRequest =
   | { id: number; kind: 'localHtmlBrowserPath'; url: string }
   | CursorProfileRequest
@@ -147,6 +154,7 @@ export type ForeignSqliteReaderRequest =
   | CodexStateDbBackfillRequest
   | CodexStateDbIndexedThreadsRequest
   | BrowserHistoryRequest
+  | BrowserSiteCookieSourceRequest
 
 export type ForeignSqliteReaderKind = ForeignSqliteReaderRequest['kind']
 

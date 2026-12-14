@@ -36,18 +36,19 @@ export function revealWorkspaceSurface(
     return
   }
   const previousActive = readPreviousActive(state)
+  const activated = createdTabIds
+    ? // Why the host: re-revealing the active workspace by id alone clears its selected twin.
+      state.setActiveWorktree(
+        worktreeId,
+        getActiveWorkspaceExecutionHostId(state, worktreeId) ?? undefined,
+        { createdTabIds }
+      )
+    : reselectWorkspaceKeepingHost(state, worktreeId)
+  if (activated === false) {
+    return
+  }
   if (!workBoardHostsWorkspace(state, worktreeId)) {
     state.setActiveView('terminal')
-  }
-  if (createdTabIds) {
-    // Why the host: re-revealing the active workspace by id alone clears its selected twin.
-    state.setActiveWorktree(
-      worktreeId,
-      getActiveWorkspaceExecutionHostId(state, worktreeId) ?? undefined,
-      { createdTabIds }
-    )
-  } else {
-    reselectWorkspaceKeepingHost(state, worktreeId)
   }
   markVisited(state, worktreeId, previousActive)
   if (!state.isNavigatingHistory) {

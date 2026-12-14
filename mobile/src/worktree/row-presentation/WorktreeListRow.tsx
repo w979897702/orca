@@ -169,11 +169,15 @@ function WorktreeListRowComponent({
         view={view}
         isReadOnly={isReadOnly}
         pairedHostId={pairedHostId}
-        // The bot opens on its Home Chat, which no row under it lists.
-        onPress={() => {
-          const chat = view.botFacts?.line.chatSessionId
-          if (chat && onAgentPress) {
-            onAgentPress(item, chatPaneKey(chat))
+        // Open the chat the row previews when it names a side chat or thread; otherwise Home Chat.
+        onPress={(previewPaneKey) => {
+          const targetPaneKey =
+            previewPaneKey ??
+            (view.botFacts?.line.chatSessionId
+              ? chatPaneKey(view.botFacts.line.chatSessionId)
+              : undefined)
+          if (targetPaneKey && onAgentPress) {
+            onAgentPress(item, targetPaneKey)
           } else {
             onPress(item)
           }
@@ -277,7 +281,7 @@ function WorktreeListRowComponent({
               >
                 {item.displayName || item.repo}
               </Text>
-              {statusLive && (item.coordinatorKey || !showWorkingRing) ? (
+              {statusLive && !showWorkingRing ? (
                 <WorkspaceReplyUnreadDot item={item} now={now} />
               ) : null}
               {/* A bot's worker line has no room for PR marks; the desktop drops them there too. */}

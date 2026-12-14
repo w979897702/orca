@@ -101,6 +101,21 @@ export async function removeKeptAcpFolder(
   }
 }
 
+async function createRunFolder(root: string, retry = true): Promise<string> {
+  let raceCode = 'EEXIST'
+  try {
+    await mkdir(root, { recursive: true, mode: 0o700 })
+    raceCode = 'ENOENT'
+    return await mkdtemp(join(root, 'run-'))
+  } catch (error) {
+    // 上一个会话可能正在清理同一个空目录。
+    if (retry && (error as NodeJS.ErrnoException).code === raceCode) {
+      return createRunFolder(root, false)
+    }
+    throw error
+  }
+}
+
 export async function allocateAcpKeptTempFolder(input: {
   dataDirectory: string
   agent: string
@@ -114,8 +129,7 @@ export async function allocateAcpKeptTempFolder(input: {
   const root = await acpKeptTempRoot(input.dataDirectory, input.agent, input.poolKey)
   let path: string
   try {
-    await mkdir(root, { recursive: true, mode: 0o700 })
-    path = await mkdtemp(join(root, 'run-'))
+    path = await createRunFolder(root)
   } catch (error) {
     throw launchPreparationFailure(error)
   }

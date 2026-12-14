@@ -1,5 +1,5 @@
-import { z } from 'zod'
-import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
+import { agentBrowserSetMediaArguments } from '../protocol/agent-browser-set-media-arguments'
+import { AgentBrowserDevice, applyAgentViewport } from './agent-browser-viewport'
 import { touchEmulationParams } from '../../cdp/input/guest-touch-emulation'
 import { sendGuestCdpCommand } from '../../cdp/debugger/guest-cdp-command'
 import type { BrowserPageZoomDirection } from '../../../../shared/browser/site-settings/browser-page-zoom'
@@ -10,14 +10,6 @@ import type {
 import type { BrowserSiteDisplayController } from '../../site-settings/display/browser-site-display-controller'
 import { captureRemoteCliBrowserRevocation } from '../../../runtime/desktop-browser-bridge/remote-cli-browser-scope'
 import { AgentBrowserBridgeMouseCommands } from './agent-browser-bridge-mouse-commands'
-
-const AgentBrowserDevice = lazyZodSchema(() =>
-  z.object({
-    width: z.number().positive(),
-    height: z.number().positive(),
-    deviceScaleFactor: z.number().positive()
-  })
-)
 
 /** A hosted page's site zoom and color scheme, which its streamed pane reads and changes through the runtime. */
 export abstract class AgentBrowserBridgeSiteDisplayCommands extends AgentBrowserBridgeMouseCommands {
@@ -38,16 +30,25 @@ export abstract class AgentBrowserBridgeSiteDisplayCommands extends AgentBrowser
       )
       const device = AgentBrowserDevice.safeParse(result)
       if (device.success) {
-        // Like `viewport`: a pane smaller than the device clips what the page draws and captures.
-        this.browserManager.showAgentViewportInPane(target.webContentsId, {
-          width: device.data.width,
-          height: device.data.height,
-          deviceScaleFactor: device.data.deviceScaleFactor,
-          mobile
-        })
+        // Held across loads like `viewport`, but the page keeps the device's own user agent.
+        const override = { ...device.data, mobile }
+        const options = { hold: true, keepUserAgent: true }
+        await applyAgentViewport(this.browserManager, wc, target, override, options)
       }
       return result
     })
+  }
+
+  async setMedia(
+    colorScheme?: string,
+    reducedMotion?: string,
+    worktreeId?: string,
+    browserPageId?: string
+  ): Promise<unknown> {
+    const args = agentBrowserSetMediaArguments(colorScheme, reducedMotion)
+    return this.enqueueTargetedCommand(worktreeId, browserPageId, (sessionName) =>
+      this.execAgentBrowser(sessionName, args)
+    )
   }
 
   zoom(
