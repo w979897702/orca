@@ -1,8 +1,11 @@
 import { trackBoardUsage, boardRpc, type Item, type Workspace } from './work-board-rpc'
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { Action } from './work-board-actions'
 import { sendWorkCoordinatorInstruction } from './work-board-session'
-import { buildDocWatchReviewInstruction } from '../../../../shared/work-items/doc-watch-instruction'
+import {
+  buildDocWatchReviewInstruction,
+  formatBeijingDateTime
+} from '../../../../shared/work-items/doc-watch-instruction'
 import { docWatchStatus, docReasonLabel } from '../../../../shared/work-items/doc-watch-labels'
 import { docWatchControls, workDocUpdates } from '../../../../shared/work-items/doc-watch'
 
@@ -18,7 +21,6 @@ export function WorkBoardDocWatchBanner({
   controls?: boolean
 }) {
   const t = useTranslate()
-  const locale = useIntlLocale()
   const watch = item.docWatch
 
   const updates = workDocUpdates(item, watch)
@@ -102,8 +104,8 @@ export function WorkBoardDocWatchBanner({
       {updates.map((e) => (
         <div key={e.url} className="mt-1 flex flex-wrap items-center gap-2">
           <span className="min-w-0 flex-1 truncate" title={e.url}>
-            {e.name} · {e.reasons.map((r) => docReasonLabel(r, t)).join(' · ')} ·{' '}
-            {e.updatedAt && new Date(e.updatedAt).toLocaleString(locale)}
+            {e.name} · {e.reasons.map((r) => docReasonLabel(r, t)).join(' · ')}
+            {e.updatedAt && ` · ${formatBeijingDateTime(e.updatedAt, true)}`}
           </span>
           <Action
             size="xs"

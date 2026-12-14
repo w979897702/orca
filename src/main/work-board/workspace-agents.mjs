@@ -1,7 +1,11 @@
 import { normalizeDeliveryScope, scopeBoundary } from '../../shared/work-items/delivery-scope.ts'
 import { defaultRoleRouting, isMobileWorkspace } from '../../shared/work-items/role-routing.ts'
 import { hasMediaPrep } from './workspace-media-prep.mjs'
-import { quickFixChecks, autoPilotInstruction } from '../../shared/work-items/workflow-stages.ts'
+import {
+  quickFixChecks,
+  autoPilotInstruction,
+  shouldUseMobileWorkflow
+} from '../../shared/work-items/workflow-stages.ts'
 import { writeAtomically } from './atomic-text-file.mjs'
 import { existsSync, lstatSync, readFileSync, readdirSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
@@ -215,7 +219,7 @@ const standardWorkflow = [
 ]
 
 function renderWorkItem(item, routes, workspace) {
-  const mobile = workspace.repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
+  const mobile = shouldUseMobileWorkflow(workspace.repositories)
   const scope = normalizeDeliveryScope(item.deliveryScope)
   const server = scope === 'server'
   const checks = quickFixChecks(item, mobile)

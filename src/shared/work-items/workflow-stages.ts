@@ -17,7 +17,7 @@ const instructions = {
   ],
   tracking_review: [
     '埋点评审',
-    '使用 review-prd 核对埋点需求与现有事件契约，列出触发时机、字段、顺序、去重规则和待确认项。可用 orbit-tracking 核实已有上报。'
+    '使用 client-tracking-spec-review 核对埋点需求与现有事件契约，列出触发时机、字段、顺序、去重规则和待确认项。可用 orbit-tracking 核实已有上报。'
   ],
   tech_design: [
     '技术方案',
@@ -118,6 +118,10 @@ const scopedActions: Record<DeliveryScope, Partial<Record<WorkflowStageId, strin
   }
 }
 
+export function shouldUseMobileWorkflow(repositories?: { name: string }[]) {
+  return !repositories?.length || repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
+}
+
 function stageAction(
   scope: DeliveryScope,
   stage: WorkflowStageId,
@@ -140,14 +144,14 @@ function stageAction(
   return base + (action ?? '')
 }
 
-function baseAction(stage: WorkflowStageId, mediaPrep?: boolean, hasMobileRepo?: boolean) {
-  if (hasMobileRepo) {
+function baseAction(stage: WorkflowStageId, mediaPrep?: boolean, mobileWorkflow?: boolean) {
+  if (mobileWorkflow) {
     if (stage === 'tracking_review') {
       return [
         '有 DA 指标提需或草稿 YAML 时，按《研发与 DA 埋点协作指南》执行。',
         '先在 mobile 仓用 da-metrics-tracking-design 核查 Android、iOS 代码和 Proto 现状，生成需求初审交互板 docs/reviews/<版本>/<需求>_da_review.html。本步不改 tracking 仓，由研发与 DA 在交互板上确认方案并导出评审结论 Markdown。',
         '拿到评审结论 Markdown 后，再用 da-metrics-tracking-design 将定稿 YAML 写入 tracking 仓。数仓或后端未就绪的部分在 notes 中标记 [PENDING_SERVER]，客户端串联 ID 和端侧字段必须冻结。校验通过后，导出 YAML 可视化预览页并创建 PR。',
-        '无独立 DA 提需、仅有 PRD 内埋点或纯客户端事件时，用 client-tracking-spec-review 或 review-prd 核对事件契约，包括触发时机、字段、顺序、去重规则和待确认项。可用 orbit-tracking 核实已有上报。'
+        '无独立 DA 提需、仅有 PRD 内埋点或纯客户端事件时，用 client-tracking-spec-review 核对事件契约，包括触发时机、字段、顺序、去重规则和待确认项。可用 orbit-tracking 核实已有上报。'
       ].join('\n')
     }
     if (stage === 'implement') {
@@ -162,8 +166,8 @@ function baseAction(stage: WorkflowStageId, mediaPrep?: boolean, hasMobileRepo?:
       ? '大图或录屏优先用 media-prep 生成轻量版或关键帧供 AI 审阅，保留高清原件用于人工验收。'
       : ''
   const factAudit =
-    hasMobileRepo && stage === 'review_deliver'
-      ? '本工作区包含 mobile 仓库：交付前必须按 mobile-fact-audit Skill（--mode work）核对本次改动是否符合对应 FACT、Android/iOS 双端实现及双端 FACT 是否一致，并在交付摘要中写明核对结论。'
+    mobileWorkflow && stage === 'review_deliver'
+      ? '交付前必须按 mobile-fact-audit Skill（--mode work）核对本次改动是否符合对应 FACT、Android/iOS 双端实现及双端 FACT 是否一致，并在交付摘要中写明核对结论。'
       : ''
   return instructions[stage][1] + hint + factAudit
 }
@@ -183,15 +187,19 @@ export function quickFixChecks(item: AutoPilotItem, mobile?: boolean) {
   ) {
     return ''
   }
+  const audit =
+    fullstack || mobile
+      ? '端上改动按 mobile-fact-audit --mode work 核对双端实现与 FACT，交付时记录结论。'
+      : ''
   return `${
     fullstack ? `${serverChecks}客户端接真实 PPE 联调。` : ''
-  }按影响补检：涉及埋点时核对触发时机、字段、顺序与去重，分别自查 Firebase 和 Self-Hosted ODS。端上改动按 mobile-fact-audit --mode work 核对双端实现与 FACT，交付时记录结论。`
+  }按影响补检：涉及埋点时核对触发时机、字段、顺序与去重，分别自查 Firebase 和 Self-Hosted ODS。${audit}`
 }
 
 export function autoPilotInstruction(
   item: AutoPilotItem,
   mediaPrep?: boolean,
-  hasMobileRepo?: boolean
+  mobileWorkflow = true
 ) {
   if (!item.autoPilotUntil) {
     return ''
@@ -201,9 +209,9 @@ export function autoPilotInstruction(
     `交付范围：${scopeBoundary[scope]}`,
     `自动驾驶至 ${item.autoPilotUntil}（含该阶段）。每一阶段检查通过后运行 \`orca work stage set ${item.identifier} <stageId> done\`。`,
     `推进前读取 \`orca work get ${item.identifier} --json\` 核对最新目标、交付范围、预设和进度。范围变化时先按最新边界调整指令。关闭自动驾驶、Work 已结束或已到达截止阶段时立即停止。按顺序跳过 done 和 skipped，在截止阶段以内将下一阶段标为 in_progress 并执行其指令。阶段顺序与要求如下：`,
-    quickFixChecks(item, hasMobileRepo),
+    quickFixChecks(item, mobileWorkflow),
     ...workflowStageIds[item.workflowPreset].map(
-      (id) => `- ${id}：${stageAction(scope, id, mediaPrep, hasMobileRepo)}`
+      (id) => `- ${id}：${stageAction(scope, id, mediaPrep, mobileWorkflow)}`
     ),
     '强制刹车红线：遇到以下任一情况，立即暂停并等待用户决定：① 需要用户做关键方案取舍；② 独立交叉复核未通过或打回超过 2 轮；③ UI 或埋点验收发现差异或失败；④ 准备执行 git merge、提 PR 合入、数据库变更，或需要用户协助登录。',
     scope === 'server'
@@ -230,7 +238,7 @@ export function workflowStageInstruction(
     resources?: { name: string; url: string }[]
   } | null
 ): string {
-  const hasMobileRepo = workspace?.repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
+  const mobileWorkflow = shouldUseMobileWorkflow(workspace?.repositories)
   const scope = normalizeDeliveryScope(item.deliveryScope)
   const missing =
     scope === 'fullstack' && workspace && !item.directDirectory
@@ -260,9 +268,9 @@ export function workflowStageInstruction(
     !item.autoPilotUntil && `交付范围：${scopeBoundary[scope]}`,
     missing.length &&
       `当前工作区缺少 ${missing.join('、')} 仓库，请先按 manage-work-items 补加并等待 ready 后再修改。`,
-    stageAction(scope, stage, workspace?.hasMediaPrep, hasMobileRepo),
-    !item.autoPilotUntil && quickFixChecks(item, hasMobileRepo),
-    autoPilotInstruction(item, workspace?.hasMediaPrep, hasMobileRepo),
+    stageAction(scope, stage, workspace?.hasMediaPrep, mobileWorkflow),
+    !item.autoPilotUntil && quickFixChecks(item, mobileWorkflow),
+    autoPilotInstruction(item, workspace?.hasMediaPrep, mobileWorkflow),
     `本阶段完成后可用 \`orca work stage set ${item.identifier} ${stage} done\` 更新进度。`
   ]
     .filter(Boolean)
