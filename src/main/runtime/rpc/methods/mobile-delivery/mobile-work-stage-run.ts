@@ -1,4 +1,3 @@
-import { deliveryScopes } from '../../../../../shared/work-items/delivery-scope'
 import { buildDocWatchReviewInstruction } from '../../../../../shared/work-items/doc-watch-instruction'
 import { workDocUpdates, docWatchSnapshot } from '../../../../../shared/work-items/doc-watch'
 import { sendWorkInstruction } from '../work-board/send-work-instruction'
@@ -13,27 +12,12 @@ import {
   mobileWorkBoardItem,
   mobileWorkflowStages
 } from '../../../../../shared/work-items/mobile-work-board'
-import { crossReviewModes, workflowPresets } from '../../../../../shared/work-items/workflow-preset'
-import {
-  workflowStageIds,
-  workflowStageInstruction
-} from '../../../../../shared/work-items/workflow-stages'
+import { workflowPresets } from '../../../../../shared/work-items/workflow-preset'
 import type { MobileWorkStageRun } from '../../../../../shared/work-items/work-board-params'
 
-const stageId = lazyZodSchema(() =>
-  z.enum([...workflowStageIds.standard, ...workflowStageIds.quick_fix])
-)
 const stageItem = lazyZodSchema(() =>
   z.object({
-    identifier: z.string(),
-    title: z.string(),
-    description: z.string(),
-    contextSyncWarning: z.string().optional(),
-    directDirectory: z.boolean().optional(),
-    workflowPreset: z.enum(workflowPresets),
-    deliveryScope: z.enum(deliveryScopes).optional(),
-    crossReviewMode: z.enum(crossReviewModes),
-    autoPilotUntil: stageId.nullish(),
+    stageInstruction: z.string(),
     workflowStages: mobileWorkflowStages
   })
 )
@@ -111,14 +95,14 @@ export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, 
   } else {
     const stage = p.stage
     const started = stageItem.parse(
-      await workBoardCall(c, 'workItems.setStage', p.id, {
+      await workBoardCall(c, 'environments.startStage', p.id, {
         ...p,
         stage,
         status: 'in_progress',
         incrementRunCount: true
       })
     )
-    instruction = workflowStageInstruction(started, stage, workspace)
+    instruction = started.stageInstruction
     rollback = () =>
       workBoardCall(c, 'workItems.setStage', p.id, {
         stage,

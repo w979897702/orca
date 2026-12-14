@@ -1,3 +1,8 @@
+import { normalizeDeliveryScope } from '../../shared/work-items/delivery-scope.ts'
+import {
+  shouldUseMobileWorkflow,
+  workflowStageInstruction
+} from '../../shared/work-items/workflow-stages.ts'
 import { directPath, isDirectWorkspace } from './direct-workspace.mjs'
 import { randomUUID } from 'node:crypto'
 import { isWorkspaceDirectory } from './workspace-directory.mjs'
@@ -12,6 +17,59 @@ export class WorkItemWorkspaceService {
   constructor({ workItems, workspaces }) {
     this.workItems = workItems
     this.workspaces = workspaces
+  }
+
+  async startStage(id, input) {
+    const { workspaces, workItems } = this
+    const started = workItems.setStage(id, input)
+    const { stage } = input
+    let { workspace } = this.getContext(id)
+    const mobileWorkflow = shouldUseMobileWorkflow(workspace?.repositories)
+    const tracking =
+      mobileWorkflow &&
+      normalizeDeliveryScope(started.deliveryScope) !== 'server' &&
+      (stage === 'tracking_review' || stage === 'implement')
+        ? workspaces.trackingRepository()
+        : undefined
+    const mounted = workspace?.repositories.find((repo) => repo.name.toLowerCase() === 'tracking')
+    let error
+    if (
+      tracking &&
+      stage === 'tracking_review' &&
+      started.workspaceId &&
+      workspace &&
+      !started.directDirectory &&
+      !isDirectWorkspace(workspace) &&
+      !workspace.archivedAt &&
+      mounted?.status !== 'ready'
+    ) {
+      try {
+        if (!mounted) {
+          await workspaces.addRepository(workspace.id, { repositoryId: tracking.id })
+        }
+        await workspaces.jobs.get(workspace.id)
+      } catch (cause) {
+        error = cause instanceof Error ? cause.message : String(cause)
+      }
+      const current = this.getContext(id)
+      if (
+        current.item.workspaceId !== started.workspaceId ||
+        current.item.workflowStages[stage]?.updatedAt !== started.workflowStages[stage].updatedAt
+      ) {
+        throw new Error('领取 tracking 仓期间工作区或阶段已变化，请刷新任务中心。')
+      }
+      workspace = current.workspace
+      const repo = workspace?.repositories.find((entry) => entry.repositoryId === tracking.id)
+      if (!error && repo?.status !== 'ready') {
+        error = repo?.error || repo?.status || '未找到工作区内的 tracking 仓库'
+      }
+    }
+    const stageInstruction = workflowStageInstruction(started, stage, workspace, {
+      sourcePath: tracking?.sourcePath,
+      error,
+      mobileWorkflow
+    })
+    return { ...started, stageInstruction }
   }
 
   getContext(id) {
@@ -87,7 +145,8 @@ export class WorkItemWorkspaceService {
     const result = syncWorkspaceWorkItemAgents(
       this.workspaces.getWorkspace(workspace.id),
       item,
-      this.workspaces.config.roleRouting
+      this.workspaces.config.roleRouting,
+      this.workspaces.trackingRepository()?.sourcePath
     )
     return result.warning ? { ...item, contextSyncWarning: result.warning } : item
   }

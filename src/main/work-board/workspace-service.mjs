@@ -206,6 +206,10 @@ export class WorkspaceService {
     return this.store.listRepositories()
   }
 
+  trackingRepository() {
+    return this.listRepositories().find((repo) => repo.name.toLowerCase() === 'tracking')
+  }
+
   async importLocalRepository(input) {
     const inspected = await this.git.inspectLocalRepository(input?.localPath)
     const sameRemote = this.store
@@ -592,7 +596,11 @@ export class WorkspaceService {
     if (!workspace || isDirectWorkspace(workspace)) {
       return
     }
-    const result = syncWorkspaceAgents(workspace, workspaceDeliveryScope(this.store.db, id))
+    const result = syncWorkspaceAgents(
+      workspace,
+      workspaceDeliveryScope(this.store.db, id),
+      this.trackingRepository()?.sourcePath
+    )
     this.store.setWorkspaceAgentsError(id, result.warning)
   }
 

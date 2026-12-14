@@ -170,7 +170,7 @@ type BoardResults = {
   'autoPilot.set': Item
   'delivery.readImage': { dataUrl: string; mimeType: string; bytes: number }
   'delivery.set': Item
-  'stage.set': Item
+  'stage.set': Item & { stageInstruction?: string }
   get: { item: Item; workspace: Workspace | null; sessionAgents: Choice[] }
   'pins.set': { pinnedWorkIds: string[] }
   list: {

@@ -49,6 +49,7 @@ const operations = new Set([
   'workItems.changeTodo',
   'workItems.changeTodoDraft',
   'workItems.createItem',
+  'environments.startStage',
   'workItems.setStage',
   'workItems.setAutoPilot',
   'workItems.setDelivery',

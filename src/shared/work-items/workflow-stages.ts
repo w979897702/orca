@@ -122,6 +122,16 @@ export function shouldUseMobileWorkflow(repositories?: { name: string }[]) {
   return !repositories?.length || repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
 }
 
+type StageRepo = { name: string; status?: string }
+
+export function trackingSourceHint(sourcePath?: string, repos?: StageRepo[]) {
+  const repo = repos?.find((r) => r.name.toLowerCase() === 'tracking')
+  const ready = repo && (repo.status ?? 'ready') === 'ready'
+  return sourcePath && !ready
+    ? `本地 tracking 源仓仅供只读检索最新 main 的 YAML：\`${sourcePath}\`。如需修改或提 PR，先按 manage-work-items 将 tracking 仓加入工作区并等待 ready。`
+    : ''
+}
+
 function stageAction(
   scope: DeliveryScope,
   stage: WorkflowStageId,
@@ -155,7 +165,12 @@ function baseAction(stage: WorkflowStageId, mediaPrep?: boolean, mobileWorkflow?
       ].join('\n')
     }
     if (stage === 'implement') {
-      return `${instructions.implement[1]}涉及埋点改动时，待 tracking 仓定稿 YAML 合入后，Android 按 android-tracking-dsl-v2、iOS 按 ios-tracking-dsl-v2 接线，遵循个人规则，不新增单测。`
+      return [
+        '开工派工前必须实查本地 tracking 仓最新 main，按业务、模块和页面关键词跨版本检索 YAML，禁止只搜当前版本号目录或凭历史记录、旧印象跳过。',
+        '查到对应定稿 YAML（ready 或已合入的 spec）时，必须将 Android（android-tracking-dsl-v2）和 iOS（ios-tracking-dsl-v2）双端埋点接线纳入本次 implement 派工。',
+        '只有实查确认无对应定稿 YAML 或用户明确豁免，才允许在未接埋点时将 implement 标为 done。无法核查时不得视为无定稿。',
+        `${instructions.implement[1]}遵循个人规则，不新增单测。`
+      ].join('\n')
     }
     if (stage === 'tracking_verify') {
       return '按工作区 AGENTS.md 的 tracking_verify 路由派工，用 orbit-tracking 抓包，iOS 抓包结果经 adapt_ios_capture.py 适配。对照 tracking 仓定稿 YAML，在 Firebase 和 Self-Hosted ODS 两个通道分别跑通 cli.py verify，核对实际事件、参数、顺序与重复上报情况。'
@@ -227,6 +242,8 @@ export function workflowStageInstruction(
     title: string
     description: string
     crossReviewMode: CrossReviewMode
+    workspaceId?: string | null
+    workflowStages?: WorkflowStages
   },
   stage: WorkflowStageId,
   workspace?: {
@@ -234,12 +251,19 @@ export function workflowStageInstruction(
     branchName?: string
     agentsError?: string | null
     workspaceAvailable?: boolean
-    repositories: { name: string }[]
+    repositories: StageRepo[]
     resources?: { name: string; url: string }[]
-  } | null
+  } | null,
+  tracking?: { sourcePath?: string; error?: string; mobileWorkflow?: boolean }
 ): string {
-  const mobileWorkflow = shouldUseMobileWorkflow(workspace?.repositories)
+  const mobileWorkflow =
+    tracking?.mobileWorkflow ?? shouldUseMobileWorkflow(workspace?.repositories)
   const scope = normalizeDeliveryScope(item.deliveryScope)
+  const review = item.workflowStages?.tracking_review
+  const checkTracking = scope !== 'server' && mobileWorkflow
+  const reviewed = review?.status === 'done' && (review.runCount ?? 0) > 0
+  const warnReview =
+    checkTracking && stage === 'implement' && item.workflowPreset === 'standard' && !reviewed
   const missing =
     scope === 'fullstack' && workspace && !item.directDirectory
       ? ['platform', 'mobile'].filter(
@@ -257,6 +281,18 @@ export function workflowStageInstruction(
   const title = item.workflowPreset === 'quick_fix' && stage === 'review_deliver' ? '交付' : name
   return [
     `执行 ${item.identifier}「${item.title}」的「${title}」阶段。`,
+    warnReview &&
+      `注意：前序「埋点评审（tracking_review）」未实际执行或未完成（status=${review?.status ?? '未记录'}，runCount=${review?.runCount ?? 0}）。开工派工前务必先按业务/页面关键词实查 tracking 仓最新 main（勿只按当前版本号），确认是否已有定稿 YAML 需要一并接线。`,
+    checkTracking &&
+      stage === 'tracking_review' &&
+      !item.workspaceId &&
+      !item.directDirectory &&
+      '请先通过 manage-work-items 准备含 mobile 和 tracking 的托管工作区。',
+    tracking?.error &&
+      `注意：tracking 仓未就绪（${tracking.error}）。请排查原因并恢复工作区，或先只读核查本地 tracking 源仓。`,
+    checkTracking &&
+      (stage === 'tracking_review' || stage === 'implement') &&
+      trackingSourceHint(tracking?.sourcePath, workspace?.repositories),
     managed && body.length > 1200
       ? `需求摘要：${body.slice(0, 240)}…\n开始前用 orca work get ${item.identifier} --json 或工作区 AGENTS.md 读取最新完整正文。若均不可读，请暂停并请用户提供全文。`
       : body && `需求正文\n${body}`,

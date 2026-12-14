@@ -121,7 +121,15 @@ export const WORK_BOARD_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkStageSet,
-    handler: async (p, c) => workBoardCall(c, 'workItems.setStage', p.id, p)
+    handler: async (p, c) =>
+      workBoardCall(
+        c,
+        p.incrementRunCount && p.status === 'in_progress'
+          ? 'environments.startStage'
+          : 'workItems.setStage',
+        p.id,
+        p
+      )
   }),
   defineMethod({
     name: 'workBoard.delete',

@@ -2,6 +2,7 @@ import { normalizeDeliveryScope, scopeBoundary } from '../../shared/work-items/d
 import { defaultRoleRouting, isMobileWorkspace } from '../../shared/work-items/role-routing.ts'
 import { hasMediaPrep } from './workspace-media-prep.mjs'
 import {
+  trackingSourceHint,
   quickFixChecks,
   autoPilotInstruction,
   shouldUseMobileWorkflow
@@ -44,9 +45,9 @@ function relativePath(workspace, target) {
   return relative.split(path.sep).join('/')
 }
 
-function withWorkspaceBlock(existing, workspace, filePath, deliveryScope) {
+function withWorkspaceBlock(existing, workspace, filePath, deliveryScope, trackingSourcePath) {
   const range = managedRange(existing, filePath)
-  const block = render(workspace, deliveryScope)
+  const block = render(workspace, deliveryScope, trackingSourcePath)
   return range
     ? existing.slice(0, range.start) + block + existing.slice(range.end)
     : existing?.trim()
@@ -114,7 +115,13 @@ function deviceInstructions(workspace) {
     ''
   ]
 }
-function render(workspace, deliveryScope) {
+function render(workspace, deliveryScope, trackingSourcePath) {
+  const hint =
+    trackingSourcePath &&
+    deliveryScope !== 'server' &&
+    shouldUseMobileWorkflow(workspace.repositories)
+      ? trackingSourceHint(inline(trackingSourcePath), workspace.repositories)
+      : ''
   const repositories = workspace.repositories.map((repository) => {
     const relative = relativePath(workspace, repository.worktreePath)
     const agentsPath = path.join(repository.worktreePath, 'AGENTS.md')
@@ -141,6 +148,7 @@ function render(workspace, deliveryScope) {
     '',
     ...(repositories.length ? repositories : ['- 当前没有仓库。']),
     '',
+    ...(hint ? [`- ${hint}`, ''] : []),
     ...(deliveryScope === 'server' ? [] : deviceInstructions(workspace)),
     '## 资料链接',
     '',
@@ -305,14 +313,20 @@ export function cleanupLegacyManagedDocuments(workspacePath) {
   return warnings
 }
 
-export function syncWorkspaceAgents(workspace, deliveryScope) {
+export function syncWorkspaceAgents(workspace, deliveryScope, trackingSourcePath) {
   if (!inspectRoot(workspace.workspacePath)) {
     return { synced: false, warning: 'Workspace 根目录不存在' }
   }
   const filePath = path.join(workspace.workspacePath, 'AGENTS.md')
   try {
     const existing = readRegularFile(filePath)
-    const content = withWorkspaceBlock(existing, workspace, filePath, deliveryScope)
+    const content = withWorkspaceBlock(
+      existing,
+      workspace,
+      filePath,
+      deliveryScope,
+      trackingSourcePath
+    )
     writeAtomically(filePath, content)
     const warnings = cleanupLegacyManagedDocuments(workspace.workspacePath)
     return { synced: true, warning: warnings.length ? warnings.join('；') : null }
@@ -321,7 +335,12 @@ export function syncWorkspaceAgents(workspace, deliveryScope) {
   }
 }
 
-export function syncWorkspaceWorkItemAgents(workspace, item, routes = defaultRoleRouting) {
+export function syncWorkspaceWorkItemAgents(
+  workspace,
+  item,
+  routes = defaultRoleRouting,
+  trackingSourcePath
+) {
   if (!inspectRoot(workspace.workspacePath)) {
     return { synced: false, warning: 'Workspace 根目录不存在' }
   }
@@ -331,7 +350,8 @@ export function syncWorkspaceWorkItemAgents(workspace, item, routes = defaultRol
       readRegularFile(filePath),
       workspace,
       filePath,
-      item.deliveryScope
+      item.deliveryScope,
+      trackingSourcePath
     )
     const range = workItemRange(existing, filePath)
     const block = renderWorkItem(item, routes, workspace)

@@ -24,7 +24,6 @@ import { loadWorkChatSender, workChatTab, workSessionKey } from './work-board-se
 import { workStageLabels, nextWorkStage } from './work-stage-labels'
 import {
   workflowStageIds,
-  workflowStageInstruction,
   type WorkflowStageId,
   type WorkflowStageStatus
 } from '../../../../shared/work-items/workflow-stages'
@@ -55,7 +54,7 @@ async function runWorkStage(
   if (!bound) {
     context = await boardRpc('get', { id: item.id })
   }
-  const { item: current, workspace } = context
+  const { item: current } = context
   if (current.orcaCoordinator !== key) {
     throw new Error(
       t('workBoard.stages.coordinatorChanged', 'The coordinator changed. Run the stage again.')
@@ -70,10 +69,10 @@ async function runWorkStage(
     incrementRunCount: true,
     ifStageUpdatedAt: item.workflowStages[stage]?.updatedAt ?? null
   })
-  const outcome = await sendMessage(
-    session.sessionId,
-    workflowStageInstruction(started, stage, workspace)
-  )
+  if (!started.stageInstruction) {
+    throw new Error('未收到阶段指令，请检查任务中心服务版本。')
+  }
+  const outcome = await sendMessage(session.sessionId, started.stageInstruction)
   if (outcome === 'recorded') {
     return session
   }
