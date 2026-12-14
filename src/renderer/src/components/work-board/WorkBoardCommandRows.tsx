@@ -63,6 +63,10 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
           : activeStage
             ? `${workStageLabels(t, item.workflowPreset)[activeStage]} · ${stages.indexOf(activeStage) + 1}/${stages.length}`
             : presets[item.workflowPreset]
+  const subtitle =
+    item.autoPilotUntil && item.workflowPreset === 'standard' && !item.directDirectory
+      ? `${label} · ${trackProgress(item, t)}`
+      : label
   return (
     <span className="grid w-full min-w-0 gap-0.5">
       <span className="flex min-w-0 items-center gap-1.5">
@@ -97,20 +101,8 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
             <span className="truncate">{groupName}</span>
           </Badge>
         )}
-        <span
-          title={item.liveSummary}
-          className="min-w-0 flex-1 truncate text-2xs text-muted-foreground"
-        >
-          {[
-            label,
-            item.autoPilotUntil &&
-              item.workflowPreset === 'standard' &&
-              !item.directDirectory &&
-              trackProgress(item, t),
-            item.liveSummary
-          ]
-            .filter(Boolean)
-            .join(' · ')}
+        <span title={subtitle} className="min-w-0 flex-1 truncate text-2xs text-muted-foreground">
+          {subtitle}
         </span>
       </span>
     </span>
