@@ -1,4 +1,8 @@
 import type { DeliveryScope } from './delivery-scope'
+
+export const trackingReviewCompletion =
+  '创建 PR 不代表埋点评审完成，PR 仍需 DA review 并合入（merge）。严禁在提 PR 后自动将 tracking_review 标为 done；必须等 PR 已合入且用户明确确认完成（或由用户在界面手动操作完成）后，才算本阶段完成。'
+
 export const instructions = {
   prd_design_review: [
     'PRD / 设计评审',
@@ -6,7 +10,7 @@ export const instructions = {
   ],
   tracking_review: [
     '埋点评审',
-    '使用 client-tracking-spec-review 核对埋点需求与现有事件契约，列出触发时机、字段、顺序、去重规则和待确认项。可用 orbit-tracking 核实已有上报。'
+    `使用 client-tracking-spec-review 核对埋点需求与现有事件契约，列出触发时机、字段、顺序、去重规则和待确认项。可用 orbit-tracking 核实已有上报。\n${trackingReviewCompletion}`
   ],
   tech_design: [
     '技术方案',
@@ -103,7 +107,8 @@ function baseAction(stage: WorkflowStageId, mediaPrep?: boolean, mobileWorkflow?
         '有 DA 指标提需或草稿 YAML 时，按《研发与 DA 埋点协作指南》执行。',
         '先在 mobile 仓用 da-metrics-tracking-design 核查 Android、iOS 代码和 Proto 现状，生成需求初审交互板 docs/reviews/<版本>/<需求>_da_review.html。本步不改 tracking 仓，由研发与 DA 在交互板上确认方案并导出评审结论 Markdown。',
         '拿到评审结论 Markdown 后，再用 da-metrics-tracking-design 将定稿 YAML 写入 tracking 仓。数仓或后端未就绪的部分在 notes 中标记 [PENDING_SERVER]，客户端串联 ID 和端侧字段必须冻结。校验通过后，导出 YAML 可视化预览页并创建 PR。',
-        '无独立 DA 提需、仅有 PRD 内埋点或纯客户端事件时，用 client-tracking-spec-review 核对事件契约，包括触发时机、字段、顺序、去重规则和待确认项。可用 orbit-tracking 核实已有上报。'
+        '无独立 DA 提需、仅有 PRD 内埋点或纯客户端事件时，用 client-tracking-spec-review 核对事件契约，包括触发时机、字段、顺序、去重规则和待确认项。可用 orbit-tracking 核实已有上报。',
+        trackingReviewCompletion
       ].join('\n')
     }
     if (stage === 'tracking_implement') {

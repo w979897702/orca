@@ -1,5 +1,6 @@
 import { normalizeDeliveryScope, scopeBoundary } from '../../shared/work-items/delivery-scope.ts'
 import { defaultRoleRouting, isMobileWorkspace } from '../../shared/work-items/role-routing.ts'
+import { trackingReviewCompletion } from '../../shared/work-items/workflow-stage-actions.ts'
 import { hasMediaPrep } from './workspace-media-prep.mjs'
 import {
   trackingSourceHint,
@@ -221,6 +222,7 @@ function roleTable(routes) {
 const standardWorkflow = [
   '- 功能主轨（5 步）按 PRD / 设计评审 → 技术方案 → 功能开发 → UI 验收 → 复核与交付推进。',
   '- 埋点并行子轨（3 步）按埋点评审 → 埋点开发 → 埋点验收推进。定稿 YAML 和对应页面或入口就绪后，tracking_implement 按 code 路由派工，无需等待功能开发完成。无埋点时可将三步全部标为 skipped。',
+  `- **埋点评审（\`tracking_review\`）** ${trackingReviewCompletion}`,
   '- 除仅服务端需求外，review_deliver 前检查埋点子轨。三步既未全部 done，也未全部 skipped 时，先补齐埋点，或请用户明确确认本次先交付功能、埋点后续补。',
   '- 主控先对齐目标、范围、关键取舍与验收条件。UI 改动先由设计角色写清页面、状态、操作结果和验收要点；已有定稿直接引用，小改用一句话说明。再派给代码实现角色。',
   '- 混合需求由主控确定业务规则、接口和状态，界面可独立实施时才拆分。派工说明平台、入口、设计依据、工作树、修改范围和验收标准；同一场景多会话并行时由主控负责整体验收。',

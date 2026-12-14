@@ -160,7 +160,7 @@ export function autoPilotInstruction(
       '自动驾驶沿功能主轨顺序推进，埋点子轨单独并行，不阻塞功能开发与 UI 验收。',
     item.workflowPreset === 'standard' && isTrackingTrackStage(item.autoPilotUntil)
       ? `历史截止阶段 ${item.autoPilotUntil} 属于埋点子轨，请暂停并等待用户重新选择主轨截止阶段。`
-      : `自动驾驶至 ${item.autoPilotUntil}（含该阶段）。每一阶段检查通过后运行 \`orca work stage set ${item.identifier} <stageId> done\`。`,
+      : `自动驾驶至 ${item.autoPilotUntil}（含该阶段）。仅对检查通过的主轨阶段运行 \`orca work stage set ${item.identifier} <stageId> done\`。`,
     `推进前读取 \`orca work get ${item.identifier} --json\` 核对最新目标、交付范围、预设和进度。范围变化时先按最新边界调整指令。关闭自动驾驶、Work 已结束或已到达截止阶段时立即停止。按顺序跳过 done 和 skipped，在截止阶段以内将下一阶段标为 in_progress 并执行其指令。阶段顺序与要求如下：`,
     quickFixChecks(item, mobileWorkflow),
     ...mainTrackStages(item.workflowPreset).map(
@@ -258,7 +258,9 @@ export function workflowStageInstruction(
     stageAction(scope, stage, workspace?.hasMediaPrep, mobileWorkflow),
     !item.autoPilotUntil && quickFixChecks(item, mobileWorkflow),
     autoPilotInstruction(item, workspace?.hasMediaPrep, mobileWorkflow),
-    `本阶段完成后可用 \`orca work stage set ${item.identifier} ${stage} done\` 更新进度。`
+    stage === 'tracking_review' && scope !== 'server'
+      ? `注意：提 PR 不代表埋点评审完成（仍需 DA review 并合入 PR）。未经用户明确指示「完成」，禁止自动运行 \`orca work stage set ${item.identifier} tracking_review done\`；提完 PR 后保持 in_progress，向用户汇报 PR 链接并等待 review 与 merge。`
+      : `本阶段完成后可用 \`orca work stage set ${item.identifier} ${stage} done\` 更新进度。`
   ]
     .filter(Boolean)
     .join('\n\n')
