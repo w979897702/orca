@@ -1,3 +1,4 @@
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { WorkBoardTrackingMenu } from './WorkBoardTrackingMenu'
 import { trackBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { useEffect, useEffectEvent, useState } from 'react'
@@ -22,7 +23,7 @@ import { WorkBoardStagePanel, type StagePanelContext } from './WorkBoardStagePan
 import { useAppStore } from '@/store'
 import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { loadWorkChatSender, workChatTab, workSessionKey } from './work-board-session'
-import { workStageLabels, nextWorkStage } from './work-stage-labels'
+import { workStageLabels, nextWorkStage, stageConfirmation } from './work-stage-labels'
 import {
   mainTrackStages,
   trackingTrackStages,
@@ -106,18 +107,17 @@ async function runWorkStage(
 
 export function WorkBoardStageStrip({
   item,
-  workspace,
-  codexSessions,
-  openDetails,
   takeFirstStageRequest,
-  selectChat,
-  refresh
+  refresh,
+  ...context
 }: StagePanelContext & {
   item: Item
   takeFirstStageRequest: () => boolean
   refresh: () => Promise<void>
 }) {
+  const { workspace, selectChat } = context
   const t = useTranslate()
+  const confirm = useConfirmationDialog()
   const labels = workStageLabels(t, item.workflowPreset)
   const statuses = {
     idle: t('workBoard.stages.idle', 'Not started'),
@@ -164,6 +164,13 @@ export function WorkBoardStageStrip({
   async function change(stage: WorkflowStageId, status?: WorkflowStageStatus) {
     if (disabled) {
       return
+    }
+    const previous = item.workflowStages[stage]?.status
+    const reset = status === 'idle'
+    if (reset || (!status && (previous === 'done' || previous === 'in_progress'))) {
+      if (!(await confirm(stageConfirmation(t, labels[stage], reset)))) {
+        return
+      }
     }
     setPending(stage)
     const operation = status
@@ -379,14 +386,11 @@ export function WorkBoardStageStrip({
       </div>
       {visible && selectedStage && (
         <WorkBoardStagePanel
-          refresh={refresh}
+          {...context}
           item={item}
-          stage={selectedStage}
-          workspace={workspace}
-          codexSessions={codexSessions}
-          openDetails={openDetails}
-          selectChat={selectChat}
           readOnly={readOnly}
+          refresh={refresh}
+          stage={selectedStage}
           pending={!!pending}
           close={() => setSelectedStage(null)}
           change={(status) => void change(selectedStage, status)}

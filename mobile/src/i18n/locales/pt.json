@@ -14,7 +14,6 @@
       "crossReviewOff": "Desativada",
       "crossReviewRequired": "Obrigatória",
       "waitingReply": "Aguardando resposta",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Há {{value0}} tarefas ou rascunhos pendentes. Concluir este trabalho?",
       "crossReviewAuto": "Conforme necessário (≥500 linhas)",
       "unknownGit": "Estado do Git pendente",
       "dirtyGit": "Alterações sem commit ou não enviadas",
@@ -64,7 +63,9 @@
       "trackingActions": "Ações de rastreamento",
       "skipTracking": "Sem rastreamento (pular todas as etapas)",
       "skipTrackingAction": "Pular as 3 etapas",
-      "skipTrackingConfirm": "O rastreamento já começou. Se escolher “Sem rastreamento”, as 3 etapas de rastreamento serão marcadas como ignoradas. Continuar?"
+      "skipTrackingConfirm": "O rastreamento já começou. Se escolher “Sem rastreamento”, as 3 etapas de rastreamento serão marcadas como ignoradas. Continuar?",
+      "more": "Ações da etapa",
+      "next": "Executar: {{stage}}"
     },
     "delivery": {
       "review": "Revisão cruzada",
@@ -117,7 +118,8 @@
       "qa": "Testes",
       "release": "Lançamento",
       "title": "Calendário de versões",
-      "view": "Ver no painel de controle"
+      "view": "Ver no painel de controle",
+      "version": "Versão"
     },
     "cockpit": {
       "pin": "Fixar no topo",
@@ -162,7 +164,36 @@
       "ciPassing": "CI aprovada",
       "ciPending": "CI em andamento"
     },
-    "title": "Central de tarefas"
+    "title": "Central de tarefas",
+    "finish": {
+      "ci": "CI não verificada",
+      "missing": "PR não registrado na entrega",
+      "notInReview": "Ainda sem revisão",
+      "ready": "Pronto para concluir",
+      "rerun": "A instrução será reenviada ao coordenador e a etapa passará para em andamento.",
+      "reset": "O estado da etapa será redefinido. As alterações no código serão mantidas.",
+      "review": "Revisão cruzada não aprovada",
+      "risks": "Riscos pendentes ({{count}})",
+      "running": "Sessão em andamento",
+      "stages": "Incompleto: {{stages}}",
+      "todos": "Tarefas ou rascunhos pendentes ({{count}})",
+      "tracking": "Rastreamento incompleto: {{stages}}",
+      "unknown": "Estado do PR indisponível",
+      "unmerged": "PR não mesclado"
+    },
+    "todos": {
+      "title": "Tarefas",
+      "new": "Nova tarefa",
+      "add": "Adicionar",
+      "draft": "Rascunho: {{title}}",
+      "failed": "Não foi possível carregar as tarefas"
+    },
+    "versionPicker": {
+      "custom": "Nova versão",
+      "invalid": "Insira uma versão como 2.4.0 ou 240.",
+      "none": "Sem versão"
+    },
+    "searchPlaceholder": "Pesquisar por ID, título, versão ou repositório"
   },
   "workspaceCoordinator": {
     "create": "Nova conversa principal",

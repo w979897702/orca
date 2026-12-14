@@ -35506,6 +35506,25 @@
       "until": "Automatisch bis {{stage}}",
       "off": "Autopilot · Aus"
     },
+    "finish": {
+      "check": "Lieferprüfung · {{count}} offen",
+      "ci": "CI nicht bestätigt",
+      "confirm": "{{identifier}} trotz offener Punkte abschließen?",
+      "docs": "Dokumente auf Änderungen prüfen",
+      "missing": "Kein PR im Lieferbericht",
+      "notInReview": "Noch nicht in Prüfung",
+      "ready": "Bereit zum Abschließen",
+      "rerun": "Die Anweisung wird erneut an die Koordination gesendet und die Phase auf „In Arbeit“ gesetzt.",
+      "reset": "Der Phasenstatus wird zurückgesetzt. Codeänderungen bleiben erhalten.",
+      "review": "Gegenprüfung nicht bestanden",
+      "risks": "Offene Risiken ({{count}})",
+      "running": "Sitzung läuft",
+      "stages": "Offen: {{stages}}",
+      "todos": "Offene Aufgaben oder Entwürfe ({{count}})",
+      "tracking": "Tracking unvollständig: {{stages}}",
+      "unknown": "PR-Status unbekannt",
+      "unmerged": "PR nicht zusammengeführt"
+    },
     "delivery": {
       "title": "Übergabe",
       "pr": "Pull Requests",
@@ -35600,7 +35619,9 @@
       "addRepository": "Repository hinzufügen",
       "bindSimulator": "Simulator verknüpfen",
       "undo": "Rückgängig",
-      "taskCenter": "Aufgabenzentrale"
+      "taskCenter": "Aufgabenzentrale",
+      "searchBoard": "ID, Titel oder Version suchen…",
+      "save": "Speichern"
     },
     "panel": {
       "rerun": "Erneut ausführen",
@@ -35778,6 +35799,11 @@
         "linkMenu": "Linkmenü für lokales HTML",
         "mobileHtml": "Mobil / Lokale HTML-Vorschau"
       }
+    },
+    "versionPicker": {
+      "custom": "Neue Version",
+      "invalid": "Gib eine Version wie 2.4.0 oder 240 ein.",
+      "none": "Keine Version"
     }
   }
 }

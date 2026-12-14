@@ -1,23 +1,18 @@
 import { workDocUpdates, type DocWatchSnapshot } from './doc-watch'
 import { pendingDataReviews, type DataReviewAcks, type DataReviewDispatches } from './data-review'
+import { workFinishBlockers, type FinishWork } from './work-finish-blockers'
 import { workPrUrls, workPrStatus, type WorkPrStatuses } from './pr-status'
 import { releaseCountdown, type ReleaseCalendarState } from './release-calendar'
 import { boardVersions, type ReleaseWork } from './release-readiness'
 import type { ReleaseScheduleState } from './release-schedule'
 import { scheduleDiffCount } from './release-schedule-diff'
 import { workPriorityRank, needsReply, needsWorkDecision } from './work-board-decisions'
-import type { WorkflowPreset } from './workflow-preset'
-import { workflowStageIds, type WorkflowStages } from './workflow-stages'
 
-type BriefWork = ReleaseWork & {
-  display?: { status: ReleaseWork['status']; runningCount?: number }
-  running?: boolean
-  hasPendingQuestions?: boolean
-  id: string
-  priority: keyof typeof workPriorityRank
-  workflowPreset: WorkflowPreset
-  workflowStages: WorkflowStages
-}
+type BriefWork = ReleaseWork &
+  FinishWork & {
+    id: string
+    priority: keyof typeof workPriorityRank
+  }
 const reasonRank = { ci: 0, review: 1, waiting: 2 }
 type BlockReason = keyof typeof reasonRank
 
@@ -104,32 +99,7 @@ export function buildDailyBrief({
     if (reason) {
       blockers.push({ item, reason })
     }
-    if (
-      !reason &&
-      item.status === 'in_review' &&
-      !item.running &&
-      !item.display?.runningCount &&
-      item.deliverySummary?.reviewStatus === 'passed' &&
-      !item.deliverySummary.risks?.length &&
-      item.deliverySummary.prUrls?.length &&
-      prs.every(
-        (pr) =>
-          pr &&
-          !pr.error &&
-          pr.state === 'MERGED' &&
-          pr.ciState === 'passing' &&
-          pr.reviewState !== 'changes_requested'
-      ) &&
-      workflowStageIds[item.workflowPreset].every((id) => {
-        const legacy =
-          item.workflowPreset === 'standard' &&
-          id === 'tracking_implement' &&
-          !item.workflowStages[id]
-        return ['done', 'skipped'].includes(
-          item.workflowStages[legacy ? 'tracking_verify' : id]?.status
-        )
-      })
-    ) {
+    if (!workFinishBlockers(item, prStatuses).length) {
       readyToFinish.push(item)
     }
   }

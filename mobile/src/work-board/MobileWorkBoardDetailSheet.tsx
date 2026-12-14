@@ -1,3 +1,9 @@
+import {
+  workVersionLabel,
+  type ReleaseVersionEntry
+} from '../../../src/shared/work-items/release-calendar'
+import { MobileWorkVersionEditor } from './MobileWorkVersionPicker'
+import { MobileWorkBoardTodos } from './MobileWorkBoardTodos'
 import { itemPrs, prStatusLabel } from './mobile-cockpit'
 import { MobileDocWatchCard } from './MobileDocWatchCard'
 import { MobileWorkBoardWorkflow } from './MobileWorkBoardWorkflow'
@@ -16,8 +22,6 @@ import { useUiStyles, useUiColors } from '../ui/theme/ui-theme'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import {
-  formatGroupLabel,
-  normalizeGroup,
   normalizeRepos,
   workBoardPriorityLabel,
   workBoardStatusLabel,
@@ -29,6 +33,7 @@ import {
 
 export function MobileWorkBoardDetailSheet({
   item,
+  versionOptions,
   pinned,
   togglePin,
   prStatuses,
@@ -40,6 +45,7 @@ export function MobileWorkBoardDetailSheet({
   onChoices,
   onClose
 }: {
+  versionOptions: ReleaseVersionEntry[]
   pinned: boolean
   togglePin?: (id: string) => void
   prStatuses?: MobileWorkBoardProps['prStatuses']
@@ -60,6 +66,7 @@ export function MobileWorkBoardDetailSheet({
   const expanded = !!item && (item.version === undefined || expandedItem === item.id)
   const repos = item ? normalizeRepos(item.repos) : []
   const statusLabel = item ? workBoardStatusLabel(item.status, t) : ''
+  const versionLabel = item && workVersionLabel(item.group, versionOptions)
   const properties = t('workBoard.detail.properties', 'Details')
   const details = item && (
     <>
@@ -96,13 +103,25 @@ export function MobileWorkBoardDetailSheet({
         properties={properties}
         toggleProperties={() => setExpandedItem(expanded ? null : item.id)}
       />
+      {workflowActions?.todos && (
+        <MobileWorkBoardTodos
+          key={item.id + '-todos'}
+          id={item.id}
+          actions={workflowActions.todos}
+          readOnly={
+            !!item.stageContext?.archived ||
+            item.status === 'done' ||
+            item.status === 'canceled' ||
+            !item.version
+          }
+        />
+      )}
       {expanded && (
         <View style={styles.deliverySurface}>
           {[
             [t('workBoard.detail.id', 'ID'), item.identifier],
             [t('workBoard.detail.status', 'Status'), statusLabel],
-            [t('workBoard.detail.priority', 'Priority'), workBoardPriorityLabel(item.priority, t)],
-            [t('workBoard.detail.group', 'Group'), formatGroupLabel(normalizeGroup(item.group), t)]
+            [t('workBoard.detail.priority', 'Priority'), workBoardPriorityLabel(item.priority, t)]
           ].map(([label, value]) => (
             <View style={styles.cardTop} key={label}>
               <Text variant="footnote" tone="mutedForeground">
@@ -113,6 +132,12 @@ export function MobileWorkBoardDetailSheet({
               </Text>
             </View>
           ))}
+          <MobileWorkVersionEditor
+            key={item.id}
+            item={item}
+            options={versionOptions}
+            actions={workflowActions}
+          />
           <Text variant="footnote" tone="mutedForeground">
             {t('workBoard.detail.repos', 'Repositories')}
           </Text>
@@ -151,7 +176,7 @@ export function MobileWorkBoardDetailSheet({
                   {item.identifier}
                 </Text>
                 <StatusLabel label={statusLabel} tone={statusTones[item.status]} />
-                {!!item.group && <StatusLabel label={item.group} tone="neutral" />}
+                {!!versionLabel && <StatusLabel label={versionLabel} tone="neutral" />}
               </View>
               <Text variant="headline" selectable>
                 {item.title}

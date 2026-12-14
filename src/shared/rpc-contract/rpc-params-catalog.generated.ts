@@ -1276,7 +1276,7 @@ import {
   SkillUploadCommitRequestSchema
 } from '../skills/sharing/skill-upload-session-contract'
 import { MobileWorkUsageTrack, WorkUsageTrack } from '../work-items/feature-usage-params'
-import { MobileBoardRead } from '../work-items/mobile-work-board'
+import { MobileBoardRead, MobileWorkTodoChange } from '../work-items/mobile-work-board'
 import {
   DataReviewAck,
   DataReviewRun,
@@ -2292,6 +2292,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'mobileRelay.workBoard.runFactAudit': ReleaseCalendarVersion,
   'mobileRelay.workBoard.stage.run': MobileWorkStageRun,
   'mobileRelay.workBoard.stage.set': WorkStageSet,
+  'mobileRelay.workBoard.todos.change': MobileWorkTodoChange,
+  'mobileRelay.workBoard.todos.list': WorkId,
   'mobileRelay.workBoard.unread.watch': WorkUnreadWatch,
   'mobileRelay.workBoard.update': WorkUpdate,
   'mobileRelay.workBoard.usage.get': null,

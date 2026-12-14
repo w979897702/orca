@@ -126,6 +126,10 @@ export const workBoardStylesSheet = uiStyleSheet(({ colors }) => ({
   currentStage: { borderColor: colors.brandBorder, backgroundColor: colors.brandSubtle },
   doneStage: { borderColor: colors.successSubtle, backgroundColor: colors.successSubtle },
   skippedStage: { textDecorationLine: 'line-through' },
+  todoInput: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
+  todoRow: { flexDirection: 'row', alignItems: 'center', minHeight: 36, gap: space[2] },
+  finishCheck: { maxHeight: textVariants.footnote.lineHeight * 2, marginVertical: space[1] },
+  finishReady: { ...textVariants.footnote, color: colors.successText },
   deliveryActions: {
     flexDirection: 'row',
     borderTopWidth: borderWidth.hairline,

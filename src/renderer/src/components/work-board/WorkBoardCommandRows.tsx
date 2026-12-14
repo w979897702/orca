@@ -1,3 +1,4 @@
+import { useWorkVersionLabel } from './work-board-release-calendar'
 import { trackBoardUsage, type Item } from './work-board-rpc'
 import { workDocUpdates } from '../../../../shared/work-items/doc-watch'
 import { docKindLabel } from '../../../../shared/work-items/doc-watch-labels'
@@ -23,7 +24,7 @@ import {
   workflowStageIds,
   type WorkflowStageId
 } from '../../../../shared/work-items/workflow-stages'
-import { trackProgress, currentWorkStage, workStageLabels } from './work-stage-labels'
+import { stageSubtitle, currentWorkStage, workStageLabels } from './work-stage-labels'
 import { Badge } from '@/components/ui/badge'
 
 const sectionTint = {
@@ -46,7 +47,7 @@ type RowProps = {
 export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>) {
   const t = useTranslate()
   const { presets, statuses } = useBoardLabels()
-  const groupName = item.groupName?.trim()
+  const groupName = useWorkVersionLabel(item.groupName)
   const status = item.display?.status ?? item.status
   const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
   const kinds = [...new Set(workDocUpdates(item, item.docWatch).map((e) => e.kind))]
@@ -59,13 +60,13 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
       : item.autoPilotUntil
         ? t('workBoard.cockpit.autoPilot', 'Auto-pilot')
         : item.workflowPreset === 'standard'
-          ? trackProgress(item, t)
+          ? stageSubtitle(item, t)
           : activeStage
             ? `${workStageLabels(t, item.workflowPreset)[activeStage]} · ${stages.indexOf(activeStage) + 1}/${stages.length}`
             : presets[item.workflowPreset]
   const subtitle =
     item.autoPilotUntil && item.workflowPreset === 'standard' && !item.directDirectory
-      ? `${label} · ${trackProgress(item, t)}`
+      ? `${label} · ${stageSubtitle(item, t)}`
       : label
   return (
     <span className="grid w-full min-w-0 gap-0.5">
@@ -101,7 +102,10 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
             <span className="truncate">{groupName}</span>
           </Badge>
         )}
-        <span title={subtitle} className="min-w-0 flex-1 truncate text-2xs text-muted-foreground">
+        <span
+          title={subtitle}
+          className="min-w-0 flex-1 text-2xs whitespace-normal text-muted-foreground"
+        >
           {subtitle}
         </span>
       </span>

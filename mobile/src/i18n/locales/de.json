@@ -14,7 +14,6 @@
       "crossReviewOff": "Aus",
       "crossReviewRequired": "Erforderlich",
       "waitingReply": "Antwort ausstehend",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Es gibt noch {{value0}} offene Aufgaben oder Entwürfe. Diesen Auftrag abschließen?",
       "crossReviewAuto": "Bei Bedarf (≥500 Zeilen)",
       "unknownGit": "Git-Status ausstehend",
       "dirtyGit": "Nicht committete oder nicht gepushte Änderungen",
@@ -64,7 +63,9 @@
       "trackingActions": "Tracking-Aktionen",
       "skipTracking": "Kein Tracking (alle Phasen überspringen)",
       "skipTrackingAction": "Alle 3 Phasen überspringen",
-      "skipTrackingConfirm": "Das Tracking hat bereits begonnen. Mit „Kein Tracking“ werden alle 3 Tracking-Phasen als übersprungen markiert. Fortfahren?"
+      "skipTrackingConfirm": "Das Tracking hat bereits begonnen. Mit „Kein Tracking“ werden alle 3 Tracking-Phasen als übersprungen markiert. Fortfahren?",
+      "more": "Phasenaktionen",
+      "next": "Starten: {{stage}}"
     },
     "delivery": {
       "review": "Gegenprüfung",
@@ -117,7 +118,8 @@
       "qa": "Testbeginn",
       "release": "Release",
       "title": "Release-Kalender",
-      "view": "Im Cockpit ansehen"
+      "view": "Im Cockpit ansehen",
+      "version": "Version"
     },
     "cockpit": {
       "pin": "Oben anheften",
@@ -162,7 +164,36 @@
       "ciPassing": "CI bestanden",
       "ciPending": "CI läuft"
     },
-    "title": "Aufgabenzentrale"
+    "title": "Aufgabenzentrale",
+    "finish": {
+      "ci": "CI nicht bestätigt",
+      "missing": "Kein PR im Lieferbericht",
+      "notInReview": "Noch nicht in Prüfung",
+      "ready": "Bereit zum Abschließen",
+      "rerun": "Die Anweisung wird erneut an die Koordination gesendet und die Phase auf „In Arbeit“ gesetzt.",
+      "reset": "Der Phasenstatus wird zurückgesetzt. Codeänderungen bleiben erhalten.",
+      "review": "Gegenprüfung nicht bestanden",
+      "risks": "Offene Risiken ({{count}})",
+      "running": "Sitzung läuft",
+      "stages": "Offen: {{stages}}",
+      "todos": "Offene Aufgaben oder Entwürfe ({{count}})",
+      "tracking": "Tracking unvollständig: {{stages}}",
+      "unknown": "PR-Status unbekannt",
+      "unmerged": "PR nicht zusammengeführt"
+    },
+    "todos": {
+      "title": "Aufgaben",
+      "new": "Neue Aufgabe",
+      "add": "Hinzufügen",
+      "draft": "Entwurf: {{title}}",
+      "failed": "Aufgaben konnten nicht geladen werden"
+    },
+    "versionPicker": {
+      "custom": "Neue Version",
+      "invalid": "Gib eine Version wie 2.4.0 oder 240 ein.",
+      "none": "Keine Version"
+    },
+    "searchPlaceholder": "ID, Titel, Version oder Repository suchen"
   },
   "workspaceCoordinator": {
     "create": "Neues Hauptgespräch",

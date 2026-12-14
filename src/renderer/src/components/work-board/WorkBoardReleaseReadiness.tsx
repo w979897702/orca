@@ -1,3 +1,4 @@
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import {
   workPrUrls,
   workPrStatus,
@@ -21,7 +22,7 @@ import { Action } from './work-board-actions'
 import { reviewStatuses } from './WorkBoardDeliveryTab'
 import { useBoardLabels } from './work-board-labels'
 import type { Item } from './work-board-rpc'
-import { trackProgress, currentWorkStage, workStageLabels } from './work-stage-labels'
+import { trackProgress, activeStageNames } from './work-stage-labels'
 
 export function WorkBoardReleaseReadiness({
   row,
@@ -132,7 +133,7 @@ export function WorkBoardReleaseReadiness({
             · {reviewGateLabel(review, dataReviewAcks[row.version], t)}
           </Action>
           {review?.dispatch && (
-            <Action size="xs" run={() => ackDataReview(review.version, review.window)}>
+            <Action size="xs" run={() => ackDataReview(review.label, review.window)}>
               {t('workBoard.calendar.observed', 'Mark observed')}
             </Action>
           )}
@@ -189,7 +190,7 @@ export function WorkBoardReleaseReadiness({
                 const progressed = stages.filter((id) =>
                   ['done', 'skipped'].includes(item.workflowStages[id]?.status)
                 ).length
-                const active = currentWorkStage(item)
+                const active = activeStageNames(item, t)
                 const status = item.display?.status ?? item.status
                 const urls = workPrUrls(item)
                 const delivery = item.deliverySummary
@@ -218,11 +219,7 @@ export function WorkBoardReleaseReadiness({
                       {needsWorkDecision(item) ? decision : statuses[status]}
                     </td>
                     <td className="pr-3 whitespace-nowrap">
-                      {active && (
-                        <span className="block">
-                          {workStageLabels(t, item.workflowPreset)[active]}
-                        </span>
-                      )}
+                      {active && <span className="block max-w-60 whitespace-normal">{active}</span>}
                       <span className="tabular-nums text-muted-foreground">
                         {item.workflowPreset === 'standard'
                           ? trackProgress(item, t)
@@ -279,7 +276,43 @@ export function WorkBoardReleaseReadiness({
                           : 'whitespace-nowrap text-muted-foreground'
                       }
                     >
-                      {risks.length}
+                      {risks.length ? (
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              size="xs"
+                              variant="link-underlined"
+                              className="relative z-10"
+                              aria-label={t(
+                                'workBoard.finish.risks',
+                                'Unresolved risks ({{count}})',
+                                { count: risks.length }
+                              )}
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              {risks.length}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent
+                            align="end"
+                            className="w-80 max-w-[calc(100vw-2rem)]"
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            <div className="p-3">
+                              <h4 className="mb-2 text-xs font-semibold">
+                                {item.identifier} · {t('workBoard.delivery.risks', 'Risks')}
+                              </h4>
+                              <ol className="scrollbar-sleek max-h-60 list-decimal space-y-1.5 overflow-y-auto pl-4 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                {risks.map((risk) => (
+                                  <li key={risk}>{risk}</li>
+                                ))}
+                              </ol>
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+                      ) : (
+                        0
+                      )}
                     </td>
                   </tr>
                 )

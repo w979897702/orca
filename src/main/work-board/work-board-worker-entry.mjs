@@ -26,6 +26,7 @@ const operations = new Set([
   'deleteItem',
   'deleteWithCleanup',
   'environments.prepare',
+  'environments.changeMobileTodo',
   'get',
   'linkSession',
   'createDirectWork',

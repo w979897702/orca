@@ -1,3 +1,6 @@
+import { WorkVersions } from './work-board-release-calendar'
+import { workVersionLabel } from '../../../../shared/work-items/release-calendar'
+import { WorkBoardVersionPicker } from './WorkBoardVersionPicker'
 import {
   maxWorkspaceRepositories,
   maxWorkspaceResources
@@ -5,7 +8,7 @@ import {
 import { ScopeRepositories, useScopeRepositories } from './WorkDeliveryScope'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FolderOpen } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useState, useContext } from 'react'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,6 +33,7 @@ export function WorkBoardCreateDialog({
   initial
 }: DialogProps & { initial: { status: Item['status']; group: string | null } }) {
   const t = useTranslate()
+  const versionOptions = useContext(WorkVersions)
   const { deliveryScope, changeScope, repositories, picker } = useScopeRepositories(repos)
 
   const { statuses, priorities, presets, reviews, scopes } = useBoardLabels()
@@ -43,7 +47,7 @@ export function WorkBoardCreateDialog({
   const [title, setTitle] = useState(''),
     [description, setDesc] = useState(''),
     [status, setStatus] = useState<Item['status']>(initial.status),
-    [group, setGroup] = useState(initial.group ?? ''),
+    [group, setGroup] = useState(() => workVersionLabel(initial.group, versionOptions)),
     [assignee, setAssignee] = useState<Item['assignee']>('user'),
     [priority, setPriority] = useState<Item['priority']>('none')
   return (
@@ -97,10 +101,10 @@ export function WorkBoardCreateDialog({
                 options={{ user: t('workBoard.native.user', 'User'), agent: 'Agent' }}
                 change={setAssignee}
               />
-              <label>
-                {t('workBoard.native.group', 'Group')}
-                <Input value={group} onChange={(e) => setGroup(e.target.value)} />
-              </label>
+              <div className="grid gap-1 text-sm">
+                {t('workBoard.calendar.version', 'Version')}
+                <WorkBoardVersionPicker value={group} change={setGroup} />
+              </div>
             </div>
             <div className="grid gap-1 text-sm">
               <label htmlFor={directoryId}>
@@ -202,7 +206,7 @@ export function WorkBoardCreateDialog({
                 (await boardRpc('create', {
                   title,
                   description,
-                  group: group.trim() || null,
+                  group: workVersionLabel(group, versionOptions),
                   assignee,
                   status,
                   priority,

@@ -1,3 +1,4 @@
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { Checkbox } from '@/components/ui/checkbox'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
@@ -9,6 +10,7 @@ import { withBoardActionCleanup, Action } from './work-board-actions'
 import { boardRpc, type Todo } from './work-board-rpc'
 function TodoRow({ todo, id, refresh }: { todo: Todo; id: string; refresh: () => Promise<void> }) {
   const t = useTranslate()
+  const confirm = useConfirmationDialog()
 
   const [toggling, setToggling] = useState(false)
   const [editing, setEdit] = useState(false),
@@ -98,7 +100,15 @@ function TodoRow({ todo, id, refresh }: { todo: Todo; id: string; refresh: () =>
           size="xs"
           variant="ghost"
           run={async () => {
-            if (window.confirm(t('workBoard.native.deleteThisTodo', 'Delete this to-do?'))) {
+            if (
+              await confirm({
+                title: t('workBoard.native.deleteThisTodo', 'Delete this to-do?'),
+                description: todo.title,
+                confirmLabel: t('workBoard.native.delete', 'Delete'),
+                confirmVariant: 'destructive',
+                ignoresOpeningGesture: true
+              })
+            ) {
               await change('delete')
             }
           }}

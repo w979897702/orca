@@ -40,7 +40,6 @@ import { MobileWorkBoardDetailSheet } from './MobileWorkBoardDetailSheet'
 import { MobileWorkBoardList } from './MobileWorkBoardList'
 import {
   classifyWorkBoardError,
-  collectGroups,
   type MobileWorkBoardProps,
   type MobileWorkBoardItem
 } from './work-board-model'
@@ -123,6 +122,7 @@ export function MobileWorkBoard({
   const selectedItem = allItems.find((i) => i.id === selectedItemId) ?? null
   const today = releaseCalendarDay(),
     versions = boardVersions(items, calendar?.versions ?? [])
+  const versionOptions = boardVersions(allItems, calendar?.versions ?? [])
   const docItems = allItems.map(briefItem)
   const brief = buildDailyBrief({
     items: docItems.filter((i) => !pins.includes(i.id)),
@@ -332,11 +332,7 @@ export function MobileWorkBoard({
           <MobileNoMatchState onClear={clearFilters} bottomInset={insets.bottom} />
         ) : (
           <MobileWorkBoardList
-            entries={entries}
-            pinnedCollapsed={pinnedCollapsed}
-            togglePinned={togglePinned}
-            unreadIds={unreadIds}
-            docWatch={docWatch}
+            {...{ entries, pinnedCollapsed, togglePinned, unreadIds, docWatch, versionOptions }}
             prs={prStatuses}
             open={(item) => void open(item)}
             details={details}
@@ -351,23 +347,22 @@ export function MobileWorkBoard({
       {agenda && (
         <MobileWorkBoardAgenda
           mode={agenda}
-          brief={brief}
+          {...{ brief, today, versions }}
           reviewActions={disconnected ? undefined : reviewActions}
           close={() => setAgenda(null)}
-          today={today}
-          versions={versions}
           events={calendar?.events ?? []}
           count={scheduleUnreadCount}
           changes={scheduleChanges}
-          open={(id) => {
+          open={(id, target) => {
             setAgenda(null)
             const item = allItems.find((i) => i.id === id)
-            if (item) {
-              if (disconnected || item.status === 'done' || item.status === 'canceled') {
-                details(item)
-              } else {
-                void open(item)
-              }
+            if (!item) {
+              return
+            }
+            if (target === 'details' || disconnected || !items.includes(item)) {
+              details(item)
+            } else {
+              void open(item)
             }
           }}
           filter={(key) => {
@@ -379,7 +374,7 @@ export function MobileWorkBoard({
       )}
       {creating && (
         <MobileWorkBoardCreateSheet
-          groups={collectGroups(allItems).filter((g): g is string => g !== null)}
+          versionOptions={versionOptions}
           disconnected={Boolean(disconnected)}
           onClose={() => setCreating(false)}
           onCreate={onCreate}
@@ -394,8 +389,7 @@ export function MobileWorkBoard({
       <MobileWorkBoardDetailSheet
         pinned={!!selectedItem && pins.includes(selectedItem.id)}
         togglePin={pendingPins || disconnected || !pinnedWorkIds ? undefined : togglePin}
-        prStatuses={prStatuses}
-        docWatch={docWatch}
+        {...{ prStatuses, docWatch, versionOptions }}
         onDocAction={disconnected ? undefined : onDocAction}
         onRepair={disconnected ? undefined : onRepair}
         workflowActions={disconnected ? undefined : workflowActions}

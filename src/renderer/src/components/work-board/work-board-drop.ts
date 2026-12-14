@@ -1,3 +1,4 @@
+import { normalizeVersionKey } from '../../../../shared/work-items/release-calendar'
 import { mergeWorkGroupNames } from '../../../../shared/work-items/work-group-order'
 import type { Item } from './work-board-rpc'
 import type { BoardData } from './WorkBoardPage'
@@ -127,7 +128,11 @@ export function resolveWorkItemMove(
   if (!item || source.itemId === target.itemId) {
     return null
   }
-  const groupName = target.kind === 'column' ? item.groupName : target.groupName
+  let groupName = target.kind === 'column' ? item.groupName : target.groupName
+  // 拖入「无版本」时既不复制旧的非版本名称，也不抹掉同类历史任务的原值。
+  if (target.kind !== 'column' && !normalizeVersionKey(groupName ?? '')) {
+    groupName = normalizeVersionKey(item.groupName ?? '') ? null : item.groupName
+  }
   const anchor = snapshot.items.find((entry) => entry.id === target.itemId)
   if (target.kind === 'item' && !anchor) {
     return null
@@ -145,7 +150,12 @@ export function resolveWorkItemMove(
   )
   const peers = current.filter((entry) => entry.id !== item.id)
   const anchorIndex = peers.findIndex((entry) => entry.id === target.itemId)
-  if (target.kind === 'item' && anchor?.priority === item.priority && anchorIndex === -1) {
+  if (
+    target.kind === 'item' &&
+    anchor?.groupName === groupName &&
+    anchor.priority === item.priority &&
+    anchorIndex === -1
+  ) {
     return null
   }
   const insertionIndex = anchorIndex === -1 ? peers.length : anchorIndex + Number(after)

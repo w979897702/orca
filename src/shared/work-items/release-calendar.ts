@@ -33,7 +33,8 @@ export type ReleaseCalendarState = {
   events?: ReleaseCalendarEvent[]
 }
 
-const versionPattern = /(?:release\/)?v?(\d+(?:\.\d+)+|\d{2,})(?![\d.])/i
+const versionPattern = /(?:release\/)?v?(\d+(?:\.\d+)+|\d{3})(?![\d.])/i
+const inputPattern = new RegExp(`^${versionPattern.source}$`, 'i')
 const groupPattern = new RegExp(
   `^${versionPattern.source}(?=$|\\s|版本|提测|封板|封版|发版|发布|上线)`,
   'i'
@@ -44,8 +45,48 @@ export function releaseVersionLabel(raw: string): string | null {
   return raw.trim().match(groupPattern)?.[1] ?? null
 }
 
-export function normalizeVersionKey(raw: string): string | null {
-  return releaseVersionLabel(raw)?.replaceAll('.', '') ?? null
+export function normalizeVersionKey(raw: string, exact = false): string | null {
+  const label = exact ? raw.trim().match(inputPattern)?.[1] : releaseVersionLabel(raw)
+  return label?.replaceAll('.', '') ?? null
+}
+
+export function workVersionOptions(groups: (string | null)[], calendar: ReleaseVersionEntry[]) {
+  const versions = new Map<string, ReleaseVersionEntry>()
+  for (const entry of calendar) {
+    const label = releaseVersionLabel(entry.label)
+    if (label) {
+      versions.set(entry.version, { ...entry, label })
+    }
+  }
+  for (const group of groups) {
+    const label = releaseVersionLabel(group ?? '')
+    if (!label) {
+      continue
+    }
+    const version = label.replaceAll('.', '')
+    if (!versions.has(version)) {
+      versions.set(version, { version, label, source: 'manual' })
+    }
+  }
+  return [...versions.values()].sort(compareReleaseVersions)
+}
+
+export function workVersionLabel(group: string | null, options: ReleaseVersionEntry[]) {
+  const label = releaseVersionLabel(group ?? '')
+  if (!label) {
+    return null
+  }
+  const key = label.replaceAll('.', '')
+  return options.find((v) => v.version === key)?.label ?? label
+}
+
+// 历史名称可带说明，新输入必须是完整版本号。空字符串表示清空，undefined 表示格式错误。
+export function parseWorkVersionInput(input: string, options: ReleaseVersionEntry[]) {
+  const value = input.trim()
+  if (!value) {
+    return null
+  }
+  return inputPattern.test(value) ? workVersionLabel(value, options) : undefined
 }
 
 const shanghai = new Intl.DateTimeFormat('en-CA', {
@@ -66,7 +107,7 @@ type FeishuEvent = {
   start_time?: FeishuTime
   end_time?: FeishuTime
 }
-function versionLabel(title: string) {
+export function releaseEventVersionLabel(title: string) {
   // 标题中的日期、时间和 Work 编号不能抢先匹配成版本号。
   const versionText = title.replace(
     /\b(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/]\d{1,2})\b|(?:\d{4}年)?\d{1,2}月\d{1,2}[日号]?|\b\d{1,2}:\d{2}(?::\d{2})?\b|\bWORK-\d+\b/gi,
@@ -115,7 +156,7 @@ function canceled(event: FeishuEvent) {
 
 export function parseReleaseEvent(event: FeishuEvent): ReleaseVersionEntry | null {
   const title = event.summary ?? ''
-  const label = versionLabel(title)
+  const label = releaseEventVersionLabel(title)
   const milestone = eventMilestone(title)
   const date = eventStartDate(event.start_time)
   if (canceled(event) || !label || !milestone || !date) {
@@ -167,7 +208,7 @@ export function normalizeFeishuCalendarEvents(rawEvents: FeishuEvent[]): Release
         title,
         startDate,
         endDate,
-        version: versionLabel(title)?.replaceAll('.', ''),
+        version: releaseEventVersionLabel(title)?.replaceAll('.', ''),
         milestone: eventMilestone(title),
         source: 'feishu'
       })
@@ -207,7 +248,7 @@ export function mergeReleaseVersions(
 ): ReleaseVersionEntry[] {
   const byKey = new Map<string, ReleaseVersionEntry>()
   for (const entry of [...feishu, ...manual]) {
-    const key = normalizeVersionKey(entry.version)
+    const key = normalizeVersionKey(entry.label)
     if (!key) {
       continue
     }

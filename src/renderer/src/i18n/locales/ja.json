@@ -35509,6 +35509,25 @@
       "until": "{{stage}}まで自動進行",
       "off": "自動進行 · オフ"
     },
+    "finish": {
+      "check": "納品チェック · 残り {{count}} 件",
+      "ci": "CI 未確認",
+      "confirm": "未解決の項目がある {{identifier}} を完了しますか？",
+      "docs": "ドキュメントの更新を確認",
+      "missing": "納品シートに PR 未登録",
+      "notInReview": "レビュー前",
+      "ready": "完了条件を満たしています",
+      "rerun": "コーディネーターに指示を再送し、このステージの状態を進行中に変更します。",
+      "reset": "このステージの状態をリセットします。コードの変更は残ります。",
+      "review": "相互レビュー未承認",
+      "risks": "未解決のリスク {{count}} 件",
+      "running": "セッション実行中",
+      "stages": "未完了：{{stages}}",
+      "todos": "未完了のタスクまたは下書き {{count}} 件",
+      "tracking": "トラッキング未完了：{{stages}}",
+      "unknown": "PR の状態が不明",
+      "unmerged": "PR 未マージ"
+    },
     "delivery": {
       "title": "納品シート",
       "pr": "プルリクエスト",
@@ -35603,7 +35622,9 @@
       "addRepository": "リポジトリを追加",
       "bindSimulator": "シミュレーターを関連付け",
       "undo": "元に戻す",
-      "taskCenter": "タスクセンター"
+      "taskCenter": "タスクセンター",
+      "searchBoard": "ID、タイトル、バージョンで検索…",
+      "save": "保存"
     },
     "panel": {
       "rerun": "再実行",
@@ -35781,6 +35802,11 @@
         "linkMenu": "ローカル HTML のリンクメニュー",
         "mobileHtml": "モバイル / ローカル HTML プレビュー"
       }
+    },
+    "versionPicker": {
+      "custom": "新しいバージョン",
+      "invalid": "2.4.0 または 240 のようにバージョンを入力してください。",
+      "none": "バージョンなし"
     }
   }
 }

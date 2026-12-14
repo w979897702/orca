@@ -6,7 +6,7 @@ import { buildDailyBrief } from '../../../../shared/work-items/daily-brief'
 import { WorkBoardReleasesView } from './WorkBoardReleasesView'
 import { WorkBoardDirectoryDialog } from './WorkBoardDirectoryDialog'
 import { workSessionKey } from './work-board-session'
-import { boardVersions, useReleaseCalendar } from './work-board-release-calendar'
+import { VersionScope, boardVersions, useReleaseCalendar } from './work-board-release-calendar'
 import { WorkBoardToolbar } from './WorkBoardToolbar'
 import { useAppStore } from '@/store'
 import { scheduleDiffCount } from '../../../../shared/work-items/release-schedule'
@@ -70,7 +70,7 @@ export default function WorkBoardPage(props: {
   const [intake, setIntake] = useState(false)
   const devices = useWorkBoardDeviceConsole(props, refresh, data?.settings)
   const { chatContainer, mountChat } = useWorkBoardChatContainer()
-  useEffect(() => void onReady(), [onReady])
+  useEffect(onReady, [onReady])
   const prError = usePrPoll(active, data?.snapshot.items, data?.prs, refresh)
   const cockpit = active && view === 'cockpit'
   useEffect(() => {
@@ -180,7 +180,7 @@ export default function WorkBoardPage(props: {
   }
   const decisionIndex = decisions.findIndex((row) => row.id === item?.id)
   const otherDecisions = decisions.length - Number(decisionIndex !== -1)
-  return (
+  const board = (
     <section
       aria-label={t('workBoard.native.taskCenter', 'Task Center')}
       onFocusCapture={(event) =>
@@ -224,7 +224,6 @@ export default function WorkBoardPage(props: {
             <WorkBoardKanban
               create={(group, status) => setCreate({ group, status })}
               {...{ data, query, refresh }}
-              calendar={calendar.state?.versions ?? []}
               visible={matching}
               open={openFromBoard}
             />
@@ -247,8 +246,7 @@ export default function WorkBoardPage(props: {
                   toggleDecisions={() => setDecisionsOnly(!decisionsOnly)}
                   toggleHistory={() => setHistory(!history)}
                   selected={item?.id}
-                  select={select}
-                  {...{ move, groups, decisionsOnly, history }}
+                  {...{ move, groups, decisionsOnly, history, select }}
                   collapse={() => setListCollapsed(true)}
                 />
               )}
@@ -321,26 +319,28 @@ export default function WorkBoardPage(props: {
       {releaseOpen && data && (
         <WorkBoardReleasesView
           prs={data.prs}
-          brief={brief}
           close={() => setReleaseOpen(false)}
           state={calendar.state}
           error={calendar.error}
           updated={calendar.updated}
-          {...{ versions, schedule, refresh, viewVersion }}
+          {...{ versions, schedule, refresh, viewVersion, selectedVersion, brief }}
           {...reviewActions}
           tab={calendarTab}
           setTab={setCalendarTab}
-          selectedVersion={selectedVersion}
           selectVersion={setSelectedVersion}
         />
       )}
-      {briefOpen && (
+      {briefOpen && data && (
         <WorkBoardDailyBriefDialog
-          brief={brief}
+          {...{ brief, viewVersion, refresh, data }}
           {...reviewActions}
           close={() => setBriefOpen(false)}
-          viewVersion={viewVersion}
-          openWork={(id) => viewVersion(null, id)}
+          openWork={(id) => {
+            setBriefOpen(false)
+            setQuery('')
+            setListCollapsed(false)
+            openFromBoard(id)
+          }}
           openSchedule={() => {
             setBriefOpen(false)
             setCalendarTab('schedule')
@@ -378,8 +378,8 @@ export default function WorkBoardPage(props: {
           repos={data.repos}
           imported={openImported}
           initial={create}
-          close={() => setCreate(undefined)}
           refresh={refresh}
+          close={() => setCreate(undefined)}
         />
       )}
       {!workspaceHost.primaryWorktreeId && (
@@ -392,5 +392,10 @@ export default function WorkBoardPage(props: {
       )}
       {devices.dialog}
     </section>
+  )
+  return (
+    <VersionScope items={items} calendar={calendar.state}>
+      {board}
+    </VersionScope>
   )
 }

@@ -36130,6 +36130,25 @@
       "until": "Avançar até {{stage}}",
       "off": "Piloto automático · Desligado"
     },
+    "finish": {
+      "check": "Verificar entrega · {{count}} pendências",
+      "ci": "CI não verificada",
+      "confirm": "Concluir {{identifier}} com pendências?",
+      "docs": "Verificar atualizações dos documentos",
+      "missing": "PR não registrado na entrega",
+      "notInReview": "Ainda sem revisão",
+      "ready": "Pronto para concluir",
+      "rerun": "A instrução será reenviada ao coordenador e a etapa passará para em andamento.",
+      "reset": "O estado da etapa será redefinido. As alterações no código serão mantidas.",
+      "review": "Revisão cruzada não aprovada",
+      "risks": "Riscos pendentes ({{count}})",
+      "running": "Sessão em andamento",
+      "stages": "Incompleto: {{stages}}",
+      "todos": "Tarefas ou rascunhos pendentes ({{count}})",
+      "tracking": "Rastreamento incompleto: {{stages}}",
+      "unknown": "Estado do PR indisponível",
+      "unmerged": "PR não mesclado"
+    },
     "delivery": {
       "title": "Ficha de entrega",
       "pr": "Pull requests",
@@ -36224,7 +36243,9 @@
       "addRepository": "Adicionar repositório",
       "bindSimulator": "Vincular simulador",
       "undo": "Desfazer",
-      "taskCenter": "Central de tarefas"
+      "taskCenter": "Central de tarefas",
+      "searchBoard": "Pesquisar por ID, título ou versão…",
+      "save": "Salvar"
     },
     "panel": {
       "rerun": "Executar novamente",
@@ -36402,6 +36423,11 @@
         "linkMenu": "Menu do link HTML local",
         "mobileHtml": "Celular / Prévia do HTML local"
       }
+    },
+    "versionPicker": {
+      "custom": "Nova versão",
+      "invalid": "Insira uma versão como 2.4.0 ou 240.",
+      "none": "Sem versão"
     }
   }
 }

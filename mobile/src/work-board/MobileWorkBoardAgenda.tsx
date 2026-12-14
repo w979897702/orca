@@ -45,12 +45,12 @@ export function MobileWorkBoardAgenda({
   events: ReleaseCalendarEvent[]
   changes: NonNullable<MobileWorkBoardProps['scheduleChanges']>
   count: number
-  open: (id: string) => void
+  open: (id: string, target?: 'details') => void
   filter: (version: string) => void
 }) {
   const { dataReviews, docUpdates: docItems, readyToFinish } = brief
   const decisions = brief.decisionRows
-  const alerts = brief.prBlockers.map((b) => b.item)
+  const alerts = brief.prBlockers
   const { onRunFactAudit, onRunPreReviewRegression, onRunDataReview, onAckDataReview } =
     reviewActions ?? {}
   const t = useMobileTranslation(),
@@ -142,7 +142,7 @@ export function MobileWorkBoardAgenda({
         {review?.dispatch &&
           actionButton(
             t('workBoard.calendar.observed', 'Mark observed'),
-            onAckDataReview && (() => onAckDataReview(review.version, review.window))
+            onAckDataReview && (() => onAckDataReview(review.label, review.window))
           )}
       </View>
     )
@@ -154,16 +154,27 @@ export function MobileWorkBoardAgenda({
     select(null)
   }
   const selected = versions.find((v) => v.version === selection?.version)
-  const workRows = (rows: Pick<MobileWorkBoardItem, 'id' | 'title' | 'identifier'>[]) =>
-    rows.map((item) => (
-      <ListRow
-        key={item.id}
-        title={item.title}
-        subtitle={item.identifier}
-        navigates
-        onPress={() => open(item.id)}
-      />
-    ))
+  function section(title: string, rows: React.ReactNode[]) {
+    return rows.length ? (
+      <>
+        <SectionHeader title={title} count={rows.length} />
+        <ListGroup style={{ backgroundColor: c.card }}>{rows}</ListGroup>
+      </>
+    ) : null
+  }
+  const workRow = (
+    item: Pick<MobileWorkBoardItem, 'id' | 'title' | 'identifier'>,
+    target?: 'details',
+    reason?: string
+  ) => (
+    <ListRow
+      key={item.id}
+      title={item.title}
+      subtitle={reason ? `${item.identifier} · ${reason}` : item.identifier}
+      navigates
+      onPress={() => open(item.id, target)}
+    />
+  )
   return (
     <BottomDrawer visible onClose={close} surfaceColor={c.backgroundGrouped}>
       <View style={s.sheetContent}>
@@ -192,14 +203,9 @@ export function MobileWorkBoardAgenda({
         )}
         {mode === 'brief' ? (
           <>
-            {!!docItems.length && (
-              <>
-                <SectionHeader
-                  title={t('workBoard.docWatch.title', 'PRD / Figma updates')}
-                  count={docItems.length}
-                />
-                <ListGroup style={{ backgroundColor: c.card }}>{workRows(docItems)}</ListGroup>
-              </>
+            {section(
+              t('workBoard.docWatch.title', 'PRD / Figma updates'),
+              docItems.map((item) => workRow(item, 'details'))
             )}
             {dataReviews.length > 0 && (
               <>
@@ -236,7 +242,7 @@ export function MobileWorkBoardAgenda({
                         )}
                         {actionButton(
                           t('workBoard.calendar.observed', 'Mark observed'),
-                          onAckDataReview && (() => onAckDataReview(v.version, v.window))
+                          onAckDataReview && (() => onAckDataReview(v.label, v.window))
                         )}
                       </View>
                     </View>
@@ -244,32 +250,25 @@ export function MobileWorkBoardAgenda({
                 </ListGroup>
               </>
             )}
-            {decisions.length > 0 && (
-              <>
-                <SectionHeader
-                  title={t('workBoard.decisions', 'Decisions')}
-                  count={decisions.length}
-                />
-                <ListGroup style={{ backgroundColor: c.card }}>{workRows(decisions)}</ListGroup>
-              </>
+            {section(
+              t('workBoard.decisions', 'Decisions'),
+              decisions.map((item) => workRow(item))
             )}
-            {!!readyToFinish.length && (
-              <>
-                <SectionHeader
-                  title={t('workBoard.brief.ready', 'Ready to finish')}
-                  count={readyToFinish.length}
-                />
-                <ListGroup style={{ backgroundColor: c.card }}>{workRows(readyToFinish)}</ListGroup>
-              </>
+            {section(
+              t('workBoard.brief.ready', 'Ready to finish'),
+              readyToFinish.map((item) => workRow(item, 'details'))
             )}
-            {alerts.length > 0 && (
-              <>
-                <SectionHeader
-                  title={t('workBoard.brief.prAlerts', 'PR alerts')}
-                  count={alerts.length}
-                />
-                <ListGroup style={{ backgroundColor: c.card }}>{workRows(alerts)}</ListGroup>
-              </>
+            {section(
+              t('workBoard.brief.prAlerts', 'PR alerts'),
+              alerts.map(({ item, reason }) =>
+                workRow(
+                  item,
+                  'details',
+                  reason === 'ci'
+                    ? t('workBoard.sentinel.ciFailed', 'CI failed')
+                    : t('workBoard.sentinel.reviewChanges', 'Review changes requested')
+                )
+              )
             )}
             {changes.length > 0 && (
               <>

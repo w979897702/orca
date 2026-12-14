@@ -1,3 +1,4 @@
+import { useMobileWorkTodos } from '../../work-board/use-mobile-work-todos'
 import {
   docWatchAction,
   type BoardRequestMethod,
@@ -164,6 +165,18 @@ export default function HostWorkBoard({
       await board.refetch()
     }
   }
+  async function updatePinCache(
+    patch: { mobilePinnedCollapsed: boolean } | { pinnedWorkIds: string[] }
+  ) {
+    const queryKey = ['work-board', hostId]
+    await cache.cancelQueries({ queryKey })
+    cache.setQueryData<typeof board.data>(
+      queryKey,
+      (previous) => previous && { ...previous, ...patch }
+    )
+  }
+  const todoWorkId = active && !authFailed ? selectedItemId : null
+  const todos = useMobileWorkTodos(hostId, todoWorkId, request, change)
   async function revealCoordinator(
     target: z.infer<typeof coordinator>,
     current: () => boolean,
@@ -271,10 +284,8 @@ export default function HostWorkBoard({
       <MobileWorkBoard
         {...(authFailed ? {} : board.data)}
         key={hostId}
-        hostId={hostId}
-        hostName={hostName}
+        {...{ hostId, hostName, unreadIds, selectedItemId }}
         disconnected={!connected}
-        unreadIds={unreadIds}
         items={authFailed ? [] : (board.data?.items ?? [])}
         loading={board.isFetching}
         error={
@@ -345,6 +356,7 @@ export default function HostWorkBoard({
           await finishInstruction(result, current)
         }}
         workflowActions={{
+          todos,
           update: async (id, ifVersion, patch) =>
             mutationResult.parse(
               await change('mobileRelay.workBoard.update', { id, ifVersion, ...patch })
@@ -372,7 +384,6 @@ export default function HostWorkBoard({
             await finishInstruction(result, current)
           }
         }}
-        selectedItemId={selectedItemId}
         onSelectItem={setSelectedItemId}
         onSetPinnedCollapsed={async (collapsed) => {
           const { mobilePinnedCollapsed } = z
@@ -380,23 +391,13 @@ export default function HostWorkBoard({
             .parse(
               await request('mobileRelay.workBoard.pins.set', { mobilePinnedCollapsed: collapsed })
             )
-          const queryKey = ['work-board', hostId]
-          await cache.cancelQueries({ queryKey })
-          cache.setQueryData<typeof board.data>(
-            queryKey,
-            (previous) => previous && { ...previous, mobilePinnedCollapsed }
-          )
+          await updatePinCache({ mobilePinnedCollapsed })
         }}
         onSetPins={async (ids) => {
           const { pinnedWorkIds } = z
             .object({ pinnedWorkIds: z.array(z.string()) })
             .parse(await request('mobileRelay.workBoard.pins.set', { ids }))
-          const queryKey = ['work-board', hostId]
-          await cache.cancelQueries({ queryKey })
-          cache.setQueryData<typeof board.data>(
-            queryKey,
-            (previous) => previous && { ...previous, pinnedWorkIds }
-          )
+          await updatePinCache({ pinnedWorkIds })
         }}
       />
     </MobileBoardUsage.Provider>

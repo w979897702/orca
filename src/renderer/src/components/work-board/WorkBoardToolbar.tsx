@@ -148,7 +148,7 @@ export function WorkBoardToolbar({
         aria-label={t('workBoard.native.search', 'Search')}
         placeholder={
           view === 'board' || view === 'cockpit'
-            ? t('workBoard.native.searchBoard', 'Search ID, title, group…')
+            ? t('workBoard.native.searchBoard', 'Search ID, title, version…')
             : t('workBoard.native.search', 'Search')
         }
         className="ml-auto w-48 min-w-12 shrink"

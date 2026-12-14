@@ -1,14 +1,8 @@
-import { WorkBoardDocWatchBanner } from './WorkBoardDocWatchBanner'
-import {
-  Check,
-  ExternalLink,
-  MessageSquare,
-  Play,
-  RotateCw,
-  SkipForward,
-  Undo2,
-  X
-} from 'lucide-react'
+import type { WorkFinishBlocker } from '../../../../shared/work-items/work-finish-blockers'
+import { WorkBoardFinishCheck } from './WorkBoardFinishCheck'
+import { WorkBoardStageActions } from './WorkBoardStageActions'
+import { CheckDocumentUpdates } from './WorkBoardDocWatchBanner'
+import { ExternalLink, MessageSquare, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -26,6 +20,7 @@ import { workStageLabels } from './work-stage-labels'
 import { reviewStatuses, WorkRepositoryStatusList } from './WorkBoardDeliveryTab'
 
 export type StagePanelContext = {
+  blockers: WorkFinishBlocker[]
   workspace?: Workspace
   codexSessions: WorkBoardSession[]
   selectChat: (key: string) => void
@@ -54,6 +49,7 @@ function ResourceLink({ url, label, primary }: { url: string; label: string; pri
 }
 
 function StageContent({
+  blockers,
   item,
   stage,
   workspace,
@@ -247,6 +243,13 @@ function StageContent({
     case 'review_deliver':
       return (
         <>
+          {!readOnly && (
+            <WorkBoardFinishCheck
+              preset={item.workflowPreset}
+              blockers={blockers}
+              openTodos={() => openDetails('overview')}
+            />
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <span>
               {t('workBoard.delivery.review', 'Cross-review')} · {reviews[item.crossReviewMode]}
@@ -297,7 +300,6 @@ export function WorkBoardStagePanel({
 }) {
   const t = useTranslate()
   const status = item.workflowStages[stage]?.status ?? 'idle'
-  const rerun = status === 'in_progress' || status === 'done'
   const label = workStageLabels(t, item.workflowPreset)[stage]
   return (
     <section
@@ -306,7 +308,10 @@ export function WorkBoardStagePanel({
       className="flex max-h-[min(220px,30vh)] min-h-0 shrink-0 flex-col gap-2 border-b bg-card px-4 py-2.5 text-xs text-card-foreground"
     >
       <header className="flex shrink-0 items-center justify-between">
-        <h2 className="text-sm font-semibold">{label}</h2>
+        <h2 className="mr-auto text-sm font-semibold">{label}</h2>
+        {!readOnly && (stage === 'prd_design_review' || stage === 'tracking_review') && (
+          <CheckDocumentUpdates workId={item.id} refresh={refresh} compact />
+        )}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -317,14 +322,6 @@ export function WorkBoardStagePanel({
         </Button>
       </header>
       <div className="scrollbar-sleek grid min-h-0 gap-1.5 overflow-y-auto [overflow-wrap:anywhere]">
-        {[
-          'prd_design_review',
-          'tracking_review',
-          'tracking_implement',
-          'ui_acceptance',
-          'tech_design'
-        ].includes(stage) &&
-          !readOnly && <WorkBoardDocWatchBanner item={item} refresh={refresh} controls />}
         {['ui_acceptance', 'tech_design'].includes(stage) && (
           <div className="flex flex-wrap gap-1">
             {workStageResources(item.description, context.workspace?.resources ?? [])
@@ -336,34 +333,7 @@ export function WorkBoardStagePanel({
         )}
         <StageContent readOnly={readOnly} item={item} stage={stage} {...context} />
       </div>
-      {!readOnly && (
-        <footer className="flex shrink-0 flex-wrap items-center gap-1.5">
-          <Button size="xs" disabled={pending} onClick={() => change()}>
-            {rerun ? <RotateCw /> : <Play />}
-            {rerun
-              ? t('workBoard.panel.rerun', 'Run again')
-              : t('workBoard.stages.run', 'Run this stage')}
-          </Button>
-          {status !== 'done' && (
-            <Button size="xs" variant="outline" disabled={pending} onClick={() => change('done')}>
-              <Check />
-              {t('workBoard.stages.markDone', 'Mark as done')}
-            </Button>
-          )}
-          {status !== 'skipped' && (
-            <Button size="xs" variant="ghost" disabled={pending} onClick={() => change('skipped')}>
-              <SkipForward />
-              {t('workBoard.stages.skip', 'Skip this stage')}
-            </Button>
-          )}
-          {status !== 'idle' && (
-            <Button size="xs" variant="ghost" disabled={pending} onClick={() => change('idle')}>
-              <Undo2 />
-              {t('workBoard.stages.reset', 'Reset to not started')}
-            </Button>
-          )}
-        </footer>
-      )}
+      {!readOnly && <WorkBoardStageActions status={status} pending={pending} change={change} />}
     </section>
   )
 }

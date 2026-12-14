@@ -178,7 +178,7 @@ export class ReleaseCalendarService {
       throw new Error('请输入版本号，例如 215 或 2.1.5')
     }
     const others = this.stored().manualVersions.filter(
-      (v) => normalizeVersionKey(v.version) !== version
+      (v) => normalizeVersionKey(v.label) !== version
     )
     return this.update({
       manualVersions: [...others, { version, label, ...dates, source: 'manual' }]
@@ -187,9 +187,12 @@ export class ReleaseCalendarService {
 
   deleteVersion({ version }) {
     const key = normalizeVersionKey(version)
+    if (!key) {
+      throw new Error('请输入版本号，例如 215 或 2.1.5')
+    }
     return this.update({
       manualVersions: this.stored().manualVersions.filter(
-        (v) => normalizeVersionKey(v.version) !== key
+        (v) => normalizeVersionKey(v.label) !== key
       )
     })
   }

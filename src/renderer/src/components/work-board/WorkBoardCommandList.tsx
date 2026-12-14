@@ -288,9 +288,6 @@ export function WorkBoardCommandList({
                 }}
                 className="shrink-0"
               >
-                {countdown?.urgency === 'urgent' && (
-                  <span aria-hidden className="size-1.5 rounded-full bg-status-warning-text" />
-                )}
                 {row.label}
                 {version !== row.version && countdown && ` · ${countdownLabel(t, countdown)}`}
               </Button>

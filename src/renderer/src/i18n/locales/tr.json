@@ -35509,6 +35509,25 @@
       "until": "{{stage}} aşamasına kadar",
       "off": "Otomatik pilot · Kapalı"
     },
+    "finish": {
+      "check": "Teslim kontrolü · {{count}} eksik",
+      "ci": "CI doğrulanmadı",
+      "confirm": "Açık konulara rağmen {{identifier}} tamamlansın mı?",
+      "docs": "Belge güncellemelerini kontrol et",
+      "missing": "Teslim formunda PR yok",
+      "notInReview": "Henüz incelemede değil",
+      "ready": "Tamamlanmaya hazır",
+      "rerun": "Talimat koordinatöre yeniden gönderilir ve aşama devam ediyor olarak işaretlenir.",
+      "reset": "Bu aşamanın durumu sıfırlanır. Kod değişiklikleri korunur.",
+      "review": "Çapraz inceleme geçilmedi",
+      "risks": "Çözülmemiş riskler ({{count}})",
+      "running": "Oturum çalışıyor",
+      "stages": "Tamamlanmadı: {{stages}}",
+      "todos": "Açık görevler veya taslaklar ({{count}})",
+      "tracking": "İzleme tamamlanmadı: {{stages}}",
+      "unknown": "PR durumu bilinmiyor",
+      "unmerged": "PR birleştirilmedi"
+    },
     "delivery": {
       "title": "Teslim formu",
       "pr": "Çekme istekleri",
@@ -35603,7 +35622,9 @@
       "addRepository": "Depo ekle",
       "bindSimulator": "Simülatör bağla",
       "undo": "Geri al",
-      "taskCenter": "Görev merkezi"
+      "taskCenter": "Görev merkezi",
+      "searchBoard": "Kimlik, başlık veya sürüm ara…",
+      "save": "Kaydet"
     },
     "panel": {
       "rerun": "Yeniden çalıştır",
@@ -35781,6 +35802,11 @@
         "linkMenu": "Yerel HTML bağlantı menüsü",
         "mobileHtml": "Mobil / Yerel HTML önizleme"
       }
+    },
+    "versionPicker": {
+      "custom": "Yeni sürüm",
+      "invalid": "2.4.0 veya 240 gibi bir sürüm girin.",
+      "none": "Sürüm yok"
     }
   }
 }

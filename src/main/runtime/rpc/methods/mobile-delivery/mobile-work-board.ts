@@ -8,6 +8,9 @@ import * as z from 'zod'
 
 import {
   MobileBoardRead,
+  MobileWorkTodoChange,
+  mobileWorkTodos,
+  pendingTodoIds,
   workUnreadTarget
 } from '../../../../../shared/work-items/mobile-work-board'
 import { defineMethod } from '../../core'
@@ -32,18 +35,9 @@ import {
 } from '../../../../../shared/work-items/work-board-params'
 async function updateWork(p: z.infer<typeof WorkUpdate>, c: RpcContext) {
   if (p.status === 'done' && !p.confirmedTodoIds) {
-    const { todos, pendingCreations } = z
-      .object({
-        todos: z.array(
-          z.object({ id: z.string(), revision: z.number(), completedAt: z.string().nullish() })
-        ),
-        pendingCreations: z.array(z.object({ requestId: z.string() }))
-      })
-      .parse(await workBoardCall(c, 'workItems.listTodos', p.id))
-    const confirmation = [
-      ...todos.filter((todo) => !todo.completedAt).map((todo) => `${todo.id}:${todo.revision}`),
-      ...pendingCreations.map((draft) => `draft:${draft.requestId}`)
-    ]
+    const confirmation = pendingTodoIds(
+      mobileWorkTodos.parse(await workBoardCall(c, 'workItems.listTodos', p.id))
+    )
     if (confirmation.length) {
       return { confirmation }
     }
@@ -146,6 +140,28 @@ export const MOBILE_WORK_BOARD_METHODS = [
               ? 'complete'
               : 'edit',
       updateWork
+    )
+  }),
+  defineMethod({
+    name: 'mobileRelay.workBoard.todos.list',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkId,
+    handler: async (p, c) =>
+      mobileWorkTodos.parse(await workBoardCall(c, 'workItems.listTodos', p.id))
+  }),
+  defineMethod({
+    name: 'mobileRelay.workBoard.todos.change',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: MobileWorkTodoChange,
+    handler: recordUsage(
+      'mobile',
+      () => 'todo',
+      async (p, c) =>
+        mobileWorkTodos.parse(
+          await workBoardCall(c, 'environments.changeMobileTodo', p.id, p, workActor(c))
+        )
     )
   }),
   defineMethod({

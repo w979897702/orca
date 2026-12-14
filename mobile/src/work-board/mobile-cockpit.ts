@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
-  compareReleaseVersions,
   normalizeVersionKey,
+  workVersionOptions,
   releaseCountdown,
   type ReleaseVersionEntry
 } from '../../../src/shared/work-items/release-calendar'
@@ -32,25 +32,24 @@ export function needsDecision(item: MobileWorkBoardItem, statuses: WorkPrStatuse
 }
 export function searchBoardItems(items: readonly MobileWorkBoardItem[], query: string) {
   const needle = query.trim().toLowerCase()
-  return items.filter((i) =>
-    [i.title, i.identifier, i.group, i.liveSummary, ...i.repos]
-      .join(' ')
-      .toLowerCase()
-      .includes(needle)
+  const versionQuery = normalizeVersionKey(needle, true)
+  return items.filter(
+    (i) =>
+      (versionQuery && normalizeVersionKey(i.group ?? '') === versionQuery) ||
+      [i.title, i.identifier, i.group, i.liveSummary, ...i.repos]
+        .join(' ')
+        .toLowerCase()
+        .includes(needle)
   )
 }
 export function boardVersions(
   items: readonly MobileWorkBoardItem[],
   scheduled: ReleaseVersionEntry[]
 ) {
-  const versions = new Map(scheduled.map((v) => [v.version, v]))
-  for (const item of items) {
-    const version = normalizeVersionKey(item.group ?? '')
-    if (version && !versions.has(version)) {
-      versions.set(version, { version, label: item.group!.trim(), source: 'manual' })
-    }
-  }
-  return [...versions.values()].sort(compareReleaseVersions)
+  return workVersionOptions(
+    items.map((i) => i.group),
+    scheduled
+  )
 }
 export function milestoneLabels(t: Translate) {
   return {

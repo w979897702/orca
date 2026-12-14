@@ -1114,6 +1114,8 @@
     "mobileRelay.workBoard.runFactAudit",
     "mobileRelay.workBoard.release.runPreReviewRegression",
     "mobileRelay.workBoard.stage.run",
+    "mobileRelay.workBoard.todos.change",
+    "mobileRelay.workBoard.todos.list",
     "mobileRelay.workBoard.stage.set",
     "mobileRelay.workBoard.pins.set",
     "mobileRelay.workBoard.usage.get",

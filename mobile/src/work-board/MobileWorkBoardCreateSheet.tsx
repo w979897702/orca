@@ -1,4 +1,9 @@
 import {
+  parseWorkVersionInput,
+  type ReleaseVersionEntry
+} from '../../../src/shared/work-items/release-calendar'
+import { MobileWorkVersionPicker } from './MobileWorkVersionPicker'
+import {
   defaultDeliveryScope,
   type DeliveryScope
 } from '../../../src/shared/work-items/delivery-scope'
@@ -11,7 +16,7 @@ import {
   type WorkflowPreset,
   type CrossReviewMode
 } from '../../../src/shared/work-items/workflow-preset'
-import { ChoiceRow, BoardPill } from './WorkBoardControls'
+import { ChoiceRow } from './WorkBoardControls'
 import { StatusLabel } from '../ui/components/Badge'
 import { Button } from '../ui/components/Button'
 import { useRef, useState } from 'react'
@@ -29,13 +34,13 @@ import {
 } from './work-board-model'
 
 export function MobileWorkBoardCreateSheet({
-  groups,
+  versionOptions,
   disconnected,
   onCreate,
   onCreated,
   onClose
 }: {
-  groups: string[]
+  versionOptions: ReleaseVersionEntry[]
   disconnected: boolean
   onCreate: CreateWork
   onCreated: (id: string) => void
@@ -80,13 +85,18 @@ export function MobileWorkBoardCreateSheet({
     if (disconnected || !title.trim() || submitting.current) {
       return
     }
+    const version = parseWorkVersionInput(group, versionOptions)
+    if (version === undefined) {
+      setError(t('workBoard.versionPicker.invalid', 'Enter a version such as 2.4.0 or 240.'))
+      return
+    }
     submitting.current = true
     setBusy(true)
     setError('')
     try {
       const id = await onCreate({
         title: title.trim(),
-        group: group.trim() || null,
+        group: version,
         priority,
         deliveryScope,
         workflowPreset,
@@ -184,25 +194,15 @@ export function MobileWorkBoardCreateSheet({
           />
         </View>
         <View style={styles.deliverySurface}>
-          <TextField
-            label={t('workBoard.detail.group', 'Group')}
-            placeholder={t('workBoard.ungrouped', 'Ungrouped')}
+          <MobileWorkVersionPicker
             value={group}
-            onChangeText={setGroup}
+            options={versionOptions}
+            change={(v) => {
+              setGroup(v)
+              setError('')
+            }}
             disabled={busy}
           />
-          <View style={styles.formChips}>
-            {groups.map((name) => (
-              <BoardPill
-                onCard
-                key={name}
-                label={name}
-                selected={name === group}
-                disabled={busy}
-                onPress={() => setGroup(group === name ? '' : name)}
-              />
-            ))}
-          </View>
         </View>
         {error ? (
           <Text accessibilityRole="alert" style={styles.formError}>

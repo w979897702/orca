@@ -6,6 +6,40 @@ import { crossReviewModes, workflowPresets } from './workflow-preset'
 import { workflowStageStatuses, type WorkflowStages } from './workflow-stages'
 import { deliveryReviewStatuses, type WorkDeliverySummary } from './workflow-delivery'
 
+export const MobileWorkTodoChange = lazyZodSchema(() => {
+  const id = z.string().min(1)
+  return z.union([
+    z.object({ id, action: z.literal('create'), requestId: id, title: id }),
+    z.object({
+      id,
+      action: z.enum(['complete', 'reopen']),
+      todoId: id,
+      ifRevision: z.number().int().positive()
+    })
+  ])
+})
+export const mobileWorkTodos = lazyZodSchema(() =>
+  z.object({
+    todos: z.array(
+      z.object({
+        id: z.string(),
+        title: z.string(),
+        description: z.string(),
+        completedAt: z.string().nullish(),
+        revision: z.number()
+      })
+    ),
+    pendingCreations: z.array(z.object({ requestId: z.string(), title: z.string() }))
+  })
+)
+export type MobileWorkTodos = z.infer<typeof mobileWorkTodos>
+export function pendingTodoIds({ todos, pendingCreations }: MobileWorkTodos) {
+  return [
+    ...todos.filter((todo) => !todo.completedAt).map((todo) => `${todo.id}:${todo.revision}`),
+    ...pendingCreations.map((draft) => `draft:${draft.requestId}`)
+  ]
+}
+
 export const mobileWorkflowStages = lazyZodSchema(
   () =>
     z.record(

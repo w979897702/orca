@@ -71,6 +71,22 @@ export class WorkItemWorkspaceService {
     return { ...started, stageInstruction }
   }
 
+  changeMobileTodo(id, input, actor) {
+    const { item, workspace } = this.getContext(id)
+    if (workspace?.archivedAt || item.status === 'done' || item.status === 'canceled') {
+      throw new Error('此工作项只读，无法修改待办')
+    }
+    if (input.action === 'create') {
+      const { requestId, title } = input
+      this.workItems.changeTodoDraft(id, { action: 'save', requestId, title }, actor)
+      this.workItems.changeTodo(id, input, actor)
+      this.workItems.changeTodoDraft(id, { action: 'acknowledge', requestId }, actor)
+    } else {
+      this.workItems.changeTodo(id, input, actor)
+    }
+    return this.workItems.listTodos(id)
+  }
+
   getContext(id) {
     const { item } = this.workItems.getItem(id)
     // 已删除的环境保留关联标识，不把失联误报为尚未准备并自动新建。

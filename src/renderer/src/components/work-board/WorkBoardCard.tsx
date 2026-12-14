@@ -10,7 +10,7 @@ import {
   workflowStageIds,
   type WorkflowStageId
 } from '../../../../shared/work-items/workflow-stages'
-import { trackProgress, currentWorkStage, workStageLabels } from './work-stage-labels'
+import { stageSubtitle, currentWorkStage, workStageLabels } from './work-stage-labels'
 
 export function WorkBoardCard({
   item,
@@ -28,13 +28,15 @@ export function WorkBoardCard({
   const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
   const labels = workStageLabels(t, item.workflowPreset)
   const activeStage = currentWorkStage(item)
-  const completed = stages.filter((id) => item.workflowStages[id]?.status === 'done').length
+  const completed = stages.filter((id) =>
+    ['done', 'skipped'].includes(item.workflowStages[id]?.status)
+  ).length
   const showProgress =
     (!item.directDirectory && item.workflowPreset === 'standard') ||
     stages.some((id) => item.workflowStages[id] && item.workflowStages[id].status !== 'idle')
   const progress =
     item.workflowPreset === 'standard'
-      ? trackProgress(item, t)
+      ? stageSubtitle(item, t)
       : activeStage
         ? `${labels[activeStage]} · ${stages.indexOf(activeStage) + 1}/${stages.length}`
         : `${completed}/${stages.length}`
@@ -158,7 +160,15 @@ export function WorkBoardCard({
             {t('workBoard.pilot.badge', 'Auto-advancing')}
           </Badge>
         )}
-        {showProgress && <Badge variant="compactMuted">{progress}</Badge>}
+        {showProgress && (
+          <Badge
+            variant="compactMuted"
+            className="h-auto max-w-full whitespace-normal"
+            title={progress}
+          >
+            {progress}
+          </Badge>
+        )}
         {item.workflowPreset === 'quick_fix' && (
           <Badge variant="compactMuted">{presets.quick_fix}</Badge>
         )}

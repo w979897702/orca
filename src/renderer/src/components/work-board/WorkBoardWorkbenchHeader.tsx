@@ -1,3 +1,4 @@
+import { useWorkVersionLabel } from './work-board-release-calendar'
 import { trackBoardUsage, withBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { ArrowRight, ArrowUpRight, MoreHorizontal, PanelRight } from 'lucide-react'
 import { toast } from 'sonner'
@@ -26,6 +27,8 @@ export function WorkBoardWorkbenchHeader({
   openWorkspace,
   onStartCoordinator,
   confirmDone,
+  blockerCount,
+  openDelivery,
   onDelete,
   nextDecision,
   otherDecisions
@@ -38,6 +41,8 @@ export function WorkBoardWorkbenchHeader({
   toggleDetails: () => void
   onStartCoordinator?: (key: string) => Promise<void>
   openWorkspace: () => Promise<void>
+  blockerCount: number
+  openDelivery: () => void
   confirmDone: () => Promise<void>
   onDelete: () => void
   nextDecision: () => void
@@ -45,7 +50,7 @@ export function WorkBoardWorkbenchHeader({
 }) {
   const t = useTranslate()
   const { statuses } = useBoardLabels()
-  const groupName = item.groupName?.trim()
+  const groupName = useWorkVersionLabel(item.groupName)
   const status = item.display?.status ?? item.status
   const detailsLabel = t('workBoard.native.details', 'Details')
   const workspaceLabel = t('workBoard.native.openInWorkspace', 'Open in workspace')
@@ -71,6 +76,19 @@ export function WorkBoardWorkbenchHeader({
         </h1>
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-1">
+        {!readOnly &&
+          status === 'in_review' &&
+          (blockerCount ? (
+            <Button size="xs" variant="outline" onClick={withBoardUsage('detail', openDelivery)}>
+              {t('workBoard.finish.check', 'Delivery check · {{count}} pending', {
+                count: blockerCount
+              })}
+            </Button>
+          ) : (
+            <Action size="xs" variant="default" run={confirmDone}>
+              {t('workBoard.native.confirmDone', 'Confirm completion')}
+            </Action>
+          ))}
         {otherDecisions > 0 && (
           <Button
             size="xs"

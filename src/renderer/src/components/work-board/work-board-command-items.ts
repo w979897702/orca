@@ -69,11 +69,14 @@ export function filterCommandItems(
   pinnedIds: readonly string[]
 ) {
   const needle = query.trim().toLowerCase()
-  const matching = items.filter((i) =>
-    [i.title, i.identifier, i.groupName, i.description, i.liveSummary]
-      .join(' ')
-      .toLowerCase()
-      .includes(needle)
+  const versionQuery = normalizeVersionKey(needle, true)
+  const matching = items.filter(
+    (i) =>
+      (versionQuery && normalizeVersionKey(i.groupName ?? '') === versionQuery) ||
+      [i.title, i.identifier, i.groupName, i.description, i.liveSummary]
+        .join(' ')
+        .toLowerCase()
+        .includes(needle)
   )
   const byId = new Map(matching.map((item) => [item.id, item]))
   const pinned = pinnedIds.flatMap((id) => byId.get(id) ?? [])

@@ -70,7 +70,7 @@ export const FEATURE_USAGE_CATALOG = [
   feature('import', 'work_lifecycle', '批量导入工作区', 'newMenu', 'desktop'),
   feature('pin', 'work_lifecycle', '固定或取消固定', 'work', 'desktop', 'mobile'),
   feature('edit', 'work_lifecycle', '编辑属性或描述', 'work', 'desktop', 'mobile', 'cli'),
-  feature('todo', 'work_lifecycle', '管理待办', 'work', 'desktop', 'cli'),
+  feature('todo', 'work_lifecycle', '管理待办', 'work', 'desktop', 'mobile', 'cli'),
   feature('todos', 'work_lifecycle', '查看待办', 'orca work todos', 'cli'),
   feature('complete', 'work_lifecycle', '确认完成', 'work', 'desktop', 'mobile', 'cli'),
   feature('delete', 'work_lifecycle', '删除Work', 'work', 'desktop'),

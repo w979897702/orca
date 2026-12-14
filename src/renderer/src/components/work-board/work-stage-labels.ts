@@ -2,8 +2,8 @@ import type { Item } from './work-board-rpc'
 import type { Translate } from '@/i18n/use-translate'
 import type { WorkflowPreset } from '../../../../shared/work-items/workflow-preset'
 import {
+  activeWorkStages,
   standardProgress,
-  workflowStageIds,
   type WorkflowStageId
 } from '../../../../shared/work-items/workflow-stages'
 
@@ -24,7 +24,18 @@ export function workStageLabels(t: Translate, preset: WorkflowPreset) {
   } satisfies Record<WorkflowStageId, string>
 }
 
-export { currentWorkStage } from '../../../../shared/work-items/workflow-stages'
+export { currentWorkStage, nextWorkStage } from '../../../../shared/work-items/workflow-stages'
+
+export function activeStageNames(item: Item, t: Translate) {
+  const labels = workStageLabels(t, item.workflowPreset)
+  return activeWorkStages(item)
+    .map((id) => labels[id])
+    .join(' + ')
+}
+
+export function stageSubtitle(item: Item, t: Translate) {
+  return [activeStageNames(item, t), trackProgress(item, t)].filter(Boolean).join(' · ')
+}
 
 export function trackProgress(item: Item, t: Translate) {
   return standardProgress(
@@ -34,13 +45,20 @@ export function trackProgress(item: Item, t: Translate) {
     t('workBoard.stages.tracking', 'Tracking')
   )
 }
-export function nextWorkStage(
-  item: Item,
-  stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
-) {
-  if (stages.some((id) => item.workflowStages[id]?.status === 'in_progress')) {
-    return undefined
+
+export function stageConfirmation(t: Translate, label: string, reset: boolean) {
+  const action = reset
+    ? t('workBoard.stages.reset', 'Reset to not started')
+    : t('workBoard.panel.rerun', 'Run again')
+  return {
+    title: `${action} · ${label}`,
+    description: reset
+      ? t('workBoard.finish.reset', 'This clears the stage status. It does not undo code changes.')
+      : t(
+          'workBoard.finish.rerun',
+          'This resends the instruction to the coordinator and sets the stage to in progress.'
+        ),
+    confirmLabel: action,
+    ignoresOpeningGesture: true
   }
-  const next = stages.find((id) => (item.workflowStages[id]?.status ?? 'idle') === 'idle')
-  return next ? { next } : undefined
 }

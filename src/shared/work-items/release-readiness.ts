@@ -3,7 +3,7 @@ import { isPostReleaseDataReviewWork } from './data-review'
 import type { MobileWorkBoardItem } from './mobile-work-board'
 import {
   compareReleaseVersions,
-  normalizeVersionKey,
+  releaseVersionLabel,
   releaseMilestones,
   type ReleaseVersionEntry
 } from './release-calendar'
@@ -69,14 +69,11 @@ export function boardVersions<T extends ReleaseWork>(items: T[], calendar: Relea
     versionRow(entry.version, entry.label).entry = entry
   }
   for (const item of items) {
-    const version = normalizeVersionKey(item.groupName ?? '')
-    if (!version) {
+    const label = releaseVersionLabel(item.groupName ?? '')
+    if (!label) {
       continue
     }
-    const row = versionRow(version, item.groupName!)
-    if (!row.items.length || item.groupName === version) {
-      row.label = item.groupName!
-    }
+    const row = versionRow(label.replaceAll('.', ''), label)
     row.items.push(item)
     if (item.status === 'canceled' || isPostReleaseDataReviewWork(item)) {
       continue

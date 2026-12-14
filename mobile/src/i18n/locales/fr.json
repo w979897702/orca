@@ -14,7 +14,6 @@
       "crossReviewOff": "Désactivée",
       "crossReviewRequired": "Obligatoire",
       "waitingReply": "En attente de réponse",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Il reste {{value0}} tâches ou brouillons en attente. Terminer ce travail ?",
       "crossReviewAuto": "Au besoin (≥500 lignes)",
       "unknownGit": "État Git en attente",
       "dirtyGit": "Modifications non validées ou non poussées",
@@ -64,7 +63,9 @@
       "trackingActions": "Actions de suivi",
       "skipTracking": "Sans suivi (ignorer toutes les étapes)",
       "skipTrackingAction": "Ignorer les 3 étapes",
-      "skipTrackingConfirm": "Le suivi a déjà commencé. Si vous choisissez « Sans suivi », les 3 étapes de suivi seront marquées comme ignorées. Continuer ?"
+      "skipTrackingConfirm": "Le suivi a déjà commencé. Si vous choisissez « Sans suivi », les 3 étapes de suivi seront marquées comme ignorées. Continuer ?",
+      "more": "Actions de l’étape",
+      "next": "Lancer : {{stage}}"
     },
     "delivery": {
       "review": "Revue croisée",
@@ -117,7 +118,8 @@
       "qa": "Tests",
       "release": "Publication",
       "title": "Calendrier des versions",
-      "view": "Voir dans le cockpit"
+      "view": "Voir dans le cockpit",
+      "version": "Version"
     },
     "cockpit": {
       "pin": "Épingler en haut",
@@ -162,7 +164,36 @@
       "ciPassing": "CI réussie",
       "ciPending": "CI en cours"
     },
-    "title": "Centre des tâches"
+    "title": "Centre des tâches",
+    "finish": {
+      "ci": "CI non validée",
+      "missing": "PR absente de la fiche de livraison",
+      "notInReview": "Pas encore en révision",
+      "ready": "Prêt à clôturer",
+      "rerun": "L’instruction sera renvoyée au coordinateur et l’étape passera au statut « En cours ».",
+      "reset": "Le statut de cette étape sera réinitialisé. Les modifications du code seront conservées.",
+      "review": "Relecture croisée non validée",
+      "risks": "Risques non résolus ({{count}})",
+      "running": "Session en cours",
+      "stages": "À terminer : {{stages}}",
+      "todos": "Tâches ou brouillons en attente ({{count}})",
+      "tracking": "Suivi incomplet : {{stages}}",
+      "unknown": "État de la PR inconnu",
+      "unmerged": "PR non fusionnée"
+    },
+    "todos": {
+      "title": "Tâches",
+      "new": "Nouvelle tâche",
+      "add": "Ajouter",
+      "draft": "Brouillon : {{title}}",
+      "failed": "Impossible de charger les tâches"
+    },
+    "versionPicker": {
+      "custom": "Nouvelle version",
+      "invalid": "Saisissez une version comme 2.4.0 ou 240.",
+      "none": "Sans version"
+    },
+    "searchPlaceholder": "Rechercher par ID, titre, version ou dépôt"
   },
   "workspaceCoordinator": {
     "create": "Nouvelle conversation principale",

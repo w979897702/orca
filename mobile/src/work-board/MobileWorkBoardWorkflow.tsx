@@ -1,3 +1,9 @@
+import { workFinishBlockers } from '../../../src/shared/work-items/work-finish-blockers'
+import { pendingTodoIds } from '../../../src/shared/work-items/mobile-work-board'
+import { PlayIcon } from '../ui/icons/icon-set'
+import { finishLabels } from './mobile-finish-check'
+import { workStageLabels } from './work-board-workflow'
+import { MobileWorkBoardStageActions } from './MobileWorkBoardStageActions'
 import { MobileWorkBoardTrackingMenu } from './MobileWorkBoardTrackingMenu'
 import { WorkWorkflowOptions } from './WorkWorkflowOptions'
 import { EMPTY_PR_STATUSES, prStatusLabel, itemPrs } from './mobile-cockpit'
@@ -10,6 +16,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import {
   mainTrackStages,
+  nextWorkStage,
   trackingTrackStages,
   hasTrackingProgress,
   isTrackingTrackSkipped,
@@ -133,7 +140,34 @@ export function MobileWorkBoardWorkflow({
       ? picker
       : null
   const status = selectedStage ? (item.workflowStages?.[selectedStage]?.status ?? 'idle') : 'idle'
-  const rerun = status === 'done' || status === 'in_progress'
+  const labels = workStageLabels(t, preset)
+  const todoIds = actions?.todos?.data ? pendingTodoIds(actions.todos.data) : undefined
+  const count = confirmation?.ids?.length ?? todoIds?.length ?? item.todoCount
+  const missing = finishLabels(
+    t,
+    preset,
+    workFinishBlockers({ ...item, todoCount: count }, prStatuses)
+  )
+  const execute = (id: WorkflowStageId) =>
+    void run((api, current) => api.runStage(item, id, current))
+  function shortcut(ids: readonly WorkflowStageId[]) {
+    if (disabled) {
+      return null
+    }
+    const next = nextWorkStage(
+      { workflowPreset: preset, workflowStages: item.workflowStages ?? {} },
+      ids
+    )?.next
+    return next ? (
+      <Button
+        size="sm"
+        variant="secondary"
+        icon={PlayIcon}
+        label={t('workBoard.stages.next', 'Run: {{stage}}', { stage: labels[next] })}
+        onPress={() => execute(next)}
+      />
+    ) : null
+  }
   const strip = (ids: readonly WorkflowStageId[]) => (
     <MobileWorkBoardStageStrip
       item={item}
@@ -145,16 +179,23 @@ export function MobileWorkBoardWorkflow({
   )
   return (
     <>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.detailContent}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.detailContent}
+      >
         {children}
         {!item.directDirectory && (
           <>
-            <Text style={styles.deliveryLabel}>
-              {preset === 'standard'
-                ? t('workBoard.stages.feature', 'Feature')
-                : t('workBoard.stages.label', 'Workflow stages')}{' '}
-              · {stages.length}
-            </Text>
+            <View style={styles.trackHeading}>
+              <Text style={[styles.deliveryLabel, styles.flex]}>
+                {preset === 'standard'
+                  ? t('workBoard.stages.feature', 'Feature')
+                  : t('workBoard.stages.label', 'Workflow stages')}{' '}
+                · {stages.length}
+              </Text>
+              {shortcut(stages)}
+            </View>
             {strip(stages)}
             {preset === 'standard' && (
               <>
@@ -169,6 +210,7 @@ export function MobileWorkBoardWorkflow({
                           )
                       : `${t('workBoard.stages.tracking', 'Tracking')} · ${tracking.length}`}
                   </Text>
+                  {!collapsed && shortcut(tracking)}
                   {collapsed && !skipped ? (
                     <Button
                       variant="secondary"
@@ -207,55 +249,16 @@ export function MobileWorkBoardWorkflow({
                   onError={setNotice}
                 />
                 {!ended && !item.stageContext?.archived && (
-                  <>
-                    <Button
-                      variant="primary"
-                      disabled={disabled}
-                      label={
-                        rerun
-                          ? t('workBoard.panel.rerun', 'Run again')
-                          : t('workBoard.stages.run', 'Run this stage')
-                      }
-                      onPress={() =>
-                        void run((api, current) => api.runStage(item, selectedStage, current))
-                      }
-                    />
-                    <View style={styles.formChips}>
-                      {status !== 'done' && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          label={t('workBoard.stages.markDone', 'Mark as done')}
-                          disabled={disabled}
-                          onPress={() =>
-                            void run((api) => api.setStage(item, selectedStage, 'done'), false)
-                          }
-                        />
-                      )}
-                      {status !== 'skipped' && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          label={t('workBoard.stages.skip', 'Skip this stage')}
-                          disabled={disabled}
-                          onPress={() =>
-                            void run((api) => api.setStage(item, selectedStage, 'skipped'), false)
-                          }
-                        />
-                      )}
-                      {status !== 'idle' && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          label={t('workBoard.stages.reset', 'Reset to not started')}
-                          disabled={disabled}
-                          onPress={() =>
-                            void run((api) => api.setStage(item, selectedStage, 'idle'), false)
-                          }
-                        />
-                      )}
-                    </View>
-                  </>
+                  <MobileWorkBoardStageActions
+                    key={selectedStage + (item.workflowStages?.[selectedStage]?.updatedAt ?? '')}
+                    name={labels[selectedStage]}
+                    status={status}
+                    disabled={disabled}
+                    execute={() => execute(selectedStage)}
+                    setStatus={(value) =>
+                      void run((api) => api.setStage(item, selectedStage, value), false)
+                    }
+                  />
                 )}
               </View>
             )}
@@ -323,28 +326,37 @@ export function MobileWorkBoardWorkflow({
         )}
       </ScrollView>
       {!ended && (
-        <View style={styles.deliveryActions}>
-          <View style={styles.flex}>
-            <Button
-              size="compact"
-              variant="secondary"
-              label={t('workBoard.delivery.return', 'Return to in progress')}
-              disabled={disabled || item.status === 'in_progress'}
-              onPress={() => update({ status: 'in_progress' })}
-            />
-          </View>
-          <View style={styles.flex}>
-            <Button
-              size="compact"
-              variant="primary"
-              label={t('workBoard.delivery.confirm', 'Confirm delivery (mark done)')}
-              disabled={disabled}
-              onPress={() => {
-                if (item.version) {
-                  setConfirmation({ version: item.version })
-                }
-              }}
-            />
+        <View>
+          <ScrollView style={styles.finishCheck} nestedScrollEnabled>
+            <Text style={missing.length ? styles.deliveryLabel : styles.finishReady}>
+              {missing.length
+                ? missing.join(' · ')
+                : t('workBoard.finish.ready', 'Ready to complete')}
+            </Text>
+          </ScrollView>
+          <View style={styles.deliveryActions}>
+            <View style={styles.flex}>
+              <Button
+                size="compact"
+                variant="secondary"
+                label={t('workBoard.delivery.return', 'Return to in progress')}
+                disabled={disabled || item.status === 'in_progress'}
+                onPress={() => update({ status: 'in_progress' })}
+              />
+            </View>
+            <View style={styles.flex}>
+              <Button
+                size="compact"
+                variant="primary"
+                label={t('workBoard.delivery.confirm', 'Confirm delivery (mark done)')}
+                disabled={disabled || actions?.todos?.loading}
+                onPress={() => {
+                  if (item.version) {
+                    setConfirmation({ version: item.version, ids: todoIds })
+                  }
+                }}
+              />
+            </View>
           </View>
         </View>
       )}
@@ -352,12 +364,8 @@ export function MobileWorkBoardWorkflow({
         visible={!!confirmation && !ended}
         title={t('workBoard.delivery.confirm', 'Confirm delivery (mark done)')}
         message={
-          confirmation?.ids
-            ? t(
-                'workBoard.native.thereAreValue0OpenTodosOrDraftsCompleteThisWork',
-                'There are {{value0}} open to-dos or drafts. Complete this Work?',
-                { value0: confirmation?.ids.length }
-              )
+          missing.length
+            ? missing.join('\n')
             : t(
                 'workBoard.panel.confirmDelivery',
                 'Mark {{identifier}} as done and remove it from active Work?',

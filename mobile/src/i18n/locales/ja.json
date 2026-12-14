@@ -14,7 +14,6 @@
       "crossReviewOff": "オフ",
       "crossReviewRequired": "必須",
       "waitingReply": "返信待ち",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "未完了のタスクまたは下書きが {{value0}} 件あります。この作業を完了しますか？",
       "crossReviewAuto": "必要に応じて（500行以上）",
       "unknownGit": "Git 状態を確認中",
       "dirtyGit": "未コミットまたは未プッシュの変更あり",
@@ -64,7 +63,9 @@
       "trackingActions": "トラッキングの操作",
       "skipTracking": "トラッキングなし（全段階をスキップ）",
       "skipTrackingAction": "全3段階をスキップ",
-      "skipTrackingConfirm": "トラッキングはすでに始まっています。「トラッキングなし」を選ぶと、トラッキングの全3段階がスキップ済みになります。続けますか？"
+      "skipTrackingConfirm": "トラッキングはすでに始まっています。「トラッキングなし」を選ぶと、トラッキングの全3段階がスキップ済みになります。続けますか？",
+      "more": "ステージの操作",
+      "next": "実行：{{stage}}"
     },
     "delivery": {
       "review": "クロスレビュー",
@@ -117,7 +118,8 @@
       "qa": "テスト開始",
       "release": "リリース",
       "title": "リリースカレンダー",
-      "view": "コックピットで表示"
+      "view": "コックピットで表示",
+      "version": "バージョン"
     },
     "cockpit": {
       "pin": "上部に固定",
@@ -162,7 +164,36 @@
       "ciPassing": "CI 成功",
       "ciPending": "CI 実行中"
     },
-    "title": "タスクセンター"
+    "title": "タスクセンター",
+    "finish": {
+      "ci": "CI 未確認",
+      "missing": "納品シートに PR 未登録",
+      "notInReview": "レビュー前",
+      "ready": "完了条件を満たしています",
+      "rerun": "コーディネーターに指示を再送し、このステージの状態を進行中に変更します。",
+      "reset": "このステージの状態をリセットします。コードの変更は残ります。",
+      "review": "相互レビュー未承認",
+      "risks": "未解決のリスク {{count}} 件",
+      "running": "セッション実行中",
+      "stages": "未完了：{{stages}}",
+      "todos": "未完了のタスクまたは下書き {{count}} 件",
+      "tracking": "トラッキング未完了：{{stages}}",
+      "unknown": "PR の状態が不明",
+      "unmerged": "PR 未マージ"
+    },
+    "todos": {
+      "title": "タスク",
+      "new": "新しいタスク",
+      "add": "追加",
+      "draft": "下書き：{{title}}",
+      "failed": "タスクを読み込めませんでした"
+    },
+    "versionPicker": {
+      "custom": "新しいバージョン",
+      "invalid": "2.4.0 または 240 のようにバージョンを入力してください。",
+      "none": "バージョンなし"
+    },
+    "searchPlaceholder": "ID、タイトル、バージョン、リポジトリで検索"
   },
   "workspaceCoordinator": {
     "create": "メイン会話を作成",

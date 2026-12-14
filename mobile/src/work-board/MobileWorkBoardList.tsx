@@ -1,3 +1,7 @@
+import {
+  workVersionLabel,
+  type ReleaseVersionEntry
+} from '../../../src/shared/work-items/release-calendar'
 import { workDocUpdates, type DocWatchSnapshot } from '../../../src/shared/work-items/doc-watch'
 import { docKindLabel } from '../../../src/shared/work-items/doc-watch-labels'
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native'
@@ -10,7 +14,9 @@ import { itemPrs } from './mobile-cockpit'
 import { workStageProgress } from './work-board-workflow'
 import type { WorkPrStatuses } from '../../../src/shared/work-items/pr-status'
 import type { CockpitEntry } from './mobile-cockpit'
+const emptyVersions: ReleaseVersionEntry[] = []
 type CardActions = {
+  versionOptions?: ReleaseVersionEntry[]
   docWatch?: DocWatchSnapshot
   prs: WorkPrStatuses
   unreadIds?: ReadonlySet<string>
@@ -21,6 +27,7 @@ type CardActions = {
 
 function TaskCard({
   item,
+  versionOptions = emptyVersions,
   tile = false,
   prs,
   docWatch,
@@ -32,6 +39,7 @@ function TaskCard({
   const t = useMobileTranslation(),
     c = useUiColors(),
     s = useUiStyles(workBoardStylesSheet)
+  const versionLabel = workVersionLabel(item.group, versionOptions)
   const alerts = itemPrs(item, prs).filter(({ pr }) => pr.needsAttention)
   const unread = Boolean(unreadIds?.has(item.id))
   const status = workBoardStatusLabel(item.status, t)
@@ -44,7 +52,7 @@ function TaskCard({
     item.waiting && t('workBoard.native.waitingReply', 'Awaiting reply'),
     item.autoPilotUntil && t('workBoard.pilot.badge', 'Auto-advancing')
   ]
-  const progress = workStageProgress(item, t)
+  const progress = workStageProgress(item, t, tile)
   const context =
     progress ||
     item.repos.join(' · ') ||
@@ -70,9 +78,9 @@ function TaskCard({
           </View>
           <View style={s.metaLine}>
             {tile && <Text style={s.shortId}>{item.identifier.replace(/^WORK-/, '#')}</Text>}
-            {!tile && !!item.group && (
+            {!tile && !!versionLabel && (
               <Text numberOfLines={1} style={[s.miniTag, s.groupTag]}>
-                {item.group}
+                {versionLabel}
               </Text>
             )}
             {[...new Set(workDocUpdates(item, docWatch).map((e) => e.kind))].map((kind) => (
@@ -90,7 +98,10 @@ function TaskCard({
                 {t('workBoard.sentinel.reviewChanges', 'Review changes requested')}
               </Text>
             )}
-            <Text numberOfLines={1} style={[s.microSummary, tile && s.tileSummary]}>
+            <Text
+              numberOfLines={progress && item.workflowPreset === 'standard' ? undefined : 1}
+              style={[s.microSummary, tile && s.tileSummary]}
+            >
               {summary}
             </Text>
           </View>
@@ -99,7 +110,7 @@ function TaskCard({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('common.details', 'Details')}
-        hitSlop={3}
+        hitSlop={8}
         style={[s.infoTarget, tile && s.tileInfo]}
         onPress={() => details(item)}
       >

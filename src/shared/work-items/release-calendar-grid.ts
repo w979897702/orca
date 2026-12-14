@@ -26,7 +26,7 @@ export function mergeCalendarMonthEvents(
     }
   }
   for (const entry of manualVersions) {
-    const version = normalizeVersionKey(entry.version)
+    const version = normalizeVersionKey(entry.label)
     if (!version) {
       continue
     }

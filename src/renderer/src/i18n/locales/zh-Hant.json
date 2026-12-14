@@ -35469,7 +35469,7 @@
       "view": "在指揮艙檢視",
       "manual": "手動維護日期",
       "inherit": "留空的節點沿用飛書日期。",
-      "version": "版本號",
+      "version": "版本",
       "remove": "移除手動覆寫",
       "overview": "發版總覽",
       "editDates": "編輯日期",
@@ -35508,6 +35508,25 @@
       "badge": "自動推進",
       "until": "自動至 {{stage}}",
       "off": "自動駕駛 · 關"
+    },
+    "finish": {
+      "check": "交付檢查 · 缺 {{count}} 項",
+      "ci": "CI 尚未通過",
+      "confirm": "{{identifier}} 仍有未解決項目，確定完成？",
+      "docs": "檢查文件更新",
+      "missing": "交付單未登記 PR",
+      "notInReview": "尚未進入待決定",
+      "ready": "已符合完成條件",
+      "rerun": "將重新傳送指令給主控，並將此階段改為進行中。",
+      "reset": "將清除此階段的狀態，保留既有程式碼變更。",
+      "review": "交叉複核未通過",
+      "risks": "未解風險 {{count}} 項",
+      "running": "工作階段執行中",
+      "stages": "未完成：{{stages}}",
+      "todos": "未完成待辦或草稿 {{count}} 項",
+      "tracking": "埋點未完成：{{stages}}",
+      "unknown": "PR 狀態不明",
+      "unmerged": "PR 未合併"
     },
     "delivery": {
       "title": "交付單",
@@ -35603,7 +35622,9 @@
       "addRepository": "新增儲存庫",
       "bindSimulator": "綁定模擬器",
       "undo": "復原",
-      "taskCenter": "任務中心"
+      "taskCenter": "任務中心",
+      "searchBoard": "搜尋編號、標題、版本…",
+      "save": "儲存"
     },
     "projectUnavailable": "Work 專案暫時無法使用",
     "title": "任務中心",
@@ -35782,6 +35803,11 @@
         "linkMenu": "本機 HTML 連結選單",
         "mobileHtml": "手機 / 本機 HTML 預覽"
       }
+    },
+    "versionPicker": {
+      "custom": "新版本號",
+      "invalid": "請輸入有效版本號，例如 2.4.0 或 240。",
+      "none": "無版本"
     }
   }
 }

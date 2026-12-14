@@ -1,3 +1,7 @@
+import type { ConfirmationDialogContextValue } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
+import { workFinishBlockers } from '../../../../shared/work-items/work-finish-blockers'
+import { WorkBoardFinishCheck } from './WorkBoardFinishCheck'
 import { boardRpc, type Item } from './work-board-rpc'
 import type { WorkPatch } from './WorkItemProperties'
 import type { Translate } from '@/i18n/use-translate'
@@ -200,7 +204,9 @@ export async function updateBoardItem(
   item: Item,
   patch: WorkPatch,
   t: Translate,
-  refresh: () => Promise<void>
+  refresh: () => Promise<void>,
+  prs: WorkPrStatuses,
+  confirm: ConfirmationDialogContextValue
 ) {
   let confirmedTodoIds: string[] | undefined
   if (patch.status === 'done' && item.status !== 'done') {
@@ -209,15 +215,22 @@ export async function updateBoardItem(
       ...todos.filter((todo) => !todo.completedAt).map((todo) => `${todo.id}:${todo.revision}`),
       ...pendingCreations.map((p) => `draft:${p.requestId}`)
     ]
+    const blockers = workFinishBlockers({ ...item, todoCount: confirmedTodoIds.length }, prs)
     if (
-      confirmedTodoIds.length &&
-      !window.confirm(
-        t(
-          'workBoard.native.thereAreValue0OpenTodosOrDraftsCompleteThisWork',
-          'There are {{value0}} open to-dos or drafts. Complete this Work?',
-          { value0: confirmedTodoIds.length }
-        )
-      )
+      blockers.length &&
+      !(await confirm({
+        title: t('workBoard.finish.confirm', 'Complete {{identifier}} with outstanding items?', {
+          identifier: item.identifier
+        }),
+        description: item.title,
+        details: (
+          <div className="scrollbar-sleek max-h-60 overflow-y-auto">
+            <WorkBoardFinishCheck blockers={blockers} preset={item.workflowPreset} />
+          </div>
+        ),
+        confirmLabel: t('workBoard.native.confirmDone', 'Confirm completion'),
+        ignoresOpeningGesture: true
+      }))
     ) {
       return
     }

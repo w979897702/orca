@@ -9,6 +9,32 @@ import {
 import { docWatchStatus, docReasonLabel } from '../../../../shared/work-items/doc-watch-labels'
 import { docWatchControls, workDocUpdates } from '../../../../shared/work-items/doc-watch'
 
+export function CheckDocumentUpdates({
+  workId,
+  refresh,
+  compact = false
+}: {
+  workId: string
+  refresh: () => Promise<void>
+  compact?: boolean
+}) {
+  const t = useTranslate()
+  return (
+    <Action
+      size="xs"
+      variant={compact ? 'ghost' : 'outline'}
+      run={async () => {
+        await boardRpc('docWatch.refresh', { targets: [workId], force: true })
+        await refresh()
+      }}
+    >
+      {compact
+        ? t('workBoard.finish.docs', 'Check document updates')
+        : t('workBoard.docWatch.check', 'Check for updates')}
+    </Action>
+  )
+}
+
 export function WorkBoardDocWatchBanner({
   item,
   workspace,
@@ -37,15 +63,7 @@ export function WorkBoardDocWatchBanner({
       <section className="mb-3 grid gap-1 text-xs">
         <div className="flex items-center justify-between">
           <strong>{t('workBoard.sentinel.watch', 'Document watch')}</strong>
-          <Action
-            size="xs"
-            run={async () => {
-              await boardRpc('docWatch.refresh', { targets: [workId], force: true })
-              await refresh()
-            }}
-          >
-            {t('workBoard.docWatch.check', 'Check for updates')}
-          </Action>
+          <CheckDocumentUpdates workId={workId} refresh={refresh} />
         </div>
         {entries.map((e) => (
           <div key={e.url} className="flex items-center gap-2">

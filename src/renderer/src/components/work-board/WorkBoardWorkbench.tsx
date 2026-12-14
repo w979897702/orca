@@ -1,3 +1,5 @@
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { workFinishBlockers } from '../../../../shared/work-items/work-finish-blockers'
 import type { SessionFocusRequest } from './use-cockpit-session'
 import { trackBoardUsage, withBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { WorkBoardDocWatchBanner } from './WorkBoardDocWatchBanner'
@@ -81,6 +83,7 @@ export function WorkBoardWorkbench({
   )
   const [deleting, setDeleting] = useState(false)
   const [simulatorsOpen, setSimulatorsOpen] = useState(false)
+  const confirm = useConfirmationDialog()
   const [tab, setTab] = useState('overview')
   async function openWorkspace() {
     if (!session) {
@@ -98,15 +101,12 @@ export function WorkBoardWorkbench({
     setDetails(false)
   }
   async function save(patch: WorkPatch) {
-    await updateBoardItem(item, patch, t, refresh)
+    await updateBoardItem(current, patch, t, refresh, data.prs, confirm)
   }
   function editDescription() {
     if (!draft) {
-      setDraft({
-        title: item.title,
-        description: item.description,
-        original: { title: item.title, description: item.description }
-      })
+      const original = { title: item.title, description: item.description }
+      setDraft({ ...original, original })
     }
   }
   async function saveDraft() {
@@ -139,30 +139,29 @@ export function WorkBoardWorkbench({
     ...item,
     waiting: activity?.waiting || item.waiting || !!item.display?.pendingQuestionThreadIds?.length
   }
+  const blockers = workFinishBlockers(current, data.prs)
+  function showDetails(next: 'overview' | 'delivery' | 'environment') {
+    setTab(next)
+    setDetails(true)
+  }
   const detailsLabel = t('workBoard.native.details', 'Details')
   return (
     <section aria-label={item.identifier} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <WorkBoardWorkbenchHeader
-        item={item}
+        blockerCount={blockers.length}
+        openDelivery={() => showDetails('delivery')}
+        {...{ item, session, details, readOnly, openWorkspace, nextDecision, otherDecisions }}
         prs={data.prs}
-        session={session}
-        details={details}
-        readOnly={readOnly}
         toggleDetails={() => setDetails(!details)}
-        openWorkspace={openWorkspace}
         onStartCoordinator={primaryWorktreeId && !item.orcaCoordinator ? onStarted : undefined}
         confirmDone={() => save({ status: 'done' })}
         onDelete={() => setDeleting(true)}
-        nextDecision={nextDecision}
-        otherDecisions={otherDecisions}
       />
       <WorkBoardDocWatchBanner refresh={refresh} item={item} workspace={workspace} />
       {!item.directDirectory && (
         <WorkBoardStageStrip
           key={item.workflowPreset}
-          item={item}
-          takeFirstStageRequest={takeFirstStageRequest}
-          workspace={workspace}
+          {...{ blockers, item, takeFirstStageRequest, workspace, refresh }}
           codexSessions={(item.orcaSessions ?? []).filter((s) => {
             const key = workSessionKey(s)
             const agent =
@@ -178,14 +177,12 @@ export function WorkBoardWorkbench({
               editDescription()
             }
 
-            setTab(nextTab)
-            setDetails(true)
+            showDetails(nextTab)
           }}
           selectChat={(key) => {
             selectSession(key, true)
             setDetails(false)
           }}
-          refresh={refresh}
         />
       )}
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
@@ -248,7 +245,7 @@ export function WorkBoardWorkbench({
               />
             ) : null}
             <fieldset disabled={readOnly} className="min-w-0">
-              <WorkItemProperties item={item} data={data} save={save}>
+              <WorkItemProperties {...{ item, save }}>
                 <WorkItemSimulators
                   item={item}
                   space={workspace}
@@ -361,6 +358,9 @@ export function WorkBoardWorkbench({
             </TabsContent>
             <TabsContent value="delivery">
               <WorkBoardDeliveryTab
+                {...{ blockers, item, workspace, refresh }}
+                openTodos={() => showDetails('overview')}
+                updateStatus={(status) => save({ status })}
                 runDataReview={async () => {
                   const { session } = await boardRpc('runDataReview', { workId: item.id })
                   await refresh()
@@ -368,9 +368,6 @@ export function WorkBoardWorkbench({
                   selectSession(workSessionKey(session), true)
                 }}
                 prs={data.prs}
-                item={item}
-                workspace={workspace}
-                refresh={refresh}
               />
             </TabsContent>
             <TabsContent value="environment">

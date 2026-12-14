@@ -14,7 +14,6 @@
       "crossReviewOff": "Desactivada",
       "crossReviewRequired": "Obligatoria",
       "waitingReply": "Esperando respuesta",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "Quedan {{value0}} tareas o borradores pendientes. ¿Completar este trabajo?",
       "crossReviewAuto": "Según sea necesario (≥500 líneas)",
       "unknownGit": "Estado de Git pendiente",
       "dirtyGit": "Cambios sin confirmar o sin enviar",
@@ -64,7 +63,9 @@
       "trackingActions": "Acciones de seguimiento",
       "skipTracking": "Sin seguimiento (omitir todas las etapas)",
       "skipTrackingAction": "Omitir las 3 etapas",
-      "skipTrackingConfirm": "El seguimiento ya ha comenzado. Si eliges «Sin seguimiento», las 3 etapas de seguimiento se marcarán como omitidas. ¿Continuar?"
+      "skipTrackingConfirm": "El seguimiento ya ha comenzado. Si eliges «Sin seguimiento», las 3 etapas de seguimiento se marcarán como omitidas. ¿Continuar?",
+      "more": "Acciones de la etapa",
+      "next": "Ejecutar: {{stage}}"
     },
     "delivery": {
       "review": "Revisión cruzada",
@@ -117,7 +118,8 @@
       "qa": "Pruebas",
       "release": "Lanzamiento",
       "title": "Calendario de versiones",
-      "view": "Ver en el panel de control"
+      "view": "Ver en el panel de control",
+      "version": "Versión"
     },
     "cockpit": {
       "pin": "Fijar arriba",
@@ -162,7 +164,36 @@
       "ciPassing": "CI superada",
       "ciPending": "CI en curso"
     },
-    "title": "Centro de tareas"
+    "title": "Centro de tareas",
+    "finish": {
+      "ci": "CI sin verificar",
+      "missing": "Falta el PR en la entrega",
+      "notInReview": "Aún sin revisar",
+      "ready": "Listo para finalizar",
+      "rerun": "Se reenviará la instrucción al coordinador y la etapa pasará a estar en curso.",
+      "reset": "Se restablecerá el estado de la etapa. Se conservarán los cambios en el código.",
+      "review": "Revisión cruzada sin aprobar",
+      "risks": "Riesgos pendientes ({{count}})",
+      "running": "Sesión en curso",
+      "stages": "Sin completar: {{stages}}",
+      "todos": "Tareas o borradores pendientes ({{count}})",
+      "tracking": "Seguimiento incompleto: {{stages}}",
+      "unknown": "Estado del PR desconocido",
+      "unmerged": "PR sin fusionar"
+    },
+    "todos": {
+      "title": "Tareas",
+      "new": "Nueva tarea",
+      "add": "Añadir",
+      "draft": "Borrador: {{title}}",
+      "failed": "No se pudieron cargar las tareas"
+    },
+    "versionPicker": {
+      "custom": "Nueva versión",
+      "invalid": "Introduce una versión como 2.4.0 o 240.",
+      "none": "Sin versión"
+    },
+    "searchPlaceholder": "Buscar por ID, título, versión o repositorio"
   },
   "workspaceCoordinator": {
     "create": "Nueva conversación principal",

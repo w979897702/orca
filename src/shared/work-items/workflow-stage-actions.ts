@@ -1,7 +1,16 @@
 import type { DeliveryScope } from './delivery-scope'
 
+export const stageCollaboration = [
+  '- 派工写明工作树路径、可改目录、共享文件和契约归属、所需验证证据及是否允许提交或推进阶段。',
+  '- 独立只读调研和排查默认可并行。同一工作树不按平台默认并行写入。只有契约已定、目录严格互斥且指定唯一一人负责共享文件、暂存和提交时才可并行写入。',
+  '- worker_done succeeded 只表示任务已执行。主控须阅读本阶段要求的复核和验收结论，确认通过才放行。验收和复验证据注明 commit、工作树状态或实际构建版本。代码或需求变化后按最新版复验受影响部分，不得复用过期构建证据。',
+  '- 独立交叉复核未通过、UI 或埋点验收发现差异或检查失败时，须有本阶段写入授权、明确依据（PRD、Figma、埋点 YAML、契约或既有检查）且不扩大范围，才可带复现条件、期望值、证据和版本交原实现者修复，由原评审或验收方复验。仅验收时只报告。',
+  '- 每阶段最多返工 2 轮（每轮含修改和复验），任务记录写明轮次、版本、复验结论和未解决项。两轮仍未通过或同一问题复发且无新证据时，暂停等用户决定。',
+  '- 遇到方案歧义、关键方案取舍、范围变化、需协助登录时，以及数据库变更、git merge 或 PR 合入前，必须暂停等用户决定。'
+].join('\n')
+
 export const trackingReviewCompletion =
-  '创建 PR 不代表埋点评审完成，PR 仍需 DA review 并合入（merge）。严禁在提 PR 后自动将 tracking_review 标为 done；必须等 PR 已合入且用户明确确认完成（或由用户在界面手动操作完成）后，才算本阶段完成。'
+  '提 PR 后保持 in_progress，禁止自动完成。DA review、PR 合入且用户明确确认（含手动完成）后才能标为 done。'
 
 export const instructions = {
   prd_design_review: [
@@ -114,7 +123,7 @@ function baseAction(stage: WorkflowStageId, mediaPrep?: boolean, mobileWorkflow?
     if (stage === 'tracking_implement') {
       return [
         '开工派工前必须实查本地 tracking 仓最新 main，按业务、模块和页面关键词跨版本检索 YAML，禁止只搜当前版本号目录或凭历史记录、旧印象跳过。',
-        '查到对应定稿 YAML（ready 或已合入的 spec）时，按工作区 AGENTS.md 的 code 路由派发 Android（android-tracking-dsl-v2）和 iOS（ios-tracking-dsl-v2）双端埋点接线，不新增单测。对应页面或入口代码已存在即可与功能主轨并行，无需等待功能开发标为 done。',
+        '查到对应定稿 YAML（ready 或已合入的 spec）时，按工作区 AGENTS.md 的 code 路由派发 Android（android-tracking-dsl-v2）和 iOS（ios-tracking-dsl-v2）双端埋点接线，不新增单测。对应页面或入口代码已存在即可安排接线，无需等待功能开发标为 done。同一工作树内须满足并行写入条件。',
         '只有实查确认无对应定稿 YAML 或用户明确豁免，才允许在未接埋点时将 tracking_implement 标为 done。无法核查时不得视为无定稿。'
       ].join('\n')
     }

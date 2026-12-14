@@ -155,7 +155,7 @@ export function normalizeGroup(group: string | null | undefined): string | null 
 }
 
 export function formatGroupLabel(group: string | null, t: Translate): string {
-  return group ?? t('workBoard.ungrouped', 'Ungrouped')
+  return group ?? t('workBoard.versionPicker.none', 'No version')
 }
 
 export function normalizeRepos(repos: readonly string[] | null | undefined): string[] {

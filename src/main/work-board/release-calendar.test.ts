@@ -176,7 +176,7 @@ describe('版本日历', () => {
     }))
     const manual = ['155', '1000', '140', '215'].map((version) => ({
       version,
-      label: version,
+      label: version === '1000' ? '10.0.0' : version,
       source: 'manual' as const
     }))
     const expected = ['1000', '220', '218', '215', '155', '150', '140', '135']

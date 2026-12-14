@@ -35530,6 +35530,25 @@
       "until": "Auto to {{stage}}",
       "off": "Auto-pilot · Off"
     },
+    "finish": {
+      "check": "Delivery check · {{count}} pending",
+      "ci": "CI not verified",
+      "confirm": "Complete {{identifier}} with outstanding items?",
+      "docs": "Check document updates",
+      "missing": "No PR on delivery sheet",
+      "notInReview": "Not in review",
+      "ready": "Ready to complete",
+      "rerun": "This resends the instruction to the coordinator and sets the stage to in progress.",
+      "reset": "This clears the stage status. It does not undo code changes.",
+      "review": "Cross-review not passed",
+      "risks": "Unresolved risks ({{count}})",
+      "running": "Session running",
+      "stages": "Incomplete: {{stages}}",
+      "todos": "Open to-dos or drafts ({{count}})",
+      "tracking": "Tracking incomplete: {{stages}}",
+      "unknown": "PR status unavailable",
+      "unmerged": "PR not merged"
+    },
     "delivery": {
       "title": "Delivery sheet",
       "pr": "Pull requests",
@@ -35695,7 +35714,6 @@
       "forceDirty": "Permanently delete uncommitted changes",
       "forceResidual": "Permanently delete the listed directories and their contents",
       "gitStatus": "Git status",
-      "group": "Group",
       "high": "High",
       "history": "History",
       "historyHint": "Completed and canceled",
@@ -35763,7 +35781,7 @@
       "safeCleanup": "Safe to clean",
       "save": "Save",
       "search": "Search",
-      "searchBoard": "Search ID, title, group…",
+      "searchBoard": "Search ID, title, version…",
       "session": "Session",
       "sessions": "Sessions",
       "sharedBindings": "Changes apply to all work items linked to this workspace.",
@@ -35774,14 +35792,12 @@
       "status": "Status",
       "taskCenter": "Task Center",
       "terminal": "Terminal",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "There are {{value0}} open to-dos or drafts. Complete this Work?",
       "title": "Title",
       "toDo": "To do",
       "todoDescription": "To-do description",
       "todoHeading": "To-dos",
       "todoTitle": "To-do title",
       "undo": "Undo",
-      "ungrouped": "Ungrouped",
       "unknownGit": "Git status pending",
       "unregisterDescription": "The repository files will stay on disk.",
       "unregisterRepository": "Remove registration",
@@ -35973,6 +35989,11 @@
         "linkMenu": "Local HTML link menu",
         "mobileHtml": "Mobile / Local HTML preview"
       }
+    },
+    "versionPicker": {
+      "custom": "New version",
+      "invalid": "Enter a version such as 2.4.0 or 240.",
+      "none": "No version"
     }
   }
 }

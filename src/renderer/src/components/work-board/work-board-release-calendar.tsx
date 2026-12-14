@@ -1,10 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  createContext,
+  useContext,
+  useMemo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState
+} from 'react'
 import { Badge } from '@/components/ui/badge'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import {
   compareReleaseVersions,
-  releaseVersionLabel,
+  workVersionOptions,
+  workVersionLabel,
+  releaseEventVersionLabel,
   releaseCalendarDay,
   releaseCountdown,
   type ReleaseCalendarState,
@@ -17,15 +28,41 @@ import {
 } from '../../../../shared/work-items/release-readiness'
 import { boardRpc, type Item } from './work-board-rpc'
 
+export const WorkVersions = createContext<ReleaseVersionEntry[]>([])
+export function useWorkVersionLabel(group: string | null) {
+  return workVersionLabel(group, useContext(WorkVersions))
+}
+export function VersionScope({
+  items,
+  calendar,
+  children
+}: {
+  items: Item[]
+  calendar?: ReleaseCalendarState
+  children: ReactNode
+}) {
+  const choices = useMemo(
+    () =>
+      workVersionOptions(
+        items.map((i) => i.groupName),
+        calendar?.versions ?? []
+      ),
+    [items, calendar?.versions]
+  )
+  return <WorkVersions.Provider value={choices}>{children}</WorkVersions.Provider>
+}
+
 export function boardVersions(items: Item[], calendar?: ReleaseCalendarState) {
   const rows = groupBoardVersions(items, calendar?.versions ?? [])
   const known = new Set(rows.map((row) => row.version))
   for (const event of calendar?.events ?? []) {
     if (event.version && !known.has(event.version)) {
+      const label = releaseEventVersionLabel(event.title)
+      if (!label || label.replaceAll('.', '') !== event.version) {
+        continue
+      }
       known.add(event.version)
-      rows.push(
-        emptyBoardVersion<Item>(event.version, releaseVersionLabel(event.title) ?? event.version)
-      )
+      rows.push(emptyBoardVersion<Item>(event.version, label))
     }
   }
   return rows.sort(compareReleaseVersions)

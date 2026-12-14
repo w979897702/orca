@@ -44,7 +44,7 @@ export function MobileWorkBoardFilters({
 
   const [searchOpen, setSearchOpen] = useState(false)
   const expanded = searchOpen || !!query
-  const searchLabel = t('workBoard.searchPlaceholder', 'Search ID, title, group, or repo')
+  const searchLabel = t('workBoard.searchPlaceholder', 'Search ID, title, version, or repo')
   return (
     <>
       <View style={styles.toolbar}>

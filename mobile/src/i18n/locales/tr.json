@@ -14,7 +14,6 @@
       "crossReviewOff": "Kapalı",
       "crossReviewRequired": "Zorunlu",
       "waitingReply": "Yanıt bekleniyor",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "{{value0}} açık görev veya taslak var. Bu iş tamamlansın mı?",
       "crossReviewAuto": "Gerektiğinde (≥500 satır)",
       "unknownGit": "Git durumu bekleniyor",
       "dirtyGit": "Commit edilmemiş veya gönderilmemiş değişiklikler",
@@ -64,7 +63,9 @@
       "trackingActions": "İzleme işlemleri",
       "skipTracking": "İzleme yok (tüm aşamaları atla)",
       "skipTrackingAction": "3 aşamayı da atla",
-      "skipTrackingConfirm": "İzleme zaten başladı. “İzleme yok” seçeneğini seçerseniz 3 izleme aşaması da atlandı olarak işaretlenir. Devam edilsin mi?"
+      "skipTrackingConfirm": "İzleme zaten başladı. “İzleme yok” seçeneğini seçerseniz 3 izleme aşaması da atlandı olarak işaretlenir. Devam edilsin mi?",
+      "more": "Aşama işlemleri",
+      "next": "Çalıştır: {{stage}}"
     },
     "delivery": {
       "review": "Çapraz inceleme",
@@ -117,7 +118,8 @@
       "qa": "Test başlangıcı",
       "release": "Yayın",
       "title": "Sürüm takvimi",
-      "view": "Kokpitte görüntüle"
+      "view": "Kokpitte görüntüle",
+      "version": "Sürüm"
     },
     "cockpit": {
       "pin": "En üste sabitle",
@@ -162,7 +164,36 @@
       "ciPassing": "CI başarılı",
       "ciPending": "CI çalışıyor"
     },
-    "title": "Görev merkezi"
+    "title": "Görev merkezi",
+    "finish": {
+      "ci": "CI doğrulanmadı",
+      "missing": "Teslim formunda PR yok",
+      "notInReview": "Henüz incelemede değil",
+      "ready": "Tamamlanmaya hazır",
+      "rerun": "Talimat koordinatöre yeniden gönderilir ve aşama devam ediyor olarak işaretlenir.",
+      "reset": "Bu aşamanın durumu sıfırlanır. Kod değişiklikleri korunur.",
+      "review": "Çapraz inceleme geçilmedi",
+      "risks": "Çözülmemiş riskler ({{count}})",
+      "running": "Oturum çalışıyor",
+      "stages": "Tamamlanmadı: {{stages}}",
+      "todos": "Açık görevler veya taslaklar ({{count}})",
+      "tracking": "İzleme tamamlanmadı: {{stages}}",
+      "unknown": "PR durumu bilinmiyor",
+      "unmerged": "PR birleştirilmedi"
+    },
+    "todos": {
+      "title": "Yapılacaklar",
+      "new": "Yeni görev",
+      "add": "Ekle",
+      "draft": "Taslak: {{title}}",
+      "failed": "Görevler yüklenemedi"
+    },
+    "versionPicker": {
+      "custom": "Yeni sürüm",
+      "invalid": "2.4.0 veya 240 gibi bir sürüm girin.",
+      "none": "Sürüm yok"
+    },
+    "searchPlaceholder": "Kimlik, başlık, sürüm veya depo ara"
   },
   "workspaceCoordinator": {
     "create": "Yeni ana sohbet",

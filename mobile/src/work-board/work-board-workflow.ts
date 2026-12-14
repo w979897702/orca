@@ -1,7 +1,10 @@
+import type { WorkTodoActions } from './use-mobile-work-todos'
 import { deliveryScopes, type DeliveryScope } from '../../../src/shared/work-items/delivery-scope'
 import type { Translate } from '../i18n/mobile-i18n'
 import type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
 import {
+  activeWorkStages,
+  currentWorkStage,
   standardProgress,
   workflowStageIds,
   type WorkflowStageId,
@@ -51,31 +54,35 @@ export function workReviewLabels(t: Translate) {
   }
 }
 
-export function workStageProgress(item: MobileWorkBoardItem, t: Translate) {
+export function workStageProgress(item: MobileWorkBoardItem, t: Translate, tile = false) {
   const preset = item.workflowPreset ?? 'standard'
   const stages: readonly WorkflowStageId[] = workflowStageIds[preset]
   const records = item.workflowStages
   if (preset === 'standard' && !item.directDirectory && item.workflowPreset) {
-    return standardProgress(
+    const labels = workStageLabels(t, preset)
+    const active = activeWorkStages({ workflowPreset: preset, workflowStages: records ?? {} })
+      .map((id) => labels[id])
+      .join(' + ')
+    const progress = standardProgress(
       records,
       item.deliveryScope,
       t('workBoard.stages.feature', 'Feature'),
       t('workBoard.stages.tracking', 'Tracking')
     )
+    return active ? [active, progress].join(tile ? '\n' : ' · ') : progress
   }
   if (!records || !stages.some((id) => records[id] && records[id].status !== 'idle')) {
     return null
   }
-  const active = stages
-    .filter((id) => records[id]?.status === 'in_progress')
-    .sort((a, b) => (records[b].updatedAt ?? '').localeCompare(records[a].updatedAt ?? ''))[0]
+  const active = currentWorkStage({ workflowPreset: preset, workflowStages: records })
   const index = stages.indexOf(active)
   return active
     ? `${workStageLabels(t, preset)[active]} · ${index + 1}/${stages.length}`
-    : `${stages.filter((id) => records[id]?.status === 'done').length}/${stages.length}`
+    : `${stages.filter((id) => ['done', 'skipped'].includes(records[id]?.status)).length}/${stages.length}`
 }
 
 export type WorkBoardPatch = {
+  groupName?: string | null
   status?: 'in_progress' | 'done'
   deliveryScope?: DeliveryScope
   workflowPreset?: WorkflowPreset
@@ -83,6 +90,7 @@ export type WorkBoardPatch = {
   confirmedTodoIds?: string[]
 }
 export type WorkBoardWorkflowActions = {
+  todos?: WorkTodoActions
   update: (
     id: string,
     version: number,

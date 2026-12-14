@@ -35469,7 +35469,7 @@
       "view": "在指挥舱查看",
       "manual": "手动维护日期",
       "inherit": "留空的节点沿用飞书日期。",
-      "version": "版本号",
+      "version": "版本",
       "remove": "删除手动覆盖",
       "overview": "发版总览",
       "editDates": "编辑日期",
@@ -35508,6 +35508,25 @@
       "badge": "自动推进",
       "until": "自动至 {{stage}}",
       "off": "自动驾驶 · 关"
+    },
+    "finish": {
+      "check": "交付检查 · 缺 {{count}} 项",
+      "ci": "CI 尚未通过",
+      "confirm": "{{identifier}} 仍有未解决项，确认完成？",
+      "docs": "检查文档更新",
+      "missing": "交付单未登记 PR",
+      "notInReview": "尚未进入待拍板",
+      "ready": "已满足收口条件",
+      "rerun": "将重新向主控发送指令，并把该阶段改为进行中。",
+      "reset": "将清空该阶段的状态，保留已有代码改动。",
+      "review": "交叉复核未通过",
+      "risks": "未解风险 {{count}} 项",
+      "running": "会话运行中",
+      "stages": "未完成：{{stages}}",
+      "todos": "未完成待办或草稿 {{count}} 项",
+      "tracking": "埋点未完结：{{stages}}",
+      "unknown": "PR 状态未知",
+      "unmerged": "PR 未合并"
     },
     "delivery": {
       "title": "交付单",
@@ -35640,7 +35659,6 @@
       "forceDirty": "强制删除此工作区的未提交修改",
       "forceResidual": "永久删除列出的残留目录及全部内容",
       "gitStatus": "Git 状态",
-      "group": "分组",
       "high": "高",
       "history": "历史任务",
       "historyHint": "已完成与已取消",
@@ -35708,7 +35726,7 @@
       "safeCleanup": "可安全清理",
       "save": "保存",
       "search": "搜索",
-      "searchBoard": "搜索编号、标题、分组…",
+      "searchBoard": "搜索编号、标题、版本…",
       "session": "会话",
       "sessions": "会话",
       "sharedBindings": "修改会影响共用此环境的所有工作项。",
@@ -35719,14 +35737,12 @@
       "status": "状态",
       "taskCenter": "任务中心",
       "terminal": "终端",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "仍有 {{value0}} 个未完成待办或草稿，确认完成 Work？",
       "title": "标题",
       "toDo": "待处理",
       "todoDescription": "待办描述",
       "todoHeading": "待办",
       "todoTitle": "待办标题",
       "undo": "撤销",
-      "ungrouped": "未分组",
       "unknownGit": "Git 状态待确认",
       "unregisterDescription": "仓库文件会保留在磁盘上。",
       "unregisterRepository": "删除登记",
@@ -35952,6 +35968,11 @@
         "linkMenu": "本地 HTML 链接菜单",
         "mobileHtml": "手机 / 本地 HTML 预览"
       }
+    },
+    "versionPicker": {
+      "custom": "新版本号",
+      "invalid": "请输入有效版本号，如 2.4.0 或 240。",
+      "none": "无版本"
     }
   }
 }

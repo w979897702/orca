@@ -2,6 +2,7 @@ import {
   instructions,
   serverChecks,
   stageAction,
+  stageCollaboration,
   type WorkflowStageId
 } from './workflow-stage-actions'
 export type { WorkflowStageId } from './workflow-stage-actions'
@@ -70,24 +71,36 @@ export function standardProgress(
   tracking: string
 ) {
   const progress = (ids: readonly WorkflowStageId[]) =>
-    `${ids.filter((id) => records?.[id]?.status === 'done').length}/${ids.length}`
+    `${ids.filter((id) => ['done', 'skipped'].includes(records?.[id]?.status ?? 'idle')).length}/${ids.length}`
   const main = `${feature} ${progress(standardMainTrackStages)}`
   return scope === 'server' || isTrackingTrackSkipped(records)
     ? main
     : `${main} · ${tracking} ${progress(standardTrackingTrackStages)}`
 }
 
-export function currentWorkStage(item: {
-  workflowPreset: WorkflowPreset
-  workflowStages: WorkflowStages
-}) {
+type StagedWork = { workflowPreset: WorkflowPreset; workflowStages: WorkflowStages }
+
+export function activeWorkStages(item: StagedWork): WorkflowStageId[] {
   const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
-  // 多个阶段同时运行时，展示最近一次启动的阶段。
-  return stages
-    .filter((id) => item.workflowStages[id]?.status === 'in_progress')
-    .sort((a, b) =>
-      (item.workflowStages[b].updatedAt ?? '').localeCompare(item.workflowStages[a].updatedAt ?? '')
-    )[0]
+  return stages.filter((id) => item.workflowStages[id]?.status === 'in_progress')
+}
+
+export function nextWorkStage(
+  item: StagedWork,
+  stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
+) {
+  if (stages.some((id) => item.workflowStages[id]?.status === 'in_progress')) {
+    return undefined
+  }
+  const next = stages.find((id) => (item.workflowStages[id]?.status ?? 'idle') === 'idle')
+  return next ? { next } : undefined
+}
+
+export function currentWorkStage(item: StagedWork) {
+  // 单阶段调用方沿用最近一次启动的阶段。
+  return activeWorkStages(item).sort((a, b) =>
+    (item.workflowStages[b].updatedAt ?? '').localeCompare(item.workflowStages[a].updatedAt ?? '')
+  )[0]
 }
 
 const reviewModeNames = {
@@ -157,19 +170,21 @@ export function autoPilotInstruction(
   return [
     `交付范围：${scopeBoundary[scope]}`,
     item.workflowPreset === 'standard' &&
-      '自动驾驶沿功能主轨顺序推进，埋点子轨单独并行，不阻塞功能开发与 UI 验收。',
+      scope !== 'server' &&
+      '自动驾驶沿功能主轨顺序推进。埋点子轨可独立推进，写入须遵守同一工作树的并行限制。',
     item.workflowPreset === 'standard' && isTrackingTrackStage(item.autoPilotUntil)
       ? `历史截止阶段 ${item.autoPilotUntil} 属于埋点子轨，请暂停并等待用户重新选择主轨截止阶段。`
       : `自动驾驶至 ${item.autoPilotUntil}（含该阶段）。仅对检查通过的主轨阶段运行 \`orca work stage set ${item.identifier} <stageId> done\`。`,
-    `推进前读取 \`orca work get ${item.identifier} --json\` 核对最新目标、交付范围、预设和进度。范围变化时先按最新边界调整指令。关闭自动驾驶、Work 已结束或已到达截止阶段时立即停止。按顺序跳过 done 和 skipped，在截止阶段以内将下一阶段标为 in_progress 并执行其指令。阶段顺序与要求如下：`,
+    `推进前读取 \`orca work get ${item.identifier} --json\` 核对最新目标、交付范围、预设和进度。范围变化时暂停，等用户确认后再调整指令。关闭自动驾驶、Work 已结束或已到达截止阶段时立即停止。按顺序跳过 done 和 skipped，在截止阶段以内将下一阶段标为 in_progress 并执行其指令。阶段顺序与要求如下：`,
     quickFixChecks(item, mobileWorkflow),
     ...mainTrackStages(item.workflowPreset).map(
       (id) => `- ${id}：${stageAction(scope, id, mediaPrep, mobileWorkflow)}`
     ),
-    '强制刹车红线：遇到以下任一情况，立即暂停并等待用户决定：① 需要用户做关键方案取舍；② 独立交叉复核未通过或打回超过 2 轮；③ UI 或埋点验收发现差异或失败；④ 准备执行 git merge、提 PR 合入、数据库变更，或需要用户协助登录。',
+    stageCollaboration,
+    '强制刹车红线：复核或验收未通过时不得自动推进到下一阶段。',
     item.workflowPreset === 'standard' &&
       scope !== 'server' &&
-      '⑤ 即将进入 review_deliver（复核与交付）时，若埋点子轨既未全部 done，也未标记无埋点（全部 skipped），必须立即暂停等待用户决定。',
+      '进入 review_deliver（复核与交付）前，若埋点子轨既未全部 done，也未标记无埋点（全部 skipped），必须立即暂停等待用户决定。',
     scope === 'server'
       ? `收尾前可用 \`orca work delivery set ${item.identifier} ...\` 填写服务端 PR、复核结论、PPE 验证结果与风险。`
       : `收尾前可用 \`orca work delivery set ${item.identifier} ...\` 填写 PR 链接、独立复核结论、UI 与埋点验收摘要及风险。`
@@ -229,7 +244,7 @@ export function workflowStageInstruction(
     `执行 ${item.identifier}「${item.title}」的「${title}」阶段。`,
     stage === 'review_deliver' &&
       item.workflowPreset === 'standard' &&
-      checkTracking &&
+      scope !== 'server' &&
       !isTrackingTrackSettled(item.workflowStages) &&
       `⚠️ 埋点子轨未完结：${incompleteTrackingStages(item.workflowStages)
         .map((id) => `${instructions[id][0]}(${item.workflowStages?.[id]?.status ?? 'idle'})`)
@@ -257,10 +272,10 @@ export function workflowStageInstruction(
       `当前工作区缺少 ${missing.join('、')} 仓库，请先按 manage-work-items 补加并等待 ready 后再修改。`,
     stageAction(scope, stage, workspace?.hasMediaPrep, mobileWorkflow),
     !item.autoPilotUntil && quickFixChecks(item, mobileWorkflow),
-    autoPilotInstruction(item, workspace?.hasMediaPrep, mobileWorkflow),
+    autoPilotInstruction(item, workspace?.hasMediaPrep, mobileWorkflow) || stageCollaboration,
     stage === 'tracking_review' && scope !== 'server'
       ? `注意：提 PR 不代表埋点评审完成（仍需 DA review 并合入 PR）。未经用户明确指示「完成」，禁止自动运行 \`orca work stage set ${item.identifier} tracking_review done\`；提完 PR 后保持 in_progress，向用户汇报 PR 链接并等待 review 与 merge。`
-      : `本阶段完成后可用 \`orca work stage set ${item.identifier} ${stage} done\` 更新进度。`
+      : `本阶段实际完成且检查通过后可用 \`orca work stage set ${item.identifier} ${stage} done\` 更新进度。跳过的阶段保留 skipped。`
   ]
     .filter(Boolean)
     .join('\n\n')

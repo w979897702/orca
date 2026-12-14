@@ -14,7 +14,6 @@
       "crossReviewOff": "關閉",
       "crossReviewRequired": "必做",
       "waitingReply": "待回覆",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "還有 {{value0}} 個未完成的待辦或草稿。要完成此工作項嗎？",
       "crossReviewAuto": "按需（≥500行）",
       "unknownGit": "正在確認 Git 狀態",
       "dirtyGit": "有未提交或未推送的變更",
@@ -64,7 +63,9 @@
       "trackingActions": "埋點操作",
       "skipTracking": "無埋點（略過所有埋點階段）",
       "skipTrackingAction": "略過全部 3 個階段",
-      "skipTrackingConfirm": "目前已有埋點進度，標記為「無埋點」會將 3 個埋點階段全部設為已略過，是否繼續？"
+      "skipTrackingConfirm": "目前已有埋點進度，標記為「無埋點」會將 3 個埋點階段全部設為已略過，是否繼續？",
+      "more": "階段操作",
+      "next": "執行：{{stage}}"
     },
     "delivery": {
       "review": "交叉複核",
@@ -117,7 +118,8 @@
       "qa": "提測",
       "release": "發版",
       "title": "版本日曆",
-      "view": "在指揮艙檢視"
+      "view": "在指揮艙檢視",
+      "version": "版本"
     },
     "cockpit": {
       "pin": "固定到頂部",
@@ -162,7 +164,36 @@
       "ciPassing": "CI 通過",
       "ciPending": "CI 執行中"
     },
-    "title": "任務中心"
+    "title": "任務中心",
+    "finish": {
+      "ci": "CI 尚未通過",
+      "missing": "交付單未登記 PR",
+      "notInReview": "尚未進入待決定",
+      "ready": "已符合完成條件",
+      "rerun": "將重新傳送指令給主控，並將此階段改為進行中。",
+      "reset": "將清除此階段的狀態，保留既有程式碼變更。",
+      "review": "交叉複核未通過",
+      "risks": "未解風險 {{count}} 項",
+      "running": "工作階段執行中",
+      "stages": "未完成：{{stages}}",
+      "todos": "未完成待辦或草稿 {{count}} 項",
+      "tracking": "埋點未完成：{{stages}}",
+      "unknown": "PR 狀態不明",
+      "unmerged": "PR 未合併"
+    },
+    "todos": {
+      "title": "待辦",
+      "new": "新增待辦",
+      "add": "新增",
+      "draft": "草稿：{{title}}",
+      "failed": "無法載入待辦"
+    },
+    "versionPicker": {
+      "custom": "新版本號",
+      "invalid": "請輸入有效版本號，例如 2.4.0 或 240。",
+      "none": "無版本"
+    },
+    "searchPlaceholder": "搜尋編號、標題、版本或儲存庫"
   },
   "workspaceCoordinator": {
     "create": "新增主對話",

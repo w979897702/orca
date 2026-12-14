@@ -9922,7 +9922,6 @@
       "crossReviewOff": "Off",
       "crossReviewRequired": "Required",
       "waitingReply": "Awaiting reply",
-      "thereAreValue0OpenTodosOrDraftsCompleteThisWork": "There are {{value0}} open to-dos or drafts. Complete this Work?",
       "unknownGit": "Git status pending",
       "dirtyGit": "Uncommitted or unpushed changes",
       "clean": "Clean",
@@ -9972,7 +9971,9 @@
       "trackingActions": "Tracking actions",
       "skipTracking": "No tracking (skip all tracking stages)",
       "skipTrackingAction": "Skip all 3 stages",
-      "skipTrackingConfirm": "Tracking has already started. Marking this as “No tracking” will skip all 3 tracking stages. Continue?"
+      "skipTrackingConfirm": "Tracking has already started. Marking this as “No tracking” will skip all 3 tracking stages. Continue?",
+      "more": "Stage actions",
+      "next": "Run: {{stage}}"
     },
     "delivery": {
       "review": "Cross-review",
@@ -9997,8 +9998,7 @@
     "title": "Task Center",
     "loading": "Loading board…",
     "emptyTitle": "No tasks yet",
-    "searchPlaceholder": "Search ID, title, group, or repo",
-    "ungrouped": "Ungrouped",
+    "searchPlaceholder": "Search ID, title, version, or repo",
     "offlineTitle": "Host disconnected",
     "refreshFailed": "Refresh failed",
     "cachedNotice": "Showing cached data.",
@@ -10023,7 +10023,6 @@
       "id": "ID",
       "status": "Status",
       "priority": "Priority",
-      "group": "Group",
       "repos": "Repositories",
       "noRepos": "No repositories"
     },
@@ -10066,7 +10065,8 @@
       "qa": "QA",
       "release": "Release",
       "title": "Release calendar",
-      "view": "View in cockpit"
+      "view": "View in cockpit",
+      "version": "Version"
     },
     "cockpit": {
       "pin": "Pin to top",
@@ -10110,6 +10110,34 @@
       "reviewChanges": "Review changes requested",
       "ciPassing": "CI passed",
       "ciPending": "CI running"
+    },
+    "finish": {
+      "ci": "CI not verified",
+      "missing": "No PR on delivery sheet",
+      "notInReview": "Not in review",
+      "ready": "Ready to complete",
+      "rerun": "This resends the instruction to the coordinator and sets the stage to in progress.",
+      "reset": "This clears the stage status. It does not undo code changes.",
+      "review": "Cross-review not passed",
+      "risks": "Unresolved risks ({{count}})",
+      "running": "Session running",
+      "stages": "Incomplete: {{stages}}",
+      "todos": "Open to-dos or drafts ({{count}})",
+      "tracking": "Tracking incomplete: {{stages}}",
+      "unknown": "PR status unavailable",
+      "unmerged": "PR not merged"
+    },
+    "todos": {
+      "title": "To-dos",
+      "new": "New to-do",
+      "add": "Add",
+      "draft": "Draft: {{title}}",
+      "failed": "Could not load to-dos"
+    },
+    "versionPicker": {
+      "custom": "New version",
+      "invalid": "Enter a version such as 2.4.0 or 240.",
+      "none": "No version"
     }
   }
 }

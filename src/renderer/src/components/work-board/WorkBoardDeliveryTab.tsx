@@ -1,3 +1,5 @@
+import { WorkBoardFinishCheck } from './WorkBoardFinishCheck'
+import type { WorkFinishBlocker } from '../../../../shared/work-items/work-finish-blockers'
 import { useRef, useState } from 'react'
 import { useKeepFloatingTerminalTriggerClear } from '@/components/floating-terminal/trigger/floating-terminal-trigger-keep-clear'
 import {
@@ -20,7 +22,7 @@ import { mainTrackStages, trackingTrackStages } from '../../../../shared/work-it
 import { WorkBoardDeliveryImages } from './WorkBoardDeliveryImages'
 import { deliveryLabels, DeliveryEditor, reviewStatuses } from './WorkBoardDeliveryEditor'
 export { reviewStatuses } from './WorkBoardDeliveryEditor'
-import { Action, updateBoardItem } from './work-board-actions'
+import { Action } from './work-board-actions'
 import { boardRpc, type Item, type Workspace } from './work-board-rpc'
 import { workStageLabels } from './work-stage-labels'
 
@@ -92,6 +94,9 @@ export function WorkRepositoryStatusList({
 
 export function WorkBoardDeliveryTab({
   runDataReview,
+  blockers,
+  openTodos,
+  updateStatus,
   item,
   workspace,
   prs,
@@ -99,6 +104,9 @@ export function WorkBoardDeliveryTab({
 }: {
   item: Item
   runDataReview: () => Promise<void>
+  blockers: WorkFinishBlocker[]
+  openTodos: () => void
+  updateStatus: (status: 'done' | 'in_progress') => Promise<void>
   workspace?: Workspace
   prs: WorkPrStatuses
   refresh: () => Promise<void>
@@ -130,12 +138,18 @@ export function WorkBoardDeliveryTab({
   useKeepFloatingTerminalTriggerClear(footer, !ended)
   const verdict = summary?.reviewStatus ?? 'pending'
   const heading = 'mb-2 text-xs font-semibold'
-  const updateStatus = async (status: 'done' | 'in_progress') => {
-    await updateBoardItem(item, { status }, t, refresh)
-  }
   return (
     <div className="grid divide-y text-xs">
       <section className="pb-3">
+        {!ended && (
+          <div className="mb-3">
+            <WorkBoardFinishCheck
+              blockers={blockers}
+              preset={item.workflowPreset}
+              openTodos={openTodos}
+            />
+          </div>
+        )}
         <div className="mb-2 flex items-center justify-between">
           <h3 className="font-semibold">{t('workBoard.delivery.stages', 'Stage checklist')}</h3>
           <div className="flex flex-wrap gap-1">

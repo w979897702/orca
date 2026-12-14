@@ -1,11 +1,11 @@
 import {
   normalizeVersionKey,
-  type ReleaseVersionEntry
+  workVersionLabel
 } from '../../../../shared/work-items/release-calendar'
-import { CountdownBadge } from './work-board-release-calendar'
+import { CountdownBadge, WorkVersions } from './work-board-release-calendar'
 import { workPriorityRank } from '../../../../shared/work-items/work-board-decisions'
 import { Sortable, Column, detect, finishWorkBoardDrag } from './WorkBoardDragTargets'
-import { useState } from 'react'
+import { useState, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import {
   DndContext,
@@ -20,7 +20,7 @@ import { ChevronRight, GripVertical, Plus } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { useBoardLabels, statusColors } from './work-board-labels'
+import { useBoardLabels } from './work-board-labels'
 import type { BoardData } from './WorkBoardPage'
 import type { Item } from './work-board-rpc'
 import { WorkBoardCard } from './WorkBoardCard'
@@ -33,12 +33,10 @@ export function WorkBoardKanban({
   data,
   open,
   query,
-  calendar,
   visible,
   refresh,
   create
 }: {
-  calendar: ReleaseVersionEntry[]
   data: BoardData
   open: (id: string) => void
   visible: Item[]
@@ -54,7 +52,7 @@ export function WorkBoardKanban({
     activeDrag?.kind === 'item'
       ? data.snapshot.items.find((item) => item.id === activeDrag.itemId)
       : undefined
-  const versions = new Map(calendar.map((entry) => [entry.version, entry]))
+  const versions = useContext(WorkVersions)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor)
@@ -85,14 +83,16 @@ export function WorkBoardKanban({
         <div className="grid h-full min-w-0 grid-cols-4 gap-3">
           {columns.map((status) => {
             const items = rows(status)
-            const visibleGroups = new Set(items.map((item) => item.groupName))
+            // 同一版本只显示一个标题，排序仍以已有的原始名称为锚点。
+            const visibleVersions = new Set(
+              items.map((item) => normalizeVersionKey(item.groupName ?? ''))
+            )
             const groups = columnGroupNames(data.snapshot, status).filter((name) =>
-              visibleGroups.has(name)
+              visibleVersions.delete(normalizeVersionKey(name ?? ''))
             )
             return (
               <Column key={status} status={status}>
                 <header className="mb-2 flex items-center gap-2">
-                  <span className={`size-[7px] shrink-0 rounded-full ${statusColors[status]}`} />
                   <h3 className="text-sm font-semibold">{statuses[status]}</h3>
                   <Badge variant="boardCount" className="ml-auto">
                     {items.length}
@@ -105,13 +105,16 @@ export function WorkBoardKanban({
                   >
                     {groups.map((groupName) => {
                       const id = groupId(status, groupName),
+                        key = normalizeVersionKey(groupName ?? ''),
                         entries = items
-                          .filter((i) => i.groupName === groupName)
+                          .filter((i) => normalizeVersionKey(i.groupName ?? '') === key)
                           .sort(
                             (left, right) =>
                               workPriorityRank[left.priority] - workPriorityRank[right.priority]
                           ),
-                        label = groupName ?? t('workBoard.native.ungrouped', 'Ungrouped'),
+                        label =
+                          workVersionLabel(groupName, versions) ??
+                          t('workBoard.versionPicker.none', 'No version'),
                         collapsed = query
                           ? searchClosed.includes(JSON.stringify([id, query]))
                           : closed.includes(id)
@@ -150,7 +153,7 @@ export function WorkBoardKanban({
                                   />
                                   <span className="min-w-0 truncate">{label}</span>{' '}
                                   <CountdownBadge
-                                    entry={versions.get(normalizeVersionKey(groupName ?? '') ?? '')}
+                                    entry={versions.find((entry) => entry.version === key)}
                                   />
                                   <span className="ml-auto">{entries.length}</span>
                                 </button>
@@ -175,7 +178,7 @@ export function WorkBoardKanban({
                                         data={{
                                           kind: 'item',
                                           status,
-                                          groupName,
+                                          groupName: item.groupName,
                                           itemId: item.id,
                                           label: item.title
                                         }}
@@ -239,9 +242,6 @@ export function WorkBoardKanban({
             {(['done', 'canceled'] as const).map((s) => (
               <section key={s} className="grid content-start gap-2">
                 <h3 className="flex items-center gap-2 text-xs font-semibold">
-                  <span
-                    className={`size-2 rounded-full ${s === 'done' ? 'bg-callout-note' : 'bg-muted-foreground'}`}
-                  />
                   {statuses[s]} {rows(s).length}
                 </h3>
                 {rows(s).map((item) => (

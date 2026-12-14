@@ -1,4 +1,6 @@
-import { trackBoardUsage } from './work-board-rpc'
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import type { BoardData } from './WorkBoardPage'
+import { trackBoardUsage, type Item } from './work-board-rpc'
 import type { ReviewWindow } from '../../../../shared/work-items/data-review'
 import {
   BarChart3,
@@ -19,7 +21,7 @@ import {
   formatDailyBriefMarkdown,
   type DailyBrief
 } from '../../../../shared/work-items/daily-brief'
-import { Action, BoardDialog } from './work-board-actions'
+import { Action, BoardDialog, updateBoardItem } from './work-board-actions'
 import { milestoneLabels } from './work-board-release-calendar'
 
 function BriefSection({
@@ -33,6 +35,9 @@ function BriefSection({
   count: number
   children: ReactNode
 }) {
+  if (!count) {
+    return null
+  }
   return (
     <section className="min-w-0 rounded-md border bg-card p-3">
       <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
@@ -40,7 +45,7 @@ function BriefSection({
         {title}
         <Badge variant="compactMuted">{count}</Badge>
       </h3>
-      {count ? children : <p className="text-xs text-muted-foreground">—</p>}
+      {children}
     </section>
   )
 }
@@ -52,6 +57,8 @@ export function WorkBoardDailyBriefDialog({
   close,
   viewVersion,
   openWork,
+  data,
+  refresh,
   openSchedule
 }: {
   runDataReview: (version: string, window: ReviewWindow) => Promise<void>
@@ -60,9 +67,12 @@ export function WorkBoardDailyBriefDialog({
   close: () => void
   viewVersion: (version: string) => void
   openWork: (id: string) => void
+  data: BoardData
+  refresh: () => Promise<void>
   openSchedule: () => void
 }) {
   const t = useTranslate()
+  const confirm = useConfirmationDialog()
   const milestones = milestoneLabels(t)
   const reasons = {
     ci: t('workBoard.sentinel.ciFailed', 'CI failed'),
@@ -70,12 +80,12 @@ export function WorkBoardDailyBriefDialog({
     waiting: t('workBoard.native.waitingReply', 'Awaiting reply')
   }
   const changes = brief.scheduleChanges
-  const workRow = (item: DailyBrief['readyToFinish'][number], label?: string) => (
-    <li key={item.id}>
+  const workRow = (item: DailyBrief['readyToFinish'][number], label?: string, target?: Item) => (
+    <li key={item.id} className="flex min-w-0 items-center gap-1.5">
       <button
         type="button"
         onClick={() => openWork(item.id)}
-        className="flex w-full items-center gap-2 rounded-sm py-2 text-left text-xs hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-sm py-2 text-left text-xs hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="min-w-0 flex-1">
           <span className="mr-1.5 font-mono text-muted-foreground">{item.identifier}</span>
@@ -84,6 +94,19 @@ export function WorkBoardDailyBriefDialog({
         {label && <Badge variant="warning">{label}</Badge>}
         <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
       </button>
+      {target && (
+        <span onClick={(event) => event.stopPropagation()}>
+          <Action
+            size="xs"
+            disabled={data.spaces.some(
+              (space) => space.id === target.workspaceId && space.archivedAt
+            )}
+            run={() => updateBoardItem(target, { status: 'done' }, t, refresh, data.prs, confirm)}
+          >
+            {t('workBoard.native.confirmDone', 'Confirm completion')}
+          </Action>
+        </span>
+      )}
     </li>
   )
   return (
@@ -112,7 +135,7 @@ export function WorkBoardDailyBriefDialog({
           {t('workBoard.brief.empty', 'All clear. No urgent blockers today.')}
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid items-start gap-3 sm:grid-cols-2 [&>section:only-child]:col-span-full">
           {brief.dataReviews.length > 0 && (
             <BriefSection
               icon={<BarChart3 className="size-4" />}
@@ -150,7 +173,7 @@ export function WorkBoardDailyBriefDialog({
                     <Action
                       size="xs"
                       variant="outline"
-                      run={() => ackDataReview(v.version, v.window)}
+                      run={() => ackDataReview(v.label, v.window)}
                     >
                       {t('workBoard.calendar.observed', 'Mark observed')}
                     </Action>
@@ -246,7 +269,15 @@ export function WorkBoardDailyBriefDialog({
             title={t('workBoard.brief.ready', 'Ready to finish')}
             count={brief.readyToFinish.length}
           >
-            <ul className="divide-y">{brief.readyToFinish.map((item) => workRow(item))}</ul>
+            <ul className="divide-y">
+              {brief.readyToFinish.map((item) =>
+                workRow(
+                  item,
+                  undefined,
+                  data.snapshot.items.find((row) => row.id === item.id)
+                )
+              )}
+            </ul>
           </BriefSection>
         </div>
       )}

@@ -114,7 +114,7 @@ export function WorkBoardReleaseDates({
             size="sm"
             disabled={busy}
             onClick={() =>
-              void change(() => boardRpc('calendar.deleteVersion', { version: manual.version }))
+              void change(() => boardRpc('calendar.deleteVersion', { version: manual.label }))
             }
           >
             <Trash2 />

@@ -36128,6 +36128,25 @@
       "until": "Jusqu’à {{stage}}",
       "off": "Pilotage automatique · Désactivé"
     },
+    "finish": {
+      "check": "Livraison · {{count}} points en attente",
+      "ci": "CI non validée",
+      "confirm": "Clôturer {{identifier}} malgré les points en attente ?",
+      "docs": "Rechercher les mises à jour des documents",
+      "missing": "PR absente de la fiche de livraison",
+      "notInReview": "Pas encore en révision",
+      "ready": "Prêt à clôturer",
+      "rerun": "L’instruction sera renvoyée au coordinateur et l’étape passera au statut « En cours ».",
+      "reset": "Le statut de cette étape sera réinitialisé. Les modifications du code seront conservées.",
+      "review": "Relecture croisée non validée",
+      "risks": "Risques non résolus ({{count}})",
+      "running": "Session en cours",
+      "stages": "À terminer : {{stages}}",
+      "todos": "Tâches ou brouillons en attente ({{count}})",
+      "tracking": "Suivi incomplet : {{stages}}",
+      "unknown": "État de la PR inconnu",
+      "unmerged": "PR non fusionnée"
+    },
     "delivery": {
       "title": "Fiche de livraison",
       "pr": "Pull requests",
@@ -36222,7 +36241,9 @@
       "addRepository": "Ajouter un dépôt",
       "bindSimulator": "Associer un simulateur",
       "undo": "Annuler",
-      "taskCenter": "Centre des tâches"
+      "taskCenter": "Centre des tâches",
+      "searchBoard": "Rechercher par ID, titre ou version…",
+      "save": "Enregistrer"
     },
     "panel": {
       "rerun": "Relancer",
@@ -36400,6 +36421,11 @@
         "linkMenu": "Menu du lien HTML local",
         "mobileHtml": "Mobile / Aperçu du HTML local"
       }
+    },
+    "versionPicker": {
+      "custom": "Nouvelle version",
+      "invalid": "Saisissez une version comme 2.4.0 ou 240.",
+      "none": "Sans version"
     }
   }
 }
