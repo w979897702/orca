@@ -114,7 +114,7 @@ export function HostScreenView({ controller }: { controller: HostScreenControlle
           onOpen={(worktreeId, paneKey) =>
             controller.actions.navigateFromHostList(
               hostSessionHref(hostId, worktreeId, paneKey),
-              true
+              Boolean(paneKey)
             )
           }
         />

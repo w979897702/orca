@@ -9,11 +9,8 @@ import * as z from 'zod'
 import { mobileStructuredSessionOpenMessage } from '../../session/native-chat/agent-session/mobile-structured-session-open-message'
 import { structuredSessionOpenFailure } from '../../../../src/shared/agent-session/view/open-structured-agent-session'
 import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane-address'
-import { makePaneKey } from '../../../../src/shared/workspace-layout/stable-pane-id'
-import {
-  structuredOpenTabs,
-  structuredOpenReveal
-} from '../../session/native-chat/agent-session/mobile-structured-session-open-rpc'
+import { structuredOpenReveal } from '../../session/native-chat/agent-session/mobile-structured-session-open-rpc'
+import { hasOpenWorkTabs, terminalCoordinatorPane } from './work-board-session-tabs'
 import {
   MobileBoardUsage,
   trackMobileUsage,
@@ -61,12 +58,12 @@ export default function HostWorkBoard({
   subscribed: boolean
   authFailed: boolean
   reconnect: (() => void) | null
-  onOpen: (worktreeId: string, paneKey: string) => void
+  onOpen: (worktreeId: string, paneKey?: string) => void
 }) {
   const t = useMobileTranslation()
   const cache = useQueryClient()
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
-  function open(worktreeId: string, paneKey: string) {
+  function open(worktreeId: string, paneKey?: string) {
     setSelectedItemId(null)
     onOpen(worktreeId, paneKey)
   }
@@ -214,30 +211,15 @@ export default function HostWorkBoard({
       }
       return reveal(result.workspaceId, chatPaneKey(result.sessionId))
     }
-    const reply = await structuredOpenTabs.request(
-      client,
-      { worktree: 'id:' + target.worktreeId },
-      { failWhenDisconnected: true, timeoutMs: 8000 }
-    )
+    const paneKey = await terminalCoordinatorPane(client, target, current)
     if (!current()) {
       return
     }
-    if (!reply.ok) {
-      throw new Error(reply.error.message)
-    }
-    const tabs = structuredOpenTabs.interpret(reply).tabs
-    const tab = tabs.find(
-      (row) =>
-        row.type === 'terminal' &&
-        (row.parentTabId ?? row.id) === target.sessionId &&
-        typeof row.leafId === 'string'
-    )
-    if (!tab || typeof tab.leafId !== 'string') {
+    if (!paneKey) {
       throw new Error(
         t('workBoard.detail.coordinatorClosed', 'The coordinator tab is no longer open.')
       )
     }
-    const paneKey = makePaneKey(target.sessionId, tab.leafId)
     return reveal(target.worktreeId, paneKey)
   }
   async function finishInstruction(result: z.infer<typeof stageResult>, current: () => boolean) {
@@ -315,9 +297,20 @@ export default function HostWorkBoard({
             .parse(await request('mobileRelay.workBoard.coordinatorChoices', { id }))
         }
         {...(canReview ? versionReviewActions(request, board.refetch, showReview) : {})}
-        onOpenCoordinator={async (item, current, selected) => {
+        onOpenCoordinator={async (item, current, selected, options) => {
           if (!client) {
             throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
+          }
+          const enter = async (worktreeId: string, paneKey?: string) => {
+            // 切页后原页面的桥可能随即关闭，先发已读请求。
+            const receipt =
+              unreadScopeVersion && request('mobileRelay.workBoard.read', { id: item.id })
+            trackMobileUsage(client, 'coordinator')
+            open(worktreeId, paneKey)
+            if (receipt) {
+              await receipt
+              void cache.invalidateQueries({ queryKey: unreadKey })
+            }
           }
           let target = item.coordinator
           if (selected || !target) {
@@ -328,18 +321,18 @@ export default function HostWorkBoard({
             })
             void board.refetch()
             target = z.object({ session: coordinator }).parse(opened).session
-          }
-          await revealCoordinator(target, current, async (worktreeId, paneKey) => {
-            // 会话已确认可打开；先向主机发已读请求，切页后原页面的桥可能随即关闭。
-            const receipt =
-              unreadScopeVersion && request('mobileRelay.workBoard.read', { id: item.id })
-            trackMobileUsage(client, 'coordinator')
-            open(worktreeId, paneKey)
-            if (receipt) {
-              await receipt
-              void cache.invalidateQueries({ queryKey: unreadKey })
+          } else if (
+            !options?.focusCoordinator &&
+            item.workspaceBinding === 'exclusive' &&
+            current() &&
+            (await hasOpenWorkTabs(client, target.worktreeId))
+          ) {
+            if (current()) {
+              await enter(target.worktreeId)
             }
-          })
+            return
+          }
+          await revealCoordinator(target, current, enter)
         }}
         onDocAction={docWatchAction(change, async (id, current) =>
           finishInstruction(

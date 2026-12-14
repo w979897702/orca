@@ -22,7 +22,8 @@ export type MobileWorkBoardPriority = MobileWorkBoardItem['priority']
 export type OpenWorkBoardCoordinator = (
   item: MobileWorkBoardItem,
   current: () => boolean,
-  selected?: string
+  selected?: string,
+  options?: { focusCoordinator?: boolean }
 ) => Promise<void>
 
 export type CoordinatorChoice = { key: string; title: string; agent: string }

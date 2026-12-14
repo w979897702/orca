@@ -37,7 +37,7 @@ export function useDefaultWorkCoordinatorTab(
   openNativeSession: ReturnType<typeof useMobileStructuredSessionOpening>,
   targeted: boolean
 ) {
-  const { coordinatorKey, terminalsLoaded, tabChoice, sessionTabs, switchSessionTab } = scope
+  const { coordinatorKey, terminalsLoaded, tabChoice, sessionTabs } = scope
   const tried = useRef<{ choice: typeof tabChoice; key: string } | null>(null)
   const { worktreeId, connState } = scope
   useEffect(() => {
@@ -45,15 +45,13 @@ export function useDefaultWorkCoordinatorTab(
       targeted ||
       !coordinatorKey ||
       !terminalsLoaded ||
+      sessionTabs.length > 0 ||
       tabChoice.explicit ||
       connState !== 'connected'
     ) {
       return
     }
-    const tab = workCoordinatorTab(sessionTabs, coordinatorKey)
-    if (tab) {
-      switchSessionTab(tab)
-    } else if (
+    if (
       coordinatorKey.startsWith('orca:chat:') &&
       !(tried.current?.choice === tabChoice && tried.current.key === coordinatorKey)
     ) {
@@ -73,8 +71,7 @@ export function useDefaultWorkCoordinatorTab(
     tabChoice,
     connState,
     worktreeId,
-    sessionTabs,
-    switchSessionTab,
+    sessionTabs.length,
     openNativeSession
   ])
 }

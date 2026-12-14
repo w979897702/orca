@@ -255,7 +255,7 @@ function DetailActions({
           setChoices(rows)
         }
       } else {
-        await open(item, current, selected)
+        await open(item, current, selected, { focusCoordinator: true })
       }
     } catch (err) {
       if (current()) {
