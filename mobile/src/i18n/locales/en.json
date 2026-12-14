@@ -9968,7 +9968,11 @@
       "trackingSkipped": "Tracking skipped",
       "serverSkip": "Tracking skipped by default for server only",
       "restore": "Restore",
-      "expand": "Expand"
+      "expand": "Expand",
+      "trackingActions": "Tracking actions",
+      "skipTracking": "No tracking (skip all tracking stages)",
+      "skipTrackingAction": "Skip all 3 stages",
+      "skipTrackingConfirm": "Tracking has already started. Marking this as “No tracking” will skip all 3 tracking stages. Continue?"
     },
     "delivery": {
       "review": "Cross-review",

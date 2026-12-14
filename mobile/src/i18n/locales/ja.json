@@ -60,7 +60,11 @@
       "trackingSkipped": "トラッキングをスキップ済み",
       "serverSkip": "サーバーのみの場合は既定でトラッキングをスキップ",
       "restore": "元に戻す",
-      "expand": "展開"
+      "expand": "展開",
+      "trackingActions": "トラッキングの操作",
+      "skipTracking": "トラッキングなし（全段階をスキップ）",
+      "skipTrackingAction": "全3段階をスキップ",
+      "skipTrackingConfirm": "トラッキングはすでに始まっています。「トラッキングなし」を選ぶと、トラッキングの全3段階がスキップ済みになります。続けますか？"
     },
     "delivery": {
       "review": "クロスレビュー",

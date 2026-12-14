@@ -60,7 +60,11 @@
       "trackingSkipped": "Rastreamento ignorado",
       "serverSkip": "O rastreamento é ignorado por padrão em alterações apenas no servidor",
       "restore": "Restaurar",
-      "expand": "Expandir"
+      "expand": "Expandir",
+      "trackingActions": "Ações de rastreamento",
+      "skipTracking": "Sem rastreamento (pular todas as etapas)",
+      "skipTrackingAction": "Pular as 3 etapas",
+      "skipTrackingConfirm": "O rastreamento já começou. Se escolher “Sem rastreamento”, as 3 etapas de rastreamento serão marcadas como ignoradas. Continuar?"
     },
     "delivery": {
       "review": "Revisão cruzada",

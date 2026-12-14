@@ -1,3 +1,4 @@
+import { WorkBoardTrackingMenu } from './WorkBoardTrackingMenu'
 import { trackBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { useEffect, useEffectEvent, useState } from 'react'
 import {
@@ -25,6 +26,7 @@ import { workStageLabels, nextWorkStage } from './work-stage-labels'
 import {
   mainTrackStages,
   trackingTrackStages,
+  hasTrackingProgress,
   isTrackingTrackSkipped,
   isTrackingTrackStage,
   type WorkflowStageId,
@@ -302,14 +304,11 @@ export function WorkBoardStageStrip({
           )}
           {isTracking ? (
             !readOnly && (
-              <Button
-                size="xs"
-                variant="ghost"
+              <WorkBoardTrackingMenu
                 disabled={disabled}
-                onClick={() => void setTracking('skipped')}
-              >
-                {t('workBoard.stages.noTracking', 'No tracking')}
-              </Button>
+                hasProgress={hasTrackingProgress(item.workflowStages)}
+                onSkip={() => void setTracking('skipped')}
+              />
             )
           ) : (
             <Select

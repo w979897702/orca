@@ -1235,6 +1235,15 @@
       "directories_other": "{{count}} directories"
     }
   },
+  "workBoard": {
+    "stages": {
+      "noTracking": "No tracking",
+      "skipTracking": "No tracking (skip all tracking stages)",
+      "skipTrackingAction": "Skip all 3 stages",
+      "skipTrackingConfirm": "Tracking has already started. Marking this as “No tracking” will skip all 3 tracking stages. Continue?",
+      "trackingActions": "Tracking actions"
+    }
+  },
   "worktree": {
     "agentRowDisplay": {
       "days_one": "{{count}}d",

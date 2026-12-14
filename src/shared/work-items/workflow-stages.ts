@@ -50,6 +50,12 @@ export function isTrackingTrackStage(stage: WorkflowStageId) {
 export function isTrackingTrackSkipped(records?: WorkflowStages) {
   return standardTrackingTrackStages.every((id) => records?.[id]?.status === 'skipped')
 }
+export function hasTrackingProgress(records?: WorkflowStages) {
+  return standardTrackingTrackStages.some((id) => {
+    const status = records?.[id]?.status
+    return status === 'done' || status === 'in_progress'
+  })
+}
 export function incompleteTrackingStages(records?: WorkflowStages) {
   return standardTrackingTrackStages.filter((id) => records?.[id]?.status !== 'done')
 }

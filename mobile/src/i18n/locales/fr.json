@@ -60,7 +60,11 @@
       "trackingSkipped": "Suivi ignoré",
       "serverSkip": "Suivi ignoré par défaut pour les changements côté serveur uniquement",
       "restore": "Rétablir",
-      "expand": "Développer"
+      "expand": "Développer",
+      "trackingActions": "Actions de suivi",
+      "skipTracking": "Sans suivi (ignorer toutes les étapes)",
+      "skipTrackingAction": "Ignorer les 3 étapes",
+      "skipTrackingConfirm": "Le suivi a déjà commencé. Si vous choisissez « Sans suivi », les 3 étapes de suivi seront marquées comme ignorées. Continuer ?"
     },
     "delivery": {
       "review": "Revue croisée",

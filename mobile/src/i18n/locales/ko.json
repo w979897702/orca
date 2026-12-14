@@ -60,7 +60,11 @@
       "trackingSkipped": "추적 건너뜀",
       "serverSkip": "서버만 변경할 경우 기본적으로 추적을 건너뜁니다",
       "restore": "복원",
-      "expand": "펼치기"
+      "expand": "펼치기",
+      "trackingActions": "추적 작업",
+      "skipTracking": "추적 없음(모든 추적 단계 건너뛰기)",
+      "skipTrackingAction": "3단계 모두 건너뛰기",
+      "skipTrackingConfirm": "이미 추적 작업을 시작했습니다. ‘추적 없음’을 선택하면 추적 3단계가 모두 건너뜀으로 표시됩니다. 계속할까요?"
     },
     "delivery": {
       "review": "교차 검토",

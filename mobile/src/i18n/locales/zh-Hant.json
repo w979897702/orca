@@ -60,7 +60,11 @@
       "trackingSkipped": "埋點：已略過（無埋點）",
       "serverSkip": "埋點：僅伺服器端預設略過",
       "restore": "還原",
-      "expand": "展開"
+      "expand": "展開",
+      "trackingActions": "埋點操作",
+      "skipTracking": "無埋點（略過所有埋點階段）",
+      "skipTrackingAction": "略過全部 3 個階段",
+      "skipTrackingConfirm": "目前已有埋點進度，標記為「無埋點」會將 3 個埋點階段全部設為已略過，是否繼續？"
     },
     "delivery": {
       "review": "交叉複核",

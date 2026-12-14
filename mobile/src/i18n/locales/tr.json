@@ -60,7 +60,11 @@
       "trackingSkipped": "İzleme atlandı",
       "serverSkip": "Yalnızca sunucu değişikliklerinde izleme varsayılan olarak atlanır",
       "restore": "Geri yükle",
-      "expand": "Genişlet"
+      "expand": "Genişlet",
+      "trackingActions": "İzleme işlemleri",
+      "skipTracking": "İzleme yok (tüm aşamaları atla)",
+      "skipTrackingAction": "3 aşamayı da atla",
+      "skipTrackingConfirm": "İzleme zaten başladı. “İzleme yok” seçeneğini seçerseniz 3 izleme aşaması da atlandı olarak işaretlenir. Devam edilsin mi?"
     },
     "delivery": {
       "review": "Çapraz inceleme",

@@ -9961,7 +9961,11 @@
       "trackingSkipped": "埋点：已跳过（无埋点）",
       "serverSkip": "埋点：仅服务端默认跳过",
       "restore": "恢复",
-      "expand": "展开"
+      "expand": "展开",
+      "trackingActions": "埋点操作",
+      "skipTracking": "无埋点（跳过全部埋点阶段）",
+      "skipTrackingAction": "跳过全部 3 个阶段",
+      "skipTrackingConfirm": "当前已有埋点进度，标记无埋点会将 3 个埋点阶段全部置为跳过，是否继续？"
     },
     "delivery": {
       "review": "交叉复核",

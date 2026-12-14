@@ -60,7 +60,11 @@
       "trackingSkipped": "Tracking übersprungen",
       "serverSkip": "Bei reinen Serveränderungen wird Tracking standardmäßig übersprungen",
       "restore": "Wiederherstellen",
-      "expand": "Einblenden"
+      "expand": "Einblenden",
+      "trackingActions": "Tracking-Aktionen",
+      "skipTracking": "Kein Tracking (alle Phasen überspringen)",
+      "skipTrackingAction": "Alle 3 Phasen überspringen",
+      "skipTrackingConfirm": "Das Tracking hat bereits begonnen. Mit „Kein Tracking“ werden alle 3 Tracking-Phasen als übersprungen markiert. Fortfahren?"
     },
     "delivery": {
       "review": "Gegenprüfung",

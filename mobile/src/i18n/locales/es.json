@@ -60,7 +60,11 @@
       "trackingSkipped": "Seguimiento omitido",
       "serverSkip": "El seguimiento se omite por defecto si solo se modifica el servidor",
       "restore": "Restaurar",
-      "expand": "Expandir"
+      "expand": "Expandir",
+      "trackingActions": "Acciones de seguimiento",
+      "skipTracking": "Sin seguimiento (omitir todas las etapas)",
+      "skipTrackingAction": "Omitir las 3 etapas",
+      "skipTrackingConfirm": "El seguimiento ya ha comenzado. Si eliges «Sin seguimiento», las 3 etapas de seguimiento se marcarán como omitidas. ¿Continuar?"
     },
     "delivery": {
       "review": "Revisión cruzada",

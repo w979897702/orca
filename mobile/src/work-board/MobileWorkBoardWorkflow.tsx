@@ -1,3 +1,4 @@
+import { MobileWorkBoardTrackingMenu } from './MobileWorkBoardTrackingMenu'
 import { WorkWorkflowOptions } from './WorkWorkflowOptions'
 import { EMPTY_PR_STATUSES, prStatusLabel, itemPrs } from './mobile-cockpit'
 import { MobileWorkBoardStageSummary } from './MobileWorkBoardStageSummary'
@@ -10,6 +11,7 @@ import { ScrollView, Text, View } from 'react-native'
 import {
   mainTrackStages,
   trackingTrackStages,
+  hasTrackingProgress,
   isTrackingTrackSkipped,
   isTrackingTrackStage,
   type WorkflowStageId
@@ -174,19 +176,22 @@ export function MobileWorkBoardWorkflow({
                       label={t('workBoard.stages.expand', 'Expand')}
                       onPress={() => setExpanded(true)}
                     />
-                  ) : (
+                  ) : skipped ? (
                     !ended &&
                     !item.stageContext?.archived && (
                       <Button
                         variant="secondary"
                         size="sm"
-                        label={
-                          skipped
-                            ? t('workBoard.stages.restore', 'Restore')
-                            : t('workBoard.stages.noTracking', 'No tracking')
-                        }
+                        label={t('workBoard.stages.restore', 'Restore')}
                         disabled={disabled}
-                        onPress={() => setTracking(skipped ? 'idle' : 'skipped')}
+                        onPress={() => setTracking('idle')}
+                      />
+                    )
+                  ) : (
+                    !disabled && (
+                      <MobileWorkBoardTrackingMenu
+                        hasProgress={hasTrackingProgress(item.workflowStages)}
+                        onSkip={() => setTracking('skipped')}
                       />
                     )
                   )}
