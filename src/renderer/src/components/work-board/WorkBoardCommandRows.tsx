@@ -23,7 +23,7 @@ import {
   workflowStageIds,
   type WorkflowStageId
 } from '../../../../shared/work-items/workflow-stages'
-import { currentWorkStage, nextWorkStage, workStageLabels } from './work-stage-labels'
+import { trackProgress, currentWorkStage, workStageLabels } from './work-stage-labels'
 import { Badge } from '@/components/ui/badge'
 
 const sectionTint = {
@@ -52,19 +52,17 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
   const kinds = [...new Set(workDocUpdates(item, item.docWatch).map((e) => e.kind))]
   const attention = attentionPrs(item, prs)
   const activeStage = currentWorkStage(item)
-  const stage =
-    activeStage ??
-    nextWorkStage(item)?.next ??
-    stages.find((id) => (item.workflowStages[id]?.status ?? 'idle') === 'idle')
   const label = item.directDirectory
     ? t('workBoard.direct.label', 'Original directory')
     : status === 'done' || status === 'canceled'
       ? statuses[status]
       : item.autoPilotUntil
         ? t('workBoard.cockpit.autoPilot', 'Auto-pilot')
-        : stage && (item.workflowPreset === 'standard' || activeStage)
-          ? `${workStageLabels(t, item.workflowPreset)[stage]} · ${stages.indexOf(stage) + 1}/${stages.length}`
-          : presets[item.workflowPreset]
+        : item.workflowPreset === 'standard'
+          ? trackProgress(item, t)
+          : activeStage
+            ? `${workStageLabels(t, item.workflowPreset)[activeStage]} · ${stages.indexOf(activeStage) + 1}/${stages.length}`
+            : presets[item.workflowPreset]
   return (
     <span className="grid w-full min-w-0 gap-0.5">
       <span className="flex min-w-0 items-center gap-1.5">
@@ -103,7 +101,16 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
           title={item.liveSummary}
           className="min-w-0 flex-1 truncate text-2xs text-muted-foreground"
         >
-          {[label, item.liveSummary].filter(Boolean).join(' · ')}
+          {[
+            label,
+            item.autoPilotUntil &&
+              item.workflowPreset === 'standard' &&
+              !item.directDirectory &&
+              trackProgress(item, t),
+            item.liveSummary
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </span>
       </span>
     </span>

@@ -44,9 +44,11 @@ function TaskCard({
     item.waiting && t('workBoard.native.waitingReply', 'Awaiting reply'),
     item.autoPilotUntil && t('workBoard.pilot.badge', 'Auto-advancing')
   ]
+  const progress = workStageProgress(item, t)
   const context =
-    item.liveSummary ||
-    workStageProgress(item, t) ||
+    (item.workflowPreset === 'standard' && progress
+      ? [progress, item.liveSummary].filter(Boolean).join(' · ')
+      : item.liveSummary || progress) ||
     item.repos.join(' · ') ||
     (item.directDirectory && t('workBoard.direct.label', 'Original directory'))
   const summary = [...signals, context].filter(Boolean).join(' · ') || status

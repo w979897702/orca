@@ -13,7 +13,7 @@ import {
 
 import path from 'node:path'
 import { isUiEvidencePath, maxUiEvidenceImages } from '../../shared/work-items/workflow-delivery.ts'
-import { workflowStageIds } from '../../shared/work-items/workflow-stages.ts'
+import { autoPilotStageIds } from '../../shared/work-items/workflow-stages.ts'
 
 const MAX_TITLE = 500
 const MAX_GROUP_NAME = 80
@@ -139,7 +139,15 @@ export class WorkItemService {
   setAutoPilot(id, { untilStage }) {
     return this.syncItem(
       this.store.updateWorkflowMeta(id, (meta, item) => {
-        if (untilStage !== null && !workflowStageIds[item.workflow_preset].includes(untilStage)) {
+        // 兼容旧版客户端保存的两个埋点截止值。
+        const legacy =
+          item.workflow_preset === 'standard' &&
+          (untilStage === 'tracking_review' || untilStage === 'tracking_verify')
+        if (
+          untilStage !== null &&
+          !legacy &&
+          !autoPilotStageIds[item.workflow_preset].includes(untilStage)
+        ) {
           throw new Error('自动驾驶的截止阶段不属于当前预设')
         }
         meta.autoPilotUntil = untilStage
@@ -165,7 +173,7 @@ export class WorkItemService {
   setStage(id, input) {
     const item = this.store.setStage(normalizeId(id, 'Work Item ID'), input)
     // 已绑定的主控可直接执行阶段，运行前同步现有工作区的角色路由。
-    return input.status === 'in_progress' ? this.syncItem(item) : item
+    return input.status === 'in_progress' ? this.syncItem(item, input.stage) : item
   }
 
   createItem(input, context = {}) {

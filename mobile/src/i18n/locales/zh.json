@@ -9937,7 +9937,7 @@
       "prd": "PRD / 设计评审",
       "trackingReview": "埋点评审",
       "techDesign": "技术方案",
-      "implement": "开发实现",
+      "implement": "功能开发",
       "uiAcceptance": "UI 验收",
       "trackingVerify": "埋点验收",
       "deliver": "交付",
@@ -9953,7 +9953,15 @@
       "chatRequired": "运行阶段需要将原生聊天设为主控。",
       "coordinatorChanged": "主控已变更，请重新运行此阶段。",
       "unconfirmed": "尚未确认指令是否送达，请先查看主控对话再重试。",
-      "sendFailed": "阶段指令未发送。"
+      "sendFailed": "阶段指令未发送。",
+      "trackingImplement": "埋点开发",
+      "feature": "功能",
+      "tracking": "埋点",
+      "noTracking": "无埋点",
+      "trackingSkipped": "埋点：已跳过（无埋点）",
+      "serverSkip": "埋点：仅服务端默认跳过",
+      "restore": "恢复",
+      "expand": "展开"
     },
     "delivery": {
       "review": "交叉复核",

@@ -120,9 +120,15 @@ export function buildDailyBrief({
           pr.ciState === 'passing' &&
           pr.reviewState !== 'changes_requested'
       ) &&
-      workflowStageIds[item.workflowPreset].every((id) =>
-        ['done', 'skipped'].includes(item.workflowStages[id]?.status)
-      )
+      workflowStageIds[item.workflowPreset].every((id) => {
+        const legacy =
+          item.workflowPreset === 'standard' &&
+          id === 'tracking_implement' &&
+          !item.workflowStages[id]
+        return ['done', 'skipped'].includes(
+          item.workflowStages[legacy ? 'tracking_verify' : id]?.status
+        )
+      })
     ) {
       readyToFinish.push(item)
     }

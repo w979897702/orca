@@ -102,6 +102,12 @@ export const workBoardStylesSheet = uiStyleSheet(({ colors }) => ({
   summaryLine: { ...textVariants.footnote, color: colors.mutedForeground },
   cardTitle: { ...textVariants.headline, color: colors.foreground },
   formChips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], alignItems: 'center' },
+  trackHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space[2]
+  },
   stageStrip: { gap: space[2], alignItems: 'center' },
   stageTouch: { minHeight: 36, justifyContent: 'center' },
   stageChip: {

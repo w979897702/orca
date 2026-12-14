@@ -36,7 +36,7 @@
       "prd": "PRD / 디자인 검토",
       "trackingReview": "이벤트 추적 검토",
       "techDesign": "기술 설계",
-      "implement": "개발 구현",
+      "implement": "기능 개발",
       "uiAcceptance": "UI 인수 검증",
       "trackingVerify": "이벤트 추적 검증",
       "deliver": "인도",
@@ -52,7 +52,15 @@
       "chatRequired": "단계를 실행하려면 네이티브 채팅을 코디네이터로 지정하세요.",
       "coordinatorChanged": "코디네이터가 변경되었습니다. 단계를 다시 실행하세요.",
       "unconfirmed": "전달 여부가 확인되지 않았습니다. 다시 시도하기 전에 코디네이터 채팅을 확인하세요.",
-      "sendFailed": "단계 지시를 보내지 못했습니다."
+      "sendFailed": "단계 지시를 보내지 못했습니다.",
+      "trackingImplement": "추적 구현",
+      "feature": "기능",
+      "tracking": "추적",
+      "noTracking": "추적 없음",
+      "trackingSkipped": "추적 건너뜀",
+      "serverSkip": "서버만 변경할 경우 기본적으로 추적을 건너뜁니다",
+      "restore": "복원",
+      "expand": "펼치기"
     },
     "delivery": {
       "review": "교차 검토",

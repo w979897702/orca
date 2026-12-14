@@ -36,7 +36,7 @@
       "prd": "Revisão de PRD e design",
       "trackingReview": "Revisão de rastreamento",
       "techDesign": "Projeto técnico",
-      "implement": "Implementação",
+      "implement": "Desenvolvimento da funcionalidade",
       "uiAcceptance": "Aceitação da UI",
       "trackingVerify": "Verificação de rastreamento",
       "deliver": "Entrega",
@@ -52,7 +52,15 @@
       "chatRequired": "Escolha um chat nativo como coordenador para executar uma etapa.",
       "coordinatorChanged": "O coordenador mudou. Execute a etapa novamente.",
       "unconfirmed": "A entrega não foi confirmada. Confira o chat do coordenador antes de tentar novamente.",
-      "sendFailed": "A instrução da etapa não foi enviada."
+      "sendFailed": "A instrução da etapa não foi enviada.",
+      "trackingImplement": "Implementação do rastreamento",
+      "feature": "Funcionalidade",
+      "tracking": "Rastreamento",
+      "noTracking": "Sem rastreamento",
+      "trackingSkipped": "Rastreamento ignorado",
+      "serverSkip": "O rastreamento é ignorado por padrão em alterações apenas no servidor",
+      "restore": "Restaurar",
+      "expand": "Expandir"
     },
     "delivery": {
       "review": "Revisão cruzada",

@@ -9944,7 +9944,7 @@
       "prd": "PRD / design review",
       "trackingReview": "Tracking review",
       "techDesign": "Technical design",
-      "implement": "Implementation",
+      "implement": "Feature implementation",
       "uiAcceptance": "UI acceptance",
       "trackingVerify": "Tracking verification",
       "deliver": "Delivery",
@@ -9960,7 +9960,15 @@
       "chatRequired": "Choose a native chat as the coordinator to run a stage.",
       "coordinatorChanged": "The coordinator changed. Run the stage again.",
       "unconfirmed": "Delivery is unconfirmed. Check the coordinator chat before retrying.",
-      "sendFailed": "The stage instruction was not sent."
+      "sendFailed": "The stage instruction was not sent.",
+      "trackingImplement": "Tracking implementation",
+      "feature": "Feature",
+      "tracking": "Tracking",
+      "noTracking": "No tracking",
+      "trackingSkipped": "Tracking skipped",
+      "serverSkip": "Tracking skipped by default for server only",
+      "restore": "Restore",
+      "expand": "Expand"
     },
     "delivery": {
       "review": "Cross-review",

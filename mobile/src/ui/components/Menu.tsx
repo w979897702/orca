@@ -95,6 +95,7 @@ export type PopUpMenuProps<T extends string> = {
   // At least three; long labels truncate.
   options: readonly PopUpOption<T>[]
   selected: T
+  selectedLabel?: string
   onSelect: (value: T) => void
 }
 
@@ -103,21 +104,22 @@ export function PopUpMenu<T extends string>({
   label,
   options,
   selected,
+  selectedLabel,
   onSelect
 }: PopUpMenuProps<T>): React.JSX.Element {
   const styles = useUiStyles(sheet)
   const reduceMotion = useReduceMotion()
   const anchorRef = useRef<HostInstance>(null)
   const menu = useMenuState()
-  const current = options.find((option) => option.value === selected)
+  const current = options.find((option) => option.value === selected)?.label ?? selectedLabel
   return (
     <>
       <Pressable
         onPress={menu.show}
         role="button"
         // Browsers ignore aria-valuetext on a button, so the page names the current option in the label.
-        aria-label={Platform.OS === 'web' && current ? `${label}, ${current.label}` : label}
-        aria-valuetext={current?.label}
+        aria-label={Platform.OS === 'web' && current ? `${label}, ${current}` : label}
+        aria-valuetext={current}
         aria-expanded={menu.open}
         style={styles.popUpTarget}
       >
@@ -126,7 +128,7 @@ export function PopUpMenu<T extends string>({
           <View ref={anchorRef} collapsable={false} style={styles.popUpAnchor}>
             <MotionView style={[styles.popUpButton, pressScaleDimStyle(pressed, reduceMotion)]}>
               <Text tone="brandText" numberOfLines={1} style={styles.popUpLabel}>
-                {current?.label}
+                {current}
               </Text>
               <Icon icon={ArrowDown01Icon} size={16} tone="brandText" />
             </MotionView>

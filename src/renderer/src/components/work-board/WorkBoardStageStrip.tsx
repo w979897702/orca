@@ -23,7 +23,10 @@ import { requestNativeChatComposerFocus } from '@/components/native-chat/compose
 import { loadWorkChatSender, workChatTab, workSessionKey } from './work-board-session'
 import { workStageLabels, nextWorkStage } from './work-stage-labels'
 import {
-  workflowStageIds,
+  mainTrackStages,
+  trackingTrackStages,
+  isTrackingTrackSkipped,
+  isTrackingTrackStage,
   type WorkflowStageId,
   type WorkflowStageStatus
 } from '../../../../shared/work-items/workflow-stages'
@@ -125,8 +128,37 @@ export function WorkBoardStageStrip({
   const [savingPilot, setSavingPilot] = useState(false)
   const readOnly = !!workspace?.archivedAt || item.status === 'done' || item.status === 'canceled'
   const disabled = readOnly || !!pending
-  const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
-  const suggested = nextWorkStage(item)
+  const stages = mainTrackStages(item.workflowPreset)
+  const tracking = trackingTrackStages(item.workflowPreset)
+  const standard = item.workflowPreset === 'standard'
+  const skipped = isTrackingTrackSkipped(item.workflowStages)
+  const [expanded, setExpanded] = useState(false)
+  const collapsed = skipped || (item.deliveryScope === 'server' && !expanded)
+  async function setTracking(status: 'idle' | 'skipped') {
+    if (disabled) {
+      return
+    }
+    try {
+      for (const stage of tracking) {
+        setPending(stage)
+        await boardRpc('stage.set', {
+          id: item.id,
+          stage,
+          status,
+          ifStageUpdatedAt: item.workflowStages[stage]?.updatedAt ?? null
+        })
+      }
+      trackBoardUsage('state')
+      setExpanded(false)
+      if (selectedStage && isTrackingTrackStage(selectedStage)) {
+        setSelectedStage(null)
+      }
+    } catch (error) {
+      toast.error(String(error))
+    }
+    await refresh().catch((error) => toast.error(String(error)))
+    setPending(null)
+  }
   async function change(stage: WorkflowStageId, status?: WorkflowStageStatus) {
     if (disabled) {
       return
@@ -158,7 +190,7 @@ export function WorkBoardStageStrip({
   }
   const start = useEffectEvent(() => {
     if (takeFirstStageRequest()) {
-      void change(workflowStageIds[item.workflowPreset][0])
+      void change(stages[0])
     }
   })
   useEffect(() => {
@@ -182,14 +214,18 @@ export function WorkBoardStageStrip({
       .catch((error) => toast.error(String(error)))
       .finally(() => setSavingPilot(false))
   }
-  return (
-    <>
-      <div
-        role="group"
-        aria-label={t('workBoard.stages.label', 'Workflow stages')}
-        className="scrollbar-sleek flex h-10 min-w-0 shrink-0 items-center gap-1.5 overflow-x-auto border-b px-4"
-      >
-        {stages.map((stage, index) => {
+  function renderTrack(ids: readonly WorkflowStageId[], isTracking = false) {
+    const suggested = nextWorkStage(item, ids)
+    return (
+      <div className="flex min-w-max items-center gap-1.5">
+        {standard && (
+          <span className="min-w-8 text-2xs font-medium text-muted-foreground">
+            {isTracking
+              ? t('workBoard.stages.tracking', 'Tracking')
+              : t('workBoard.stages.feature', 'Feature')}
+          </span>
+        )}
+        {ids.map((stage, index) => {
           const status = item.workflowStages[stage]?.status ?? 'idle'
           return (
             <ContextMenu key={stage}>
@@ -253,7 +289,7 @@ export function WorkBoardStageStrip({
           )
         })}
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
-          {!selectedStage && !readOnly && suggested && (
+          {(standard || !selectedStage) && !readOnly && suggested && (
             <Button
               size="xs"
               variant="outline"
@@ -264,27 +300,85 @@ export function WorkBoardStageStrip({
               {t('workBoard.cockpit.run', 'Run: {{stage}}', { stage: labels[suggested.next] })}
             </Button>
           )}
-          <Select
-            disabled={disabled || savingPilot}
-            value={item.autoPilotUntil ?? 'off'}
-            onValueChange={(value) => void setPilot(value)}
-          >
-            <SelectTrigger size="xs" aria-label={pilotLabel} className="ml-auto shrink-0">
-              <Zap className="size-3" />
-              <SelectValue>{pilotLabel}</SelectValue>
-            </SelectTrigger>
-            <SelectContent position="popper" align="end">
-              <SelectItem value="off">{t('workBoard.native.crossReviewOff', 'Off')}</SelectItem>
-              {stages.map((id) => (
-                <SelectItem key={id} value={id}>
-                  {labels[id]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {isTracking ? (
+            !readOnly && (
+              <Button
+                size="xs"
+                variant="ghost"
+                disabled={disabled}
+                onClick={() => void setTracking('skipped')}
+              >
+                {t('workBoard.stages.noTracking', 'No tracking')}
+              </Button>
+            )
+          ) : (
+            <Select
+              disabled={disabled || savingPilot}
+              value={item.autoPilotUntil ?? 'off'}
+              onValueChange={(value) => void setPilot(value)}
+            >
+              <SelectTrigger size="xs" aria-label={pilotLabel} className="ml-auto shrink-0">
+                <Zap className="size-3" />
+                <SelectValue>{pilotLabel}</SelectValue>
+              </SelectTrigger>
+              <SelectContent position="popper" align="end">
+                <SelectItem value="off">{t('workBoard.native.crossReviewOff', 'Off')}</SelectItem>
+                {stages.map((id) => (
+                  <SelectItem key={id} value={id}>
+                    {labels[id]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
       </div>
-      {selectedStage && stages.includes(selectedStage) && (
+    )
+  }
+  const visible =
+    selectedStage &&
+    (stages.includes(selectedStage) ||
+      (standard && !collapsed && isTrackingTrackStage(selectedStage)))
+  return (
+    <>
+      <div
+        role="group"
+        aria-label={t('workBoard.stages.label', 'Workflow stages')}
+        className={
+          standard
+            ? 'scrollbar-sleek flex min-w-0 shrink-0 flex-col gap-1 overflow-x-auto border-b px-4 py-1.5'
+            : 'scrollbar-sleek flex h-10 min-w-0 shrink-0 flex-col justify-center overflow-x-auto border-b px-4'
+        }
+      >
+        {renderTrack(stages)}
+        {standard &&
+          (collapsed ? (
+            <div className="flex min-w-max items-center gap-2 text-2xs text-muted-foreground">
+              {skipped
+                ? t('workBoard.stages.trackingSkipped', 'Tracking skipped')
+                : t('workBoard.stages.serverSkip', 'Tracking skipped by default for server only')}
+              {skipped ? (
+                !readOnly && (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    disabled={disabled}
+                    onClick={() => void setTracking('idle')}
+                  >
+                    {t('workBoard.stages.restore', 'Restore')}
+                  </Button>
+                )
+              ) : (
+                <Button size="xs" variant="ghost" onClick={() => setExpanded(true)}>
+                  {t('workBoard.stages.expand', 'Expand')}
+                </Button>
+              )}
+            </div>
+          ) : (
+            renderTrack(tracking, true)
+          ))}
+      </div>
+      {visible && selectedStage && (
         <WorkBoardStagePanel
           refresh={refresh}
           item={item}

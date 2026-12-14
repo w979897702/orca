@@ -16,7 +16,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
-import { workflowStageIds } from '../../../../shared/work-items/workflow-stages'
+import { mainTrackStages, trackingTrackStages } from '../../../../shared/work-items/workflow-stages'
 import { WorkBoardDeliveryImages } from './WorkBoardDeliveryImages'
 import { deliveryLabels, DeliveryEditor, reviewStatuses } from './WorkBoardDeliveryEditor'
 export { reviewStatuses } from './WorkBoardDeliveryEditor'
@@ -106,7 +106,17 @@ export function WorkBoardDeliveryTab({
   const t = useTranslate()
   const [editing, setEditing] = useState(false)
   const stageLabels = workStageLabels(t, item.workflowPreset)
-  const stages = workflowStageIds[item.workflowPreset]
+  const standard = item.workflowPreset === 'standard'
+  const groups = [
+    {
+      label: standard ? t('workBoard.stages.feature', 'Feature') : '',
+      ids: mainTrackStages(item.workflowPreset)
+    },
+    {
+      label: t('workBoard.stages.tracking', 'Tracking'),
+      ids: trackingTrackStages(item.workflowPreset)
+    }
+  ]
   const statuses = {
     idle: [Circle, t('workBoard.stages.idle', 'Not started')],
     done: [CircleCheck, t('workBoard.native.done', 'Done')],
@@ -146,31 +156,42 @@ export function WorkBoardDeliveryTab({
             </Action>
           </div>
         </div>
-        <ul className="grid grid-cols-2 gap-x-2 gap-y-1.5">
-          {stages.map((stage) => {
-            const status = item.workflowStages[stage]?.status ?? 'idle'
-            const [Icon, label] = statuses[status]
-            return (
-              <li key={stage} title={label} className="flex min-w-0 items-center gap-1.5">
-                <Icon
-                  aria-label={label}
-                  className={
-                    status === 'done'
-                      ? 'size-3.5 shrink-0 text-status-success'
-                      : 'size-3.5 shrink-0 text-muted-foreground'
-                  }
-                />
-                <span
-                  className={
-                    status === 'skipped' ? 'line-through text-muted-foreground' : undefined
-                  }
-                >
-                  {stageLabels[stage]}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
+        {groups
+          .filter((group) => group.ids.length)
+          .map(({ label, ids }) => (
+            <div key={ids[0]}>
+              {label && (
+                <h4 className="my-1.5 text-muted-foreground">
+                  {label} · {ids.length}
+                </h4>
+              )}
+              <ul className="grid grid-cols-2 gap-x-2 gap-y-1.5">
+                {ids.map((stage) => {
+                  const status = item.workflowStages[stage]?.status ?? 'idle'
+                  const [Icon, label] = statuses[status]
+                  return (
+                    <li key={stage} title={label} className="flex min-w-0 items-center gap-1.5">
+                      <Icon
+                        aria-label={label}
+                        className={
+                          status === 'done'
+                            ? 'size-3.5 shrink-0 text-status-success'
+                            : 'size-3.5 shrink-0 text-muted-foreground'
+                        }
+                      />
+                      <span
+                        className={
+                          status === 'skipped' ? 'line-through text-muted-foreground' : undefined
+                        }
+                      >
+                        {stageLabels[stage]}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ))}
       </section>
       <section className="py-3">
         <h3 className={heading}>{t('workBoard.delivery.repos', 'Repository changes')}</h3>

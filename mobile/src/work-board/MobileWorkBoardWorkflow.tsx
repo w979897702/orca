@@ -4,24 +4,22 @@ import { MobileWorkBoardStageSummary } from './MobileWorkBoardStageSummary'
 import { Button } from '../ui/components/Button'
 import { AlertDialog } from '../ui/components/Dialog'
 import { DeliverySummary } from './MobileWorkBoardDeliverySummary'
-import {
-  workStageLabels,
-  type WorkBoardPatch,
-  type WorkBoardWorkflowActions
-} from './work-board-workflow'
+import type { WorkBoardPatch, WorkBoardWorkflowActions } from './work-board-workflow'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
-import { Check, Circle, CircleDot, CircleMinus } from 'lucide-react-native'
+import { ScrollView, Text, View } from 'react-native'
 import {
-  workflowStageIds,
+  mainTrackStages,
+  trackingTrackStages,
+  isTrackingTrackSkipped,
+  isTrackingTrackStage,
   type WorkflowStageId
 } from '../../../src/shared/work-items/workflow-stages'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { useUiColors, useUiStyles } from '../ui/theme/ui-theme'
+import { useUiStyles } from '../ui/theme/ui-theme'
 import { workBoardStylesSheet } from './work-board-styles'
 import type { MobileWorkBoardProps, MobileWorkBoardItem } from './work-board-model'
 
-import { useMobileBoardUsage } from './feature-usage'
+import { MobileWorkBoardStageStrip } from './MobileWorkBoardStageStrip'
 export function MobileWorkBoardWorkflow({
   item,
   actions,
@@ -35,9 +33,7 @@ export function MobileWorkBoardWorkflow({
   onRepair?: MobileWorkBoardProps['onRepair']
   actions?: WorkBoardWorkflowActions
 }) {
-  const usage = useMobileBoardUsage()
   const t = useMobileTranslation()
-  const colors = useUiColors()
   const styles = useUiStyles(workBoardStylesSheet)
   const [repair, setRepair] = useState<{ url: string; action: 'fix_ci' | 'address_review' } | null>(
     null
@@ -54,8 +50,24 @@ export function MobileWorkBoardWorkflow({
     []
   )
   const preset = item.workflowPreset ?? 'standard'
-  const stages: readonly WorkflowStageId[] = workflowStageIds[preset]
-  const names = workStageLabels(t, preset)
+  const stages = mainTrackStages(preset)
+  const tracking = trackingTrackStages(preset)
+  const skipped = isTrackingTrackSkipped(item.workflowStages)
+  const [expanded, setExpanded] = useState(false)
+  const collapsed = skipped || (item.deliveryScope === 'server' && !expanded)
+  function setTracking(status: 'idle' | 'skipped') {
+    void run(async (api, current) => {
+      for (const id of tracking) {
+        if (!current()) {
+          return
+        }
+        await api.setStage(item, id, status)
+      }
+      if (current()) {
+        setExpanded(false)
+      }
+    })
+  }
   const ended = item.status === 'done' || item.status === 'canceled'
   const disabled = ended || !!item.stageContext?.archived || busy || !actions || !item.version
   const toggle = (value: WorkflowStageId) => setPicker(value === picker ? null : value)
@@ -112,15 +124,23 @@ export function MobileWorkBoardWorkflow({
         setNotice(result.contextSyncWarning)
       }
     })
-  const states = {
-    idle: [Circle, colors.mutedForeground, t('workBoard.stages.idle', 'Not started')],
-    in_progress: [CircleDot, colors.brandText, t('workBoard.status.in_progress', 'In progress')],
-    done: [Check, colors.successText, t('workBoard.status.done', 'Done')],
-    skipped: [CircleMinus, colors.mutedForeground, t('workBoard.stages.skipped', 'Skipped')]
-  } as const
-  const selectedStage = stages.find((id) => id === picker)
+  const selectedStage =
+    picker &&
+    (stages.includes(picker) ||
+      (preset === 'standard' && !collapsed && isTrackingTrackStage(picker)))
+      ? picker
+      : null
   const status = selectedStage ? (item.workflowStages?.[selectedStage]?.status ?? 'idle') : 'idle'
   const rerun = status === 'done' || status === 'in_progress'
+  const strip = (ids: readonly WorkflowStageId[]) => (
+    <MobileWorkBoardStageStrip
+      item={item}
+      ids={ids}
+      busy={busy}
+      selectedStage={selectedStage}
+      toggle={toggle}
+    />
+  )
   return (
     <>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.detailContent}>
@@ -128,64 +148,52 @@ export function MobileWorkBoardWorkflow({
         {!item.directDirectory && (
           <>
             <Text style={styles.deliveryLabel}>
-              {t('workBoard.stages.label', 'Workflow stages')} · {stages.length}
+              {preset === 'standard'
+                ? t('workBoard.stages.feature', 'Feature')
+                : t('workBoard.stages.label', 'Workflow stages')}{' '}
+              · {stages.length}
             </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.stageStrip}
-            >
-              {stages.map((id, index) => {
-                const status = item.workflowStages?.[id]?.status ?? 'idle'
-                const [Icon, stateColor, statusName] = states[status]
-                const selected = selectedStage === id
-                const color = selected
-                  ? colors.brandForeground
-                  : status === 'idle'
-                    ? colors.foreground
-                    : stateColor
-                return (
-                  <Pressable
-                    key={id}
-                    accessibilityRole="button"
-                    disabled={busy}
-                    accessibilityState={{ disabled: busy, expanded: selectedStage === id }}
-                    accessibilityLabel={`${index + 1}. ${names[id]} · ${statusName}`}
-                    style={styles.stageTouch}
-                    onPress={() => {
-                      if (selectedStage !== id) {
-                        usage('panel')
-                      }
-                      toggle(id)
-                    }}
-                  >
-                    <View
-                      style={[
-                        styles.stageChip,
-                        status === 'done' && styles.doneStage,
-                        status === 'in_progress' && styles.currentStage,
-                        selected && styles.selectedStage
-                      ]}
-                    >
-                      {status === 'idle' ? (
-                        <Text style={[styles.summaryLine, { color }]}>{index + 1}</Text>
-                      ) : (
-                        <Icon size={13} color={color} />
-                      )}
-                      <Text
-                        style={[
-                          styles.summaryLine,
-                          { color },
-                          status === 'skipped' && styles.skippedStage
-                        ]}
-                      >
-                        {names[id]}
-                      </Text>
-                    </View>
-                  </Pressable>
-                )
-              })}
-            </ScrollView>
+            {strip(stages)}
+            {preset === 'standard' && (
+              <>
+                <View style={styles.trackHeading}>
+                  <Text style={[styles.deliveryLabel, styles.flex]}>
+                    {collapsed
+                      ? skipped
+                        ? t('workBoard.stages.trackingSkipped', 'Tracking skipped')
+                        : t(
+                            'workBoard.stages.serverSkip',
+                            'Tracking skipped by default for server only'
+                          )
+                      : `${t('workBoard.stages.tracking', 'Tracking')} · ${tracking.length}`}
+                  </Text>
+                  {collapsed && !skipped ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      label={t('workBoard.stages.expand', 'Expand')}
+                      onPress={() => setExpanded(true)}
+                    />
+                  ) : (
+                    !ended &&
+                    !item.stageContext?.archived && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        label={
+                          skipped
+                            ? t('workBoard.stages.restore', 'Restore')
+                            : t('workBoard.stages.noTracking', 'No tracking')
+                        }
+                        disabled={disabled}
+                        onPress={() => setTracking(skipped ? 'idle' : 'skipped')}
+                      />
+                    )
+                  )}
+                </View>
+                {!collapsed && strip(tracking)}
+              </>
+            )}
             {selectedStage && (
               <View style={styles.deliverySurface}>
                 <MobileWorkBoardStageSummary

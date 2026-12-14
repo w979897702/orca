@@ -36,7 +36,7 @@
       "prd": "Revue du PRD et du design",
       "trackingReview": "Revue du suivi analytique",
       "techDesign": "Conception technique",
-      "implement": "Développement",
+      "implement": "Développement de la fonctionnalité",
       "uiAcceptance": "Recette UI",
       "trackingVerify": "Vérification du suivi",
       "deliver": "Livraison",
@@ -52,7 +52,15 @@
       "chatRequired": "Choisissez un chat natif comme coordinateur pour lancer une étape.",
       "coordinatorChanged": "Le coordinateur a changé. Relancez cette étape.",
       "unconfirmed": "La réception reste à confirmer. Consultez le chat du coordinateur avant de réessayer.",
-      "sendFailed": "La consigne de cette étape n’a pas été envoyée."
+      "sendFailed": "La consigne de cette étape n’a pas été envoyée.",
+      "trackingImplement": "Implémentation du suivi",
+      "feature": "Fonctionnalité",
+      "tracking": "Suivi",
+      "noTracking": "Sans suivi",
+      "trackingSkipped": "Suivi ignoré",
+      "serverSkip": "Suivi ignoré par défaut pour les changements côté serveur uniquement",
+      "restore": "Rétablir",
+      "expand": "Développer"
     },
     "delivery": {
       "review": "Revue croisée",

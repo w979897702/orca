@@ -10,7 +10,7 @@ import {
   workflowStageIds,
   type WorkflowStageId
 } from '../../../../shared/work-items/workflow-stages'
-import { currentWorkStage, workStageLabels } from './work-stage-labels'
+import { trackProgress, currentWorkStage, workStageLabels } from './work-stage-labels'
 
 export function WorkBoardCard({
   item,
@@ -29,12 +29,15 @@ export function WorkBoardCard({
   const labels = workStageLabels(t, item.workflowPreset)
   const activeStage = currentWorkStage(item)
   const completed = stages.filter((id) => item.workflowStages[id]?.status === 'done').length
-  const showProgress = stages.some(
-    (id) => item.workflowStages[id] && item.workflowStages[id].status !== 'idle'
-  )
-  const progress = activeStage
-    ? `${labels[activeStage]} · ${stages.indexOf(activeStage) + 1}/${stages.length}`
-    : `${completed}/${stages.length}`
+  const showProgress =
+    (!item.directDirectory && item.workflowPreset === 'standard') ||
+    stages.some((id) => item.workflowStages[id] && item.workflowStages[id].status !== 'idle')
+  const progress =
+    item.workflowPreset === 'standard'
+      ? trackProgress(item, t)
+      : activeStage
+        ? `${labels[activeStage]} · ${stages.indexOf(activeStage) + 1}/${stages.length}`
+        : `${completed}/${stages.length}`
   const locale = useIntlLocale()
   const gitRepositories = item.workspaceGitStatus?.repositories ?? []
   const space = data.spaces.find((s) => s.id === item.workspaceId)
@@ -166,7 +169,6 @@ export function WorkBoardCard({
         )}
         {waiting && (
           <Badge variant="warning" className="ml-auto">
-            <span className="size-1.5 rounded-full bg-status-warning" />
             {t('workBoard.native.waitingReply', 'Awaiting reply')}
           </Badge>
         )}

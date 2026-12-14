@@ -13,7 +13,7 @@ export function ChoiceRow<T extends string>(props: PopUpMenuProps<T> & { disable
       <View style={s.choiceValue}>
         {props.disabled ? (
           <Text variant="subhead" tone="mutedForeground">
-            {props.options.find((o) => o.value === props.selected)?.label}
+            {props.options.find((o) => o.value === props.selected)?.label ?? props.selectedLabel}
           </Text>
         ) : (
           <PopUpMenu {...props} />

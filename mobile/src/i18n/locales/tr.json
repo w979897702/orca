@@ -36,7 +36,7 @@
       "prd": "PRD / tasarım incelemesi",
       "trackingReview": "Olay izleme incelemesi",
       "techDesign": "Teknik tasarım",
-      "implement": "Geliştirme",
+      "implement": "Özellik geliştirme",
       "uiAcceptance": "Arayüz kabulü",
       "trackingVerify": "Olay izleme doğrulaması",
       "deliver": "Teslim",
@@ -52,7 +52,15 @@
       "chatRequired": "Bir aşamayı çalıştırmak için yerleşik bir sohbeti koordinatör olarak seçin.",
       "coordinatorChanged": "Koordinatör değişti. Aşamayı yeniden çalıştırın.",
       "unconfirmed": "Teslimat doğrulanmadı. Yeniden denemeden önce koordinatör sohbetini kontrol edin.",
-      "sendFailed": "Aşama talimatı gönderilemedi."
+      "sendFailed": "Aşama talimatı gönderilemedi.",
+      "trackingImplement": "İzleme uygulaması",
+      "feature": "Özellik",
+      "tracking": "İzleme",
+      "noTracking": "İzleme yok",
+      "trackingSkipped": "İzleme atlandı",
+      "serverSkip": "Yalnızca sunucu değişikliklerinde izleme varsayılan olarak atlanır",
+      "restore": "Geri yükle",
+      "expand": "Genişlet"
     },
     "delivery": {
       "review": "Çapraz inceleme",

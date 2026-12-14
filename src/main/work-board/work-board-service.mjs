@@ -49,7 +49,7 @@ export async function openWorkBoard(
   const { store, items, config } = await openWorkBoardDatabase(userData, options)
   const workItems = new WorkItemService({
     store: items,
-    syncItem: (item) => environments.syncItem(item)
+    syncItem: (item, stage) => environments.syncItem(item, stage)
   })
   const workspaces = new WorkspaceService({ store, config })
   const environments = new WorkItemWorkspaceService({ workItems, workspaces })

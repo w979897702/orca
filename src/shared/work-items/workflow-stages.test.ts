@@ -4,12 +4,13 @@ import { workflowStageIds, workflowStageInstruction } from './workflow-stages'
 it('两种预设按约定顺序生成带资料、仓库、技能和阶段回写命令的指令', () => {
   expect(workflowStageIds.standard).toEqual([
     'prd_design_review',
-    'tracking_review',
     'tech_design',
     'implement',
     'ui_acceptance',
-    'tracking_verify',
-    'review_deliver'
+    'review_deliver',
+    'tracking_review',
+    'tracking_implement',
+    'tracking_verify'
   ])
   expect(workflowStageIds.quick_fix).toEqual(['implement', 'verify', 'review_deliver'])
   const item = {

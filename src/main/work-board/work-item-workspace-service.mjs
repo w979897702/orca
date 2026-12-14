@@ -28,14 +28,13 @@ export class WorkItemWorkspaceService {
     const tracking =
       mobileWorkflow &&
       normalizeDeliveryScope(started.deliveryScope) !== 'server' &&
-      (stage === 'tracking_review' || stage === 'implement')
+      (stage === 'tracking_review' || stage === 'tracking_implement')
         ? workspaces.trackingRepository()
         : undefined
     const mounted = workspace?.repositories.find((repo) => repo.name.toLowerCase() === 'tracking')
     let error
     if (
       tracking &&
-      stage === 'tracking_review' &&
       started.workspaceId &&
       workspace &&
       !started.directDirectory &&
@@ -131,7 +130,7 @@ export class WorkItemWorkspaceService {
     }
   }
 
-  syncItem(item) {
+  syncItem(item, stage) {
     if (!item?.workspaceId || item.workspaceBinding !== 'exclusive') {
       return item
     }
@@ -146,7 +145,9 @@ export class WorkItemWorkspaceService {
       this.workspaces.getWorkspace(workspace.id),
       item,
       this.workspaces.config.roleRouting,
-      this.workspaces.trackingRepository()?.sourcePath
+      stage === 'implement' || normalizeDeliveryScope(item.deliveryScope) === 'server'
+        ? undefined
+        : this.workspaces.trackingRepository()?.sourcePath
     )
     return result.warning ? { ...item, contextSyncWarning: result.warning } : item
   }

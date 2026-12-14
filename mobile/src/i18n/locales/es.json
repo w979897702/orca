@@ -36,7 +36,7 @@
       "prd": "Revisión de PRD y diseño",
       "trackingReview": "Revisión de analítica",
       "techDesign": "Diseño técnico",
-      "implement": "Implementación",
+      "implement": "Desarrollo de funciones",
       "uiAcceptance": "Aceptación de UI",
       "trackingVerify": "Verificación de analítica",
       "deliver": "Entrega",
@@ -52,7 +52,15 @@
       "chatRequired": "Elige un chat nativo como coordinador para ejecutar una etapa.",
       "coordinatorChanged": "El coordinador ha cambiado. Vuelve a ejecutar la etapa.",
       "unconfirmed": "La entrega no está confirmada. Revisa el chat del coordinador antes de reintentar.",
-      "sendFailed": "No se envió la instrucción de la etapa."
+      "sendFailed": "No se envió la instrucción de la etapa.",
+      "trackingImplement": "Implementación del seguimiento",
+      "feature": "Función",
+      "tracking": "Seguimiento",
+      "noTracking": "Sin seguimiento",
+      "trackingSkipped": "Seguimiento omitido",
+      "serverSkip": "El seguimiento se omite por defecto si solo se modifica el servidor",
+      "restore": "Restaurar",
+      "expand": "Expandir"
     },
     "delivery": {
       "review": "Revisión cruzada",

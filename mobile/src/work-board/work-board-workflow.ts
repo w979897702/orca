@@ -2,6 +2,7 @@ import { deliveryScopes, type DeliveryScope } from '../../../src/shared/work-ite
 import type { Translate } from '../i18n/mobile-i18n'
 import type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
 import {
+  standardProgress,
   workflowStageIds,
   type WorkflowStageId,
   type WorkflowStageStatus
@@ -16,7 +17,8 @@ export function workStageLabels(t: Translate, preset: WorkflowPreset) {
     prd_design_review: t('workBoard.stages.prd', 'PRD / design review'),
     tracking_review: t('workBoard.stages.trackingReview', 'Tracking review'),
     tech_design: t('workBoard.stages.techDesign', 'Technical design'),
-    implement: t('workBoard.stages.implement', 'Implementation'),
+    implement: t('workBoard.stages.implement', 'Feature implementation'),
+    tracking_implement: t('workBoard.stages.trackingImplement', 'Tracking implementation'),
     ui_acceptance: t('workBoard.stages.uiAcceptance', 'UI acceptance'),
     tracking_verify: t('workBoard.stages.trackingVerify', 'Tracking verification'),
     review_deliver:
@@ -53,6 +55,14 @@ export function workStageProgress(item: MobileWorkBoardItem, t: Translate) {
   const preset = item.workflowPreset ?? 'standard'
   const stages: readonly WorkflowStageId[] = workflowStageIds[preset]
   const records = item.workflowStages
+  if (preset === 'standard' && !item.directDirectory && item.workflowPreset) {
+    return standardProgress(
+      records,
+      item.deliveryScope,
+      t('workBoard.stages.feature', 'Feature'),
+      t('workBoard.stages.tracking', 'Tracking')
+    )
+  }
   if (!records || !stages.some((id) => records[id] && records[id].status !== 'idle')) {
     return null
   }

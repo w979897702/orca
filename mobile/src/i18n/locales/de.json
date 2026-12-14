@@ -36,7 +36,7 @@
       "prd": "PRD-/Designprüfung",
       "trackingReview": "Tracking-Prüfung",
       "techDesign": "Technisches Konzept",
-      "implement": "Implementierung",
+      "implement": "Funktionsentwicklung",
       "uiAcceptance": "UI-Abnahme",
       "trackingVerify": "Tracking-Abnahme",
       "deliver": "Übergabe",
@@ -52,7 +52,15 @@
       "chatRequired": "Zum Starten einer Phase muss ein nativer Chat als Koordinator festgelegt sein.",
       "coordinatorChanged": "Der Koordinator hat gewechselt. Starte die Phase erneut.",
       "unconfirmed": "Die Zustellung ist unbestätigt. Prüfe vor einem neuen Versuch den Koordinator-Chat.",
-      "sendFailed": "Die Phasenanweisung wurde nicht gesendet."
+      "sendFailed": "Die Phasenanweisung wurde nicht gesendet.",
+      "trackingImplement": "Tracking-Implementierung",
+      "feature": "Funktion",
+      "tracking": "Tracking",
+      "noTracking": "Kein Tracking",
+      "trackingSkipped": "Tracking übersprungen",
+      "serverSkip": "Bei reinen Serveränderungen wird Tracking standardmäßig übersprungen",
+      "restore": "Wiederherstellen",
+      "expand": "Einblenden"
     },
     "delivery": {
       "review": "Gegenprüfung",

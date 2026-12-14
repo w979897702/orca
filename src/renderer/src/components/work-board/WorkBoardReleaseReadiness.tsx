@@ -21,7 +21,7 @@ import { Action } from './work-board-actions'
 import { reviewStatuses } from './WorkBoardDeliveryTab'
 import { useBoardLabels } from './work-board-labels'
 import type { Item } from './work-board-rpc'
-import { currentWorkStage, workStageLabels } from './work-stage-labels'
+import { trackProgress, currentWorkStage, workStageLabels } from './work-stage-labels'
 
 export function WorkBoardReleaseReadiness({
   row,
@@ -224,7 +224,9 @@ export function WorkBoardReleaseReadiness({
                         </span>
                       )}
                       <span className="tabular-nums text-muted-foreground">
-                        {progressed}/{stages.length}
+                        {item.workflowPreset === 'standard'
+                          ? trackProgress(item, t)
+                          : `${progressed}/${stages.length}`}
                       </span>
                     </td>
                     <td className="pr-3 whitespace-nowrap">

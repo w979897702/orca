@@ -25,7 +25,9 @@ export function MobileWorkBoardStageSummary({
   const links =
     stage === 'review_deliver'
       ? summary?.prUrls?.map((url) => ({ name: url, url }))
-      : stage === 'prd_design_review' || stage === 'tracking_review'
+      : stage === 'prd_design_review' ||
+          stage === 'tracking_review' ||
+          stage === 'tracking_implement'
         ? context?.resources
         : undefined
   const repositories = item.repos.map((name) => {
@@ -66,6 +68,7 @@ export function MobileWorkBoardStageSummary({
             t('workBoard.native.openTodos', 'To-dos {{count}}', { count: item.todoCount }),
           item.repos.join(' · ') || t('workBoard.detail.noRepos', 'No repositories')
         ]
+      case 'tracking_implement':
       case 'implement':
         return [repos]
       case 'ui_acceptance':

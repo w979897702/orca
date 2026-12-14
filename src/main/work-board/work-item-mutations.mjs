@@ -342,6 +342,10 @@ export function setStage(store, id, { stage, status, incrementRunCount, ifStageU
     const updatedAt = new Date(
       Math.max(Date.now(), (previous?.updatedAt ? Date.parse(previous.updatedAt) : 0) + 1)
     ).toISOString()
+    // 首次记录验收时保留开发的待办，避免日报把新流程识别为旧七阶段。
+    if (stage === 'tracking_verify' && !['done', 'skipped'].includes(previous?.status)) {
+      stages.tracking_implement ??= { status: 'idle' }
+    }
     stages[stage] = {
       status,
       updatedAt,

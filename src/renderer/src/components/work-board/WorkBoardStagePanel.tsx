@@ -70,6 +70,7 @@ function StageContent({
   )
   switch (stage) {
     case 'prd_design_review':
+    case 'tracking_implement':
     case 'tracking_review': {
       const resources = workStageResources(item.description, workspace?.resources ?? [])
       return (
@@ -104,6 +105,9 @@ function StageContent({
               </>
             )}
           </div>
+          {stage === 'tracking_implement' && (
+            <WorkRepositoryStatusList item={item} workspace={workspace} showPaths />
+          )}
           {stage === 'prd_design_review' && preview}
           <p className="text-muted-foreground">
             {stage === 'prd_design_review'
@@ -313,7 +317,13 @@ export function WorkBoardStagePanel({
         </Button>
       </header>
       <div className="scrollbar-sleek grid min-h-0 gap-1.5 overflow-y-auto [overflow-wrap:anywhere]">
-        {['prd_design_review', 'tracking_review', 'ui_acceptance', 'tech_design'].includes(stage) &&
+        {[
+          'prd_design_review',
+          'tracking_review',
+          'tracking_implement',
+          'ui_acceptance',
+          'tech_design'
+        ].includes(stage) &&
           !readOnly && <WorkBoardDocWatchBanner item={item} refresh={refresh} controls />}
         {['ui_acceptance', 'tech_design'].includes(stage) && (
           <div className="flex flex-wrap gap-1">
