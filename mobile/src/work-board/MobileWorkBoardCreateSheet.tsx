@@ -1,4 +1,8 @@
-import { workPresetLabels, workReviewLabels } from './work-board-workflow'
+import {
+  defaultDeliveryScope,
+  type DeliveryScope
+} from '../../../src/shared/work-items/delivery-scope'
+import { workScopeOptions, workPresetLabels, workReviewLabels } from './work-board-workflow'
 import { parseQuickIntakeInput } from '../../../src/shared/work-items/quick-intake'
 import {
   crossReviewModes,
@@ -41,6 +45,7 @@ export function MobileWorkBoardCreateSheet({
   const colors = useUiColors()
   const styles = useUiStyles(workBoardStylesSheet)
   const [titleOverride, setTitleOverride] = useState('')
+  const [deliveryScope, setScope] = useState<DeliveryScope>(defaultDeliveryScope)
   const [presetOverride, setPresetOverride] = useState<WorkflowPreset>()
   const [reviewOverride, setReviewOverride] = useState<CrossReviewMode>()
   const [group, setGroup] = useState('')
@@ -83,6 +88,7 @@ export function MobileWorkBoardCreateSheet({
         title: title.trim(),
         group: group.trim() || null,
         priority,
+        deliveryScope,
         workflowPreset,
         crossReviewMode,
         description: description.trim()
@@ -148,6 +154,13 @@ export function MobileWorkBoardCreateSheet({
             options={workflowPresets.map((value) => ({ value, label: workPresetLabels(t)[value] }))}
             selected={workflowPreset}
             onSelect={setPresetOverride}
+          />
+          <ChoiceRow
+            label={t('workBoard.native.deliveryScope', 'Delivery scope')}
+            options={workScopeOptions(t)}
+            disabled={busy}
+            selected={deliveryScope}
+            onSelect={setScope}
           />
           <ChoiceRow
             disabled={busy}

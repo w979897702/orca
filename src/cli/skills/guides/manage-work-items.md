@@ -37,7 +37,7 @@ description: 使用 Orca 读取工作项、准备专属仓库和领取设备。�
 
 仅在用户明确要求时，用 `ORCA work create --title <标题> --json` 创建工作项，或用 `ORCA work update WORK-12 --if-version <已读版本> --status <状态> --json` 更新。标记完成使用 `done`。有未决待办时先请用户处理。版本冲突或写入结果未知时，重新读取工作项并核对变化。任务执行结果直接回复当前会话。
 
-创建和更新都支持 `--preset standard|quick_fix` 和 `--cross-review auto|required|off`。新建时默认使用标准需求和按需复核，日常小改默认关闭复核。更新时两个属性独立保存。主控按专属工作区根目录 `AGENTS.md` 中的当前预设和复核规则执行。
+创建和更新都支持 `--preset standard|quick_fix` 和 `--cross-review auto|required|off`。新建时默认使用标准需求和按需复核，日常小改默认关闭复核。创建和更新还支持 `--delivery-scope client|fullstack|server`，分别对应仅客户端（默认）、客户端 + 服务端、仅服务端。仅客户端时禁止修改 platform，涉及数据库变更须单独取得用户确认。更新时各属性独立保存。主控按专属工作区根目录 `AGENTS.md` 中的当前预设和复核规则执行。
 
 派工时从工作区 `AGENTS.md` 的角色表读取 agent、模型、推理档位和任务标题。任务中心数据目录的 `config.json` 可按角色覆盖默认路由，例如 `{"roleRouting":{"code":{"agent":"codex","model":"gpt-6.2-sol","effort":"high"}}}`。修改配置后重新启动 Orca。
 

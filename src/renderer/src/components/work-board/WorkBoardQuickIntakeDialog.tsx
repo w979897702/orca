@@ -1,5 +1,6 @@
+import { ScopeRepositories, useScopeRepositories } from './WorkDeliveryScope'
 import { useState } from 'react'
-import { Check, Link2, Loader2, X, Zap } from 'lucide-react'
+import { Link2, Loader2, X, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -28,11 +29,11 @@ export function WorkBoardQuickIntakeDialog({
   open: (id: string, start: boolean) => Promise<void>
 }) {
   const t = useTranslate()
-  const { presets } = useBoardLabels()
+  const { deliveryScope, changeScope, repositories, picker } = useScopeRepositories(repos)
+  const { presets, scopes } = useBoardLabels()
   const [text, setText] = useState('')
   const [titleOverride, setTitle] = useState<string>()
   const [presetOverride, setPreset] = useState<Item['workflowPreset']>()
-  const [selected, setSelected] = useState<string[]>([])
   const [start, setStart] = useState(false)
   const [created, setCreated] = useState<Item>()
   const [busy, setBusy] = useState(false)
@@ -51,7 +52,8 @@ export function WorkBoardQuickIntakeDialog({
     ? t('workBoard.intake.longName', 'Remove the link with the oversized hostname: {{name}}', {
         name: invalidResource.name
       })
-    : parsed.resources.length > maxWorkspaceResources || selected.length > maxWorkspaceRepositories
+    : parsed.resources.length > maxWorkspaceResources ||
+        repositories.length > maxWorkspaceRepositories
       ? t('workBoard.intake.limit', 'Select up to {{repos}} repositories and {{links}} links.', {
           repos: maxWorkspaceRepositories,
           links: maxWorkspaceResources
@@ -64,17 +66,16 @@ export function WorkBoardQuickIntakeDialog({
       async () => {
         try {
           const item =
-            created ?? (await boardRpc('create', { title, description: text, workflowPreset }))
+            created ??
+            (await boardRpc('create', { title, description: text, workflowPreset, deliveryScope }))
           setCreated(item)
-          if (parsed.resources.length || selected.length) {
+          if (parsed.resources.length || repositories.length) {
             const current = created ? (await boardRpc('get', { id: item.id })).item : item
             await boardRpc('workspace.prepare', {
               id: item.id,
               ifVersion: current.version,
               resources: parsed.resources,
-              repositories: repos
-                .filter((repo) => selected.includes(repo.id))
-                .map((repo) => ({ repositoryId: repo.id, baseBranch: repo.defaultBranch }))
+              repositories
             })
           }
           await open(item.id, start)
@@ -149,11 +150,17 @@ export function WorkBoardQuickIntakeDialog({
             ))}
           </ul>
         )}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-3">
           <label className="grid gap-1 text-sm">
             {t('workBoard.native.title', 'Title')}
             <Input value={title} maxLength={500} onChange={(e) => setTitle(e.target.value)} />
           </label>
+          <FieldSelect
+            label={t('workBoard.native.deliveryScope', 'Delivery scope')}
+            value={deliveryScope}
+            change={changeScope}
+            options={scopes}
+          />
           <FieldSelect
             label={t('workBoard.native.workflowPreset', 'Workflow preset')}
             value={workflowPreset}
@@ -162,32 +169,7 @@ export function WorkBoardQuickIntakeDialog({
           />
         </div>
       </fieldset>
-      <fieldset disabled={busy} className="space-y-2">
-        <legend className="text-sm">{t('workBoard.native.repositories', 'Repositories')}</legend>
-        <div className="flex flex-wrap gap-1.5">
-          {repos.map((repo) => (
-            <Button
-              key={repo.id}
-              size="pill"
-              variant={selected.includes(repo.id) ? 'secondary' : 'outline'}
-              aria-pressed={selected.includes(repo.id)}
-              onClick={() =>
-                setSelected((ids) =>
-                  ids.includes(repo.id) ? ids.filter((id) => id !== repo.id) : [...ids, repo.id]
-                )
-              }
-            >
-              {selected.includes(repo.id) && <Check className="size-3" />}
-              {repo.name}
-            </Button>
-          ))}
-          {!repos.length && (
-            <span className="text-xs text-muted-foreground">
-              {t('workBoard.intake.noRepos', 'No registered repositories')}
-            </span>
-          )}
-        </div>
-      </fieldset>
+      <ScopeRepositories {...picker} busy={busy} />
       <label className="flex items-center gap-2 border-t pt-3 text-sm">
         <Checkbox
           checked={start}

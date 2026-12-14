@@ -2,7 +2,6 @@ import { normalizeVersionKey } from './release-calendar'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { deliveryFields, mobileWorkBoardItem } from './mobile-work-board'
-import { crossReviewModes, workflowPresets } from './workflow-preset'
 
 import { maxUiEvidenceImages, isUiEvidencePath } from './workflow-delivery'
 import { workflowStageIds, workflowStageStatuses } from './workflow-stages'
@@ -74,8 +73,9 @@ export const WorkCreate = lazyZodSchema(() =>
     directDirectory: z.string().optional(),
     description: z.string().optional(),
     group,
-    workflowPreset: z.enum(workflowPresets).optional(),
-    crossReviewMode: z.enum(crossReviewModes).optional(),
+    workflowPreset: mobileWorkBoardItem.shape.workflowPreset,
+    deliveryScope: mobileWorkBoardItem.shape.deliveryScope,
+    crossReviewMode: mobileWorkBoardItem.shape.crossReviewMode,
     assignee: z.enum(['user', 'agent']).optional(),
     status: mobileWorkBoardItem.shape.status.optional(),
     priority: mobileWorkBoardItem.shape.priority.optional()
@@ -86,8 +86,9 @@ export const WorkUpdate = lazyZodSchema(() =>
     title: id.optional(),
     description: z.string().optional(),
     groupName: group,
-    workflowPreset: z.enum(workflowPresets).optional(),
-    crossReviewMode: z.enum(crossReviewModes).optional(),
+    workflowPreset: mobileWorkBoardItem.shape.workflowPreset,
+    deliveryScope: mobileWorkBoardItem.shape.deliveryScope,
+    crossReviewMode: mobileWorkBoardItem.shape.crossReviewMode,
     priority: mobileWorkBoardItem.shape.priority.optional(),
     status: mobileWorkBoardItem.shape.status.optional(),
     assignee: z.enum(['user', 'agent']).optional(),

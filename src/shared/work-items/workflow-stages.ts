@@ -1,3 +1,4 @@
+import { normalizeDeliveryScope, scopeBoundary, type DeliveryScope } from './delivery-scope'
 import type { CrossReviewMode, WorkflowPreset } from './workflow-preset'
 
 export const workflowStageStatuses = ['idle', 'in_progress', 'done', 'skipped'] as const
@@ -83,10 +84,63 @@ type AutoPilotItem = {
   directDirectory?: boolean
   identifier: string
   workflowPreset: WorkflowPreset
+  deliveryScope?: DeliveryScope
   autoPilotUntil?: WorkflowStageId | null
 }
 
-function stageAction(stage: WorkflowStageId, mediaPrep?: boolean, hasMobileRepo?: boolean) {
+const serverChecks = '核对服务端日志、指标和事件，在 PPE 联调验证，检查 DB、配置与回滚方案。'
+const serverSkip = `仅服务端改动通常无需端侧 UI 或客户端埋点验收，可按需直接跳过并标为 skipped。${serverChecks}`
+const scopedActions: Record<DeliveryScope, Partial<Record<WorkflowStageId, string>>> = {
+  client: {
+    tech_design:
+      '仅交付《客户端技术方案》，从消费方明确接口诉求、缺省语义与对端依赖，不写服务端 DDL、RPC 或部署方案。',
+    implement:
+      '仅改客户端仓库（如 mobile），platform 仅限只读核对接口，禁止修改。接口未就绪时先用 orbit-mock 开发，验收前切回真实 PPE 复验。',
+    review_deliver: '提交客户端 PR。'
+  },
+  fullstack: {
+    tech_design:
+      '分别交付《服务端技术方案》和《客户端技术方案》，对齐 IDL 协议与联调时点，数据库变更单独请用户确认。',
+    tracking_review: '一并评审客户端和服务端埋点、服务端下发字段，约定 PPE 路由和双通道联调时点。',
+    implement:
+      '先在 idl / platform 实现服务端，通过 deploy-man 部署 PPE，冻结 IDL 后再由 Android 和 iOS 接入真实 PPE 联调。必要时先用 orbit-mock 并行开发，验收前必须切回真实 PPE。数据库变更须单独先获用户确认。',
+    ui_acceptance: '验收前必须切回真实 PPE，验证 Android 和 iOS 的界面与交互。',
+    tracking_verify:
+      '确认 PPE 路由后联调两端埋点和服务端下发字段，校验 Firebase 和 Self-Hosted ODS 双通道。',
+    review_deliver:
+      '客户端和服务端 PR 均须齐备，写明服务端先上线、兼容旧版客户端、再发布新版客户端的顺序。'
+  },
+  server: {
+    tech_design: '仅交付《服务端技术方案》，包含 API/RPC IDL 提案、持久化、幂等、部署与回滚。',
+    implement:
+      '仅在 platform / idl 开发，数据库变更须单独先获用户确认，通过 deploy-man 部署 PPE 并联调验证。',
+    review_deliver: '提交服务端 PR 和 DB、配置、回滚清单。'
+  }
+}
+
+function stageAction(
+  scope: DeliveryScope,
+  stage: WorkflowStageId,
+  mediaPrep?: boolean,
+  mobile?: boolean
+) {
+  const action = scopedActions[scope][stage]
+  if (scope === 'server') {
+    if (stage === 'verify') {
+      return serverChecks
+    }
+    if (stage === 'tracking_review' || stage === 'ui_acceptance' || stage === 'tracking_verify') {
+      return serverSkip
+    }
+  }
+  const base = baseAction(stage, mediaPrep, scope !== 'server' && (mobile || scope === 'fullstack'))
+  if (scope === 'client' && stage === 'tracking_review' && !mobile) {
+    return `${base}后端或数仓未就绪的部分标记 [PENDING_SERVER]，冻结客户端串联 ID 与端侧字段。`
+  }
+  return base + (action ?? '')
+}
+
+function baseAction(stage: WorkflowStageId, mediaPrep?: boolean, hasMobileRepo?: boolean) {
   if (hasMobileRepo) {
     if (stage === 'tracking_review') {
       return [
@@ -115,14 +169,23 @@ function stageAction(stage: WorkflowStageId, mediaPrep?: boolean, hasMobileRepo?
 }
 
 export function quickFixChecks(item: AutoPilotItem, mobile?: boolean) {
+  if (item.workflowPreset !== 'quick_fix') {
+    return ''
+  }
+  if (item.deliveryScope === 'server') {
+    return serverChecks
+  }
+  const fullstack = item.deliveryScope === 'fullstack'
   if (
-    item.workflowPreset !== 'quick_fix' ||
-    (!mobile &&
-      !/埋点|tracking|ODS|Firebase|analytics/i.test([item.title, item.description].join(' ')))
+    !fullstack &&
+    !mobile &&
+    !/埋点|tracking|ODS|Firebase|analytics/i.test([item.title, item.description].join(' '))
   ) {
     return ''
   }
-  return '按影响补检：涉及埋点时核对触发时机、字段、顺序与去重，分别自查 Firebase 和 Self-Hosted ODS。端上改动按 mobile-fact-audit --mode work 核对双端实现与 FACT，交付时记录结论。'
+  return `${
+    fullstack ? `${serverChecks}客户端接真实 PPE 联调。` : ''
+  }按影响补检：涉及埋点时核对触发时机、字段、顺序与去重，分别自查 Firebase 和 Self-Hosted ODS。端上改动按 mobile-fact-audit --mode work 核对双端实现与 FACT，交付时记录结论。`
 }
 
 export function autoPilotInstruction(
@@ -133,15 +196,19 @@ export function autoPilotInstruction(
   if (!item.autoPilotUntil) {
     return ''
   }
+  const scope = normalizeDeliveryScope(item.deliveryScope)
   return [
+    `交付范围：${scopeBoundary[scope]}`,
     `自动驾驶至 ${item.autoPilotUntil}（含该阶段）。每一阶段检查通过后运行 \`orca work stage set ${item.identifier} <stageId> done\`。`,
-    `推进前读取 \`orca work get ${item.identifier} --json\` 核对最新目标、预设和进度。关闭自动驾驶、Work 已结束或已到达截止阶段时立即停止。按顺序跳过 done 和 skipped，在截止阶段以内将下一阶段标为 in_progress 并执行其指令。阶段顺序与要求如下：`,
+    `推进前读取 \`orca work get ${item.identifier} --json\` 核对最新目标、交付范围、预设和进度。范围变化时先按最新边界调整指令。关闭自动驾驶、Work 已结束或已到达截止阶段时立即停止。按顺序跳过 done 和 skipped，在截止阶段以内将下一阶段标为 in_progress 并执行其指令。阶段顺序与要求如下：`,
     quickFixChecks(item, hasMobileRepo),
     ...workflowStageIds[item.workflowPreset].map(
-      (id) => `- ${id}：${stageAction(id, mediaPrep, hasMobileRepo)}`
+      (id) => `- ${id}：${stageAction(scope, id, mediaPrep, hasMobileRepo)}`
     ),
     '强制刹车红线：遇到以下任一情况，立即暂停并等待用户决定：① 需要用户做关键方案取舍；② 独立交叉复核未通过或打回超过 2 轮；③ UI 或埋点验收发现差异或失败；④ 准备执行 git merge、提 PR 合入、数据库变更，或需要用户协助登录。',
-    `收尾前可用 \`orca work delivery set ${item.identifier} ...\` 填写 PR 链接、独立复核结论、UI 与埋点验收摘要及风险。`
+    scope === 'server'
+      ? `收尾前可用 \`orca work delivery set ${item.identifier} ...\` 填写服务端 PR、复核结论、PPE 验证结果与风险。`
+      : `收尾前可用 \`orca work delivery set ${item.identifier} ...\` 填写 PR 链接、独立复核结论、UI 与埋点验收摘要及风险。`
   ]
     .filter(Boolean)
     .join('\n')
@@ -164,6 +231,13 @@ export function workflowStageInstruction(
   } | null
 ): string {
   const hasMobileRepo = workspace?.repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
+  const scope = normalizeDeliveryScope(item.deliveryScope)
+  const missing =
+    scope === 'fullstack' && workspace && !item.directDirectory
+      ? ['platform', 'mobile'].filter(
+          (name) => !workspace.repositories.some((repo) => repo.name.toLowerCase() === name)
+        )
+      : []
   const body = item.description.trim()
   const managed =
     workspace?.branchName &&
@@ -183,7 +257,10 @@ export function workflowStageInstruction(
     workspace?.repositories.length &&
       `工作区仓库：${workspace.repositories.map((r) => r.name).join('、')}`,
     `交叉复核：${reviewModeNames[item.crossReviewMode]}（${item.crossReviewMode}）。`,
-    stageAction(stage, workspace?.hasMediaPrep, hasMobileRepo),
+    !item.autoPilotUntil && `交付范围：${scopeBoundary[scope]}`,
+    missing.length &&
+      `当前工作区缺少 ${missing.join('、')} 仓库，请先按 manage-work-items 补加并等待 ready 后再修改。`,
+    stageAction(scope, stage, workspace?.hasMediaPrep, hasMobileRepo),
     !item.autoPilotUntil && quickFixChecks(item, hasMobileRepo),
     autoPilotInstruction(item, workspace?.hasMediaPrep, hasMobileRepo),
     `本阶段完成后可用 \`orca work stage set ${item.identifier} ${stage} done\` 更新进度。`

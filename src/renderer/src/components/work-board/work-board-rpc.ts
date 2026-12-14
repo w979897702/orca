@@ -1,3 +1,4 @@
+import type { DeliveryScope } from '../../../../shared/work-items/delivery-scope'
 import type { FeatureUsageStore } from '../../../../shared/work-items/feature-usage'
 import type { UsageFeatureId } from '../../../../shared/work-items/feature-usage-catalog'
 import type { DocWatchSnapshot } from '../../../../shared/work-items/doc-watch'
@@ -32,6 +33,7 @@ export type Item = Pick<
   description: string
   groupName: string | null
   assignee: 'agent' | 'user'
+  deliveryScope?: DeliveryScope
   workflowPreset: WorkflowPreset
   workflowStages: WorkflowStages
   autoPilotUntil: WorkflowStageId | null

@@ -1,3 +1,4 @@
+import { deliveryScopes } from './delivery-scope'
 import { docWatchSnapshot } from './doc-watch'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import * as z from 'zod'
@@ -46,6 +47,7 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
     hasHistorySessions: z.boolean().optional(),
     version: z.number().int().positive().optional(),
     workflowPreset: z.enum(workflowPresets).optional(),
+    deliveryScope: z.enum(deliveryScopes).optional(),
     crossReviewMode: z.enum(crossReviewModes).optional(),
     workflowStages: mobileWorkflowStages.optional(),
     autoPilotUntil: z.string().nullish(),

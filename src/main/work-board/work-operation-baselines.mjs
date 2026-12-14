@@ -1,3 +1,4 @@
+import { parseWorkflowState } from '../../shared/work-items/workflow-delivery.ts'
 import { createHash } from 'node:crypto'
 
 const hash = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
@@ -51,6 +52,7 @@ export class WorkOperationBaselines {
       priority: row.priority,
       assignee: row.assignee,
       workflowPreset: row.workflow_preset,
+      deliveryScope: parseWorkflowState(row.workflow_stages_json).deliveryScope,
       crossReviewMode: row.cross_review_mode,
       groupName: row.group_name,
       blockedByIds: dependencies

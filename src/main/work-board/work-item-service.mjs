@@ -1,3 +1,4 @@
+import { deliveryScopes, defaultDeliveryScope } from '../../shared/work-items/delivery-scope.ts'
 // 工作流适配自 chuspeeism/dashi-taskboard，许可证 Apache-2.0。
 import {
   WORK_ITEM_ASSIGNEES,
@@ -171,12 +172,14 @@ export class WorkItemService {
     const threadId = normalizeOptionalId(context.threadId, '会话 ID')
     const {
       workflowPreset = 'standard',
+      deliveryScope = defaultDeliveryScope,
       crossReviewMode = defaultCrossReviewMode(workflowPreset)
     } = input ?? {}
     return this.store.createItem(
       {
         title: normalizeText(input?.title, 'Work Item 标题', MAX_TITLE),
         description: normalizeDescription(input?.description),
+        deliveryScope: normalizeEnum(deliveryScope, deliveryScopes, '交付范围'),
         workflowPreset: normalizeEnum(workflowPreset, workflowPresets, '场景预设'),
         crossReviewMode: normalizeEnum(crossReviewMode, crossReviewModes, '交叉复核'),
         status: normalizeEnum(input?.status ?? 'todo', WORK_ITEM_STATUSES, 'Work Item 状态'),
@@ -205,6 +208,9 @@ export class WorkItemService {
 
   updateItem(id, input, context = {}) {
     const changes = {}
+    if (Object.hasOwn(input || {}, 'deliveryScope')) {
+      changes.deliveryScope = normalizeEnum(input.deliveryScope, deliveryScopes, '交付范围')
+    }
     if (Object.hasOwn(input || {}, 'workflowPreset')) {
       changes.workflowPreset = normalizeEnum(input.workflowPreset, workflowPresets, '场景预设')
     }

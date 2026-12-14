@@ -1,3 +1,4 @@
+import { normalizeDeliveryScope, type DeliveryScope } from './delivery-scope'
 import type { WorkflowStageId, WorkflowStages } from './workflow-stages'
 
 export const deliveryReviewStatuses = ['pending', 'passed', 'changes_requested', 'skipped'] as const
@@ -36,10 +37,15 @@ export function parseWorkflowState(json: string) {
     $meta,
     ...workflowStages
   }: WorkflowStages & {
-    $meta?: { autoPilotUntil?: WorkflowStageId | null; delivery?: WorkDeliverySummary }
+    $meta?: {
+      deliveryScope?: DeliveryScope
+      autoPilotUntil?: WorkflowStageId | null
+      delivery?: WorkDeliverySummary
+    }
   } = JSON.parse(json)
   return {
     workflowStages,
+    deliveryScope: normalizeDeliveryScope($meta?.deliveryScope),
     autoPilotUntil: $meta?.autoPilotUntil ?? null,
     deliverySummary: $meta?.delivery ?? null
   }

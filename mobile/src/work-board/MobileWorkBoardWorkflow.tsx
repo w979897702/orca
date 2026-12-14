@@ -1,12 +1,10 @@
+import { WorkWorkflowOptions } from './WorkWorkflowOptions'
 import { EMPTY_PR_STATUSES, prStatusLabel, itemPrs } from './mobile-cockpit'
 import { MobileWorkBoardStageSummary } from './MobileWorkBoardStageSummary'
 import { Button } from '../ui/components/Button'
 import { AlertDialog } from '../ui/components/Dialog'
-import { ChoiceRow } from './WorkBoardControls'
 import { DeliverySummary } from './MobileWorkBoardDeliverySummary'
 import {
-  workPresetLabels,
-  workReviewLabels,
   workStageLabels,
   type WorkBoardPatch,
   type WorkBoardWorkflowActions
@@ -18,12 +16,6 @@ import {
   workflowStageIds,
   type WorkflowStageId
 } from '../../../src/shared/work-items/workflow-stages'
-import {
-  crossReviewModes,
-  defaultCrossReviewMode,
-  workflowPresets
-} from '../../../src/shared/work-items/workflow-preset'
-
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useUiColors, useUiStyles } from '../ui/theme/ui-theme'
 import { workBoardStylesSheet } from './work-board-styles'
@@ -64,10 +56,6 @@ export function MobileWorkBoardWorkflow({
   const preset = item.workflowPreset ?? 'standard'
   const stages: readonly WorkflowStageId[] = workflowStageIds[preset]
   const names = workStageLabels(t, preset)
-  const presets = workPresetLabels(t)
-  const reviews = workReviewLabels(t)
-  const off = reviews.off
-  const until = stages.find((id) => id === item.autoPilotUntil)
   const ended = item.status === 'done' || item.status === 'canceled'
   const disabled = ended || !!item.stageContext?.archived || busy || !actions || !item.version
   const toggle = (value: WorkflowStageId) => setPicker(value === picker ? null : value)
@@ -258,35 +246,12 @@ export function MobileWorkBoardWorkflow({
                 )}
               </View>
             )}
-            <View style={[styles.deliverySurface, styles.compactOptions]}>
-              <ChoiceRow
-                label={t('workBoard.native.workflowPreset', 'Workflow preset')}
-                disabled={disabled}
-                selected={preset}
-                options={workflowPresets.map((value) => ({ value, label: presets[value] }))}
-                onSelect={(value) => update({ workflowPreset: value })}
-              />
-              <ChoiceRow
-                label={t('workBoard.native.crossReviewMode', 'Cross-review')}
-                disabled={disabled}
-                selected={item.crossReviewMode ?? defaultCrossReviewMode(preset)}
-                options={crossReviewModes.map((value) => ({ value, label: reviews[value] }))}
-                onSelect={(value) => update({ crossReviewMode: value })}
-              />
-              <ChoiceRow
-                label={t('workBoard.autoPilot', 'Auto-pilot')}
-                disabled={disabled}
-                selected={until ?? 'off'}
-                options={[
-                  { value: 'off' as const, label: off },
-                  ...stages.map((value) => ({
-                    value,
-                    label: t('workBoard.pilot.until', 'Auto to {{stage}}', { stage: names[value] })
-                  }))
-                ]}
-                onSelect={(value) => setPilot(value === 'off' ? null : value)}
-              />
-            </View>
+            <WorkWorkflowOptions
+              item={item}
+              disabled={disabled}
+              update={update}
+              setPilot={setPilot}
+            />
           </>
         )}
         <DeliverySummary item={item} onError={setNotice} />

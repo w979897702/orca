@@ -1,3 +1,4 @@
+import { deliveryScopes } from '../../../../../shared/work-items/delivery-scope'
 import { buildDocWatchReviewInstruction } from '../../../../../shared/work-items/doc-watch-instruction'
 import { workDocUpdates, docWatchSnapshot } from '../../../../../shared/work-items/doc-watch'
 import { sendWorkInstruction } from '../work-board/send-work-instruction'
@@ -30,6 +31,7 @@ const stageItem = lazyZodSchema(() =>
     contextSyncWarning: z.string().optional(),
     directDirectory: z.boolean().optional(),
     workflowPreset: z.enum(workflowPresets),
+    deliveryScope: z.enum(deliveryScopes).optional(),
     crossReviewMode: z.enum(crossReviewModes),
     autoPilotUntil: stageId.nullish(),
     workflowStages: mobileWorkflowStages

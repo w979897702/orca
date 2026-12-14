@@ -1,3 +1,4 @@
+import { workspaceDeliveryScope } from './work-item-row.mjs'
 import { assertManagedDirectory, isDirectWorkspace } from './direct-workspace.mjs'
 import {
   maxWorkspaceRepositories,
@@ -591,7 +592,7 @@ export class WorkspaceService {
     if (!workspace || isDirectWorkspace(workspace)) {
       return
     }
-    const result = syncWorkspaceAgents(workspace)
+    const result = syncWorkspaceAgents(workspace, workspaceDeliveryScope(this.store.db, id))
     this.store.setWorkspaceAgentsError(id, result.warning)
   }
 

@@ -378,11 +378,11 @@ export default function WorkBoardPage(props: {
           imported={openImported}
         />
       )}
-      {create !== undefined && (
+      {create !== undefined && data && (
         <WorkBoardCreateDialog
+          repos={data.repos}
           imported={openImported}
-          initialGroup={create.group}
-          initialStatus={create.status}
+          initial={create}
           close={() => setCreate(undefined)}
           refresh={refresh}
         />

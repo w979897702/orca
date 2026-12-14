@@ -35,6 +35,7 @@ export function currentItemContext(item, callerThreadId) {
     workspaceBinding: item.workspaceBinding,
     workflowPreset: item.workflowPreset,
     workflowStages: item.workflowStages,
+    deliveryScope: item.deliveryScope,
     autoPilotUntil: item.autoPilotUntil,
     deliverySummary: item.deliverySummary,
     crossReviewMode: item.crossReviewMode,
@@ -46,4 +47,15 @@ export function currentItemContext(item, callerThreadId) {
       binding: item.execution.bindings.find((entry) => entry.threadId === callerThreadId) || null
     }
   }
+}
+
+export function workspaceDeliveryScope(db, id) {
+  const row = db
+    .prepare(`
+        SELECT i.workflow_stages_json FROM work_item_workspace_owners o
+        JOIN work_items i ON i.id = o.work_item_id AND i.workspace_id = o.workspace_id
+        WHERE o.workspace_id = ? AND i.deleted_at IS NULL
+      `)
+    .get(id)
+  return row && parseWorkflowState(row.workflow_stages_json).deliveryScope
 }

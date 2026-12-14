@@ -1,3 +1,4 @@
+import { normalizeDeliveryScope, scopeBoundary } from '../../shared/work-items/delivery-scope.ts'
 import { defaultRoleRouting, isMobileWorkspace } from '../../shared/work-items/role-routing.ts'
 import { hasMediaPrep } from './workspace-media-prep.mjs'
 import { quickFixChecks, autoPilotInstruction } from '../../shared/work-items/workflow-stages.ts'
@@ -39,9 +40,9 @@ function relativePath(workspace, target) {
   return relative.split(path.sep).join('/')
 }
 
-function withWorkspaceBlock(existing, workspace, filePath) {
+function withWorkspaceBlock(existing, workspace, filePath, deliveryScope) {
   const range = managedRange(existing, filePath)
-  const block = render(workspace)
+  const block = render(workspace, deliveryScope)
   return range
     ? existing.slice(0, range.start) + block + existing.slice(range.end)
     : existing?.trim()
@@ -93,7 +94,23 @@ const managedRange = (content, filePath) =>
 const workItemRange = (content, filePath) =>
   markedRange(content, filePath, WORK_ITEM_START_MARKER, WORK_ITEM_END_MARKER, 'Work Item 受管')
 
-function render(workspace) {
+function deviceInstructions(workspace) {
+  return [
+    ...(isMobileWorkspace(workspace)
+      ? [
+          '## 移动端仓库与设备',
+          '',
+          '- App UI 优先使用 Android 的 `mobile-android-ui` 或 iOS 的 `mobile-ios-ui`。同时修改双端时，各派一个代码实现会话在对应工作树验证。指定一方维护共享文案、接口和埋点，两端交付后统一验收。',
+          `- 绑定设备：Android ${inline(workspace.androidSimulator) || '未选择'}，iOS ${inline(workspace.iosSimulator) || '未选择'}。`,
+          '- 派工提供 Work 编号和平台。操作者按 manage-work-items Skill 以自己的身份领取租约，acquired 后只操作返回的 Android serial 或 iOS UDID。复用已开机设备，遇到登录拦截请用户在当前设备登录。',
+          '- 代码改动或验收任务在 push 成功后归还；等待确认或复验期间保留租约和设备。用户明确要求提前释放，或纯只读任务已确认结束时可提前归还。保持真机运行，只关闭自己启动的模拟器。',
+          '- 断连或结果未知时按 manage-work-items Skill 查询 status。主控只有在确认原会话已停止后才可按 Skill 代还（reclaim）。'
+        ]
+      : ['涉及移动端设备时，按 manage-work-items Skill 领取和归还模拟器。']),
+    ''
+  ]
+}
+function render(workspace, deliveryScope) {
   const repositories = workspace.repositories.map((repository) => {
     const relative = relativePath(workspace, repository.worktreePath)
     const agentsPath = path.join(repository.worktreePath, 'AGENTS.md')
@@ -120,18 +137,7 @@ function render(workspace) {
     '',
     ...(repositories.length ? repositories : ['- 当前没有仓库。']),
     '',
-    ...(isMobileWorkspace(workspace)
-      ? [
-          '## 移动端仓库与设备',
-          '',
-          '- App UI 优先使用 Android 的 `mobile-android-ui` 或 iOS 的 `mobile-ios-ui`。同时修改双端时，各派一个代码实现会话在对应工作树验证。指定一方维护共享文案、接口和埋点，两端交付后统一验收。',
-          `- 绑定设备：Android ${inline(workspace.androidSimulator) || '未选择'}，iOS ${inline(workspace.iosSimulator) || '未选择'}。`,
-          '- 派工提供 Work 编号和平台。操作者按 manage-work-items Skill 以自己的身份领取租约，acquired 后只操作返回的 Android serial 或 iOS UDID。复用已开机设备，遇到登录拦截请用户在当前设备登录。',
-          '- 代码改动或验收任务在 push 成功后归还；等待确认或复验期间保留租约和设备。用户明确要求提前释放，或纯只读任务已确认结束时可提前归还。保持真机运行，只关闭自己启动的模拟器。',
-          '- 断连或结果未知时按 manage-work-items Skill 查询 status。主控只有在确认原会话已停止后才可按 Skill 代还（reclaim）。'
-        ]
-      : ['涉及移动端设备时，按 manage-work-items Skill 领取和归还模拟器。']),
-    '',
+    ...(deliveryScope === 'server' ? [] : deviceInstructions(workspace)),
     '## 资料链接',
     '',
     ...(resources.length ? resources : ['- 当前没有资料链接。']),
@@ -203,13 +209,15 @@ function roleTable(routes) {
 const standardWorkflow = [
   '- 主控先对齐目标、范围、关键取舍与验收条件。UI 改动先由设计角色写清页面、状态、操作结果和验收要点；已有定稿直接引用，小改用一句话说明。再派给代码实现角色。',
   '- 混合需求由主控确定业务规则、接口和状态，界面可独立实施时才拆分。派工说明平台、入口、设计依据、工作树、修改范围和验收标准；同一场景多会话并行时由主控负责整体验收。',
-  '- 默认一个功能分支和 PR，在包含全部改动的构建上端到端验收。分阶段合入先说明已交付和未完成的范围，请用户确认；各部分均通过后才报告完整交付。',
+  '- 每个仓库默认一个功能分支和 PR，在包含全部改动的构建上端到端验收。分阶段合入先说明已交付和未完成的范围，请用户确认；各部分均通过后才报告完整交付。',
   '- UI 验收角色按同一方案评审代码，用 ui-acceptance Skill 和仓库规范验证实际布局、文案与交互。派工提供 Skill 路径，回传设备、构建、截图、差异与未覆盖项。问题交回实现角色修改，再复验。',
   '- 埋点验收角色核对事件、字段、顺序、漏报和重复上报，按需用 Orbit 抓包。与 UI 验收同时需要时分别派工；仅验收时回传证据和复现步骤。主控汇总，有取舍时请用户拍板，最终验收由用户确认。'
 ]
 
 function renderWorkItem(item, routes, workspace) {
   const mobile = workspace.repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
+  const scope = normalizeDeliveryScope(item.deliveryScope)
+  const server = scope === 'server'
   const checks = quickFixChecks(item, mobile)
   const quickFix = item.workflowPreset === 'quick_fix'
   const review = crossReview[item.crossReviewMode]
@@ -228,6 +236,10 @@ function renderWorkItem(item, routes, workspace) {
     `- 交叉复核：${review.label}`,
     '- 按用户要求管理工作项，遵循 manage-work-items Skill。',
     '',
+    '## 交付范围与修改边界',
+    '',
+    scopeBoundary[scope],
+    '',
     '## 工作项协作',
     '',
     '以下派工、评审与验收要求由 Orca 指定的工作区主对话执行。子对话按各自的派工范围工作。',
@@ -239,9 +251,13 @@ function renderWorkItem(item, routes, workspace) {
       ? [
           '- 本 Work 为**日常小改直跑模式**。跳过前置方案拍板和逐轮访谈，直接派工实现并验证。范围扩大、影响共享契约或遇到关键取舍时暂停并请用户确认。'
         ]
-      : standardWorkflow),
+      : server
+        ? ['- 用服务端日志、指标和事件核对 PPE 联调结果，无端侧改动时可跳过 UI 与客户端埋点验收。']
+        : standardWorkflow),
     ...(!item.autoPilotUntil && checks ? [checks] : []),
-    '- Web 改动、评审和验收优先使用 `mobile-web` 仓库，包括 Paramia 官网、分享 H5 等。',
+    ...(server
+      ? []
+      : ['- Web 改动、评审和验收优先使用 `mobile-web` 仓库，包括 Paramia 官网、分享 H5 等。']),
     '- 用户明确指定仓库时按其要求执行。派工前核对当前 Work 中对应仓库的工作树，缺少时按 `manage-work-items` Skill 添加并等待 `ready`，在任务说明里写明实际工作树路径。',
     `- 交叉复核：${review.instruction}`,
     ...(item.crossReviewMode === 'off'
@@ -285,14 +301,14 @@ export function cleanupLegacyManagedDocuments(workspacePath) {
   return warnings
 }
 
-export function syncWorkspaceAgents(workspace) {
+export function syncWorkspaceAgents(workspace, deliveryScope) {
   if (!inspectRoot(workspace.workspacePath)) {
     return { synced: false, warning: 'Workspace 根目录不存在' }
   }
   const filePath = path.join(workspace.workspacePath, 'AGENTS.md')
   try {
     const existing = readRegularFile(filePath)
-    const content = withWorkspaceBlock(existing, workspace, filePath)
+    const content = withWorkspaceBlock(existing, workspace, filePath, deliveryScope)
     writeAtomically(filePath, content)
     const warnings = cleanupLegacyManagedDocuments(workspace.workspacePath)
     return { synced: true, warning: warnings.length ? warnings.join('；') : null }
@@ -307,7 +323,12 @@ export function syncWorkspaceWorkItemAgents(workspace, item, routes = defaultRol
   }
   const filePath = path.join(workspace.workspacePath, 'AGENTS.md')
   try {
-    const existing = withWorkspaceBlock(readRegularFile(filePath), workspace, filePath)
+    const existing = withWorkspaceBlock(
+      readRegularFile(filePath),
+      workspace,
+      filePath,
+      item.deliveryScope
+    )
     const range = workItemRange(existing, filePath)
     const block = renderWorkItem(item, routes, workspace)
     const content = range

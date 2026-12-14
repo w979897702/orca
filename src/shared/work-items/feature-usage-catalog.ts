@@ -88,6 +88,15 @@ export const FEATURE_USAGE_CATALOG = [
   feature('panel', 'workflow_delivery', '展开阶段面板', 'stage', 'desktop', 'mobile'),
   feature('run', 'workflow_delivery', '执行或重跑阶段', 'stage', 'desktop', 'mobile'),
   feature('state', 'workflow_delivery', '手动改阶段状态', 'stage', 'desktop', 'mobile', 'cli'),
+  feature(
+    'deliveryScope',
+    'workflow_delivery',
+    '切换交付范围',
+    'stage',
+    'desktop',
+    'mobile',
+    'cli'
+  ),
   feature('pilot', 'workflow_delivery', '设置自动驾驶', 'stage', 'desktop', 'mobile', 'cli'),
   feature('pr', 'workflow_delivery', '刷新PR与CI', 'stage', 'desktop'),
   feature('delivery', 'workflow_delivery', '编辑交付单', 'stage', 'desktop', 'cli'),

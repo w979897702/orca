@@ -31,8 +31,8 @@ export function createItem(store, input, { actorType, creationId } = {}) {
       .prepare(`
         INSERT INTO work_items (
           id, identifier, legacy_todo_id, title, description, status, priority, assignee,
-          workflow_preset, cross_review_mode, group_name, workspace_id, sort_order, version, completed_at, deleted_at, created_at, updated_at
-        ) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NULL, ?, ?)
+          workflow_preset, cross_review_mode, workflow_stages_json, group_name, workspace_id, sort_order, version, completed_at, deleted_at, created_at, updated_at
+        ) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NULL, ?, ?)
       `)
       .run(
         id,
@@ -44,6 +44,7 @@ export function createItem(store, input, { actorType, creationId } = {}) {
         input.assignee,
         input.workflowPreset,
         input.crossReviewMode,
+        JSON.stringify({ $meta: { deliveryScope: input.deliveryScope } }),
         input.groupName,
         input.workspaceId,
         sortOrder,
@@ -96,17 +97,24 @@ export function updateItem(
     if (bodyChanged) {
       store.contexts.record(item, undefined, { actorType, threadId })
     }
-    if (changes.workflowPreset && changes.workflowPreset !== item.workflow_preset) {
+    if (
+      changes.deliveryScope ||
+      (changes.workflowPreset && changes.workflowPreset !== item.workflow_preset)
+    ) {
       const stages = JSON.parse(item.workflow_stages_json)
       if (
+        changes.workflowPreset &&
         stages.$meta?.autoPilotUntil &&
         !workflowStageIds[changes.workflowPreset].includes(stages.$meta.autoPilotUntil)
       ) {
         stages.$meta.autoPilotUntil = null
-        store.db
-          .prepare('UPDATE work_items SET workflow_stages_json = ? WHERE id = ?')
-          .run(JSON.stringify(stages), item.id)
       }
+      if (changes.deliveryScope) {
+        stages.$meta = { ...stages.$meta, deliveryScope: changes.deliveryScope }
+      }
+      store.db
+        .prepare('UPDATE work_items SET workflow_stages_json = ? WHERE id = ?')
+        .run(JSON.stringify(stages), item.id)
     }
     const nextStatus = changes.status ?? item.status
     const timestamp = now()

@@ -1,0 +1,119 @@
+import { useState } from 'react'
+import { Check } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { useTranslate } from '@/i18n/use-translate'
+import {
+  normalizeDeliveryScope,
+  defaultDeliveryScope,
+  scopeRepositoryIds,
+  type DeliveryScope
+} from '../../../../shared/work-items/delivery-scope'
+import { boardRpc, type Item, type Workspace, type Repository } from './work-board-rpc'
+import { Action, withBoardActionCleanup } from './work-board-actions'
+
+export function useScopeRepositories(repos: Repository[]) {
+  const [deliveryScope, setScope] = useState<DeliveryScope>(defaultDeliveryScope)
+  const [selected, setSelected] = useState(() => scopeRepositoryIds(defaultDeliveryScope, repos))
+  function changeScope(scope: DeliveryScope) {
+    setScope(scope)
+    setSelected((ids) => scopeRepositoryIds(scope, repos, ids))
+  }
+  const repositories = repos
+    .filter((repo) => selected.includes(repo.id))
+    .map((repo) => ({ repositoryId: repo.id, baseBranch: repo.defaultBranch }))
+  return { deliveryScope, changeScope, repositories, picker: { repos, selected, setSelected } }
+}
+
+export function ScopeRepositories({
+  repos,
+  selected,
+  setSelected,
+  busy
+}: ReturnType<typeof useScopeRepositories>['picker'] & { busy?: boolean }) {
+  const t = useTranslate()
+  return (
+    <fieldset disabled={busy} className="space-y-2">
+      <legend className="text-sm">{t('workBoard.native.repositories', 'Repositories')}</legend>
+      <div className="flex flex-wrap gap-1.5">
+        {repos.map((repo) => (
+          <Button
+            key={repo.id}
+            size="pill"
+            variant={selected.includes(repo.id) ? 'secondary' : 'outline'}
+            aria-pressed={selected.includes(repo.id)}
+            onClick={() =>
+              setSelected((ids) =>
+                ids.includes(repo.id) ? ids.filter((id) => id !== repo.id) : [...ids, repo.id]
+              )
+            }
+          >
+            {selected.includes(repo.id) && <Check className="size-3" />}
+            {repo.name}
+          </Button>
+        ))}
+        {!repos.length && (
+          <span className="text-xs text-muted-foreground">
+            {t('workBoard.intake.noRepos', 'No registered repositories')}
+          </span>
+        )}
+      </div>
+    </fieldset>
+  )
+}
+
+export function ScopeRepositoryHint({
+  item,
+  space,
+  repos,
+  refresh
+}: {
+  item: Item
+  space?: Workspace
+  repos: Repository[]
+  refresh: () => Promise<void>
+}) {
+  const t = useTranslate()
+  const scope = normalizeDeliveryScope(item.deliveryScope)
+  const hasPlatform = space?.repositories.some((repo) => repo.name.toLowerCase() === 'platform')
+  const platform = repos.find((repo) => repo.name.toLowerCase() === 'platform')
+  return (
+    <>
+      {scope === 'client' && hasPlatform && (
+        <p className="text-xs text-muted-foreground">
+          {t(
+            'workBoard.native.platformReadOnly',
+            'Client only. Use platform for read-only interface checks.'
+          )}
+        </p>
+      )}
+      {space &&
+        item.workspaceBinding === 'exclusive' &&
+        !space.archivedAt &&
+        !hasPlatform &&
+        scope !== 'client' &&
+        platform && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-xs">
+            {t(
+              'workBoard.native.platformMissing',
+              'This workspace needs platform for server delivery.'
+            )}
+            <Action
+              size="xs"
+              variant="secondary"
+              run={() =>
+                withBoardActionCleanup(async () => {
+                  await boardRpc('workspace.repository.add', {
+                    id: space.id,
+                    repositoryId: platform.id,
+                    baseBranch: platform.defaultBranch
+                  })
+                }, refresh)
+              }
+            >
+              {t('workBoard.native.addPlatform', 'Add platform repository')}
+            </Action>
+          </div>
+        )}
+    </>
+  )
+}

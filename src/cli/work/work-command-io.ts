@@ -1,3 +1,4 @@
+import { deliveryScopes } from '../../shared/work-items/delivery-scope'
 import { parseUiEvidenceLine } from '../../shared/work-items/workflow-delivery'
 import { printResult } from '../output/command-result-output'
 import { inspect } from 'node:util'
@@ -70,6 +71,7 @@ export function workItemChanges(ctx: HandlerContext, create: boolean) {
     ['description', 'description'],
     ['status', 'status', mobileWorkBoardItem.shape.status.options],
     ['assignee', 'assignee', ['user', 'agent']],
+    ['delivery-scope', 'deliveryScope', deliveryScopes],
     ['preset', 'workflowPreset', workflowPresets],
     ['cross-review', 'crossReviewMode', crossReviewModes]
   ] as const

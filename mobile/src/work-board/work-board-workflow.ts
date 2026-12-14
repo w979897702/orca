@@ -1,3 +1,4 @@
+import { deliveryScopes, type DeliveryScope } from '../../../src/shared/work-items/delivery-scope'
 import type { Translate } from '../i18n/mobile-i18n'
 import type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
 import {
@@ -26,6 +27,14 @@ export function workStageLabels(t: Translate, preset: WorkflowPreset) {
   } satisfies Record<WorkflowStageId, string>
 }
 
+export function workScopeOptions(t: Translate) {
+  const labels = {
+    client: t('workBoard.native.scopeClient', 'Client only'),
+    fullstack: t('workBoard.native.scopeFullstack', 'Client + server'),
+    server: t('workBoard.native.scopeServer', 'Server only')
+  }
+  return deliveryScopes.map((value) => ({ value, label: labels[value] }))
+}
 export function workPresetLabels(t: Translate) {
   return {
     standard: t('workBoard.native.presetStandard', 'Standard request'),
@@ -58,6 +67,7 @@ export function workStageProgress(item: MobileWorkBoardItem, t: Translate) {
 
 export type WorkBoardPatch = {
   status?: 'in_progress' | 'done'
+  deliveryScope?: DeliveryScope
   workflowPreset?: WorkflowPreset
   crossReviewMode?: CrossReviewMode
   confirmedTodoIds?: string[]

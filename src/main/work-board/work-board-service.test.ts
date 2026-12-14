@@ -695,7 +695,11 @@ it('阶段 JSON 中的自动驾驶和交付摘要可独立回写，并同步专�
       .get(item.id)
     expect(JSON.parse(row.workflow_stages_json)).toEqual({
       ...saved.workflowStages,
-      $meta: { autoPilotUntil: 'tracking_review', delivery: saved.deliverySummary }
+      $meta: {
+        deliveryScope: 'client',
+        autoPilotUntil: 'tracking_review',
+        delivery: saved.deliverySummary
+      }
     })
     expect(() => work.setAutoPilot(item.id, { untilStage: 'verify' })).toThrow('截止阶段')
     expect(

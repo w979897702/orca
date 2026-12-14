@@ -1,3 +1,4 @@
+import { normalizeDeliveryScope } from '../../../../shared/work-items/delivery-scope'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -26,6 +27,7 @@ export type WorkPatch = Partial<
     | 'assignee'
     | 'priority'
     | 'workflowPreset'
+    | 'deliveryScope'
     | 'crossReviewMode'
   >
 >
@@ -86,7 +88,7 @@ export function WorkItemProperties({
   children: ReactNode
 }) {
   const t = useTranslate()
-  const { statuses, priorities, presets, reviews } = useBoardLabels()
+  const { statuses, priorities, presets, reviews, scopes } = useBoardLabels()
   const [open, setOpen] = useState(false)
   const [group, setGroup] = useState('')
   const groups = Array.from(
@@ -96,6 +98,8 @@ export function WorkItemProperties({
   const assignees = { user: t('workBoard.native.user', 'User'), agent: 'Agent' }
   const groupLabel = t('workBoard.native.group', 'Group')
   const presetLabel = t('workBoard.native.workflowPreset', 'Workflow preset')
+  const scopeLabel = t('workBoard.native.deliveryScope', 'Delivery scope')
+  const scope = normalizeDeliveryScope(item.deliveryScope)
   const reviewLabel = t('workBoard.native.crossReviewMode', 'Cross-review')
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -174,6 +178,14 @@ export function WorkItemProperties({
         change={(workflowPreset) => save({ workflowPreset })}
       >
         {presetLabel} · {presets[item.workflowPreset]}
+      </PropertySelect>
+      <PropertySelect
+        label={scopeLabel}
+        value={scope}
+        options={scopes}
+        change={(deliveryScope) => save({ deliveryScope })}
+      >
+        {scopeLabel} · {scopes[scope]}
       </PropertySelect>
       <PropertySelect
         label={reviewLabel}

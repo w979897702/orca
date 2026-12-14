@@ -28,7 +28,12 @@ export function useBoardLabels() {
     required: t('workBoard.native.crossReviewRequired', 'Required'),
     off: t('workBoard.native.crossReviewOff', 'Off')
   } satisfies Record<CrossReviewMode, string>
-  return { statuses, priorities, presets, reviews }
+  const scopes = {
+    client: t('workBoard.native.scopeClient', 'Client only'),
+    fullstack: t('workBoard.native.scopeFullstack', 'Client + server'),
+    server: t('workBoard.native.scopeServer', 'Server only')
+  }
+  return { statuses, priorities, presets, reviews, scopes }
 }
 
 export const statusColors = {

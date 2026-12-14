@@ -1,3 +1,4 @@
+import { ScopeRepositoryHint } from './WorkDeliveryScope'
 import { collapseHomePath } from '../../../../shared/skills/bundled/bundled-skill-locations'
 import { Cleanup } from './WorkBoardCleanup'
 import { Badge } from '@/components/ui/badge'
@@ -226,6 +227,7 @@ export function WorkEnvironment({
           </Action>
         )}
       </header>
+      <ScopeRepositoryHint item={item} space={space} repos={data.repos} refresh={refresh} />
       {space && (
         <table className="w-full table-fixed border-collapse text-left text-[13px]">
           <thead className="text-xs text-muted-foreground">

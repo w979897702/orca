@@ -95,9 +95,11 @@ export const WORK_BOARD_METHODS = [
       (p, r) =>
         r && typeof r === 'object' && 'confirmation' in r
           ? undefined
-          : p.status === 'done'
-            ? 'complete'
-            : 'edit',
+          : p.deliveryScope
+            ? 'deliveryScope'
+            : p.status === 'done'
+              ? 'complete'
+              : 'edit',
       async (p, c) => {
         return workBoardCall(c, 'update', p.id, p, workActor(c))
       }

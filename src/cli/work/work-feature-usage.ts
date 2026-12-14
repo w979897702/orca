@@ -29,9 +29,11 @@ export function withWorkUsage(
         await run(ctx)
         const featureId = command.startsWith('work todo ')
           ? 'todo'
-          : command === 'work update' && ctx.flags.get('status') === 'done'
-            ? 'complete'
-            : commandFeatures[command]
+          : command === 'work update' && ctx.flags.has('delivery-scope')
+            ? 'deliveryScope'
+            : command === 'work update' && ctx.flags.get('status') === 'done'
+              ? 'complete'
+              : commandFeatures[command]
         if (featureId) {
           await ctx.client
             .call('workBoard.usage.track', { featureId, source: 'cli' }, { timeoutMs: 1000 })
