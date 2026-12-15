@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
 import { ImageFadeIn } from '../../components/motion/ImageFadeIn'
 import { spacing, typography, pressedStyle } from '../../theme/mobile-theme'
@@ -7,6 +7,7 @@ import { MobileLoadErrorState } from '../../components/feedback/MobileStateView'
 import { MobileImageViewer } from '../media/presentation/MobileImageViewer'
 import { MobileImageViewerActions } from '../../session/native-chat/visual/MobileImageViewerActions'
 import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-operations'
+import { useRetryOnReadyResource } from '../preview/use-mobile-file-preview-load'
 import { loadMarkdownPreviewImage } from './mobile-markdown-image-source'
 import { translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -14,6 +15,7 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 type Props = {
   hostScope: string
   client: MobileFilePreviewRpcSender | null
+  connected?: boolean
   worktreeId: string
   documentPath: string
   href: string
@@ -23,6 +25,7 @@ type Props = {
 export function MobileMarkdownPreviewImage({
   hostScope,
   client,
+  connected = true,
   worktreeId,
   documentPath,
   href,
@@ -34,9 +37,27 @@ export function MobileMarkdownPreviewImage({
   const [attempt, setAttempt] = useState(0)
   const [aspectRatio, setAspectRatio] = useState(16 / 9)
   const [expanded, setExpanded] = useState(false)
+  const clientRef = useRef(client)
+  const connectedRef = useRef(connected)
   useEffect(() => {
+    clientRef.current = client
+    connectedRef.current = connected
+  })
+  // The document stays across a reconnect, so an image the drop cut off reads again by itself.
+  useRetryOnReadyResource(connected ? client : null, Boolean(load.uri), () => {
+    setLoad({})
+    setAttempt((value) => value + 1)
+  })
+  useEffect(() => {
+    // 离线时只读当前主机的图片缓存，未命中时等重连再请求。
     let cancelled = false
-    void loadMarkdownPreviewImage(client, worktreeId, documentPath, href, hostScope).then(
+    void loadMarkdownPreviewImage(
+      connectedRef.current ? clientRef.current : null,
+      worktreeId,
+      documentPath,
+      href,
+      hostScope
+    ).then(
       (uri) => {
         if (!cancelled) {
           setLoad({ uri })
@@ -65,7 +86,7 @@ export function MobileMarkdownPreviewImage({
     return () => {
       cancelled = true
     }
-  }, [hostScope, client, worktreeId, documentPath, href, attempt])
+  }, [hostScope, worktreeId, documentPath, href, attempt])
 
   return (
     <View style={styles.frame}>

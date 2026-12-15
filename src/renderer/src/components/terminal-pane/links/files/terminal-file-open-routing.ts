@@ -304,7 +304,7 @@ export function openDetectedFilePath(
 
     revealLinkedFileWorkspace(targetWorktreeId, targetExecutionHostId)
 
-    const opened = openLinkedFileInEditor(
+    const opened = await openLinkedFileInEditor(
       {
         filePath: mappedFilePath,
         relativePath,

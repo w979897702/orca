@@ -22,6 +22,7 @@ type Props = {
   truncated: boolean
   byteLength: number
   client?: MobileFilePreviewRpcSender | null
+  connected: boolean
   worktreeId?: string
   initialLine?: number
   onOpenFile?: (pathText: string) => void
@@ -36,6 +37,7 @@ export function MobileFileMarkdownPreview({
   byteLength,
   initialLine,
   client,
+  connected,
   worktreeId,
   onOpenFile
 }: Props) {
@@ -68,6 +70,7 @@ export function MobileFileMarkdownPreview({
                     key={`${worktreeId}:${relativePath}:${href}`}
                     hostScope={hostScope}
                     client={client ?? null}
+                    connected={connected}
                     worktreeId={worktreeId}
                     documentPath={relativePath}
                     href={href}

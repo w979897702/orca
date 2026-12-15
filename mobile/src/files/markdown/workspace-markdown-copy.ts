@@ -35,7 +35,14 @@ export function workspaceMarkdownCopy(hostScope: string, source: MobileFilePrevi
       }
       const decoded = documentMeta.safeParse(meta)
       return decoded.success
-        ? { status: 'ready', kind: 'markdown', content: held.value, ...decoded.data }
+        ? {
+            status: 'ready',
+            kind: 'markdown',
+            content: held.value,
+            readOnly: true,
+            offlineCopy: true,
+            ...decoded.data
+          }
         : null
     },
     async update(result: MobileFilePreviewResult) {

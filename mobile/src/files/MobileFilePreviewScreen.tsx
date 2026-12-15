@@ -1,4 +1,4 @@
-import { MobileChatAttachmentRoute } from './attachments/MobileChatAttachmentFilePreview'
+import { MobileChatAttachmentRoute } from './attachments/MobileChatAttachmentRoute'
 import { useWorkspaceExecutionHost } from '../navigation/workspace-execution-host'
 import type { MobileFilePreviewRouteState } from './preview/mobile-file-preview-route'
 import { previewSourceFromRoute, sourceKeyForPreview } from './preview/mobile-file-preview-source'
@@ -17,12 +17,14 @@ export const MobileFilePreviewScreen = ({ route }: Props) =>
 
 function WorkspaceFilePreviewScreen({ route }: Props) {
   const executionHost = useWorkspaceExecutionHost()
-  const documentKey = route.ok
-    ? [
-        route.params.hostId,
-        executionHost,
-        sourceKeyForPreview(previewSourceFromRoute(route.params))
-      ]
-    : ['invalid', route.message]
-  return <MobileFilePreviewDocument key={JSON.stringify(documentKey)} route={route} />
+  const documentKey = JSON.stringify(
+    route.ok
+      ? [
+          route.params.hostId,
+          executionHost,
+          sourceKeyForPreview(previewSourceFromRoute(route.params))
+        ]
+      : ['invalid', route.message]
+  )
+  return <MobileFilePreviewDocument key={documentKey} route={route} routeKey={documentKey} />
 }

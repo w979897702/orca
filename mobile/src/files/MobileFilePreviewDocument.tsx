@@ -10,6 +10,7 @@ import { useWorkspaceExecutionHost } from '../navigation/workspace-execution-hos
 import { useWorkspaceRouteHandoff } from '../navigation/workspace-route-handoff'
 import { getWorktreeLabel } from '../worktree/row-presentation/worktree-label'
 import { useWorkspaceClient } from '../worktree/execution-hosts/use-workspace-client'
+import { useMobileFilePreviewLoad } from './preview/use-mobile-file-preview-load'
 import { useMobileFilePreviewRetry } from './preview/use-mobile-file-preview-retry'
 import { loadMobileFilePreview } from './preview/mobile-file-preview-request'
 import { MobileFilePreviewDiscardModal } from './preview/MobileFilePreviewDiscardModal'
@@ -50,9 +51,10 @@ import { useThemedStyles } from '../theme/themed-styles'
 
 type Props = {
   route: MobileFilePreviewRouteState
+  routeKey: string
 }
 
-export function MobileFilePreviewDocument({ route }: Props) {
+export function MobileFilePreviewDocument({ route, routeKey }: Props) {
   const styles = useThemedStyles(filePreviewStylesSheet)
   const t = useMobileTranslation()
   const executionHost = useWorkspaceExecutionHost()
@@ -76,6 +78,7 @@ export function MobileFilePreviewDocument({ route }: Props) {
     () => sourceKeyForPreview(routePreviewSource),
     [routePreviewSource]
   )
+  const routeRef = useRef(route)
   const previewSourceKeyRef = useRef(previewSourceKey)
   // Grant-only refreshes keep the source key, so loads read the source here instead of re-running.
   const previewSourceRef = useRef(previewSource)
@@ -88,14 +91,15 @@ export function MobileFilePreviewDocument({ route }: Props) {
     [previewParams]
   )
 
-  // Re-seed from the route during render so a route change never paints the previous source.
-  const [seededRouteSource, setSeededRouteSource] = useState(routePreviewSource)
-  if (seededRouteSource !== routePreviewSource) {
-    setSeededRouteSource(routePreviewSource)
+  // 同一文件重渲染时保留已刷新的终端附件授权。
+  const [seededRouteSourceKey, setSeededRouteSourceKey] = useState(routePreviewSourceKey)
+  if (seededRouteSourceKey !== routePreviewSourceKey) {
+    setSeededRouteSourceKey(routePreviewSourceKey)
     setPreviewSource(routePreviewSource)
   }
 
   useEffect(() => {
+    routeRef.current = route
     previewSourceKeyRef.current = previewSourceKey
     previewSourceRef.current = previewSource
   })
@@ -145,19 +149,20 @@ export function MobileFilePreviewDocument({ route }: Props) {
 
   const loadPreview = useCallback(async () => {
     const revision = ++previewLoadRevisionRef.current
+    const loadRoute = routeRef.current
     const loadSourceKey = previewSourceKey
     const loadSource = previewSourceRef.current
     const isCurrent = () =>
       revision === previewLoadRevisionRef.current && previewSourceKeyRef.current === loadSourceKey
-    if (!previewParams || !loadSource || loadSourceKey !== routePreviewSourceKey) {
-      setPreview(previewError(route.ok ? '' : route.message))
+    if (!loadRoute.ok || !loadSource || loadSourceKey !== routePreviewSourceKey) {
+      setPreview(previewError(loadRoute.ok ? '' : loadRoute.message))
       return
     }
     const preserveDirtyDraft =
       draftSourceKeyRef.current === previewSourceKey &&
       draftContentRef.current !== savedContentRef.current
     const copy = workspaceMarkdownCopy(
-      JSON.stringify([previewParams.hostId, executionHost]),
+      JSON.stringify([loadRoute.params.hostId, executionHost]),
       loadSource
     )
     if (!client || connState !== 'connected') {
@@ -239,21 +244,14 @@ export function MobileFilePreviewDocument({ route }: Props) {
     client,
     connState,
     draftContentRef,
-    previewParams,
     previewSourceKey,
-    route,
     routePreviewSourceKey,
     executionHost,
     savedContentRef,
     setSaveError
   ])
 
-  useEffect(() => {
-    void loadPreview()
-    return () => {
-      previewLoadRevisionRef.current += 1
-    }
-  }, [loadPreview])
+  useMobileFilePreviewLoad(routeKey, preview, loadPreview, previewLoadRevisionRef)
 
   const retry = useMobileFilePreviewRetry(previewParams?.hostId, preview, connState, loadPreview)
 
@@ -358,7 +356,7 @@ export function MobileFilePreviewDocument({ route }: Props) {
       <MobileFilePreviewBody
         preview={preview}
         imageHostScope={JSON.stringify([previewParams?.hostId, executionHost])}
-        imageOnline={connState === 'connected'}
+        connected={connState === 'connected'}
         client={client}
         worktreeId={previewSource?.source === 'worktree' ? previewSource.worktreeId : undefined}
         relativePath={displayPath}

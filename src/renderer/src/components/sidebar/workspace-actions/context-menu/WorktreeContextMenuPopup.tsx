@@ -58,7 +58,7 @@ export function WorktreeContextMenuPopup({
   openedFromAgentRow: boolean
   agentRow: AgentRowMenuTarget | null
   openedFromKeyboard: boolean
-  workspaceClaim: WorkspaceWindowClaim
+  workspaceClaim: WorkspaceWindowClaim | null
   windowDestinations: WindowMoveDestinationsResult | null
   onMenuOpenChange: (open: boolean) => void
 }): React.JSX.Element {
@@ -240,11 +240,13 @@ export function WorktreeContextMenuPopup({
           {!isMultiContext && (
             <>
               <DropdownMenuSeparator />
-              <WorktreeWindowMenuItems
-                claim={workspaceClaim}
-                resolved={windowDestinations}
-                disabled={isDeleting}
-              />
+              {workspaceClaim ? (
+                <WorktreeWindowMenuItems
+                  claim={workspaceClaim}
+                  resolved={windowDestinations}
+                  disabled={isDeleting}
+                />
+              ) : null}
               <WorktreeRowOpenInSubMenu
                 worktree={worktree}
                 connectionId={repo?.connectionId ?? null}

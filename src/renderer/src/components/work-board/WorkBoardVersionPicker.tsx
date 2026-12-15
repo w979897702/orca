@@ -45,9 +45,8 @@ export function WorkBoardVersionPicker({
       setOpen(false)
     } catch (cause) {
       toast.error(String(cause))
-    } finally {
-      setBusy(false)
     }
+    setBusy(false)
   }
   return (
     <Popover

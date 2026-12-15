@@ -85,7 +85,6 @@ export function SortableTabContextMenu({
   const unified = useAppStore((state) =>
     state.unifiedTabsByWorktree[tab.worktreeId]?.find((item) => item.id === unifiedTabId)
   )
-  const canClose = closable && !isPinned
   const splitRightShortcut = formatShortcutLabel('terminal.splitRight', keybindings)
   const splitDownShortcut = formatShortcutLabel('terminal.splitDown', keybindings)
 
@@ -176,7 +175,7 @@ export function SortableTabContextMenu({
         }}
       />
       <ContextMenuSeparator />
-      <ContextMenuItem onSelect={() => canClose && onClose(tab.id)} disabled={!canClose}>
+      <ContextMenuItem onSelect={() => closable && onClose(tab.id)} disabled={!closable}>
         <X className="size-3.5" />
         {t('auto.components.tab.bar.SortableTabContextMenu.89359a36f7', 'Close')}
         {closeShortcut ? <ContextMenuShortcut>{closeShortcut}</ContextMenuShortcut> : null}

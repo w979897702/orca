@@ -29,9 +29,9 @@ import {
 
 type Props = {
   imageHostScope: string
-  imageOnline: boolean
   preview: MobileFilePreviewResult
   client?: MobileFilePreviewRpcSender | null
+  connected: boolean
   worktreeId?: string
   relativePath: string
   title: string
@@ -89,6 +89,7 @@ export function MobileFilePreviewBody({
       <MobileFileMediaPreview
         media={preview.media}
         client={activeClient}
+        connected={options.connected}
         title={options.title}
         refreshTerminalArtifactSource={
           activeClient
@@ -130,7 +131,8 @@ export function MobileFilePreviewBody({
         mode={options.previewMode}
         relativePath={options.relativePath}
         hostScope={options.imageHostScope}
-        client={options.imageOnline ? options.client : null}
+        client={options.client}
+        connected={options.connected}
         worktreeId={options.worktreeId}
         content={preview.content}
         truncated={preview.truncated}

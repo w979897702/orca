@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, render } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
 
@@ -53,6 +53,10 @@ vi.mock('./chrome/TitlebarMainStrip', () => ({ TitlebarMainStrip: () => null }))
 
 import { AppWorkspaceShell } from './AppWorkspaceShell'
 
+beforeEach(() => {
+  vi.stubGlobal('api', { ui: { onDeviceConsoleHotkey: () => () => {} } })
+})
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -80,7 +84,6 @@ const floatingWorkspace = {
 } as unknown as FloatingWorkspacePanelState
 
 it('renders the floating workspace trigger outside the isolated content column', () => {
-  vi.stubGlobal('api', { ui: { onDeviceConsoleHotkey: () => () => {} } })
   const { getByTestId, container } = render(
     <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
   )
@@ -89,4 +92,24 @@ it('renders the floating workspace trigger outside the isolated content column',
   expect(container.querySelector('[data-workspace-shell-content]')).not.toBeNull()
   // main.css isolates the content column; the fixed trigger inside it would paint under the right sidebar.
   expect(trigger.closest('[data-workspace-shell-content]')).toBeNull()
+})
+
+it('hides the closed floating workspace trigger while Settings is open', () => {
+  const { queryByTestId } = render(
+    <AppWorkspaceShell
+      layout={{ ...layout, activeView: 'settings' }}
+      floatingWorkspace={{ ...floatingWorkspace, open: false }}
+    />
+  )
+  expect(queryByTestId('floating-trigger')).toBeNull()
+})
+
+it('keeps the floating workspace trigger visible in Settings when the floating panel is open', () => {
+  const { getByTestId } = render(
+    <AppWorkspaceShell
+      layout={{ ...layout, activeView: 'settings' }}
+      floatingWorkspace={{ ...floatingWorkspace, open: true }}
+    />
+  )
+  expect(getByTestId('floating-trigger')).toBeTruthy()
 })
