@@ -2,14 +2,17 @@ import type { WorkflowPreset } from './workflow-preset'
 import type { DeliveryScope } from './delivery-scope'
 
 export const stageCollaboration = [
-  '- 派工注明工作树路径、可改目录、共享文件和契约归属、验证证据、提交和推进权限。',
-  '- 独立只读任务可并行。同一工作树不按平台默认并行写入，仅当契约已定、目录互斥且指定一人管理共享文件、暂存和提交时可并行写入。',
-  '- worker_done succeeded 仅表示已执行，主控读完复核、验收结论且通过才放行。验收和复验证据注明 commit、工作树状态或构建版本。代码或需求变化时用最新版复验受影响部分。',
-  '- 独立交叉复核未通过、功能测试失败、UI 或埋点验收发现差异或检查失败时，须有本阶段写权限和依据（PRD、Figma、埋点 YAML、契约或既有检查），才可在范围内带复现条件、期望、证据和版本交原实现者修复，原评审或验收方复验。仅验收时只报告。',
+  '- 派工注明工作树路径、可改目录、共享文件和契约归属、验证证据、提交和推进权限。续派补充目标、上次验证的 commit、后续改动与未获准操作。',
+  '- 独立只读可并行。同树不按平台并写，须先定契约、隔离目录并由一人管共享文件、暂存和提交。',
+  '- worker_done succeeded 仅表示已执行，主控确认复核及验收通过才放行。验收、复验注明 commit、工作树状态或构建版本。需求或代码变更后复验受影响部分。',
+  '- 独立交叉复核未通过、功能测试失败、UI 或埋点验收发现差异或检查失败，仅在本阶段获准写入且有 PRD、Figma、埋点 YAML、契约或既有检查依据时，带复现条件、期望、证据和版本交原实现者按范围修复，原评审或验收方复验。仅验收时只报告。',
   '- 每阶段最多返工 2 轮，记录轮次、版本、复验结论和遗留项。两轮未过或同一问题复发无新证据时等用户决定。',
-  '- 方案歧义、关键方案取舍、范围变化时，以及数据库变更、git merge 或 PR 合入前暂停等用户决定。',
+  '- 方案歧义、关键方案取舍、范围变化时，以及数据库变更、git merge 或 PR 合入前等用户决定。回填 --pr 或 --risk 前先读最新交付单并合并原记录。',
   '- 仅当前设备无可用账号或需人工验证时，暂停请用户协助登录。'
 ].join('\n')
+
+export const deviceHandoff =
+  '验收保留可续派会话 ID，回报设备保留原因和模拟器启动者。主控确认已 push 且无需等待确认或复验后优先续派原持有人 release。断连或结果未知先查 orca work simulator status（不传平台查双端），仅确认原会话已停止且可归还时主控精确 reclaim。'
 
 export const trackingReviewCompletion =
   '提 PR 后保持 in_progress，禁止自动完成。DA review、PR 合入且用户明确确认（含手动完成）后才能标为 done。'
@@ -39,7 +42,7 @@ export const instructions = {
   feature_test: ['功能测试', featureChecklist],
   ui_acceptance: [
     'UI 验收',
-    '按工作区 AGENTS.md 的 ui_acceptance 路由使用 ui-acceptance，对照 PRD 和设计稿验证实际界面的布局、文案与交互，记录截图和结论。'
+    `按工作区 AGENTS.md 的 ui_acceptance 路由使用 ui-acceptance，对照 PRD 和设计稿验证实际界面的布局、文案与交互，记录截图和结论。${deviceHandoff}`
   ],
   tracking_implement: [
     '埋点开发',

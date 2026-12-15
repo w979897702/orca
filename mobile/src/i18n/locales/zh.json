@@ -9929,6 +9929,11 @@
     "updateHost": "请更新宿主上的 Orca 后再管理主对话。"
   },
   "workBoard": {
+    "reply": {
+      "outside": "含其他版本 {{total}} 项",
+      "title": "等你回复 ({{total}})",
+      "unavailable": "无法打开原会话，请尝试打开主控。"
+    },
     "reviewAsNeeded": "按需",
     "autoPilot": "自动驾驶",
     "native": {

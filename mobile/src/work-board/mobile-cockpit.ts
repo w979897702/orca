@@ -156,7 +156,10 @@ export function cockpitEntries(
   prStatuses: WorkPrStatuses,
   decisionsOnly: boolean
 ) {
-  const entries = pinnedEntries(pinned, pinnedCollapsed)
+  const entries = pinnedEntries(
+    decisionsOnly ? pinned.filter((i) => needsDecision(i, prStatuses)) : pinned,
+    pinnedCollapsed
+  )
   for (const group of ['in_review', 'in_progress', 'todo', 'pending'] as const) {
     const rows = regular.filter(
       (i) =>

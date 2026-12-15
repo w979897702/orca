@@ -98,6 +98,21 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
     running: z.boolean().optional(),
     hasPendingQuestions: z.boolean().optional(),
     waiting: z.boolean().optional(),
+    waitingPrompts: z
+      .array(
+        z.object({
+          worktreeId: z.string().min(1),
+          kind: z.enum(['chat', 'terminal']),
+          sessionId: z.string().min(1),
+          paneKey: z.string().min(1),
+          state: z.enum(['waiting', 'blocked']),
+          title: z.string().optional(),
+          summary: z.string().optional(),
+          toolName: z.string().optional(),
+          updatedAt: z.string().optional()
+        })
+      )
+      .optional(),
     todoCount: z.number().int().nonnegative().optional(),
     stageContext: z
       .object({

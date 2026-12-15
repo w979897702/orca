@@ -26,12 +26,14 @@ description: 使用 Orca 读取工作项、准备专属仓库和领取设备。�
 
 ## 领取和归还设备
 
+- 验收派工记录可续派的原会话 ID。保留设备时回报原因和模拟器启动者。续派写清本次目标、上次验证的 commit、此后改动和未获准操作，只复验受影响部分。
+
 - 实际操作设备的会话用自己的身份执行 `ORCA work simulator acquire WORK-12 --platform android --json`。iOS 使用 `ios`。返回 `waiting` 时稍后重试，返回 `acquired` 后使用指定设备并保存本轮 `leaseId`。
 - Android 优先按 Work 绑定领取黑鲨，未绑定时按登记顺序优先选在线且空闲的黑鲨。真机用返回的 `selector` 作为 adb serial，AVD 按名称核对 serial，每条 adb 命令都指定该设备。iOS 指定返回的 UDID。复用已开机设备。
 - 真机或模拟器遇到登录页拦截、登录态失效或鉴权失败时，先尝试用当前设备已有的账号直接登录，如已登录的 Google 或 Apple 账号，不自行换设备。仅当没有可用账号，或需要人工输入验证码、密码或扫码等操作时，才暂停并请用户在当前设备协助登录。
 - 有代码改动或验收的任务，必须在本次代码 push 成功后才能归还租约并关闭自己启动的模拟器。阶段验收、交付截图或录屏后等待用户确认，以及复验期间，都要保留租约并保持设备运行。用户明确要求提前释放时，或无代码改动的纯只读调研任务已确认结束时，可以直接归还。
 - 归还时保持真机运行，只关闭自己启动的模拟器，执行 `ORCA work simulator release WORK-12 --platform android --lease-id <本轮租约> --json`。断连或结果未知时，先用 `ORCA work simulator status WORK-12 --platform android --json` 核对。
-- 绑定主控确认原执行会话已停止，可自行代还。先用 status 核对原持有人、平台、设备和本轮租约，再以主控身份运行 `ORCA work simulator reclaim WORK-12 --platform android --owner <原会话> --selector <设备> --lease-id <本轮租约> --owner-stopped --json`。仅断连或暂时无响应时继续保留租约。
+- 主控确认本轮代码已 push、无需等待确认或复验后，优先续派给原持有人执行 `release`。一次 `ORCA work simulator status WORK-12 --json` 可查双端。仅在确认原会话已停止且满足归还条件时，绑定主控才能精确代还。先用 status 核对原持有人、平台、设备和本轮租约，再以主控身份运行 `ORCA work simulator reclaim WORK-12 --platform android --owner <原会话> --selector <设备> --lease-id <本轮租约> --owner-stopped --json`。仅断连或暂时无响应时继续保留租约。
 
 ## 按用户要求管理工作项
 
@@ -72,4 +74,4 @@ description: 使用 Orca 读取工作项、准备专属仓库和领取设备。�
 
 用 `ORCA work autopilot set WORK-12 review_deliver` 将自动推进的终点设为复核与交付，用 `ORCA work autopilot set WORK-12 off` 关闭。自动驾驶遵守上述返工和暂停条件。主控每完成一阶段并通过检查就回写进度，再按最新设置执行下一未跳过的阶段。
 
-收尾时用 `ORCA work delivery set WORK-12 --pr <URL> --review-status passed --review <复核结论> --ui <UI验收摘要> --tracking <埋点验收摘要> --risk <未决风险>` 回填交付单。复核状态可选 `pending`、`passed`、`changes_requested`、`skipped`。`--pr` 和 `--risk` 可重复，分别替换对应列表。用可重复的 `--ui-image "/本机绝对路径/验收图.png|说明"` 替换 UI 验收图列表，说明可省略。每份交付单最多登记 12 张 PNG、JPEG、WebP 或 GIF，每张不超过 15 MiB。用 `--clear-ui-images` 清空图片。省略的字段保留原值。用户在工作台「交付单」核对阶段、仓库和摘要后，可确认交付或打回执行中。
+收尾时用 `ORCA work delivery set WORK-12 --pr <URL> --review-status passed --review <复核结论> --ui <UI验收摘要> --tracking <埋点验收摘要> --risk <未决风险>` 回填交付单。复核状态可选 `pending`、`passed`、`changes_requested`、`skipped`。`--pr` 和 `--risk` 可重复，分别替换对应列表。回填前先用 `ORCA work get WORK-12 --json` 读取最新交付单，合并仍需保留的记录，避免覆盖。用可重复的 `--ui-image "/本机绝对路径/验收图.png|说明"` 替换 UI 验收图列表，说明可省略。每份交付单最多登记 12 张 PNG、JPEG、WebP 或 GIF，每张不超过 15 MiB。用 `--clear-ui-images` 清空图片。省略的字段保留原值。用户在工作台「交付单」核对阶段、仓库和摘要后，可确认交付或打回执行中。

@@ -1,5 +1,6 @@
 import {
   buildHttpLinkActions,
+  httpLinkDestinationLabel,
   httpLinkActionDestinationsFor,
   type HttpLinkActionDestinations
 } from '@/lib/browser/navigation/http-link-destinations'
@@ -18,6 +19,9 @@ import { resolveNativeChatHttpLinkSourceOwner } from './native-chat-http-link-so
 import { canOpenRemoteLinkInWorkspaceBrowser } from '@/lib/browser/workspace/workspace-browser-route-eligibility'
 import { openNativeChatWebLink } from './native-chat-web-link-actions'
 import { showFileLinkOpenFailureToast } from '@/lib/files/open/file-link-open-failure-toast'
+import { translate } from '@/i18n/i18n'
+import { findMatchingWorkspaceBrowserPage } from '@/lib/browser/navigation/find-matching-workspace-browser-page'
+import { setBrowserSessionReturnOrigin } from '@/lib/browser/navigation/browser-session-return-origin'
 import type { Translate } from '@/i18n/use-translate'
 
 export function resolveNativeChatHttpLinkRouting(
@@ -69,10 +73,24 @@ export function nativeChatFileLinkActions(
   )
 }
 
+export function focusMatchingBrowserPage(
+  source: Pick<NativeChatFileLinkContext, 'worktreeId' | 'sourceTabId'>,
+  url: string
+) {
+  const state = useAppStore.getState()
+  const page = findMatchingWorkspaceBrowserPage(state, source.worktreeId, url)
+  if (!page) {
+    return false
+  }
+  setBrowserSessionReturnOrigin(state, page.worktreeId, page.id, source.sourceTabId)
+  state.focusBrowserTabInWorktree(page.worktreeId, page.id)
+  return true
+}
+
 export function nativeChatLinkActions(
   href: string,
   context: NativeChatFileLinkContext | null,
-  t?: Translate
+  t: Translate = translate
 ): FileLinkActions | null {
   if (!context) {
     return null
@@ -85,11 +103,30 @@ export function nativeChatLinkActions(
   if (route.kind !== 'web' || !/^https?:/i.test(route.url)) {
     return null
   }
-  const routing = resolveNativeChatHttpLinkRouting(
-    useAppStore.getState(),
-    context.worktreeId,
-    route.url
-  )
+  const state = useAppStore.getState()
+  const routing = resolveNativeChatHttpLinkRouting(state, context.worktreeId, route.url)
+  if (findMatchingWorkspaceBrowserPage(state, context.worktreeId, route.url)) {
+    const source = {
+      worktreeId: context.worktreeId,
+      sourceTabId: context.sourceTabId,
+      sourceOwner: routing.sourceOwner
+    }
+    return {
+      destination: route.url,
+      kind: 'url',
+      primary: {
+        label: t('browser.sessionReturn.switchTab', 'Switch to open browser tab'),
+        run: () => {
+          focusMatchingBrowserPage(source, route.url)
+        }
+      },
+      alternate: {
+        external: true,
+        label: httpLinkDestinationLabel('system', t),
+        run: () => openNativeChatWebLink(route.url, source, 'system')
+      }
+    }
+  }
   return {
     destination: route.url,
     localHtmlBrowserUrl: routing.sourceOwner.kind === 'local' ? route.url : undefined,

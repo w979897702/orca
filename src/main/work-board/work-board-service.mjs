@@ -234,7 +234,11 @@ export async function openWorkBoard(
           item.orcaSessions = [...(input.orcaSessions ?? []), session]
         }
       }
-      const workspaceRunning = running(matching, item.orcaSessions)
+      const { workspaceRunning, waitingPrompts } = running(
+        matching,
+        item.orcaSessions,
+        !['done', 'canceled'].includes(item.status)
+      )
       if (matching.length || workspaceRunning) {
         states.set(item.workspaceId, workspaceRunning)
         if (
@@ -288,11 +292,8 @@ export async function openWorkBoard(
             }
           : {}),
         ...(liveSummary ? { liveSummary } : {}),
-        waiting: Boolean(
-          agent &&
-          !agent.restoredUnconfirmed &&
-          (agent.mainAgent?.state ?? agent.state) === 'waiting'
-        ),
+        waitingPrompts,
+        waiting: waitingPrompts.length > 0,
         hasHistorySessions: Boolean(
           (item.orcaSessions ?? []).length || item.execution.bindings.length
         )

@@ -25780,6 +25780,11 @@
     }
   },
   "browser": {
+    "sessionReturn": {
+      "back": "이전 세션으로 돌아가기",
+      "from": "‘{{source}}’에서 열림",
+      "switchTab": "이미 열린 브라우저 탭으로 전환"
+    },
     "googleCookieClear": {
       "signInKeyword": "로그인",
       "unavailable": "선택한 호스트에서는 이 프로필에 사용할 수 없습니다.",
@@ -35469,6 +35474,11 @@
     "updateHost": "주 대화를 관리하려면 호스트를 업데이트하세요."
   },
   "workBoard": {
+    "reply": {
+      "outside": "다른 버전 {{total}}건 포함",
+      "title": "답변 대기 중 ({{total}})",
+      "unavailable": "원래 세션을 열 수 없습니다. 코디네이터를 열어 보세요."
+    },
     "devices": {
       "title": "기기 콘솔",
       "done": "완료",

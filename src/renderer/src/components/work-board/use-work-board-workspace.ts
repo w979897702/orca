@@ -1,3 +1,5 @@
+import { useEffect, useRef, useLayoutEffect, useState } from 'react'
+import { registerBrowserWorkBoardContext } from '@/lib/browser/navigation/browser-session-return-origin'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { getFolderWorkspaceHostId } from '../../../../shared/folder-workspaces/folder-workspace-host-id'
@@ -7,6 +9,60 @@ import {
 } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useAppStore } from '@/store'
 import type { Item, Workspace } from './work-board-rpc'
+
+export function useBoardNavigation(setView: (view: string) => void) {
+  const [query, setQuery] = useState('')
+  const [selectedId, select] = useState<string>()
+  const [versionFilter, setVersionFilter] = useState<string | null>(null)
+  const [decisionsOnly, setDecisionsOnly] = useState(false)
+  useLayoutEffect(
+    () =>
+      registerBrowserWorkBoardContext({
+        current: { query, selectedId, versionFilter, decisionsOnly },
+        restore: (context) => {
+          setView('cockpit')
+          select(context.selectedId)
+          setQuery(context.query)
+          setVersionFilter(context.versionFilter)
+          setDecisionsOnly(context.decisionsOnly)
+        }
+      }),
+    [query, selectedId, versionFilter, decisionsOnly, setView]
+  )
+  return {
+    query,
+    setQuery,
+    selectedId,
+    select,
+    versionFilter,
+    setVersionFilter,
+    decisionsOnly,
+    setDecisionsOnly,
+    resetFilters(version: string | null) {
+      setQuery('')
+      setDecisionsOnly(false)
+      setVersionFilter(version)
+    }
+  }
+}
+
+export function useCockpitSidebar(cockpit: boolean) {
+  const sidebarExpandedByUser = useRef(false)
+  useEffect(() => {
+    if (!cockpit || sidebarExpandedByUser.current) {
+      return
+    }
+    useAppStore.getState().setSidebarOpen(false)
+    return useAppStore.subscribe((state, previous) => {
+      if (state.sidebarOpen && !previous.sidebarOpen) {
+        sidebarExpandedByUser.current = true
+      }
+    })
+  }, [cockpit])
+  return () => {
+    sidebarExpandedByUser.current = true
+  }
+}
 
 export function useWorkBoardWorkspace(cockpit: boolean, item?: Item, workspace?: Workspace) {
   const readOnly = item?.status === 'done' || item?.status === 'canceled' || !!workspace?.archivedAt

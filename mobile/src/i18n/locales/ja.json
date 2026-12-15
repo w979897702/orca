@@ -1,5 +1,10 @@
 {
   "workBoard": {
+    "reply": {
+      "outside": "他のバージョン {{total}} 件を含む",
+      "title": "返信待ち ({{total}})",
+      "unavailable": "元のセッションを開けません。コーディネーターを開いてください。"
+    },
     "reviewAsNeeded": "必要に応じて",
     "autoPilot": "自動進行",
     "native": {

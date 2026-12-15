@@ -25780,6 +25780,11 @@
     }
   },
   "browser": {
+    "sessionReturn": {
+      "back": "返回刚才的会话",
+      "from": "已从「{{source}}」打开",
+      "switchTab": "切换到已打开的浏览器标签页"
+    },
     "passwords": {
       "savePrompt": {
         "open": "保存密码提示",
@@ -35469,6 +35474,11 @@
     "updateHost": "请更新宿主上的 Orca 后再管理主对话。"
   },
   "workBoard": {
+    "reply": {
+      "outside": "含其他版本 {{total}} 项",
+      "title": "等你回复 ({{total}})",
+      "unavailable": "无法打开原会话，请尝试打开主控。"
+    },
     "devices": {
       "title": "设备控制台",
       "done": "完成",

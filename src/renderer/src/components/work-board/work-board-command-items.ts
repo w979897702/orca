@@ -1,4 +1,5 @@
 import { normalizeVersionKey } from '../../../../shared/work-items/release-calendar'
+import { workWaitingRows } from '../../../../shared/work-items/work-board-session'
 import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
 import {
   workPrUrls,
@@ -33,10 +34,8 @@ export function commandNeedsDecision(item: Item, prs: WorkPrStatuses) {
 }
 
 export function commandOverview(items: Item[], pinnedIds: readonly string[], prs: WorkPrStatuses) {
-  const pinnedSet = new Set(pinnedIds)
-  const unpinnedItems = items.filter((row) => !pinnedSet.has(row.id))
-  const decisionCount = unpinnedItems.filter((row) => commandNeedsDecision(row, prs)).length
-  return { unpinnedItems, decisionCount }
+  const decisionCount = items.filter((row) => commandNeedsDecision(row, prs)).length
+  return { waitingRows: workWaitingRows(items, pinnedIds), decisionCount }
 }
 
 export const groupOrder = ['in_review', 'in_progress', 'todo', 'pending'] as const
@@ -66,7 +65,8 @@ export function filterCommandItems(
   query: string,
   version: string | null,
   prs: WorkPrStatuses,
-  pinnedIds: readonly string[]
+  pinnedIds: readonly string[],
+  decisionsOnly = false
 ) {
   const needle = query.trim().toLowerCase()
   const versionQuery = normalizeVersionKey(needle, true)
@@ -81,12 +81,29 @@ export function filterCommandItems(
   const byId = new Map(matching.map((item) => [item.id, item]))
   const pinned = pinnedIds.flatMap((id) => byId.get(id) ?? [])
   const pinnedSet = new Set(pinnedIds)
-  const regular = matching.filter(
-    (item) =>
-      !pinnedSet.has(item.id) && (!version || normalizeVersionKey(item.groupName ?? '') === version)
-  )
-  const groups = { pinned, ...groupCommandItems(regular, prs) }
-  return { needle, matching, groups, decisions: groups.in_review }
+  const regular: Item[] = []
+  const crossVersion: Item[] = []
+  for (const item of matching) {
+    if (pinnedSet.has(item.id)) {
+      continue
+    }
+    if (!version || normalizeVersionKey(item.groupName ?? '') === version) {
+      regular.push(item)
+    } else if (item.waitingPrompts?.length) {
+      crossVersion.push(item)
+    }
+  }
+  const pinnedDecisions = pinned.filter((item) => commandNeedsDecision(item, prs))
+  const groups = {
+    pinned: decisionsOnly ? pinnedDecisions : pinned,
+    pinnedDecisions,
+    ...groupCommandItems(regular, prs)
+  }
+  const decisions = [...pinnedDecisions, ...groups.in_review, ...crossVersion]
+  if (decisionsOnly) {
+    groups.in_review.push(...crossVersion)
+  }
+  return { needle, matching, groups, decisions }
 }
 
 export function visibleCommandItems(
@@ -97,7 +114,7 @@ export function visibleCommandItems(
 ) {
   const pinned = pinnedCollapsed ? [] : groups.pinned
   if (decisionsOnly) {
-    return [...pinned, ...groups.in_review]
+    return [...(pinnedCollapsed ? [] : groups.pinnedDecisions), ...groups.in_review]
   }
   return [
     ...pinned,

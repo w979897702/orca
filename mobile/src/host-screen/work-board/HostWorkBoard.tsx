@@ -312,6 +312,9 @@ export default function HostWorkBoard({
               void cache.invalidateQueries({ queryKey: unreadKey })
             }
           }
+          if (options?.targetSession) {
+            return revealCoordinator(options.targetSession, current, enter)
+          }
           let target = item.coordinator
           if (selected || !target) {
             const opened = await request('mobileRelay.workBoard.openCoordinator', {

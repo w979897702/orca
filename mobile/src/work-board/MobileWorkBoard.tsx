@@ -15,7 +15,9 @@ import {
   releaseCalendarDay
 } from '../../../src/shared/work-items/release-calendar'
 import { MobileWorkBoardCreateSheet } from './MobileWorkBoardCreateSheet'
-import { useEffect, useRef, useState } from 'react'
+import { workWaitingRows } from '../../../src/shared/work-items/work-board-session'
+import { MobileWaitingList, useOpenWorkSession } from './MobileWaitingList'
+import { useState } from 'react'
 import { View } from 'react-native'
 import { Banner } from '../ui/components/Banner'
 import { Badge } from '../ui/components/Badge'
@@ -110,13 +112,10 @@ export function MobileWorkBoard({
     setOpenError,
     disconnected
   )
-  const [opening, setOpening] = useState(false)
-  const request = useRef<symbol | null>(null)
-  useEffect(
-    () => () => {
-      request.current = null
-    },
-    []
+  const { open, disabled, fallback } = useOpenWorkSession(
+    onOpenCoordinator,
+    disconnected,
+    setOpenError
   )
   const items = allItems.filter((i) => i.status !== 'done' && i.status !== 'canceled')
   const selectedItem = allItems.find((i) => i.id === selectedItemId) ?? null
@@ -125,8 +124,7 @@ export function MobileWorkBoard({
   const versionOptions = boardVersions(allItems, calendar?.versions ?? [])
   const docItems = allItems.map(briefItem)
   const brief = buildDailyBrief({
-    items: docItems.filter((i) => !pins.includes(i.id)),
-    docItems,
+    items: docItems,
     calendar,
     prStatuses,
     docWatch,
@@ -138,35 +136,32 @@ export function MobileWorkBoard({
   const sourceError = sourceWarning(sourceHealth)
   const matching = searchBoardItems(items, query)
   const pinned = pins.flatMap((id) => matching.find((i) => i.id === id) ?? [])
+  const inVersion = (i: MobileWorkBoardItem) =>
+    !version || normalizeVersionKey(i.group ?? '') === version
   const regular = matching.filter(
-    (i) => !pins.includes(i.id) && (!version || normalizeVersionKey(i.group ?? '') === version)
+    (i) => !pins.includes(i.id) && (inVersion(i) || (decisionsOnly && i.waitingPrompts?.length))
   )
-  const filteredDecisionsCount = regular.filter((i) => needsDecision(i, prStatuses)).length
+  const filteredDecisionsCount = matching.filter(
+    (i) =>
+      (pins.includes(i.id) || i.waitingPrompts?.length || inVersion(i)) &&
+      needsDecision(i, prStatuses)
+  ).length
   const entries = cockpitEntries(pinned, pinnedCollapsed, regular, prStatuses, decisionsOnly)
   const details = mobileUsageAction(usage, 'detail', (item: MobileWorkBoardItem) =>
     setSelectedItemId(item.id)
   )
-  async function open(item: MobileWorkBoardItem) {
-    if (!onOpenCoordinator || disconnected || request.current) {
-      return
-    }
-    const token = Symbol()
-    request.current = token
-    setOpening(true)
-    setOpenError('')
-    try {
-      await onOpenCoordinator(item, () => request.current === token)
-    } catch (e) {
-      if (request.current === token) {
-        setOpenError(e instanceof Error ? e.message : String(e))
-      }
-    } finally {
-      if (request.current === token) {
-        request.current = null
-        setOpening(false)
-      }
-    }
-  }
+  const waitingRows = workWaitingRows(items, pins)
+  const waitingList = waitingRows.length ? (
+    <MobileWaitingList
+      rows={waitingRows}
+      disabled={disabled}
+      version={version}
+      onOpen={(item, targetSession) => {
+        setAgenda(null)
+        void open(item, { targetSession })
+      }}
+    />
+  ) : null
   async function togglePin(id: string) {
     if (pendingPins || !pinnedWorkIds || disconnected) {
       return
@@ -282,6 +277,11 @@ export function MobileWorkBoard({
             tone="danger"
             title={t('components.nativeScreenRecovery.title', 'Something went wrong')}
             message={openError}
+            action={
+              fallback && !disabled
+                ? { label: t('workBoard.continue', 'Continue coordinator'), onPress: fallback }
+                : undefined
+            }
           />
         )}
       </View>
@@ -328,10 +328,11 @@ export function MobileWorkBoard({
               bottomInset={insets.bottom}
             />
           )
-        ) : !entries.length ? (
+        ) : !entries.length && !waitingList ? (
           <MobileNoMatchState onClear={clearFilters} bottomInset={insets.bottom} />
         ) : (
           <MobileWorkBoardList
+            waitingList={waitingList}
             {...{ entries, pinnedCollapsed, togglePinned, unreadIds, docWatch, versionOptions }}
             prs={prStatuses}
             open={(item) => void open(item)}
@@ -339,7 +340,7 @@ export function MobileWorkBoard({
             loading={loading}
             onRefresh={onRefresh}
             bottomInset={insets.bottom}
-            disabled={Boolean(disconnected || opening || !onOpenCoordinator)}
+            disabled={disabled}
           />
         )}
       </View>
@@ -347,7 +348,7 @@ export function MobileWorkBoard({
       {agenda && (
         <MobileWorkBoardAgenda
           mode={agenda}
-          {...{ brief, today, versions }}
+          {...{ brief, today, versions, waitingList }}
           reviewActions={disconnected ? undefined : reviewActions}
           close={() => setAgenda(null)}
           events={calendar?.events ?? []}

@@ -1,5 +1,10 @@
 {
   "workBoard": {
+    "reply": {
+      "outside": "다른 버전 {{total}}건 포함",
+      "title": "답변 대기 중 ({{total}})",
+      "unavailable": "원래 세션을 열 수 없습니다. 코디네이터를 열어 보세요."
+    },
     "reviewAsNeeded": "필요할 때",
     "autoPilot": "자동 진행",
     "native": {

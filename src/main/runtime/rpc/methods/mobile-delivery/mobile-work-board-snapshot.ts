@@ -266,6 +266,7 @@ export async function readBoard(params: { refresh?: boolean } | undefined, conte
         const repositories = workspaceGitStatus?.repositories ?? []
         return {
           ...item,
+          waitingPrompts: item.waitingPrompts?.length ? item.waitingPrompts : undefined,
           hasPendingQuestions: Boolean(display?.pendingQuestionThreadIds?.length),
           coordinator: orcaSessions?.find(
             (session) => `orca:${session.kind}:${session.sessionId}` === orcaCoordinator

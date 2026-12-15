@@ -1,5 +1,10 @@
 {
   "workBoard": {
+    "reply": {
+      "outside": "Diğer sürümler: {{total}}",
+      "title": "Yanıt bekliyor ({{total}})",
+      "unavailable": "Özgün oturum açılamadı. Koordinatörü açmayı deneyin."
+    },
     "reviewAsNeeded": "Gerektiğinde",
     "autoPilot": "Otomatik pilot",
     "native": {

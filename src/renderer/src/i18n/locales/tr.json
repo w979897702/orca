@@ -382,6 +382,11 @@
     }
   },
   "browser": {
+    "sessionReturn": {
+      "back": "Önceki oturuma dön",
+      "from": "“{{source}}” üzerinden açıldı",
+      "switchTab": "Açık tarayıcı sekmesine geç"
+    },
     "googleCookieClear": {
       "signInKeyword": "oturum açma",
       "unavailable": "Seçili ana bilgisayarda bu profil kullanılamıyor.",
@@ -35469,6 +35474,11 @@
     "updateHost": "Ana sohbeti yönetmek için ana makineyi güncelleyin."
   },
   "workBoard": {
+    "reply": {
+      "outside": "Diğer sürümler: {{total}}",
+      "title": "Yanıt bekliyor ({{total}})",
+      "unavailable": "Özgün oturum açılamadı. Koordinatörü açmayı deneyin."
+    },
     "devices": {
       "title": "Cihaz konsolu",
       "done": "Tamamlandı",

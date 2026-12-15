@@ -1,5 +1,10 @@
-import { useWorkBoardWorkspace } from './use-work-board-workspace'
+import {
+  useWorkBoardWorkspace,
+  useCockpitSidebar,
+  useBoardNavigation
+} from './use-work-board-workspace'
 import { versionReviewActions } from './version-review-actions'
+import { WorkWaitingList } from './WorkWaitingList'
 import { WorkBoardDailyBriefDialog } from './WorkBoardDailyBriefDialog'
 import { releaseCalendarDay } from '../../../../shared/work-items/release-calendar'
 import { buildDailyBrief } from '../../../../shared/work-items/daily-brief'
@@ -8,7 +13,6 @@ import { WorkBoardDirectoryDialog } from './WorkBoardDirectoryDialog'
 import { workSessionKey } from './work-board-session'
 import { VersionScope, boardVersions, useReleaseCalendar } from './work-board-release-calendar'
 import { WorkBoardToolbar } from './WorkBoardToolbar'
-import { useAppStore } from '@/store'
 import { scheduleDiffCount } from '../../../../shared/work-items/release-schedule'
 import { usePrPoll, useScheduleSentinel } from './work-board-sentinels'
 import { WorkBoardCommandList, useCockpitShortcuts } from './WorkBoardCommandList'
@@ -45,8 +49,6 @@ export default function WorkBoardPage(props: {
   const { active, onReady } = props
   const t = useTranslate()
   const [view, setView] = useState('cockpit'),
-    [query, setQuery] = useState(''),
-    [selectedId, select] = useState<string>(),
     [create, setCreate] = useState<{ group: string | null; status: Item['status'] }>()
   const calendar = useReleaseCalendar(active)
   const schedule = useScheduleSentinel(active)
@@ -55,14 +57,13 @@ export default function WorkBoardPage(props: {
   const [selectedVersion, setSelectedVersion] = useState<string>()
   const [directory, setDirectory] = useState<'repositories' | 'workspaces'>()
   const [briefOpen, setBriefOpen] = useState(false)
-  const [versionFilter, setVersionFilter] = useState<string | null>(null)
-  const [decisionsOnly, setDecisionsOnly] = useState(false)
+  const navigation = useBoardNavigation(setView)
+  const { query, setQuery, selectedId, select, versionFilter, decisionsOnly } = navigation
   const { pinnedIds, pinError, receivePins, pinRevision, placePin, removePin } = usePinnedWork()
   const { pinnedCollapsed, togglePinned } = usePinnedCollapse()
   const [history, setHistory] = useState(false)
   const [listCollapsed, setListCollapsed] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, WorkDescriptionDraft>>({})
-  const sidebarExpandedByUser = useRef(false)
   const { data, error, refresh } = useWorkBoardData(active, receivePins, pinRevision)
   const firstStageRequest = useRef<string | null>(null)
   const [focusedChatWorkId, setFocusedChatWorkId] = useState<string>()
@@ -73,22 +74,11 @@ export default function WorkBoardPage(props: {
   useEffect(onReady, [onReady])
   const prError = usePrPoll(active, data?.snapshot.items, data?.prs, refresh)
   const cockpit = active && view === 'cockpit'
-  useEffect(() => {
-    if (!cockpit || sidebarExpandedByUser.current) {
-      return
-    }
-    useAppStore.getState().setSidebarOpen(false)
-    return useAppStore.subscribe((state, previous) => {
-      if (state.sidebarOpen && !previous.sidebarOpen) {
-        sidebarExpandedByUser.current = true
-      }
-    })
-  }, [cockpit])
+  const onExpandSidebar = useCockpitSidebar(cockpit)
   const items = data?.snapshot.items ?? []
-  const { unpinnedItems, decisionCount } = commandOverview(items, pinnedIds, data?.prs ?? {})
+  const { waitingRows, decisionCount } = commandOverview(items, pinnedIds, data?.prs ?? {})
   const brief = buildDailyBrief({
-    items: unpinnedItems,
-    docItems: items,
+    items,
     docWatch: data?.docWatch,
     calendar: calendar.state,
     dataReviewDispatches: data?.snapshot.dataReviewDispatches,
@@ -105,7 +95,8 @@ export default function WorkBoardPage(props: {
     query,
     version,
     data?.prs ?? {},
-    pinnedIds
+    pinnedIds,
+    decisionsOnly
   )
   const visible = visibleCommandItems(groups, decisionsOnly, history, pinnedCollapsed)
   const item =
@@ -120,8 +111,9 @@ export default function WorkBoardPage(props: {
     if (target && ['done', 'canceled'].includes(target.display?.status ?? target.status)) {
       setHistory(true)
     }
-    setDecisionsOnly(false)
-    setVersionFilter(null)
+    if (!target || (!visible.includes(target) && !groups.pinned.includes(target))) {
+      navigation.resetFilters(null)
+    }
     select(workId)
     setView('cockpit')
   }
@@ -131,8 +123,7 @@ export default function WorkBoardPage(props: {
     data?.spaces.find((s) => s.id === item?.workspaceId)
   )
   const selection = useCockpitSession(cockpit, items, item, (id) => {
-    if (id !== item?.id) {
-      setQuery('')
+    if (!cockpit || id !== item?.id) {
       openFromBoard(id)
     }
     setFocusedChatWorkId(id)
@@ -154,9 +145,7 @@ export default function WorkBoardPage(props: {
     setReleaseOpen(false)
     setBriefOpen(false)
     select((current) => workId ?? current)
-    setQuery('')
-    setDecisionsOnly(false)
-    setVersionFilter(key)
+    navigation.resetFilters(key)
     setHistory(true)
     setListCollapsed(false)
     setView('cockpit')
@@ -180,6 +169,15 @@ export default function WorkBoardPage(props: {
   }
   const decisionIndex = decisions.findIndex((row) => row.id === item?.id)
   const otherDecisions = decisions.length - Number(decisionIndex !== -1)
+  const next = decisions[(decisionIndex + 1) % decisions.length]
+  const waitingList = (
+    <WorkWaitingList
+      rows={waitingRows}
+      version={version}
+      closeBrief={setBriefOpen}
+      focus={focusSession}
+    />
+  )
   const board = (
     <section
       aria-label={t('workBoard.native.taskCenter', 'Task Center')}
@@ -192,7 +190,7 @@ export default function WorkBoardPage(props: {
         {...{ view, setView, query, setQuery, decisionCount, listCollapsed, refresh }}
         scheduleCount={scheduleDiffCount(schedule.state?.unreadDiff)}
         restoreList={() => setListCollapsed(false)}
-        onExpandSidebar={() => (sidebarExpandedByUser.current = true)}
+        onExpandSidebar={onExpandSidebar}
         loaded={!!data}
         focusCount={brief.totalFocusCount}
         openReleases={() => {
@@ -232,18 +230,18 @@ export default function WorkBoardPage(props: {
               {!listCollapsed && (
                 <WorkBoardCommandList
                   snapshot={data.snapshot}
-                  {...{ refresh, versions, version }}
+                  {...{ refresh, versions, version, waitingList }}
                   {...reviewActions}
                   openReadiness={(key) => {
                     setSelectedVersion(key)
                     setCalendarTab('timeline')
                     setReleaseOpen(true)
                   }}
-                  setVersion={setVersionFilter}
+                  setVersion={navigation.setVersionFilter}
                   decisionCount={decisions.length}
                   {...{ placePin, removePin, pinnedCollapsed, togglePinned }}
                   prs={data.prs}
-                  toggleDecisions={() => setDecisionsOnly(!decisionsOnly)}
+                  toggleDecisions={() => navigation.setDecisionsOnly(!decisionsOnly)}
                   toggleHistory={() => setHistory(!history)}
                   selected={item?.id}
                   {...{ move, groups, decisionsOnly, history, select }}
@@ -254,7 +252,9 @@ export default function WorkBoardPage(props: {
                 <WorkBoardWorkbench
                   key={item.id}
                   {...{ data, item, otherDecisions }}
-                  nextDecision={() => select(decisions[(decisionIndex + 1) % decisions.length].id)}
+                  nextDecision={() =>
+                    visible.includes(next) ? select(next.id) : openFromBoard(next.id)
+                  }
                   draft={drafts[item.id]}
                   setDraft={(draft) =>
                     setDrafts((current) => {
@@ -332,12 +332,11 @@ export default function WorkBoardPage(props: {
       )}
       {briefOpen && data && (
         <WorkBoardDailyBriefDialog
-          {...{ brief, viewVersion, refresh, data }}
+          {...{ brief, viewVersion, refresh, data, waitingList }}
           {...reviewActions}
           close={() => setBriefOpen(false)}
           openWork={(id) => {
             setBriefOpen(false)
-            setQuery('')
             setListCollapsed(false)
             openFromBoard(id)
           }}

@@ -4,11 +4,14 @@ import {
   registerWorkBoardNavigation,
   type SessionTarget
 } from '@/lib/agent-session/open/work-board-session-navigation'
-import { workSessionKey } from '../../../../shared/work-items/work-board-session'
+import {
+  workSessionKey,
+  type WorkBoardSession
+} from '../../../../shared/work-items/work-board-session'
 import { updateDismissedSessions, useSelectedWorkSession } from './work-board-dismissed-sessions'
 import type { Item } from './work-board-rpc'
 
-export type SessionFocusRequest = { workId: string; key: string }
+export type SessionFocusRequest = { workId: string; key: string; target?: WorkBoardSession }
 
 type Keys = Record<string, string | undefined>
 
@@ -30,9 +33,9 @@ export function useCockpitSession(
   if (selected && selection.selectedDismissed) {
     setKeys((previous) => ({ ...previous, [selected.id]: selected.orcaCoordinator }))
   }
-  function focusSession(workId: string, key: string) {
+  function focusSession(workId: string, key: string, target?: WorkBoardSession) {
     updateDismissedSessions(workId, { [key]: null })
-    setRequest({ workId, key })
+    setRequest({ workId, key, target })
     open(workId)
     setKeys((previous) => ({ ...previous, [workId]: key }))
   }
@@ -70,6 +73,7 @@ export function useCockpitSession(
     setKeys((previous) => ({ ...previous, [selected.id]: key }))
   }
   const { session } = selection
-  const focusRequest = session && request?.key === workSessionKey(session) ? request : undefined
+  const focusRequest =
+    request?.target || (session && request?.key === workSessionKey(session)) ? request : undefined
   return { focusRequest, consumeFocus, session, selectSession, focusSession }
 }

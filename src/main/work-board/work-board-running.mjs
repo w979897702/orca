@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { workspaceKeyOfRow } from '../../shared/workspace/identity/workspace-scope.ts'
-import { agentFor } from './work-board-session-activity.mjs'
+import { agentFor, waitingPrompt, sortedWaitingPrompts } from './work-board-session-activity.mjs'
 
 function running(state) {
   return state === 'working' || state === 'monitoring'
@@ -76,6 +76,8 @@ export function workBoardRunning(rows, boundRows) {
   const byId = new Map(rows.map((row) => [row.worktreeId, row]))
   const children = new Map()
   const workers = new Map()
+  const panes = new Map()
+  const owners = new Map()
   for (const row of rows) {
     append(children, row.parentWorktreeId, row)
     append(children, row.workspaceLineage?.parentWorkspaceKey, row)
@@ -87,17 +89,20 @@ export function workBoardRunning(rows, boundRows) {
     }
     for (const agent of row.agents ?? []) {
       append(workers, agent.parentPaneKey, agent)
+      panes.set(agent.paneKey, agent)
+      owners.set(agent, row)
     }
   }
 
-  return (matching, sessions) => {
+  return (matching, sessions, collectPrompts) => {
     const scope = new Set(matching)
     const agents = new Set()
+    let active = false
     let confirmed = scope.size > 0
     for (const row of scope) {
       const status = rowRunningStatus(row)
       if (status === 'working') {
-        return true
+        active = true
       }
       if (!['active', 'inactive', 'done', 'permission', 'failed', 'interrupted'].includes(status)) {
         confirmed = false
@@ -123,14 +128,37 @@ export function workBoardRunning(rows, boundRows) {
         agents.add(agent)
       }
     }
+    const prompts = []
+    // 跨工作树派发链可以贡献运行状态，提问仅限所属工作树或显式关联会话。
+    if (collectPrompts) {
+      for (const agent of agents) {
+        const parent = panes.get(agent.parentPaneKey)
+        if (
+          agent.parentPaneKey &&
+          parent &&
+          !parent.restoredUnconfirmed &&
+          running(parent.mainAgent?.state ?? parent.state)
+        ) {
+          continue
+        }
+        const prompt = waitingPrompt(agent, owners.get(agent).worktreeId)
+        if (prompt) {
+          prompts.push(prompt)
+        }
+      }
+    }
     for (const agent of agents) {
-      if (isAgentRunning(agent)) {
-        return true
+      if (active || isAgentRunning(agent)) {
+        active = true
+        break
       }
       for (const worker of workers.get(agent.paneKey) ?? []) {
         agents.add(worker)
       }
     }
-    return confirmed ? false : null
+    return {
+      workspaceRunning: active || (confirmed ? false : null),
+      waitingPrompts: sortedWaitingPrompts(prompts)
+    }
   }
 }

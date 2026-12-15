@@ -382,6 +382,11 @@
     }
   },
   "browser": {
+    "sessionReturn": {
+      "back": "Zurück zur vorherigen Sitzung",
+      "from": "Aus „{{source}}“ geöffnet",
+      "switchTab": "Zum geöffneten Browser-Tab wechseln"
+    },
     "googleCookieClear": {
       "signInKeyword": "Anmeldung",
       "unavailable": "Für dieses Profil auf dem ausgewählten Host nicht verfügbar.",
@@ -35466,6 +35471,11 @@
     "updateHost": "Aktualisiere den Host, um das Hauptgespräch zu verwalten."
   },
   "workBoard": {
+    "reply": {
+      "outside": "Andere Versionen: {{total}}",
+      "title": "Wartet auf dich ({{total}})",
+      "unavailable": "Die ursprüngliche Sitzung lässt sich nicht öffnen. Versuche es über den Koordinator."
+    },
     "devices": {
       "title": "Gerätekonsole",
       "done": "Erledigt",

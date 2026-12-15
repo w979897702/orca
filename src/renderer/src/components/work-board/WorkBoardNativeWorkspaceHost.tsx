@@ -6,6 +6,7 @@ import {
 import { holdEmptyWorkspaceDefaultSurfaceForLaunch } from '@/lib/workspace/activation/initial-surface/empty-workspace-default-surface-claims'
 import { workBoardHostsWorkspace } from '@/lib/workspace/activation/work-board-host'
 import { useLayoutEffect } from 'react'
+import { translate } from '@/i18n/i18n'
 import { toast } from 'sonner'
 import { WorkspaceTabDragLayer } from '@/components/tab-group/WorkspaceTabDragLayer'
 import { TabGroupSplitNodeTree } from '@/components/tab-group/TabGroupSplitNodeTree'
@@ -13,7 +14,11 @@ import { WorkspacePaneOverlayLayers } from '@/components/terminal/workbench/Work
 import { useAppStore } from '@/store'
 import { refreshLocalStructuredSessionWorktreeTabs } from '@/runtime/local-structured-session-tabs-sync/inventory-refresh'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
-import { prepareWorkChatAfterRefresh, workSessionTab } from './work-board-session'
+import {
+  openWorkBoardSession,
+  prepareWorkChatAfterRefresh,
+  workSessionTab
+} from './work-board-session'
 
 const noPortals: [] = []
 
@@ -63,8 +68,9 @@ export function WorkBoardNativeWorkspaceHost({
       }
     }
   }, [worktreeId, localOwner])
-  const kind = session?.kind
-  const sessionId = session?.worktreeId === worktreeId ? session.sessionId : undefined
+  const focused = focusRequest?.target ?? session
+  const kind = focused?.kind
+  const sessionId = focused?.worktreeId === worktreeId ? focused.sessionId : undefined
   useLayoutEffect(() => {
     if (!workBoardHostsWorkspace(useAppStore.getState(), worktreeId)) {
       return
@@ -76,6 +82,10 @@ export function WorkBoardNativeWorkspaceHost({
         ? holdEmptyWorkspaceDefaultSurfaceForLaunch(worktreeId)
         : undefined
     async function restore() {
+      if (focusRequest?.target && focusRequest.target.worktreeId !== worktreeId) {
+        await openWorkBoardSession(focusRequest.target)
+        return
+      }
       const target = kind && sessionId ? { kind, sessionId, worktreeId } : null
       await refreshLocalStructuredSessionWorktreeTabs(worktreeId)
       if (!target || abort.signal.aborted || (!focusRequest && hasActiveTab(worktreeId))) {
@@ -92,6 +102,13 @@ export function WorkBoardNativeWorkspaceHost({
       if (tab) {
         state.focusGroup(worktreeId, tab.groupId)
         state.activateTab(tab.id, { worktreeId, preservePreview: true })
+      } else if (focusRequest?.target) {
+        throw new Error(
+          translate(
+            'workBoard.reply.unavailable',
+            'Could not open the original session. Try the coordinator instead.'
+          )
+        )
       }
     }
     void restore()

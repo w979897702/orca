@@ -120,6 +120,7 @@ function TaskCard({
   )
 }
 export function MobileWorkBoardList({
+  waitingList,
   entries,
   pinnedCollapsed,
   togglePinned,
@@ -128,6 +129,7 @@ export function MobileWorkBoardList({
   bottomInset,
   ...actions
 }: CardActions & {
+  waitingList?: React.ReactElement | null
   pinnedCollapsed: boolean
   togglePinned?: () => void
   entries: CockpitEntry[]
@@ -141,6 +143,7 @@ export function MobileWorkBoardList({
   const Chevron = pinnedCollapsed ? ChevronRight : ChevronDown
   return (
     <FlatList
+      ListHeaderComponent={waitingList ?? undefined}
       data={entries}
       keyExtractor={(entry) =>
         'tiles' in entry ? 'tiles:' + entry.tiles[0].id : 'id' in entry ? entry.id : entry.group

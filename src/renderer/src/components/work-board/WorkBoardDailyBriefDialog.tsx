@@ -52,6 +52,7 @@ function BriefSection({
 
 export function WorkBoardDailyBriefDialog({
   brief,
+  waitingList,
   runDataReview,
   ackDataReview,
   close,
@@ -63,6 +64,7 @@ export function WorkBoardDailyBriefDialog({
 }: {
   runDataReview: (version: string, window: ReviewWindow) => Promise<void>
   ackDataReview: (version: string, window: ReviewWindow) => Promise<void>
+  waitingList: ReactNode
   brief: DailyBrief
   close: () => void
   viewVersion: (version: string) => void
@@ -129,6 +131,7 @@ export function WorkBoardDailyBriefDialog({
         </Action>
       }
     >
+      {waitingList}
       {!brief.totalFocusCount ? (
         <div className="flex flex-col items-center gap-3 py-8 text-sm">
           <CircleCheck className="size-6 text-status-success" />

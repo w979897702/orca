@@ -1,5 +1,10 @@
 {
   "workBoard": {
+    "reply": {
+      "outside": "Andere Versionen: {{total}}",
+      "title": "Wartet auf dich ({{total}})",
+      "unavailable": "Die ursprüngliche Sitzung lässt sich nicht öffnen. Versuche es über den Koordinator."
+    },
     "reviewAsNeeded": "Bei Bedarf",
     "autoPilot": "Autopilot",
     "native": {

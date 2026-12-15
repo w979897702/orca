@@ -26228,6 +26228,11 @@
     }
   },
   "browser": {
+    "sessionReturn": {
+      "back": "Volver a la sesión anterior",
+      "from": "Abierto desde «{{source}}»",
+      "switchTab": "Cambiar a la pestaña abierta del navegador"
+    },
     "googleCookieClear": {
       "signInKeyword": "inicio de sesión",
       "unavailable": "No disponible para este perfil en el host seleccionado.",
@@ -36105,6 +36110,11 @@
     "updateHost": "Actualiza el host para gestionar la conversación principal."
   },
   "workBoard": {
+    "reply": {
+      "outside": "Otras versiones: {{total}}",
+      "title": "Esperan tu respuesta ({{total}})",
+      "unavailable": "No se pudo abrir la sesión original. Prueba con el coordinador."
+    },
     "devices": {
       "title": "Consola de dispositivos",
       "done": "Listo",

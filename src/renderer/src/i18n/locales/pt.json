@@ -1468,6 +1468,11 @@
     }
   },
   "browser": {
+    "sessionReturn": {
+      "back": "Voltar à sessão anterior",
+      "from": "Aberto a partir de “{{source}}”",
+      "switchTab": "Alternar para a aba aberta do navegador"
+    },
     "history": {
       "clear": "Limpar histórico",
       "clearAllTime": "Todo o período",
@@ -36110,6 +36115,11 @@
     "updateHost": "Atualize o host para gerenciar a conversa principal."
   },
   "workBoard": {
+    "reply": {
+      "outside": "Outras versões: {{total}}",
+      "title": "Aguardando resposta ({{total}})",
+      "unavailable": "Não foi possível abrir a sessão original. Tente abrir o coordenador."
+    },
     "devices": {
       "title": "Console de dispositivos",
       "done": "Concluído",

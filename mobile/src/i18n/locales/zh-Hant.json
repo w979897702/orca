@@ -1,5 +1,10 @@
 {
   "workBoard": {
+    "reply": {
+      "outside": "含其他版本 {{total}} 項",
+      "title": "等你回覆 ({{total}})",
+      "unavailable": "無法開啟原對話，請嘗試開啟主控。"
+    },
     "reviewAsNeeded": "按需",
     "autoPilot": "自動駕駛",
     "native": {

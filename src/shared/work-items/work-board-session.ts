@@ -1,3 +1,38 @@
+import type { MobileWorkBoardItem } from './mobile-work-board'
+
+export type WorkWaitingPrompt = NonNullable<MobileWorkBoardItem['waitingPrompts']>[number]
+
+export function compareWaitingPrompts(a: WorkWaitingPrompt, b: WorkWaitingPrompt) {
+  return (
+    Number(b.state === 'blocked') - Number(a.state === 'blocked') ||
+    (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')
+  )
+}
+
+export function workWaitingRows<
+  T extends Pick<MobileWorkBoardItem, 'id' | 'status' | 'waitingPrompts'>
+>(items: readonly T[], pins: readonly string[]) {
+  const seen = new Set<string>()
+  return items
+    .flatMap((item) =>
+      item.status === 'done' || item.status === 'canceled'
+        ? []
+        : (item.waitingPrompts ?? []).map((prompt) => ({
+            item,
+            prompt,
+            pinned: pins.includes(item.id)
+          }))
+    )
+    .sort((a, b) => compareWaitingPrompts(a.prompt, b.prompt))
+    .filter(({ prompt }) => {
+      if (seen.has(prompt.paneKey)) {
+        return false
+      }
+      seen.add(prompt.paneKey)
+      return true
+    })
+}
+
 export type WorkBoardTarget = { workId: string; repoId: string }
 export type WorkBoardSession = {
   kind: 'chat' | 'terminal'

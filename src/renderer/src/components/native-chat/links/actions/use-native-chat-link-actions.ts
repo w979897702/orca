@@ -8,7 +8,11 @@ import { routeNativeChatHref } from '../../../../../../shared/native-chat/file-a
 import { useAppStore } from '../../../../store/index'
 import type { AppState } from '@/store/types'
 import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
-import { resolveNativeChatHttpLinkRouting } from './native-chat-link-target-actions'
+import { isTerminalLinkActionActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
+import {
+  focusMatchingBrowserPage,
+  resolveNativeChatHttpLinkRouting
+} from './native-chat-link-target-actions'
 import { handleNativeChatWebLink } from './native-chat-web-link-actions'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
 import {
@@ -98,6 +102,10 @@ export function useNativeChatLinkClick(
       // Read at click time: settings and workspace ownership must not re-render the transcript.
       const state = useAppStore.getState()
       const source = resolveWebLinkSource?.(state) ?? context
+      if (isTerminalLinkActionActivation(event) && focusMatchingBrowserPage(source, route.url)) {
+        event.preventDefault()
+        return
+      }
       const plainClickBehavior = nativeChatPlainLinkClickBehavior(state.settings)
       const anchor = event.currentTarget
       handleNativeChatWebLink(event, route.url, {

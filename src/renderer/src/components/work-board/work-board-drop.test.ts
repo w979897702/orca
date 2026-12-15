@@ -88,7 +88,7 @@ describe('指挥舱固定顺序', () => {
     todoTotal: 0,
     todoCount: 0
   }))
-  it('固定项只出现一次，跨版本和待拍板筛选仍保留，关键词匹配全部分区', () => {
+  it('固定项只出现一次，待拍板只保留命中项，关键词匹配全部分区', () => {
     const pins = ['c', 'a', 'b']
     const { groups, decisions } = filterCommandItems(items, '', '217', {}, pins)
     expect(visibleCommandItems(groups, false, true).map((i) => i.id)).toEqual([
@@ -98,15 +98,15 @@ describe('指挥舱固定顺序', () => {
       'd',
       'e'
     ])
-    expect(visibleCommandItems(groups, true, false).map((i) => i.id)).toEqual(['c', 'a', 'b', 'd'])
-    expect(decisions.map((i) => i.id)).toEqual(['d'])
-    expect(commandOverview(items, pins, {}).decisionCount).toBe(1)
+    expect(visibleCommandItems(groups, true, false).map((i) => i.id)).toEqual(['b', 'd'])
+    expect(decisions.map((i) => i.id)).toEqual(['b', 'd'])
+    expect(commandOverview(items, pins, {}).decisionCount).toBe(2)
     expect(commandOverview(items, [], {}).decisionCount).toBe(2)
     expect(groups.in_review).toHaveLength(1)
     expect(filterCommandItems(items, '', '216', {}, pins).groups.in_review).toHaveLength(0)
     const search = filterCommandItems(items, '支付', '217', {}, pins)
     expect(search.groups.in_review).toHaveLength(0)
-    expect(visibleCommandItems(search.groups, true, true).map((i) => i.id)).toEqual(['a'])
+    expect(visibleCommandItems(search.groups, true, true).map((i) => i.id)).toEqual([])
     const all = filterCommandItems(items, '', null, {}, pins)
     expect(visibleCommandItems(all.groups, false, true).map((i) => i.id)).toEqual([
       'c',

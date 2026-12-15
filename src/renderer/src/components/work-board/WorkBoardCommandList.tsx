@@ -102,6 +102,7 @@ export function WorkBoardCommandList({
   refresh,
   groups,
   decisionCount,
+  waitingList,
   pinnedCollapsed,
   togglePinned,
   placePin,
@@ -125,6 +126,7 @@ export function WorkBoardCommandList({
   snapshot: BoardData['snapshot']
   refresh: () => Promise<void>
   groups: ReturnType<typeof filterCommandItems>['groups']
+  waitingList: React.ReactNode
   decisionCount: number
   pinnedCollapsed: boolean
   togglePinned: () => void
@@ -327,6 +329,7 @@ export function WorkBoardCommandList({
         onDragEnd={finishDrag}
       >
         <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto p-2">
+          {waitingList}
           {(groups.pinned.length > 0 || dragged) && (
             <CommandSection
               status="pinned"

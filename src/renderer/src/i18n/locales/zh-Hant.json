@@ -382,6 +382,11 @@
     }
   },
   "browser": {
+    "sessionReturn": {
+      "back": "返回剛才的工作階段",
+      "from": "已從「{{source}}」開啟",
+      "switchTab": "切換至已開啟的瀏覽器分頁"
+    },
     "googleCookieClear": {
       "signInKeyword": "登入",
       "unavailable": "所選主機上的此設定檔無法使用。",
@@ -35469,6 +35474,11 @@
     "updateHost": "請更新主機上的 Orca 後再管理主對話。"
   },
   "workBoard": {
+    "reply": {
+      "outside": "含其他版本 {{total}} 項",
+      "title": "等你回覆 ({{total}})",
+      "unavailable": "無法開啟原對話，請嘗試開啟主控。"
+    },
     "devices": {
       "title": "裝置控制台",
       "done": "完成",

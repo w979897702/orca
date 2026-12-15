@@ -4,6 +4,7 @@ import type { ShareableBrowserArtifactFile } from '../describe-page/browser-arti
 import type { GrabModeHook } from '../annotate/grab/useGrabMode'
 import { BrowserPageToolbar } from './browser-page-toolbar'
 import { BrowserPageDownloadList } from '../navigate/browser-page-download-list'
+import { BrowserSessionReturnBanner } from './feedback/BrowserSessionReturnBanner'
 import { BrowserPageChromeBanners } from './feedback/browser-page-chrome-banners'
 import type { useBrowserPageReloadActions } from '../navigate/use-browser-page-reload-actions'
 import type { BrowserResourceNotice } from '../navigate/use-browser-page-resource-notices'
@@ -113,6 +114,7 @@ export function BrowserPageChromeHeader({
         currentBrowserUrl={currentBrowserUrl}
         onOpenExternal={resolveOpenExternal(liveBrowserUrl)}
       />
+      <BrowserSessionReturnBanner worktreeId={worktreeId} pageId={browserTab.id} />
       <BrowserPageDownloadList
         visibleDownloads={nav.visibleDownloads}
         onOpenDownloadedFile={nav.handleOpenDownloadedFile}

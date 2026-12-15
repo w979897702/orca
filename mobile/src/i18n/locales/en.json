@@ -9929,6 +9929,11 @@
     "updateHost": "Update the host to manage the main conversation."
   },
   "workBoard": {
+    "reply": {
+      "outside": "Other versions: {{total}}",
+      "title": "Waiting for you ({{total}})",
+      "unavailable": "Could not open the original session. Try the coordinator instead."
+    },
     "reviewAsNeeded": "As needed",
     "autoPilot": "Auto-pilot",
     "native": {

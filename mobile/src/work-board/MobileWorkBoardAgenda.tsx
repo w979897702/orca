@@ -25,6 +25,7 @@ import type { MobileWorkBoardItem, MobileWorkBoardProps } from './work-board-mod
 import type { VersionReviewActions } from './version-review-actions'
 export function MobileWorkBoardAgenda({
   brief,
+  waitingList,
   reviewActions,
   mode,
   close,
@@ -37,6 +38,7 @@ export function MobileWorkBoardAgenda({
   filter
 }: {
   reviewActions?: VersionReviewActions
+  waitingList?: React.ReactNode
   brief: DailyBrief
   mode: 'brief' | 'calendar'
   close: () => void
@@ -203,6 +205,7 @@ export function MobileWorkBoardAgenda({
         )}
         {mode === 'brief' ? (
           <>
+            {waitingList}
             {section(
               t('workBoard.docWatch.title', 'PRD / Figma updates'),
               docItems.map((item) => workRow(item, 'details'))

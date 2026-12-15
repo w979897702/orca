@@ -54,21 +54,21 @@ const props: MobileWorkBoardProps = {
   onRefresh: vi.fn()
 }
 
-it('待拍板和今日焦点排除固定项，今日焦点不受筛选影响', () => {
+it('待拍板和今日焦点计入固定项，今日焦点不受筛选影响', () => {
   let view!: ReactTestRenderer
   act(() => {
     view = create(createElement(MobileWorkBoard, props))
   })
   const filters = () => view.root.findByType(MobileWorkBoardFilters).props
-  function expectCount(count: number) {
+  function expectCount(count: number, pinned = 1) {
     const entries: CockpitEntry[] = view.root.findByType(MobileWorkBoardList).props.entries
     const header = entries.find((e) => 'count' in e && e.group === 'in_review')
     expect(header && 'count' in header ? header.count : 0).toBe(count)
-    expect(filters().count).toBe(count)
+    expect(filters().count).toBe(count + pinned)
   }
   try {
     const focus = () => view.root.findByType(Badge)
-    expect(focus().props.count).toBe(2)
+    expect(focus().props.count).toBe(3)
     act(() =>
       view.root
         .findAllByType(IconButton)
@@ -76,7 +76,7 @@ it('待拍板和今日焦点排除固定项，今日焦点不受筛选影响', (
         .props.onPress()
     )
     expect(view.root.findByType(MobileWorkBoardAgenda).props.brief.decisions).toHaveLength(
-      props.items.length - 1
+      props.items.length
     )
     expectCount(2)
     act(() => filters().pickVersion('217'))
@@ -84,7 +84,7 @@ it('待拍板和今日焦点排除固定项，今日焦点不受筛选影响', (
     act(() => filters().setQuery('固定项'))
     expectCount(0)
     act(() => view.update(createElement(MobileWorkBoard, { ...props, pinnedWorkIds: [] })))
-    expectCount(1)
+    expectCount(1, 0)
     expect(focus().props.count).toBe(3)
   } finally {
     act(() => view.unmount())

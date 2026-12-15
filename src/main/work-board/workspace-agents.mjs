@@ -1,6 +1,7 @@
 import { effectiveDeliveryScope, scopeBoundary } from '../../shared/work-items/delivery-scope.ts'
 import { defaultRoleRouting, isMobileWorkspace } from '../../shared/work-items/role-routing.ts'
 import {
+  deviceHandoff,
   registerDesign,
   stageAction,
   featureChecklist,
@@ -116,7 +117,7 @@ function deviceInstructions(workspace, mobileSelected) {
           `- 绑定设备：Android ${inline(workspace.androidSimulator) || '未选择'}，iOS ${inline(workspace.iosSimulator) || '未选择'}。`,
           '- 派工提供 Work 编号和平台。操作者按 manage-work-items Skill 以自己的身份领取租约，acquired 后只操作返回的 Android serial 或 iOS UDID。复用已开机设备，遇到登录拦截优先尝试用当前设备已有账号登录；仅无可用账号或需人工验证时再请用户在当前设备协助登录，不换机器。',
           '- 代码改动或验收任务在 push 成功后归还；等待确认或复验期间保留租约和设备。用户明确要求提前释放，或纯只读任务已确认结束时可提前归还。保持真机运行，只关闭自己启动的模拟器。',
-          '- 断连或结果未知时按 manage-work-items Skill 查询 status。主控只有在确认原会话已停止后才可按 Skill 代还（reclaim）。'
+          `- ${deviceHandoff}`
         ]
       : ['涉及移动端设备时，按 manage-work-items Skill 领取和归还模拟器。']),
     ''
@@ -166,11 +167,11 @@ function render(workspace, deliveryScope, trackingSourcePath) {
     '',
     '## 使用边界',
     '',
-    '- 修改前读完适用的 AGENTS.md，深层优先。按需查 README 和事实源，复用未变内容。',
-    '- 派工及首次写入前核实仓库和路径。仅改当前 Work 的 ready 工作树，源仓和其他 Work 只读。缺仓按 manage-work-items 添加并等待就绪。',
+    '- 先读适用 AGENTS.md，深层优先。按需查 README 和事实源，复用未变内容。',
+    '- 派工和首次写入前核对仓库路径。仅改本 Work 的 ready 工作树，源仓和其他 Work 只读。缺仓按 manage-work-items 补齐并等就绪。',
     '- 需求、环境和授权仅在缺失、变化或写入冲突时补读。',
-    '- 合并独立查询，依赖步骤串行。长输出落盘，只读必要片段，截断时缩小范围。长任务有界等待，避免频繁轮询，保留强制验证。',
-    '- Workspace 仅提供上下文，不定义角色、文件范围、版本门禁或 Git 交付状态。',
+    '- 独立查询合并，依赖串行。长输出落盘按需读，截断就缩小范围。长任务限时等，不频繁轮询，保留强制验证。',
+    '- Workspace 仅供参考，不定义角色、文件范围、版本门禁或 Git 交付状态。',
     '',
     repositoryDeliveryPolicy(),
     AGENTS_END_MARKER
@@ -229,11 +230,11 @@ function roleTable(routes) {
 }
 
 const standardWorkflow = [
-  '- 功能主轨从 PRD / 设计评审、技术方案、功能开发、功能测试、UI 验收到复核与交付。',
+  '- 功能主轨含 PRD / 设计评审、技术方案、开发、功能测试、UI 验收、复核与交付。',
   `- 埋点子轨含评审（tracking_review）、开发、验收。${trackingReviewCompletion}`,
   '- 定稿 YAML 和页面或入口就绪即可派 code 接线。review_deliver 前埋点须全部 done，无埋点全部 skipped，否则先补齐或请用户明确同意后补。',
-  '- 主控明确目标、范围、取舍、规则、接口、状态和验收条件。UI 设计先说明页面、状态、操作结果和验收点，可引用定稿或一句话说明小改。只拆可独立实施的任务，注明平台、入口、设计依据和验收标准。',
-  '- 每仓默认一个功能分支和 PR。主控用完整构建做端到端验收，通过后交付。分批合入前列明已交付和剩余范围，请用户确认。',
+  '- 主控明确目标、范围、取舍、规则、接口、状态和验收条件。UI 先说明页面、状态、操作结果和验收点，可引用定稿，小改一句话。只拆独立任务，注明平台、入口、设计依据和验收标准。',
+  '- 每仓默认一个功能分支和 PR。主控用完整构建做端到端验收，通过才交付。分批合入前请用户确认已交付和剩余范围。',
   '- UI 验收按方案审代码，按仓库规范和 ui-acceptance 查布局、文案与交互。派工给 Skill 路径，回传设备、构建、截图、差异和未测项。',
   '- 埋点单独派工核对事件、字段、顺序、漏报和重复，按需用 Orbit 抓包，回传证据和复现步骤。主控汇总，用户确认验收。'
 ]

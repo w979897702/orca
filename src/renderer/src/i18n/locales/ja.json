@@ -25780,6 +25780,11 @@
     }
   },
   "browser": {
+    "sessionReturn": {
+      "back": "直前のセッションに戻る",
+      "from": "「{{source}}」から開きました",
+      "switchTab": "開いているブラウザータブに切り替える"
+    },
     "googleCookieClear": {
       "signInKeyword": "ログイン",
       "unavailable": "選択したホストではこのプロファイルを利用できません。",
@@ -35469,6 +35474,11 @@
     "updateHost": "メイン会話を管理するにはホストを更新してください。"
   },
   "workBoard": {
+    "reply": {
+      "outside": "他のバージョン {{total}} 件を含む",
+      "title": "返信待ち ({{total}})",
+      "unavailable": "元のセッションを開けません。コーディネーターを開いてください。"
+    },
     "devices": {
       "title": "デバイスコンソール",
       "done": "完了",
