@@ -2,6 +2,7 @@ import { normalizeDeliveryScope, scopeBoundary } from '../../shared/work-items/d
 import { defaultRoleRouting, isMobileWorkspace } from '../../shared/work-items/role-routing.ts'
 import {
   registerDesign,
+  stageAction,
   featureChecklist,
   stageCollaboration,
   trackingReviewCompletion
@@ -105,9 +106,9 @@ const managedRange = (content, filePath) =>
 const workItemRange = (content, filePath) =>
   markedRange(content, filePath, WORK_ITEM_START_MARKER, WORK_ITEM_END_MARKER, 'Work Item 受管')
 
-function deviceInstructions(workspace) {
+function deviceInstructions(workspace, mobileSelected) {
   return [
-    ...(isMobileWorkspace(workspace)
+    ...(mobileSelected || isMobileWorkspace(workspace)
       ? [
           '## 移动端仓库与设备',
           '',
@@ -122,10 +123,9 @@ function deviceInstructions(workspace) {
   ]
 }
 function render(workspace, deliveryScope, trackingSourcePath) {
+  const mobile = shouldUseMobileWorkflow(workspace.repositories, deliveryScope)
   const hint =
-    trackingSourcePath &&
-    deliveryScope !== 'server' &&
-    shouldUseMobileWorkflow(workspace.repositories)
+    trackingSourcePath && mobile
       ? trackingSourceHint(inline(trackingSourcePath), workspace.repositories)
       : ''
   const repositories = workspace.repositories.map((repository) => {
@@ -155,7 +155,9 @@ function render(workspace, deliveryScope, trackingSourcePath) {
     ...(repositories.length ? repositories : ['- 当前没有仓库。']),
     '',
     ...(hint ? [`- ${hint}`, ''] : []),
-    ...(deliveryScope === 'server' ? [] : deviceInstructions(workspace)),
+    ...(deliveryScope === 'server' || (deliveryScope === 'custom' && !mobile)
+      ? []
+      : deviceInstructions(workspace, deliveryScope === 'custom')),
     '## 资料链接',
     '',
     ...(resources.length ? resources : ['- 当前没有资料链接。']),
@@ -234,9 +236,24 @@ const standardWorkflow = [
   '- 埋点单独派工核对事件、字段、顺序、漏报和重复，按需用 Orbit 抓包，回传证据和复现步骤。主控汇总，用户确认验收。'
 ]
 
+function customWorkflow(item, mobile) {
+  if (item.autoPilotUntil) {
+    return []
+  }
+  return [
+    'tech_design',
+    'implement',
+    'feature_test',
+    'ui_acceptance',
+    'tracking_review',
+    'review_deliver'
+  ].map((stage) => `- ${stage}：${stageAction('custom', stage, false, mobile)}`)
+}
+
 function renderWorkItem(item, routes, workspace) {
-  const mobile = shouldUseMobileWorkflow(workspace.repositories)
   const scope = normalizeDeliveryScope(item.deliveryScope)
+  const mobile = shouldUseMobileWorkflow(workspace.repositories, scope)
+  const custom = scope === 'custom'
   const server = scope === 'server'
   const checks = quickFixChecks(item, mobile)
   const quickFix = item.workflowPreset === 'quick_fix'
@@ -267,18 +284,20 @@ function renderWorkItem(item, routes, workspace) {
       ? [
           '- 本 Work 为**日常小改直跑模式**。跳过前置方案拍板和逐轮访谈，直接派工实现并验证。范围扩大、影响共享契约或遇到关键取舍时暂停并请用户确认。'
         ]
-      : server
-        ? [
-            '- 功能测试（feature_test）须在 PPE 验证接口、日志、指标、事件和回滚预案。无端侧改动时仅可跳过 UI 验收与客户端埋点。'
-          ]
-        : standardWorkflow),
-    ...(!quickFix && !item.autoPilotUntil
+      : custom
+        ? customWorkflow(item, mobile)
+        : server
+          ? [
+              '- 功能测试（feature_test）须在 PPE 验证接口、日志、指标、事件和回滚预案。无端侧改动时仅可跳过 UI 验收与客户端埋点。'
+            ]
+          : standardWorkflow),
+    ...(!custom && !quickFix && !item.autoPilotUntil
       ? [`- ${registerDesign}`, `- 功能测试：${featureChecklist}`].map((line) =>
           line.replace('<WORK-ID>', item.identifier)
         )
       : []),
     ...(!item.autoPilotUntil && checks ? [checks] : []),
-    ...(server ? [] : ['- Web（含 Paramia 官网、分享 H5）优先用 `mobile-web`。']),
+    ...(server || custom ? [] : ['- Web（含 Paramia 官网、分享 H5）优先用 `mobile-web`。']),
     '- 用户指定仓库优先。',
     `- 交叉复核：${review.instruction}`,
     ...(item.crossReviewMode === 'off'

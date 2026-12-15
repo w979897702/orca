@@ -1,3 +1,4 @@
+import { requiresTracking } from './delivery-scope'
 import type { MobileWorkBoardItem } from './mobile-work-board'
 import { workPrStatus, workPrUrls, type WorkPrStatuses } from './pr-status'
 import { needsReply } from './work-board-decisions'
@@ -71,7 +72,7 @@ export function workFinishBlockers(item: FinishWork, prs: WorkPrStatuses): WorkF
   if (stages.length) {
     missing.push({ kind: 'main_stage', stages })
   }
-  if (preset === 'standard' && item.deliveryScope !== 'server') {
+  if (preset === 'standard' && requiresTracking(item.deliveryScope)) {
     // 旧七阶段流程未单列埋点开发，沿用埋点验收状态。
     const tracking = records.tracking_implement
       ? records

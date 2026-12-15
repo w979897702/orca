@@ -35807,6 +35807,7 @@
       "deliveryScope": "Teslim kapsamı",
       "scopeClient": "Yalnızca istemci",
       "scopeFullstack": "İstemci + sunucu",
+      "scopeCustom": "Seçili depolar",
       "scopeServer": "Yalnızca sunucu",
       "platformReadOnly": "Yalnızca istemci. platform arayüzlerini değiştirmeden kontrol edin.",
       "platformMissing": "Sunucu teslimi için platform deposu gerekiyor.",

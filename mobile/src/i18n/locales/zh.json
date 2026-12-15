@@ -9938,6 +9938,7 @@
       "deliveryScope": "交付范围",
       "scopeClient": "仅客户端",
       "scopeFullstack": "客户端 + 服务端",
+      "scopeCustom": "按所选仓库",
       "scopeServer": "仅服务端",
       "crossReviewMode": "交叉复核",
       "crossReviewOff": "关闭",

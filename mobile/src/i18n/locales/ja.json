@@ -9,6 +9,7 @@
       "deliveryScope": "納品範囲",
       "scopeClient": "クライアントのみ",
       "scopeFullstack": "クライアント + サーバー",
+      "scopeCustom": "選択したリポジトリ",
       "scopeServer": "サーバーのみ",
       "crossReviewMode": "クロスレビュー",
       "crossReviewOff": "オフ",

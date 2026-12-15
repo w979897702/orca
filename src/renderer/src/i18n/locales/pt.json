@@ -36448,6 +36448,7 @@
       "deliveryScope": "Escopo da entrega",
       "scopeClient": "Apenas cliente",
       "scopeFullstack": "Cliente + servidor",
+      "scopeCustom": "Repositórios selecionados",
       "scopeServer": "Apenas servidor",
       "platformReadOnly": "Apenas cliente. Consulte as interfaces de platform sem fazer alterações.",
       "platformMissing": "A entrega do servidor requer o repositório platform.",

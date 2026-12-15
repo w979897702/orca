@@ -16,7 +16,15 @@ export function useScopeRepositories(repos: Repository[]) {
   const [selected, setSelected] = useState(() => scopeRepositoryIds(defaultDeliveryScope, repos))
   function changeScope(scope: DeliveryScope) {
     setScope(scope)
-    setSelected((ids) => scopeRepositoryIds(scope, repos, ids))
+    setSelected((ids) => {
+      if (scope === 'custom' && deliveryScope !== 'custom') {
+        const defaults = scopeRepositoryIds(deliveryScope, repos)
+        if (ids.length === defaults.length && ids.every((id) => defaults.includes(id))) {
+          return []
+        }
+      }
+      return scopeRepositoryIds(scope, repos, ids)
+    })
   }
   const repositories = repos
     .filter((repo) => selected.includes(repo.id))
@@ -90,7 +98,7 @@ export function ScopeRepositoryHint({
         item.workspaceBinding === 'exclusive' &&
         !space.archivedAt &&
         !hasPlatform &&
-        scope !== 'client' &&
+        (scope === 'server' || scope === 'fullstack') &&
         platform && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-xs">
             {t(

@@ -8,7 +8,11 @@ const WORK_TODO_FLAG_HELP = {
   'if-revision': '--if-revision <n>      按指定的待办版本写入，省略时先查询当前版本'
 }
 
+const deliveryScope =
+  '--delivery-scope <client|fullstack|server|custom>  仅客户端（默认）、客户端 + 服务端、仅服务端或按所选仓库'
 export const WORK_FLAG_HELP = {
+  'work create': { 'delivery-scope': deliveryScope },
+  'work update': { 'delivery-scope': deliveryScope },
   'work resource add': {
     id,
     name: '--name <name>          资料标题',

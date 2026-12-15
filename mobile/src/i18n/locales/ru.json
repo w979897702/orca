@@ -9,6 +9,7 @@
       "deliveryScope": "Объём поставки",
       "scopeClient": "Только клиент",
       "scopeFullstack": "Клиент + сервер",
+      "scopeCustom": "Выбранные репозитории",
       "scopeServer": "Только сервер",
       "crossReviewMode": "Независимая проверка",
       "crossReviewOff": "Отключена",

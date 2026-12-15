@@ -35807,6 +35807,7 @@
       "deliveryScope": "납품 범위",
       "scopeClient": "클라이언트만",
       "scopeFullstack": "클라이언트 + 서버",
+      "scopeCustom": "선택한 저장소",
       "scopeServer": "서버만",
       "platformReadOnly": "클라이언트만 납품합니다. platform은 인터페이스 확인용으로만 읽으세요.",
       "platformMissing": "서버 납품에는 platform 저장소가 필요합니다.",

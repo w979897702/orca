@@ -37079,6 +37079,7 @@
       "deliveryScope": "Объём поставки",
       "scopeClient": "Только клиент",
       "scopeFullstack": "Клиент + сервер",
+      "scopeCustom": "Выбранные репозитории",
       "scopeServer": "Только сервер",
       "platformReadOnly": "Только клиент. В platform можно только проверять интерфейсы.",
       "platformMissing": "Для поставки сервера нужен репозиторий platform.",

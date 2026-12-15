@@ -1,3 +1,4 @@
+import type { WorkflowPreset } from './workflow-preset'
 import type { DeliveryScope } from './delivery-scope'
 
 export const stageCollaboration = [
@@ -59,6 +60,9 @@ export const instructions = {
 export type WorkflowStageId = keyof typeof instructions
 export const serverChecks = '核对服务端日志、指标和事件，在 PPE 联调验证，检查 DB、配置与回滚方案。'
 const serverSkip = `仅服务端改动通常无需端侧 UI 或客户端埋点验收，可按需直接跳过并标为 skipped。${serverChecks}`
+const mobileFactAudit =
+  '交付前必须按 mobile-fact-audit Skill（--mode work）核对本次改动是否符合对应 FACT、Android/iOS 双端实现及双端 FACT 是否一致，并在交付摘要中写明核对结论。'
+const optionalTracking = '按所选仓库实际需要执行；无埋点需求时可直接跳过并标为 skipped。'
 const scopedActions: Record<DeliveryScope, Partial<Record<WorkflowStageId, string>>> = {
   client: {
     tech_design:
@@ -82,6 +86,20 @@ const scopedActions: Record<DeliveryScope, Partial<Record<WorkflowStageId, strin
     review_deliver:
       '客户端和服务端 PR 均须齐备，写明服务端先上线、兼容旧版客户端、再发布新版客户端的顺序。'
   },
+  custom: {
+    tech_design:
+      '按当前 Work 关联仓库的架构与规范编写技术方案，明确改动范围、接口或配置影响与验收走查清单，完成后登记飞书方案链接。',
+    implement: '仅修改当前 Work 关联仓库内的代码并完成对应项目的检查与构建，不跨仓修改未关联仓库。',
+    feature_test:
+      '基于当前 Work 关联仓库的真实运行环境，逐条执行《技术方案》已确认的验收与走查清单，覆盖核心功能、边界异常与回归影响面，记录版本与验证结果。',
+    ui_acceptance:
+      '涉及界面改动时使用 ui-acceptance 或实际渲染截图核对布局、文案与交互；无界面改动可直接跳过并标为 skipped。',
+    tracking_review: optionalTracking,
+    tracking_implement: optionalTracking,
+    tracking_verify: optionalTracking,
+    verify: '按关联仓库规范运行项目检查，从正常入口验证改动和回归影响。',
+    review_deliver: '按所选仓库提交对应 PR、复核结论与验证证据。'
+  },
   server: {
     tech_design: '仅交付《服务端技术方案》，包含 API/RPC IDL 提案、持久化、幂等、部署与回滚。',
     implement:
@@ -97,6 +115,12 @@ export function stageAction(
   mobile?: boolean
 ) {
   const action = scopedActions[scope][stage]
+  if (scope === 'custom' && action) {
+    if (stage === 'review_deliver' && mobile) {
+      return action + mobileFactAudit
+    }
+    return action
+  }
   if (scope === 'server') {
     if (stage === 'feature_test') {
       return `${featureChecklist}在 PPE 核对接口/RPC 请求与响应、业务状态流转、幂等性、服务端日志、指标和事件，验证 DB 与配置生效情况及回滚预案。`
@@ -152,9 +176,41 @@ function baseAction(stage: WorkflowStageId, mediaPrep?: boolean, mobileWorkflow?
     mediaPrep && (stage === 'prd_design_review' || stage === 'ui_acceptance')
       ? '大图或录屏优先用 media-prep 生成轻量版或关键帧供 AI 审阅，保留高清原件用于人工验收。'
       : ''
-  const factAudit =
-    mobileWorkflow && stage === 'review_deliver'
-      ? '交付前必须按 mobile-fact-audit Skill（--mode work）核对本次改动是否符合对应 FACT、Android/iOS 双端实现及双端 FACT 是否一致，并在交付摘要中写明核对结论。'
-      : ''
+  const factAudit = mobileWorkflow && stage === 'review_deliver' ? mobileFactAudit : ''
   return instructions[stage][1] + hint + factAudit
+}
+
+export function quickFixChecks(
+  item: {
+    workflowPreset: WorkflowPreset
+    deliveryScope?: DeliveryScope
+    title?: string
+    description?: string
+  },
+  mobile?: boolean
+) {
+  if (item.workflowPreset !== 'quick_fix') {
+    return ''
+  }
+  if (item.deliveryScope === 'server') {
+    return serverChecks
+  }
+  if (item.deliveryScope === 'custom') {
+    return mobile ? '涉及端上改动时，按 mobile-fact-audit --mode work 核对双端实现与 FACT。' : ''
+  }
+  const fullstack = item.deliveryScope === 'fullstack'
+  if (
+    !fullstack &&
+    !mobile &&
+    !/埋点|tracking|ODS|Firebase|analytics/i.test([item.title, item.description].join(' '))
+  ) {
+    return ''
+  }
+  const audit =
+    fullstack || mobile
+      ? '端上改动按 mobile-fact-audit --mode work 核对双端实现与 FACT，交付时记录结论。'
+      : ''
+  return `${
+    fullstack ? `${serverChecks}客户端接真实 PPE 联调。` : ''
+  }按影响补检：涉及埋点时核对触发时机、字段、顺序与去重，分别自查 Firebase 和 Self-Hosted ODS。${audit}`
 }

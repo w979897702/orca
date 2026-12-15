@@ -35807,6 +35807,7 @@
       "deliveryScope": "交付範圍",
       "scopeClient": "僅用戶端",
       "scopeFullstack": "用戶端 + 伺服器端",
+      "scopeCustom": "按所選儲存庫",
       "scopeServer": "僅伺服器端",
       "platformReadOnly": "僅交付用戶端，platform 僅供唯讀核對介面。",
       "platformMissing": "交付伺服器端還需新增 platform 儲存庫。",

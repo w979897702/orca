@@ -9,6 +9,7 @@
       "deliveryScope": "Teslim kapsamı",
       "scopeClient": "Yalnızca istemci",
       "scopeFullstack": "İstemci + sunucu",
+      "scopeCustom": "Seçili depolar",
       "scopeServer": "Yalnızca sunucu",
       "crossReviewMode": "Çapraz inceleme",
       "crossReviewOff": "Kapalı",

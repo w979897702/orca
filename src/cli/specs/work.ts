@@ -35,7 +35,7 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
     path: ['work', 'create'],
     summary: '创建 Work',
     usage:
-      'orca work create --title <title> [--group <group>] [--priority <priority>] [--description <desc>] [--preset <standard|quick_fix>] [--delivery-scope <client|fullstack|server>] [--cross-review <auto|required|off>] [--json]',
+      'orca work create --title <title> [--group <group>] [--priority <priority>] [--description <desc>] [--preset <standard|quick_fix>] [--delivery-scope <client|fullstack|server|custom>] [--cross-review <auto|required|off>] [--json]',
     allowedFlags: [
       ...CLI_GLOBAL_FLAGS,
       'title',
@@ -51,7 +51,7 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
     path: ['work', 'update'],
     summary: '按版本更新 Work',
     usage:
-      'orca work update <id-or-identifier> [--status <status>] [--title <title>] [--group <group>] [--priority <priority>] [--description <desc>] [--assignee <user|agent>] [--preset <standard|quick_fix>] [--delivery-scope <client|fullstack|server>] [--cross-review <auto|required|off>] [--if-version <version>] [--json]',
+      'orca work update <id-or-identifier> [--status <status>] [--title <title>] [--group <group>] [--priority <priority>] [--description <desc>] [--assignee <user|agent>] [--preset <standard|quick_fix>] [--delivery-scope <client|fullstack|server|custom>] [--cross-review <auto|required|off>] [--if-version <version>] [--json]',
     allowedFlags: [
       ...CLI_GLOBAL_FLAGS,
       'id',

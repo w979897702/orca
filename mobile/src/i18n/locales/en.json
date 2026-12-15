@@ -9938,6 +9938,7 @@
       "deliveryScope": "Delivery scope",
       "scopeClient": "Client only",
       "scopeFullstack": "Client + server",
+      "scopeCustom": "Selected repos",
       "scopeServer": "Server only",
       "crossReviewMode": "Cross-review",
       "crossReviewOff": "Off",

@@ -35804,6 +35804,7 @@
       "deliveryScope": "Lieferumfang",
       "scopeClient": "Nur Client",
       "scopeFullstack": "Client + Server",
+      "scopeCustom": "Ausgewählte Repos",
       "scopeServer": "Nur Server",
       "platformReadOnly": "Nur Client. Schnittstellen in platform nur lesend prüfen.",
       "platformMissing": "Für die Serverentwicklung fehlt das Repository platform.",

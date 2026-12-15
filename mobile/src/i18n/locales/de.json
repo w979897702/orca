@@ -9,6 +9,7 @@
       "deliveryScope": "Lieferumfang",
       "scopeClient": "Nur Client",
       "scopeFullstack": "Client + Server",
+      "scopeCustom": "Ausgewählte Repos",
       "scopeServer": "Nur Server",
       "crossReviewMode": "Unabhängige Prüfung",
       "crossReviewOff": "Aus",

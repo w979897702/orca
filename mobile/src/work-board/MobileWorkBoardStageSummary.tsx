@@ -48,6 +48,12 @@ export function MobileWorkBoardStageSummary({
     'Check event names, fields, timing, duplicates and missing events.'
   )
   function simulators() {
+    if (
+      item.deliveryScope === 'custom' &&
+      !item.repos.some((name) => name.toLowerCase() === 'mobile')
+    ) {
+      return []
+    }
     return [
       context?.androidSimulator &&
         t('workBoard.panel.simulator', '{{platform}} simulator · {{name}}', {
@@ -95,10 +101,15 @@ export function MobileWorkBoardStageSummary({
         return [
           ...(item.deliveryScope === 'server' ? [] : simulators()),
           repos,
-          t(
-            'workBoard.panel.featureTestHint',
-            'Verify core flows, edge cases and regressions in PPE. Record the build and results.'
-          )
+          item.deliveryScope === 'custom'
+            ? t(
+                'workBoard.panel.verifyHint',
+                'Run project checks and verify the changed flow from its entry point.'
+              )
+            : t(
+                'workBoard.panel.featureTestHint',
+                'Verify core flows, edge cases and regressions in PPE. Record the build and results.'
+              )
         ]
       case 'ui_acceptance':
         return [

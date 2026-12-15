@@ -9,6 +9,7 @@
       "deliveryScope": "납품 범위",
       "scopeClient": "클라이언트만",
       "scopeFullstack": "클라이언트 + 서버",
+      "scopeCustom": "선택한 저장소",
       "scopeServer": "서버만",
       "crossReviewMode": "교차 검토",
       "crossReviewOff": "끄기",

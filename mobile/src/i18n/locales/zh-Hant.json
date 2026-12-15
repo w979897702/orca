@@ -9,6 +9,7 @@
       "deliveryScope": "交付範圍",
       "scopeClient": "僅用戶端",
       "scopeFullstack": "用戶端 + 伺服器端",
+      "scopeCustom": "按所選儲存庫",
       "scopeServer": "僅伺服器端",
       "crossReviewMode": "交叉複核",
       "crossReviewOff": "關閉",

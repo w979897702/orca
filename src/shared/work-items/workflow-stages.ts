@@ -1,13 +1,18 @@
 import {
   instructions,
-  serverChecks,
+  quickFixChecks,
   stageAction,
   stageCollaboration,
   type WorkflowStageId
 } from './workflow-stage-actions'
-export type { WorkflowStageId } from './workflow-stage-actions'
+export { quickFixChecks, type WorkflowStageId } from './workflow-stage-actions'
 import { workStageResources } from './quick-intake'
-import { normalizeDeliveryScope, scopeBoundary, type DeliveryScope } from './delivery-scope'
+import {
+  normalizeDeliveryScope,
+  requiresTracking,
+  scopeBoundary,
+  type DeliveryScope
+} from './delivery-scope'
 import type { CrossReviewMode, WorkflowPreset } from './workflow-preset'
 
 export const workflowStageStatuses = ['idle', 'in_progress', 'done', 'skipped'] as const
@@ -92,7 +97,9 @@ export function standardProgress(
   const progress = (ids: readonly WorkflowStageId[]) =>
     `${ids.filter((id) => ['done', 'skipped'].includes(records?.[id]?.status ?? 'idle')).length}/${ids.length}`
   const main = `${feature} ${progress(mainTrackStages('standard', records))}`
-  return scope === 'server' || isTrackingTrackSkipped(records)
+  return scope === 'server' ||
+    (scope === 'custom' && !hasTrackingProgress(records)) ||
+    isTrackingTrackSkipped(records)
     ? main
     : `${main} · ${tracking} ${progress(standardTrackingTrackStages)}`
 }
@@ -144,8 +151,13 @@ type AutoPilotItem = {
   autoPilotUntil?: WorkflowStageId | null
 }
 
-export function shouldUseMobileWorkflow(repositories?: { name: string }[]) {
-  return !repositories?.length || repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
+export function shouldUseMobileWorkflow(repositories?: { name: string }[], scope?: DeliveryScope) {
+  if (scope === 'server') {
+    return false
+  }
+  return repositories?.length
+    ? repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
+    : scope !== 'custom'
 }
 
 type StageRepo = { name: string; status?: string }
@@ -158,34 +170,10 @@ export function trackingSourceHint(sourcePath?: string, repos?: StageRepo[]) {
     : ''
 }
 
-export function quickFixChecks(item: AutoPilotItem, mobile?: boolean) {
-  if (item.workflowPreset !== 'quick_fix') {
-    return ''
-  }
-  if (item.deliveryScope === 'server') {
-    return serverChecks
-  }
-  const fullstack = item.deliveryScope === 'fullstack'
-  if (
-    !fullstack &&
-    !mobile &&
-    !/埋点|tracking|ODS|Firebase|analytics/i.test([item.title, item.description].join(' '))
-  ) {
-    return ''
-  }
-  const audit =
-    fullstack || mobile
-      ? '端上改动按 mobile-fact-audit --mode work 核对双端实现与 FACT，交付时记录结论。'
-      : ''
-  return `${
-    fullstack ? `${serverChecks}客户端接真实 PPE 联调。` : ''
-  }按影响补检：涉及埋点时核对触发时机、字段、顺序与去重，分别自查 Firebase 和 Self-Hosted ODS。${audit}`
-}
-
 export function autoPilotInstruction(
   item: AutoPilotItem,
   mediaPrep?: boolean,
-  mobileWorkflow = true
+  mobileWorkflow = item.deliveryScope !== 'custom'
 ) {
   if (!item.autoPilotUntil) {
     return ''
@@ -194,7 +182,7 @@ export function autoPilotInstruction(
   return [
     `交付范围：${scopeBoundary[scope]}`,
     item.workflowPreset === 'standard' &&
-      scope !== 'server' &&
+      requiresTracking(scope) &&
       '自动驾驶沿功能主轨顺序推进。埋点子轨可独立推进，写入须遵守同一工作树的并行限制。',
     item.workflowPreset === 'standard' && isTrackingTrackStage(item.autoPilotUntil)
       ? `历史截止阶段 ${item.autoPilotUntil} 属于埋点子轨，请暂停并等待用户重新选择主轨截止阶段。`
@@ -208,11 +196,13 @@ export function autoPilotInstruction(
     stageCollaboration,
     '强制刹车红线：功能测试、复核或验收未通过时不得自动推进到下一阶段。',
     item.workflowPreset === 'standard' &&
-      scope !== 'server' &&
+      requiresTracking(scope) &&
       '进入 review_deliver（复核与交付）前，若埋点子轨既未全部 done，也未标记无埋点（全部 skipped），必须立即暂停等待用户决定。',
-    scope === 'server'
-      ? `收尾前可用 \`orca work delivery set ${item.identifier} ...\` 填写服务端 PR、复核结论、PPE 验证结果与风险。`
-      : `收尾前可用 \`orca work delivery set ${item.identifier} ...\` 填写 PR 链接、独立复核结论、UI 与埋点验收摘要及风险。`
+    scope === 'custom'
+      ? `收尾前可用 \`orca work delivery set ${item.identifier} ...\` 填写所选仓库的 PR、复核结论、验证结果与风险。`
+      : scope === 'server'
+        ? `收尾前可用 \`orca work delivery set ${item.identifier} ...\` 填写服务端 PR、复核结论、PPE 验证结果与风险。`
+        : `收尾前可用 \`orca work delivery set ${item.identifier} ...\` 填写 PR 链接、独立复核结论、UI 与埋点验收摘要及风险。`
   ]
     .filter(Boolean)
     .join('\n')
@@ -236,11 +226,13 @@ export function workflowStageInstruction(
   } | null,
   tracking?: { sourcePath?: string; error?: string; mobileWorkflow?: boolean }
 ): string {
-  const mobileWorkflow =
-    tracking?.mobileWorkflow ?? shouldUseMobileWorkflow(workspace?.repositories)
   const scope = normalizeDeliveryScope(item.deliveryScope)
+  const mobileWorkflow =
+    scope !== 'custom' && tracking?.mobileWorkflow !== undefined
+      ? tracking.mobileWorkflow
+      : shouldUseMobileWorkflow(workspace?.repositories, scope)
   const review = item.workflowStages?.tracking_review
-  const checkTracking = scope !== 'server' && mobileWorkflow
+  const checkTracking = requiresTracking(scope) && mobileWorkflow
   const needsTrackingRepo =
     checkTracking && (stage === 'tracking_review' || stage === 'tracking_implement')
   const reviewed = review?.status === 'done' && (review.runCount ?? 0) > 0
@@ -269,7 +261,7 @@ export function workflowStageInstruction(
     `执行 ${item.identifier}「${item.title}」的「${title}」阶段。`,
     stage === 'review_deliver' &&
       item.workflowPreset === 'standard' &&
-      scope !== 'server' &&
+      requiresTracking(scope) &&
       !isTrackingTrackSettled(item.workflowStages) &&
       `⚠️ 埋点子轨未完结：${incompleteTrackingStages(item.workflowStages)
         .map((id) => `${instructions[id][0]}(${item.workflowStages?.[id]?.status ?? 'idle'})`)
@@ -300,7 +292,7 @@ export function workflowStageInstruction(
     ),
     !item.autoPilotUntil && quickFixChecks(item, mobileWorkflow),
     autoPilotInstruction(item, workspace?.hasMediaPrep, mobileWorkflow) || stageCollaboration,
-    stage === 'tracking_review' && scope !== 'server'
+    stage === 'tracking_review' && requiresTracking(scope)
       ? `注意：提 PR 不代表埋点评审完成（仍需 DA review 并合入 PR）。未经用户明确指示「完成」，禁止自动运行 \`orca work stage set ${item.identifier} tracking_review done\`；提完 PR 后保持 in_progress，向用户汇报 PR 链接并等待 review 与 merge。`
       : `本阶段实际完成且检查通过后可用 \`orca work stage set ${item.identifier} ${stage} done\` 更新进度。跳过的阶段保留 skipped。`
   ]

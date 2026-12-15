@@ -35826,6 +35826,7 @@
       "deliveryScope": "交付范围",
       "scopeClient": "仅客户端",
       "scopeFullstack": "客户端 + 服务端",
+      "scopeCustom": "按所选仓库",
       "scopeServer": "仅服务端",
       "platformReadOnly": "仅交付客户端，platform 仅供只读核对接口。",
       "platformMissing": "交付服务端还需添加 platform 仓库。",

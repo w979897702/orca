@@ -35861,6 +35861,7 @@
       "deliveryScope": "Delivery scope",
       "scopeClient": "Client only",
       "scopeFullstack": "Client + server",
+      "scopeCustom": "Selected repos",
       "scopeServer": "Server only",
       "platformReadOnly": "Client only. Use platform for read-only interface checks.",
       "platformMissing": "This workspace needs platform for server delivery.",

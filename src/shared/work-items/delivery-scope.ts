@@ -1,9 +1,13 @@
-export const deliveryScopes = ['client', 'fullstack', 'server'] as const
+export const deliveryScopes = ['client', 'fullstack', 'server', 'custom'] as const
 export type DeliveryScope = (typeof deliveryScopes)[number]
 export const defaultDeliveryScope: DeliveryScope = 'client'
 
 export function normalizeDeliveryScope(value: unknown): DeliveryScope {
-  return value === 'server' || value === 'fullstack' ? value : defaultDeliveryScope
+  return deliveryScopes.find((scope) => scope === value) ?? defaultDeliveryScope
+}
+
+export function requiresTracking(scope?: DeliveryScope) {
+  return scope !== 'server' && scope !== 'custom'
 }
 
 export function scopeRepositoryIds(
@@ -13,6 +17,9 @@ export function scopeRepositoryIds(
 ) {
   return repos
     .filter((repo) => {
+      if (scope === 'custom') {
+        return selected.includes(repo.id)
+      }
       switch (repo.name.toLowerCase()) {
         case 'mobile':
           return scope !== 'server'
@@ -30,5 +37,7 @@ export const scopeBoundary = {
   fullstack:
     '客户端 + 服务端（fullstack）。授权修改 mobile、platform 和 idl，先交付服务端，再联调客户端。数据库变更须在编写代码或迁移脚本前单独取得用户确认。',
   server:
-    '仅服务端（server）。授权修改 platform 和 idl，不修改客户端。数据库变更须在编写代码或迁移脚本前单独取得用户确认。'
+    '仅服务端（server）。授权修改 platform 和 idl，不修改客户端。数据库变更须在编写代码或迁移脚本前单独取得用户确认。',
+  custom:
+    '按所选仓库（custom）。仅修改当前 Work 关联仓库内的代码，不默认限定或强制 mobile / platform；按目标仓库自身规范实现、验证与交付。数据库变更须在编写代码或迁移脚本前单独取得用户确认。'
 }

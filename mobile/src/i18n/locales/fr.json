@@ -9,6 +9,7 @@
       "deliveryScope": "Périmètre de livraison",
       "scopeClient": "Client seul",
       "scopeFullstack": "Client + serveur",
+      "scopeCustom": "Dépôts sélectionnés",
       "scopeServer": "Serveur seul",
       "crossReviewMode": "Relecture indépendante",
       "crossReviewOff": "Désactivée",

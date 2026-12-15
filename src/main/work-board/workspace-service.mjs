@@ -1,3 +1,4 @@
+import { shouldUseMobileWorkflow } from '../../shared/work-items/workflow-stages.ts'
 import { workspaceDeliveryScope } from './work-item-row.mjs'
 import { assertManagedDirectory, isDirectWorkspace } from './direct-workspace.mjs'
 import {
@@ -596,10 +597,13 @@ export class WorkspaceService {
     if (!workspace || isDirectWorkspace(workspace)) {
       return
     }
+    const scope = workspaceDeliveryScope(this.store.db, id)
     const result = syncWorkspaceAgents(
       workspace,
-      workspaceDeliveryScope(this.store.db, id),
-      this.trackingRepository()?.sourcePath
+      scope,
+      shouldUseMobileWorkflow(workspace.repositories, scope)
+        ? this.trackingRepository()?.sourcePath
+        : undefined
     )
     this.store.setWorkspaceAgentsError(id, result.warning)
   }

@@ -31,7 +31,8 @@ export function useBoardLabels() {
   const scopes = {
     client: t('workBoard.native.scopeClient', 'Client only'),
     fullstack: t('workBoard.native.scopeFullstack', 'Client + server'),
-    server: t('workBoard.native.scopeServer', 'Server only')
+    server: t('workBoard.native.scopeServer', 'Server only'),
+    custom: t('workBoard.native.scopeCustom', 'Selected repos')
   }
   return { statuses, priorities, presets, reviews, scopes }
 }

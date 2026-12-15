@@ -47,6 +47,12 @@ function StageContent({
     <p className="line-clamp-2 whitespace-pre-line">{item.description.trim() || item.title}</p>
   )
   function simulators() {
+    if (
+      item.deliveryScope === 'custom' &&
+      !workspace?.repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
+    ) {
+      return null
+    }
     return workspace?.androidSimulator || workspace?.iosSimulator ? (
       <div className="flex flex-wrap gap-2">
         {(
@@ -186,10 +192,15 @@ function StageContent({
           {item.deliveryScope !== 'server' && simulators()}
           <WorkRepositoryStatusList item={item} workspace={workspace} showPaths />
           <p>
-            {t(
-              'workBoard.panel.featureTestHint',
-              'Verify core flows, edge cases and regressions in PPE. Record the build and results.'
-            )}
+            {item.deliveryScope === 'custom'
+              ? t(
+                  'workBoard.panel.verifyHint',
+                  'Run project checks and verify the changed flow from its entry point.'
+                )
+              : t(
+                  'workBoard.panel.featureTestHint',
+                  'Verify core flows, edge cases and regressions in PPE. Record the build and results.'
+                )}
           </p>
         </>
       )

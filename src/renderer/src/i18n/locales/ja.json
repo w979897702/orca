@@ -35807,6 +35807,7 @@
       "deliveryScope": "納品範囲",
       "scopeClient": "クライアントのみ",
       "scopeFullstack": "クライアント + サーバー",
+      "scopeCustom": "選択したリポジトリ",
       "scopeServer": "サーバーのみ",
       "platformReadOnly": "クライアントのみ。platform はインターフェースの確認専用です。",
       "platformMissing": "サーバーの納品には platform リポジトリが必要です。",
