@@ -9937,6 +9937,7 @@
     "reviewAsNeeded": "As needed",
     "autoPilot": "Auto-pilot",
     "native": {
+      "history": "History",
       "workflowPreset": "Workflow preset",
       "presetStandard": "Standard request",
       "presetQuickFix": "Quick fix",

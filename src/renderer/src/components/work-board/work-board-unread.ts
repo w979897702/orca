@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
+import { useEffect, useMemo } from 'react'
 import { isOrcaWindowForegroundFocused } from '@/attention/orca-window-foreground-focus'
 import { useOrcaWindowForegroundFocused } from '@/attention/use-orca-window-foreground-focused'
 import { useAppStore } from '@/store'
@@ -21,6 +22,56 @@ import type {
 import type { Item } from './work-board-rpc'
 import { workSessionTab } from './work-board-session'
 
+function sameUnreadSources(a: AppState, b: AppState, exclusive: boolean) {
+  return (
+    a.unifiedTabsByWorktree === b.unifiedTabsByWorktree &&
+    a.unreadTerminalTabs === b.unreadTerminalTabs &&
+    a.unreadAgentCompletionPanes === b.unreadAgentCompletionPanes &&
+    a.manuallyUnreadTurnsByPaneKey === b.manuallyUnreadTurnsByPaneKey &&
+    (!exclusive ||
+      (a.floatingWorkspacePath === b.floatingWorkspacePath &&
+        a.tabsByWorktree === b.tabsByWorktree &&
+        a.workspacesMarkedUnreadByUser === b.workspacesMarkedUnreadByUser &&
+        a.terminalLayoutsByTabId === b.terminalLayoutsByTabId &&
+        a.ptyIdsByTabId === b.ptyIdsByTabId &&
+        a.agentStatusByPaneKey === b.agentStatusByPaneKey &&
+        a.agentStatusEpoch === b.agentStatusEpoch &&
+        workspaceOwnerKeys.every((key) => a[key] === b[key])))
+  )
+}
+
+function createUnreadSelector(item: WorkUnreadTarget) {
+  const exclusive = item.workspaceBinding === 'exclusive'
+  let previous: AppState | undefined
+  let unread = false
+  return (state: AppState) => {
+    if (!previous || !sameUnreadSources(previous, state, exclusive)) {
+      unread = hasWorkUnread(state, item)
+    }
+    previous = state
+    return unread
+  }
+}
+
+export function useWorkUnread(item: WorkUnreadTarget, enabled = true) {
+  const select = useMemo(
+    () => (enabled ? createUnreadSelector(item) : () => false),
+    [item, enabled]
+  )
+  return useAppStore(select)
+}
+
+const manualKeys = new WeakMap<AppState['manuallyUnreadTurnsByPaneKey'], string[]>()
+function manualPaneKeys(state: AppState) {
+  const turns = state.manuallyUnreadTurnsByPaneKey
+  let keys = manualKeys.get(turns)
+  if (!keys) {
+    keys = Object.keys(turns)
+    manualKeys.set(turns, keys)
+  }
+  return keys
+}
+
 function exclusiveWorktrees(item: WorkUnreadTarget) {
   return new Set(
     item.workspaceBinding === 'exclusive'
@@ -34,12 +85,7 @@ function workspaceUnread(state: AppState, id: string) {
     state.workspacesMarkedUnreadByUser[composeWorktreeHostIdentity('local', id)] ||
     isWorkspaceFlagSet(state, id, 'local') ||
     workspaceHasLiveMarkerForHost(state, id, 'local') ||
-    workspaceMarkerPaneKeysForHost(
-      state,
-      id,
-      'local',
-      Object.keys(state.manuallyUnreadTurnsByPaneKey)
-    ).size > 0
+    workspaceMarkerPaneKeysForHost(state, id, 'local', manualPaneKeys(state)).size > 0
   )
 }
 
@@ -56,9 +102,7 @@ function sessionMarkers(
     : [
         sessionId,
         ...(completionPaneKeysByTabId(state.unreadAgentCompletionPanes).get(sessionId) ?? []),
-        ...Object.keys(state.manuallyUnreadTurnsByPaneKey).filter(
-          (key) => paneKeyTabId(key) === sessionId
-        )
+        ...manualPaneKeys(state).filter((key) => paneKeyTabId(key) === sessionId)
       ]
   return {
     panes: keys.filter(
@@ -104,12 +148,7 @@ export function readWorkUnread(item: WorkUnreadTarget) {
   }
   for (const id of exclusiveWorktrees(item)) {
     const current = useAppStore.getState()
-    const manual = workspaceMarkerPaneKeysForHost(
-      current,
-      id,
-      'local',
-      Object.keys(current.manuallyUnreadTurnsByPaneKey)
-    )
+    const manual = workspaceMarkerPaneKeysForHost(current, id, 'local', manualPaneKeys(current))
     if (manual.size) {
       state.acknowledgeAgents([...manual])
     }
@@ -121,7 +160,7 @@ export function readWorkUnread(item: WorkUnreadTarget) {
 
 export function useReadWorkUnread(item: Item, session?: WorkBoardSession) {
   const focused = useOrcaWindowForegroundFocused(true)
-  const unread = useAppStore((state) => focused && hasWorkUnread(state, item))
+  const unread = useWorkUnread(item, focused)
   useEffect(() => {
     if (!unread || !isOrcaWindowForegroundFocused()) {
       return

@@ -35798,6 +35798,9 @@
       "verify": "Verifizierung"
     },
     "native": {
+      "editConflict": "Titel oder Beschreibung wurde geändert. Öffne den Editor erneut, um die aktuelle Version zu laden.",
+      "removeDevice": "{{name}} entfernen",
+      "history": "Verlauf",
       "collapsedSessions": "Eingeklappt ({{count}})",
       "inProgress": "In Bearbeitung",
       "toDo": "Zu erledigen",

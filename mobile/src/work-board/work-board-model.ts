@@ -11,6 +11,9 @@ import type { MobilePalette } from '../theme/mobile-theme'
 
 import type { WorkBoardWorkflowActions } from './work-board-workflow'
 export const WORK_BOARD_ACTIVE_STATUSES = ['todo', 'in_progress', 'in_review', 'pending'] as const
+export function isHistory(item: MobileWorkBoardItem) {
+  return item.status === 'done' || item.status === 'canceled'
+}
 export const WORK_BOARD_HISTORY_STATUSES = ['done', 'canceled'] as const
 export const WORK_BOARD_STATUSES = [
   ...WORK_BOARD_ACTIVE_STATUSES,

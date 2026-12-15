@@ -30,6 +30,7 @@ export type MainWindowAutomationBotFilter = {
 
 export type OpenInMainWindowRequest = {
   readonly view: MainWindowAppView
+  readonly workId?: string
   readonly settingsTarget?: unknown
   readonly automationRunNavigation?: MainWindowAutomationRunNavigation
   readonly automationBotFilter?: MainWindowAutomationBotFilter
@@ -75,6 +76,9 @@ export function parseOpenInMainWindowRequest(raw: unknown): OpenInMainWindowRequ
   if (!isMainWindowAppView(view)) {
     return null
   }
+  if (raw.workId !== undefined && (view !== 'work-board' || !isNonEmptyString(raw.workId))) {
+    return null
+  }
   const settingsTarget: unknown = 'settingsTarget' in raw ? raw.settingsTarget : undefined
   const automationRunNavigation =
     raw.automationRunNavigation !== undefined
@@ -92,6 +96,7 @@ export function parseOpenInMainWindowRequest(raw: unknown): OpenInMainWindowRequ
   }
   return {
     view,
+    ...(raw.workId ? { workId: raw.workId } : {}),
     ...(settingsTarget !== undefined ? { settingsTarget } : {}),
     ...(automationRunNavigation ? { automationRunNavigation } : {}),
     ...(automationBotFilter ? { automationBotFilter } : {})

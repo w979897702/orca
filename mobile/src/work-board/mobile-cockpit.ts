@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { buildDailyBrief } from '../../../src/shared/work-items/daily-brief'
+import { isHistory } from './work-board-model'
+import { useMemo, useState } from 'react'
 import {
+  releaseCalendarDay,
   normalizeVersionKey,
   workVersionOptions,
   releaseCountdown,
@@ -131,7 +134,7 @@ export function usePinnedCollapse(
   return { pinnedCollapsed, togglePinned: saving || disconnected ? undefined : toggle }
 }
 
-export type CockpitGroup = 'pinned' | 'todo' | 'in_progress' | 'in_review' | 'pending'
+export type CockpitGroup = 'history' | 'pinned' | 'todo' | 'in_progress' | 'in_review' | 'pending'
 export type CockpitEntry =
   | { group: CockpitGroup; count: number }
   | MobileWorkBoardItem
@@ -194,4 +197,83 @@ export function briefItem(i: MobileWorkBoardItem) {
     workflowStages: i.workflowStages ?? {},
     workflowPreset: i.workflowPreset ?? 'standard'
   }
+}
+
+export function useMobileCockpit({
+  items: allItems,
+  calendar,
+  prStatuses,
+  docWatch,
+  dataReviewAcks,
+  dataReviewDispatches,
+  scheduleUnreadCount,
+  query,
+  pins,
+  version,
+  decisionsOnly,
+  pinnedCollapsed,
+  history
+}: Pick<
+  MobileWorkBoardProps,
+  'items' | 'calendar' | 'docWatch' | 'dataReviewAcks' | 'dataReviewDispatches'
+> & {
+  prStatuses: WorkPrStatuses
+  scheduleUnreadCount: number
+  query: string
+  pins: readonly string[]
+  version: string | null
+  decisionsOnly: boolean
+  pinnedCollapsed: boolean
+  history: boolean
+}) {
+  const today = releaseCalendarDay()
+  const versionOptions = useMemo(
+    () => boardVersions(allItems, calendar?.versions ?? []),
+    [allItems, calendar?.versions]
+  )
+  const brief = useMemo(
+    () =>
+      buildDailyBrief({
+        items: allItems.map(briefItem),
+        calendar,
+        prStatuses,
+        docWatch,
+        dataReviewAcks,
+        dataReviewDispatches,
+        today,
+        scheduleUnreadCount
+      }),
+    [
+      allItems,
+      calendar,
+      prStatuses,
+      docWatch,
+      dataReviewAcks,
+      dataReviewDispatches,
+      today,
+      scheduleUnreadCount
+    ]
+  )
+  const matches = useMemo(() => searchBoardItems(allItems, query), [allItems, query])
+  const { entries, filteredDecisionsCount, historyCount } = useMemo(() => {
+    const matching = matches.filter((i) => !isHistory(i))
+    const pinned = pins.flatMap((id) => matching.find((i) => i.id === id) ?? [])
+    const inVersion = (i: MobileWorkBoardItem) =>
+      !version || normalizeVersionKey(i.group ?? '') === version
+    const regular = matching.filter(
+      (i) => !pins.includes(i.id) && (inVersion(i) || (decisionsOnly && i.waitingPrompts?.length))
+    )
+    const filteredDecisionsCount = matching.filter(
+      (i) =>
+        (pins.includes(i.id) || i.waitingPrompts?.length || inVersion(i)) &&
+        needsDecision(i, prStatuses)
+    ).length
+    const entries = cockpitEntries(pinned, pinnedCollapsed, regular, prStatuses, decisionsOnly)
+    const past = matches.filter((i) => isHistory(i) && inVersion(i))
+    if (history && past.length) {
+      entries.push({ group: 'history', count: past.length }, ...past)
+    }
+    return { entries, filteredDecisionsCount, historyCount: past.length }
+  }, [matches, pins, version, decisionsOnly, pinnedCollapsed, prStatuses, history])
+  return { today, versionOptions, brief, entries, filteredDecisionsCount, historyCount }
 }

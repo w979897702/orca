@@ -10,7 +10,7 @@ import {
   preparePaletteActivity,
   type PaletteSearchContext
 } from '../../../../../shared/palette-match/palette-ranking'
-import type { ExtraPaletteItem } from '../worktree-jump-palette-model'
+import { WORK_PALETTE_SOURCE_ID, type ExtraPaletteItem } from '../worktree-jump-palette-model'
 import type { WorktreeJumpPaletteLocalState } from '../state/use-worktree-jump-palette-local-state'
 
 export type PaletteExtraSection = { source: PaletteExtraSource; items: ExtraPaletteItem[] }
@@ -63,9 +63,11 @@ export function useWorktreeJumpPaletteExtraResults({
           result
         }))
         items.sort((a, b) =>
-          hasQuery
-            ? comparePaletteRankedItems(ranked(a), ranked(b))
-            : a.result.order - b.result.order
+          source.id === WORK_PALETTE_SOURCE_ID && a.result.dimmed !== b.result.dimmed
+            ? Number(a.result.dimmed) - Number(b.result.dimmed)
+            : hasQuery
+              ? comparePaletteRankedItems(ranked(a), ranked(b))
+              : a.result.order - b.result.order
         )
         return { source, items }
       })

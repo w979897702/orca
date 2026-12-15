@@ -35801,6 +35801,9 @@
       "verify": "검증"
     },
     "native": {
+      "editConflict": "제목 또는 설명이 변경되었습니다. 편집기를 다시 열어 최신 버전을 사용하세요.",
+      "removeDevice": "{{name}} 삭제",
+      "history": "기록",
       "collapsedSessions": "접힌 세션 ({{count}})",
       "inProgress": "진행 중",
       "toDo": "할 일",

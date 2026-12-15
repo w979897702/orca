@@ -250,7 +250,8 @@ export type UISliceCore = {
   clearPendingSkillsSharedView: () => void
   openArtifactsPage: () => void
   closeArtifactsPage: () => void
-  openWorkBoard: () => void
+  pendingWorkBoardId?: string
+  openWorkBoard: (workId?: string) => void
   closeWorkBoard: () => void
   openMobilePage: () => void
   closeMobilePage: () => void

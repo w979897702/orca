@@ -14,22 +14,26 @@ export function useBoardNavigation(setView: (view: string) => void) {
   const [query, setQuery] = useState('')
   const [selectedId, select] = useState<string>()
   const [versionFilter, setVersionFilter] = useState<string | null>(null)
+  const [history, setHistory] = useState(false)
   const [decisionsOnly, setDecisionsOnly] = useState(false)
   useLayoutEffect(
     () =>
       registerBrowserWorkBoardContext({
-        current: { query, selectedId, versionFilter, decisionsOnly },
+        current: { query, selectedId, versionFilter, decisionsOnly, history },
         restore: (context) => {
           setView('cockpit')
           select(context.selectedId)
           setQuery(context.query)
           setVersionFilter(context.versionFilter)
           setDecisionsOnly(context.decisionsOnly)
+          setHistory(context.history)
         }
       }),
-    [query, selectedId, versionFilter, decisionsOnly, setView]
+    [query, selectedId, versionFilter, decisionsOnly, history, setView]
   )
   return {
+    history,
+    setHistory,
     query,
     setQuery,
     selectedId,

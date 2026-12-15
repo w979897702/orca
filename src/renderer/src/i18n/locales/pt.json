@@ -36442,6 +36442,9 @@
       "verify": "Verificação"
     },
     "native": {
+      "editConflict": "O título ou a descrição mudou. Reabra o editor para usar a versão mais recente.",
+      "removeDevice": "Remover {{name}}",
+      "history": "Histórico",
       "collapsedSessions": "Recolhidas ({{count}})",
       "inProgress": "Em andamento",
       "toDo": "A fazer",

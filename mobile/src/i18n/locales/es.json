@@ -8,6 +8,7 @@
     "reviewAsNeeded": "Según sea necesario",
     "autoPilot": "Piloto automático",
     "native": {
+      "history": "Historial",
       "workflowPreset": "Flujo de trabajo",
       "presetStandard": "Solicitud estándar",
       "presetQuickFix": "Cambio menor",

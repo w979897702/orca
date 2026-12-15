@@ -1,10 +1,7 @@
 import { WorkVersions } from './work-board-release-calendar'
 import { workVersionLabel } from '../../../../shared/work-items/release-calendar'
 import { WorkBoardVersionPicker } from './WorkBoardVersionPicker'
-import {
-  maxWorkspaceRepositories,
-  maxWorkspaceResources
-} from '../../../../shared/work-items/workspace-limits'
+import { useIntakeLinks } from './WorkBoardQuickIntakeDialog'
 import { ScopeRepositories, useScopeRepositories } from './WorkDeliveryScope'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FolderOpen } from 'lucide-react'
@@ -23,13 +20,11 @@ type DialogProps = {
   repos: Repository[]
   imported: (items: Item[], pin: boolean) => Promise<void>
   close: () => void
-  refresh: () => Promise<void>
 }
 export function WorkBoardCreateDialog({
   repos,
   imported,
   close,
-  refresh,
   initial
 }: DialogProps & { initial: { status: Item['status']; group: string | null } }) {
   const t = useTranslate()
@@ -37,19 +32,28 @@ export function WorkBoardCreateDialog({
   const { deliveryScope, changeScope, repositories, picker } = useScopeRepositories(repos)
 
   const { statuses, priorities, presets, reviews, scopes } = useBoardLabels()
-  const [workflowPreset, setPreset] = useState<Item['workflowPreset']>('standard')
+  const [presetOverride, setPreset] = useState<Item['workflowPreset']>()
   const [reviewOverride, setReviewOverride] = useState<Item['crossReviewMode']>()
-  const crossReviewMode = reviewOverride ?? defaultCrossReviewMode(workflowPreset)
   const [created, setCreated] = useState<Item>()
   const directoryId = useId()
   const [directory, setDirectory] = useState('')
   const [pin, setPin] = useState(true)
-  const [title, setTitle] = useState(''),
+  const [titleOverride, setTitle] = useState<string>(),
     [description, setDesc] = useState(''),
     [status, setStatus] = useState<Item['status']>(initial.status),
     [group, setGroup] = useState(() => workVersionLabel(initial.group, versionOptions)),
     [assignee, setAssignee] = useState<Item['assignee']>('user'),
     [priority, setPriority] = useState<Item['priority']>('none')
+  const {
+    parsed,
+    title: suggestion,
+    limitError,
+    links
+  } = useIntakeLinks(description, setDesc, repositories.length)
+  const title = titleOverride ?? suggestion
+  const workflowPreset =
+    presetOverride ?? (parsed.resources.length ? parsed.workflowPreset : 'standard')
+  const crossReviewMode = reviewOverride ?? defaultCrossReviewMode(workflowPreset)
   return (
     <BoardDialog
       flush
@@ -81,6 +85,7 @@ export function WorkBoardCreateDialog({
                 onChange={(e) => setDesc(e.target.value)}
               />
             </label>
+            {!directory.trim() && links}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 [&>label]:grid [&>label]:gap-1 [&>label]:text-sm">
               {' '}
               <FieldSelect
@@ -123,7 +128,9 @@ export function WorkBoardCreateDialog({
                     const selected = await window.api.repos.pickDirectory()
                     if (selected !== null) {
                       setDirectory(selected)
-                      setTitle((current) => (current.trim() ? current : basename(selected)))
+                      if (!title.trim()) {
+                        setTitle(basename(selected))
+                      }
                     }
                   }}
                 >
@@ -171,16 +178,12 @@ export function WorkBoardCreateDialog({
           {!directory.trim() && (
             <>
               <ScopeRepositories {...picker} />
-              {repositories.length > maxWorkspaceRepositories && (
+              {limitError && (
                 <p role="alert" className="text-xs text-destructive">
-                  {t(
-                    'workBoard.intake.limit',
-                    'Select up to {{repos}} repositories and {{links}} links.',
-                    { repos: maxWorkspaceRepositories, links: maxWorkspaceResources }
-                  )}
+                  {limitError}
                 </p>
               )}
-              {!repositories.length && (
+              {!repositories.length && !parsed.resources.length && (
                 <p className="text-xs text-muted-foreground">
                   {t(
                     'workBoard.native.createHint',
@@ -197,9 +200,7 @@ export function WorkBoardCreateDialog({
           </Button>
           <Action
             variant="default"
-            disabled={
-              !title.trim() || (!directory.trim() && repositories.length > maxWorkspaceRepositories)
-            }
+            disabled={!title.trim() || (!directory.trim() && !!limitError)}
             run={async () => {
               const item =
                 created ??
@@ -215,19 +216,20 @@ export function WorkBoardCreateDialog({
                     ? { directDirectory: directory.trim() }
                     : { workflowPreset, crossReviewMode })
                 }))
-              if (!directory.trim() && repositories.length) {
+              if (!directory.trim() && (repositories.length || parsed.resources.length)) {
                 setCreated(item)
                 const current = created ? (await boardRpc('get', { id: item.id })).item : item
                 if (!current.workspaceId) {
                   await boardRpc('workspace.prepare', {
                     id: item.id,
                     ifVersion: current.version,
-                    repositories
+                    repositories,
+                    resources: parsed.resources
                   })
                 }
               }
               close()
-              await (directory.trim() ? imported([item], pin) : refresh())
+              await imported([item], !!directory.trim() && pin)
             }}
           >
             {t('workBoard.native.createWork', 'Create Work')}

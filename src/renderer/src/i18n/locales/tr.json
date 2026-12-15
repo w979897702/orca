@@ -35801,6 +35801,9 @@
       "verify": "Doğrulama"
     },
     "native": {
+      "editConflict": "Başlık veya açıklama değişti. Son sürümü kullanmak için düzenleyiciyi yeniden açın.",
+      "removeDevice": "{{name}} öğesini kaldır",
+      "history": "Geçmiş",
       "collapsedSessions": "Daraltılanlar ({{count}})",
       "inProgress": "Devam ediyor",
       "toDo": "Yapılacaklar",

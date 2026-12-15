@@ -1,3 +1,4 @@
+import { WorkBoardVersionPicker } from './WorkBoardVersionPicker'
 import { ScopeRepositories, useScopeRepositories } from './WorkDeliveryScope'
 import { useState } from 'react'
 import { Link2, Loader2, X, Zap } from 'lucide-react'
@@ -19,11 +20,62 @@ import { BoardDialog, FieldSelect, withBoardActionCleanup } from './work-board-a
 import { useBoardLabels } from './work-board-labels'
 import { boardRpc, type Item, type Repository } from './work-board-rpc'
 
+export function useIntakeLinks(text: string, setText: (text: string) => void, repoCount: number) {
+  const t = useTranslate()
+  const parsed = parseQuickIntakeInput(text)
+  const resourceNames = new Map([
+    ['飞书文档', t('workBoard.intake.feishu', 'Feishu document')],
+    ['Figma 设计稿', t('workBoard.intake.figma', 'Figma design')],
+    ['GitHub 链接', t('workBoard.intake.github', 'GitHub link')],
+    ['QSE 缺陷', t('workBoard.intake.qse', 'QSE defect')]
+  ])
+  const title = resourceNames.get(parsed.title) ?? parsed.title
+  const invalidResource = parsed.resources.find((link) => link.name.length > maxResourceNameLength)
+  const limitError = invalidResource
+    ? t('workBoard.intake.longName', 'Remove the link with the oversized hostname: {{name}}', {
+        name: invalidResource.name
+      })
+    : parsed.resources.length > maxWorkspaceResources || repoCount > maxWorkspaceRepositories
+      ? t('workBoard.intake.limit', 'Select up to {{repos}} repositories and {{links}} links.', {
+          repos: maxWorkspaceRepositories,
+          links: maxWorkspaceResources
+        })
+      : ''
+  const links = !!parsed.resources.length && (
+    <ul className="divide-y rounded-md border px-3">
+      {parsed.resources.map((link) => (
+        <li key={link.url} className="flex min-w-0 items-center gap-2 py-1">
+          <Link2 className="size-3.5 shrink-0 text-muted-foreground" />
+          <span className="shrink-0 text-xs font-medium">
+            {resourceNames.get(link.name) ?? link.name}
+          </span>
+          <span title={link.url} className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+            {link.url}
+          </span>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={t('workBoard.native.removeDevice', 'Remove {{name}}', {
+              name: link.url
+            })}
+            onClick={() => setText(removeQuickIntakeLink(text, link.url))}
+          >
+            <X />
+          </Button>
+        </li>
+      ))}
+    </ul>
+  )
+  return { parsed, title, limitError, links }
+}
+
 export function WorkBoardQuickIntakeDialog({
+  initialVersion,
   repos,
   close,
   open
 }: {
+  initialVersion: string | null
   repos: Repository[]
   close: () => void
   open: (id: string, start: boolean) => Promise<void>
@@ -38,27 +90,15 @@ export function WorkBoardQuickIntakeDialog({
   const [created, setCreated] = useState<Item>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const parsed = parseQuickIntakeInput(text)
-  const resourceNames = new Map([
-    ['飞书文档', t('workBoard.intake.feishu', 'Feishu document')],
-    ['Figma 设计稿', t('workBoard.intake.figma', 'Figma design')],
-    ['GitHub 链接', t('workBoard.intake.github', 'GitHub link')],
-    ['QSE 缺陷', t('workBoard.intake.qse', 'QSE defect')]
-  ])
-  const title = titleOverride ?? resourceNames.get(parsed.title) ?? parsed.title
+  const {
+    parsed,
+    title: suggestion,
+    limitError,
+    links
+  } = useIntakeLinks(text, setText, repositories.length)
+  const title = titleOverride ?? suggestion
   const workflowPreset = presetOverride ?? parsed.workflowPreset
-  const invalidResource = parsed.resources.find((link) => link.name.length > maxResourceNameLength)
-  const limitError = invalidResource
-    ? t('workBoard.intake.longName', 'Remove the link with the oversized hostname: {{name}}', {
-        name: invalidResource.name
-      })
-    : parsed.resources.length > maxWorkspaceResources ||
-        repositories.length > maxWorkspaceRepositories
-      ? t('workBoard.intake.limit', 'Select up to {{repos}} repositories and {{links}} links.', {
-          repos: maxWorkspaceRepositories,
-          links: maxWorkspaceResources
-        })
-      : ''
+  const [group, setGroup] = useState(initialVersion)
   async function submit() {
     setBusy(true)
     setError('')
@@ -67,7 +107,13 @@ export function WorkBoardQuickIntakeDialog({
         try {
           const item =
             created ??
-            (await boardRpc('create', { title, description: text, workflowPreset, deliveryScope }))
+            (await boardRpc('create', {
+              title,
+              description: text,
+              workflowPreset,
+              deliveryScope,
+              group
+            }))
           setCreated(item)
           if (parsed.resources.length || repositories.length) {
             const current = created ? (await boardRpc('get', { id: item.id })).item : item
@@ -122,39 +168,16 @@ export function WorkBoardQuickIntakeDialog({
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        {!!parsed.resources.length && (
-          <ul className="divide-y rounded-md border px-3">
-            {parsed.resources.map((link) => (
-              <li key={link.url} className="flex min-w-0 items-center gap-2 py-1">
-                <Link2 className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="shrink-0 text-xs font-medium">
-                  {resourceNames.get(link.name) ?? link.name}
-                </span>
-                <span
-                  title={link.url}
-                  className="min-w-0 flex-1 truncate text-xs text-muted-foreground"
-                >
-                  {link.url}
-                </span>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={t('workBoard.native.removeDevice', 'Remove {{name}}', {
-                    name: link.url
-                  })}
-                  onClick={() => setText(removeQuickIntakeLink(text, link.url))}
-                >
-                  <X />
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-3">
+        {links}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-3">
           <label className="grid gap-1 text-sm">
             {t('workBoard.native.title', 'Title')}
             <Input value={title} maxLength={500} onChange={(e) => setTitle(e.target.value)} />
           </label>
+          <div className="grid gap-1 text-sm">
+            {t('workBoard.calendar.version', 'Version')}
+            <WorkBoardVersionPicker value={group} change={setGroup} />
+          </div>
           <FieldSelect
             label={t('workBoard.native.deliveryScope', 'Delivery scope')}
             value={deliveryScope}

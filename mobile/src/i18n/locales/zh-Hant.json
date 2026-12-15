@@ -8,6 +8,7 @@
     "reviewAsNeeded": "按需",
     "autoPilot": "自動駕駛",
     "native": {
+      "history": "歷史",
       "workflowPreset": "情境預設",
       "presetStandard": "標準需求",
       "presetQuickFix": "日常小改",

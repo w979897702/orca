@@ -1,7 +1,7 @@
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { WorkBoardTrackingMenu } from './WorkBoardTrackingMenu'
 import { trackBoardUsage, boardRpc, type Item } from './work-board-rpc'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useImperativeHandle, useState } from 'react'
 import {
   Select,
   SelectContent,
@@ -18,11 +18,12 @@ import {
   ContextMenuItem,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { runWorkStage } from './run-work-stage'
+import { useTranslate } from '@/i18n/use-translate'
 import { WorkBoardStagePanel, type StagePanelContext } from './WorkBoardStagePanel'
 import { useAppStore } from '@/store'
 import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
-import { loadWorkChatSender, workChatTab, workSessionKey } from './work-board-session'
+import { workChatTab } from './work-board-session'
 import { workStageLabels, nextWorkStage, stageConfirmation } from './work-stage-labels'
 import {
   mainTrackStages,
@@ -34,84 +35,15 @@ import {
   type WorkflowStageStatus
 } from '../../../../shared/work-items/workflow-stages'
 
-async function runWorkStage(
-  item: Item,
-  stage: WorkflowStageId,
-  t: Translate,
-  selectChat: StagePanelContext['selectChat'],
-  refresh: () => Promise<void>
-) {
-  let context = await boardRpc('get', { id: item.id })
-  const bound = context.item.orcaSessions?.find(
-    (s) => workSessionKey(s) === context.item.orcaCoordinator
-  )
-  const { key, session } = bound
-    ? { key: workSessionKey(bound), session: bound }
-    : await boardRpc('openCoordinator', { id: item.id, presentation: 'background' })
-  if (session?.kind !== 'chat') {
-    throw new Error(
-      t('workBoard.stages.chatRequired', 'Choose a native chat as the coordinator to run a stage.')
-    )
-  }
-  selectChat(key)
-  if (!item.orcaSessions?.some((s) => workSessionKey(s) === key)) {
-    await refresh()
-  }
-  if (!bound) {
-    context = await boardRpc('get', { id: item.id })
-  }
-  const { item: current } = context
-  if (current.orcaCoordinator !== key) {
-    throw new Error(
-      t('workBoard.stages.coordinatorChanged', 'The coordinator changed. Run the stage again.')
-    )
-  }
-  const sendMessage = await loadWorkChatSender()
-  const previous = current.workflowStages[stage]
-  const started = await boardRpc('stage.set', {
-    id: item.id,
-    stage,
-    status: 'in_progress',
-    incrementRunCount: true,
-    ifStageUpdatedAt: item.workflowStages[stage]?.updatedAt ?? null
-  })
-  if (!started.stageInstruction) {
-    throw new Error('未收到阶段指令，请检查任务中心服务版本。')
-  }
-  const outcome = await sendMessage(session.sessionId, started.stageInstruction)
-  if (outcome === 'recorded') {
-    return session
-  }
-  if (outcome === 'unconfirmed') {
-    throw new Error(
-      t(
-        'workBoard.stages.unconfirmed',
-        'Delivery is unconfirmed. Check the coordinator chat before retrying.'
-      )
-    )
-  }
-  try {
-    await boardRpc('stage.set', {
-      id: item.id,
-      stage,
-      status: previous?.status ?? 'idle',
-      ifStageUpdatedAt: started.workflowStages[stage].updatedAt
-    })
-  } catch (error) {
-    throw new Error(
-      `${t('workBoard.stages.sendFailed', 'The stage instruction was not sent.')} ${String(error)}`
-    )
-  }
-  throw new Error(t('workBoard.stages.sendFailed', 'The stage instruction was not sent.'))
-}
-
 export function WorkBoardStageStrip({
   item,
+  stageRef,
   takeFirstStageRequest,
   refresh,
   ...context
 }: StagePanelContext & {
   item: Item
+  stageRef: React.Ref<(stage: WorkflowStageId) => void>
   takeFirstStageRequest: () => boolean
   refresh: () => Promise<void>
 }) {
@@ -135,6 +67,16 @@ export function WorkBoardStageStrip({
   const standard = item.workflowPreset === 'standard'
   const skipped = isTrackingTrackSkipped(item.workflowStages)
   const [expanded, setExpanded] = useState(false)
+  useImperativeHandle(
+    stageRef,
+    () => (stage) => {
+      if (isTrackingTrackStage(stage)) {
+        setExpanded(true)
+      }
+      setSelectedStage(stage)
+    },
+    []
+  )
   const collapsed = skipped || (item.deliveryScope === 'server' && !expanded)
   async function setTracking(status: 'idle' | 'skipped') {
     if (disabled) {

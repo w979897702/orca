@@ -9937,6 +9937,7 @@
     "reviewAsNeeded": "按需",
     "autoPilot": "自动驾驶",
     "native": {
+      "history": "历史",
       "workflowPreset": "场景预设",
       "presetStandard": "标准需求",
       "presetQuickFix": "日常小改",

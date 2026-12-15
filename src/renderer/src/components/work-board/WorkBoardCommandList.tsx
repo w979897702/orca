@@ -1,5 +1,5 @@
 import { trackBoardUsage, withBoardUsage, boardRpc } from './work-board-rpc'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   DndContext,
@@ -12,8 +12,6 @@ import {
   type DragEndEvent
 } from '@dnd-kit/core'
 import { toast } from 'sonner'
-import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
-import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
 import {
   releaseCalendarDay,
   releaseCountdown
@@ -32,45 +30,6 @@ import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import { Action } from './work-board-actions'
 import { Cleanup } from './WorkBoardCleanup'
 import { CommandSection, CommandRow, CommandRowContent } from './WorkBoardCommandRows'
-
-export function useCockpitShortcuts(cockpit: boolean, move: (step: number) => string | undefined) {
-  const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
-    const modifier =
-      getShortcutPlatform() === 'darwin'
-        ? event.metaKey && !event.ctrlKey
-        : event.ctrlKey && !event.metaKey
-    if (
-      !modifier ||
-      event.altKey ||
-      event.shiftKey ||
-      event.isComposing ||
-      event.defaultPrevented ||
-      isEditableTarget(event.target) ||
-      document.body.hasAttribute('data-modal-overlay-open') ||
-      (event.target instanceof Element &&
-        event.target.closest(
-          '[role="dialog"], [role="menu"], [role="listbox"], [data-workspace-composer-root]'
-        ))
-    ) {
-      return
-    }
-    if (event.code !== 'BracketLeft' && event.code !== 'BracketRight') {
-      return
-    }
-    if (move(event.code === 'BracketRight' ? 1 : -1)) {
-      trackBoardUsage('switchWork', 'hotkey')
-      event.preventDefault()
-      event.stopPropagation()
-    }
-  })
-  useEffect(() => {
-    if (!cockpit) {
-      return
-    }
-    window.addEventListener('keydown', handleShortcut, true)
-    return () => window.removeEventListener('keydown', handleShortcut, true)
-  }, [cockpit])
-}
 
 const commandCollisions: CollisionDetection = (args) => {
   const rect = args.collisionRect

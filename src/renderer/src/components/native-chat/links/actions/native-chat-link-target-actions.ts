@@ -21,7 +21,7 @@ import { openNativeChatWebLink } from './native-chat-web-link-actions'
 import { showFileLinkOpenFailureToast } from '@/lib/files/open/file-link-open-failure-toast'
 import { translate } from '@/i18n/i18n'
 import { findMatchingWorkspaceBrowserPage } from '@/lib/browser/navigation/find-matching-workspace-browser-page'
-import { setBrowserSessionReturnOrigin } from '@/lib/browser/navigation/browser-session-return-origin'
+import { openWorkspaceHttpLink } from '@/lib/browser/navigation/open-workspace-http-link'
 import type { Translate } from '@/i18n/use-translate'
 
 export function resolveNativeChatHttpLinkRouting(
@@ -77,14 +77,7 @@ export function focusMatchingBrowserPage(
   source: Pick<NativeChatFileLinkContext, 'worktreeId' | 'sourceTabId'>,
   url: string
 ) {
-  const state = useAppStore.getState()
-  const page = findMatchingWorkspaceBrowserPage(state, source.worktreeId, url)
-  if (!page) {
-    return false
-  }
-  setBrowserSessionReturnOrigin(state, page.worktreeId, page.id, source.sourceTabId)
-  state.focusBrowserTabInWorktree(page.worktreeId, page.id)
-  return true
+  return openWorkspaceHttpLink(source, url)
 }
 
 export function nativeChatLinkActions(

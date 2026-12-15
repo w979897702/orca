@@ -35801,6 +35801,9 @@
       "verify": "検証"
     },
     "native": {
+      "editConflict": "タイトルまたは説明が変更されました。エディターを開き直して最新版を使用してください。",
+      "removeDevice": "{{name}} を削除",
+      "history": "履歴",
       "collapsedSessions": "折りたたみ済み（{{count}}）",
       "inProgress": "進行中",
       "toDo": "未着手",

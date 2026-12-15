@@ -1,5 +1,3 @@
-import type { WorkFinishBlocker } from '../../../../shared/work-items/work-finish-blockers'
-import { WorkBoardFinishCheck } from './WorkBoardFinishCheck'
 import { WorkBoardStageActions } from './WorkBoardStageActions'
 import { CheckDocumentUpdates } from './WorkBoardDocWatchBanner'
 import { MessageSquare, X } from 'lucide-react'
@@ -20,7 +18,7 @@ import { workStageLabels } from './work-stage-labels'
 import { reviewStatuses, WorkRepositoryStatusList } from './WorkBoardDeliveryTab'
 
 export type StagePanelContext = {
-  blockers: WorkFinishBlocker[]
+  finishCheck: React.ReactNode
   workspace?: Workspace
   codexSessions: WorkBoardSession[]
   selectChat: (key: string) => void
@@ -31,7 +29,7 @@ export type StagePanelContext = {
 }
 
 function StageContent({
-  blockers,
+  finishCheck,
   item,
   stage,
   workspace,
@@ -239,13 +237,7 @@ function StageContent({
     case 'review_deliver':
       return (
         <>
-          {!readOnly && (
-            <WorkBoardFinishCheck
-              preset={item.workflowPreset}
-              blockers={blockers}
-              openTodos={() => openDetails('overview')}
-            />
-          )}
+          {!readOnly && finishCheck}
           <div className="flex flex-wrap items-center gap-2">
             <span>
               {t('workBoard.delivery.review', 'Cross-review')} · {reviews[item.crossReviewMode]}

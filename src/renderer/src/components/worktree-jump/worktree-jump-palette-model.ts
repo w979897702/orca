@@ -64,6 +64,8 @@ export type ProjectTargetPaletteItem = {
   result: CmdJProjectSearchResult & Pick<CmdJRankedProjectSearchResult, 'qualityClass'>
 }
 
+export const WORK_PALETTE_SOURCE_ID = 'work-board'
+
 export type ExtraPaletteItem = {
   id: string
   type: 'extra'

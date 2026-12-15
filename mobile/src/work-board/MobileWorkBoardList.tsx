@@ -9,7 +9,7 @@ import { ChevronDown, ChevronRight, Pin, Info } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useUiColors, useUiStyles } from '../ui/theme/ui-theme'
 import { workBoardStylesSheet } from './work-board-styles'
-import { type MobileWorkBoardItem, workBoardStatusLabel } from './work-board-model'
+import { type MobileWorkBoardItem, workBoardStatusLabel, isHistory } from './work-board-model'
 import { itemPrs } from './mobile-cockpit'
 import { workStageProgress } from './work-board-workflow'
 import type { WorkPrStatuses } from '../../../src/shared/work-items/pr-status'
@@ -57,14 +57,20 @@ function TaskCard({
     progress ||
     item.repos.join(' · ') ||
     (item.directDirectory && t('workBoard.direct.label', 'Original directory'))
-  const summary = [...signals, context].filter(Boolean).join(' · ') || status
+  const historical = isHistory(item)
+  const summary = historical ? status : [...signals, context].filter(Boolean).join(' · ') || status
   return (
     <View style={[s.microCard, tile && s.tile]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={[item.identifier, item.title, status, summary].join(' · ')}
-        disabled={disabled}
-        onPress={() => open(item)}
+        accessibilityLabel={[
+          item.identifier,
+          item.title,
+          status,
+          ...(summary === status ? [] : [summary])
+        ].join(' · ')}
+        disabled={disabled && !historical}
+        onPress={() => (historical ? details(item) : open(item))}
         testID={'work-board-card-' + item.id}
         style={[s.cardMain, tile && s.tileMain]}
       >
@@ -194,9 +200,11 @@ export function MobileWorkBoardList({
         return (
           <View style={s.groupHeader}>
             <Text style={s.eyebrow}>
-              {item.group === 'in_review'
-                ? t('workBoard.decisions', 'Decisions')
-                : workBoardStatusLabel(item.group, t)}{' '}
+              {item.group === 'history'
+                ? t('workBoard.native.history', 'History')
+                : item.group === 'in_review'
+                  ? t('workBoard.decisions', 'Decisions')
+                  : workBoardStatusLabel(item.group, t)}{' '}
               · {item.count}
             </Text>
           </View>

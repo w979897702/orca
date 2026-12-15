@@ -1,23 +1,15 @@
-import { buildDailyBrief } from '../../../src/shared/work-items/daily-brief'
 import {
-  briefItem,
+  useMobileCockpit,
   sourceWarning,
   usePinnedCollapse,
-  cockpitEntries,
-  EMPTY_PR_STATUSES,
-  boardVersions,
-  searchBoardItems,
-  needsDecision
+  EMPTY_PR_STATUSES
 } from './mobile-cockpit'
 import { MobileWorkBoardAgenda } from './MobileWorkBoardAgenda'
-import {
-  normalizeVersionKey,
-  releaseCalendarDay
-} from '../../../src/shared/work-items/release-calendar'
+import { normalizeVersionKey } from '../../../src/shared/work-items/release-calendar'
 import { MobileWorkBoardCreateSheet } from './MobileWorkBoardCreateSheet'
 import { workWaitingRows } from '../../../src/shared/work-items/work-board-session'
 import { MobileWaitingList, useOpenWorkSession } from './MobileWaitingList'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { Banner } from '../ui/components/Banner'
 import { Badge } from '../ui/components/Badge'
@@ -41,6 +33,7 @@ import { useUiStyles } from '../ui/theme/ui-theme'
 import { MobileWorkBoardDetailSheet } from './MobileWorkBoardDetailSheet'
 import { MobileWorkBoardList } from './MobileWorkBoardList'
 import {
+  isHistory,
   classifyWorkBoardError,
   type MobileWorkBoardProps,
   type MobileWorkBoardItem
@@ -61,6 +54,7 @@ export {
 } from './work-board-model'
 
 import { useMobileBoardUsage, mobileUsageAction, trackMobileSearch } from './feature-usage'
+const NO_PINS: string[] = []
 const NO_CHANGES: NonNullable<MobileWorkBoardProps['scheduleChanges']> = []
 
 export function MobileWorkBoard({
@@ -99,12 +93,13 @@ export function MobileWorkBoard({
   const insets = useSafeAreaInsets()
 
   const [creating, setCreating] = useState(false)
+  const [history, setHistory] = useState(false)
   const [decisionsOnly, setDecisionsOnly] = useState(false)
   const [query, setQuery] = useState('')
   const [version, setVersion] = useState<string | null>(null)
   const [agenda, setAgenda] = useState<'brief' | 'calendar' | null>(null)
   const [pendingPins, setPendingPins] = useState<string[] | null>(null)
-  const pins = pendingPins ?? pinnedWorkIds ?? []
+  const pins = pendingPins ?? pinnedWorkIds ?? NO_PINS
   const [openError, setOpenError] = useState('')
   const { pinnedCollapsed, togglePinned } = usePinnedCollapse(
     mobilePinnedCollapsed,
@@ -117,40 +112,29 @@ export function MobileWorkBoard({
     disconnected,
     setOpenError
   )
-  const items = allItems.filter((i) => i.status !== 'done' && i.status !== 'canceled')
+
   const selectedItem = allItems.find((i) => i.id === selectedItemId) ?? null
-  const today = releaseCalendarDay(),
-    versions = boardVersions(items, calendar?.versions ?? [])
-  const versionOptions = boardVersions(allItems, calendar?.versions ?? [])
-  const docItems = allItems.map(briefItem)
-  const brief = buildDailyBrief({
-    items: docItems,
-    calendar,
-    prStatuses,
-    docWatch,
-    dataReviewAcks,
-    dataReviewDispatches,
-    today,
-    scheduleUnreadCount
-  })
   const sourceError = sourceWarning(sourceHealth)
-  const matching = searchBoardItems(items, query)
-  const pinned = pins.flatMap((id) => matching.find((i) => i.id === id) ?? [])
-  const inVersion = (i: MobileWorkBoardItem) =>
-    !version || normalizeVersionKey(i.group ?? '') === version
-  const regular = matching.filter(
-    (i) => !pins.includes(i.id) && (inVersion(i) || (decisionsOnly && i.waitingPrompts?.length))
-  )
-  const filteredDecisionsCount = matching.filter(
-    (i) =>
-      (pins.includes(i.id) || i.waitingPrompts?.length || inVersion(i)) &&
-      needsDecision(i, prStatuses)
-  ).length
-  const entries = cockpitEntries(pinned, pinnedCollapsed, regular, prStatuses, decisionsOnly)
+  const { today, versionOptions, brief, entries, filteredDecisionsCount, historyCount } =
+    useMobileCockpit({
+      items: allItems,
+      calendar,
+      prStatuses,
+      docWatch,
+      dataReviewAcks,
+      dataReviewDispatches,
+      scheduleUnreadCount,
+      query,
+      pins,
+      version,
+      decisionsOnly,
+      pinnedCollapsed,
+      history
+    })
   const details = mobileUsageAction(usage, 'detail', (item: MobileWorkBoardItem) =>
     setSelectedItemId(item.id)
   )
-  const waitingRows = workWaitingRows(items, pins)
+  const waitingRows = useMemo(() => workWaitingRows(allItems, pins), [allItems, pins])
   const waitingList = waitingRows.length ? (
     <MobileWaitingList
       rows={waitingRows}
@@ -186,7 +170,7 @@ export function MobileWorkBoard({
     errorKind = classifyWorkBoardError(error, disconnected)
   return (
     <View style={styles.screen} testID="mobile-work-board">
-      {items.length > 0 && errorKind !== null ? (
+      {allItems.length > 0 && errorKind !== null ? (
         <View style={styles.controls} testID="work-board-status-banner">
           <Banner
             tone={errorKind === 'disconnected' ? 'warning' : 'danger'}
@@ -253,14 +237,23 @@ export function MobileWorkBoard({
               />
             </View>
           }
-          showSearch={items.length > 0}
+          showSearch={allItems.length > 0}
+          history={history}
+          historyCount={historyCount}
+          toggleHistory={() => {
+            setHistory(!history)
+            setDecisionsOnly(false)
+          }}
           query={query}
           setQuery={trackMobileSearch(query, usage, setQuery)}
           decisionLabel={t('workBoard.decisions', 'Decisions')}
           count={filteredDecisionsCount}
           decisionsOnly={decisionsOnly}
-          toggle={mobileUsageAction(usage, 'decisions', () => setDecisionsOnly(!decisionsOnly))}
-          versions={versions}
+          toggle={mobileUsageAction(usage, 'decisions', () => {
+            setDecisionsOnly(!decisionsOnly)
+            setHistory(false)
+          })}
+          versions={versionOptions}
           selectedVersion={version}
           pickVersion={mobileUsageAction(usage, 'version', setVersion)}
           today={today}
@@ -287,7 +280,7 @@ export function MobileWorkBoard({
       </View>
 
       <View style={styles.body}>
-        {items.length === 0 ? (
+        {allItems.length === 0 ? (
           loading && !errorKind ? (
             <MobileStateView
               loading
@@ -348,7 +341,7 @@ export function MobileWorkBoard({
       {agenda && (
         <MobileWorkBoardAgenda
           mode={agenda}
-          {...{ brief, today, versions, waitingList }}
+          {...{ brief, today, versions: versionOptions, waitingList }}
           reviewActions={disconnected ? undefined : reviewActions}
           close={() => setAgenda(null)}
           events={calendar?.events ?? []}
@@ -360,7 +353,7 @@ export function MobileWorkBoard({
             if (!item) {
               return
             }
-            if (target === 'details' || disconnected || !items.includes(item)) {
+            if (target === 'details' || disconnected || isHistory(item)) {
               details(item)
             } else {
               void open(item)

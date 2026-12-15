@@ -1,0 +1,86 @@
+import { releaseCalendarDay } from '../../../../shared/work-items/release-calendar'
+import { buildDailyBrief } from '../../../../shared/work-items/daily-brief'
+import {
+  commandOverview,
+  filterCommandItems,
+  visibleCommandItems
+} from './work-board-command-items'
+import { useMemo } from 'react'
+import { boardVersions } from './work-board-release-calendar'
+import type { BoardData } from './use-work-board-data'
+import type { useBoardNavigation } from './use-work-board-workspace'
+import type { Item } from './work-board-rpc'
+
+const emptyItems: Item[] = []
+export function useCommandBoard(
+  data: BoardData | undefined,
+  calendar: Parameters<typeof boardVersions>[1],
+  schedule: Parameters<typeof buildDailyBrief>[0]['schedule'],
+  navigation: ReturnType<typeof useBoardNavigation>,
+  pinnedIds: string[],
+  pinnedCollapsed: boolean
+) {
+  const { query, versionFilter, decisionsOnly, selectedId, history } = navigation
+  const items = data?.snapshot.items ?? emptyItems
+  const { waitingRows, decisionCount } = useMemo(
+    () => commandOverview(items, pinnedIds, data?.prs ?? {}),
+    [items, pinnedIds, data?.prs]
+  )
+  const today = releaseCalendarDay()
+  const brief = useMemo(
+    () =>
+      buildDailyBrief({
+        items,
+        docWatch: data?.docWatch,
+        calendar,
+        dataReviewDispatches: data?.snapshot.dataReviewDispatches,
+        dataReviewAcks: data?.snapshot.dataReviewAcks,
+        prStatuses: data?.prs ?? {},
+        schedule,
+        today
+      }),
+    [
+      items,
+      data?.docWatch,
+      data?.prs,
+      data?.snapshot.dataReviewDispatches,
+      data?.snapshot.dataReviewAcks,
+      calendar,
+      schedule,
+      today
+    ]
+  )
+  const versions = useMemo(() => boardVersions(items, calendar), [items, calendar])
+  const version = versions.some((v) => v.version === versionFilter) ? versionFilter : null
+  const { needle, matching, groups, decisions } = useMemo(
+    () => filterCommandItems(items, query, version, data?.prs ?? {}, pinnedIds, decisionsOnly),
+    [items, query, version, data?.prs, pinnedIds, decisionsOnly]
+  )
+  const visible = useMemo(
+    () => visibleCommandItems(groups, decisionsOnly, history, pinnedCollapsed),
+    [groups, decisionsOnly, history, pinnedCollapsed]
+  )
+  const item =
+    groups.pinned.find((row) => row.id === selectedId) ??
+    visible.find((row) => row.id === selectedId) ??
+    visible[0]
+  const decisionIndex = decisions.findIndex((row) => row.id === item?.id)
+  const otherDecisions = decisions.length - Number(decisionIndex !== -1)
+  const next = decisions[(decisionIndex + 1) % decisions.length]
+  return {
+    otherDecisions,
+    next,
+    items,
+    waitingRows,
+    decisionCount,
+    brief,
+    versions,
+    version,
+    needle,
+    matching,
+    groups,
+    decisions,
+    visible,
+    item
+  }
+}

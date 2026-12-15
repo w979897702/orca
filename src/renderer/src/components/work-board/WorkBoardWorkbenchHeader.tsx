@@ -1,3 +1,4 @@
+import { cockpitShortcutTitle } from './use-cockpit-shortcuts'
 import { useWorkVersionLabel } from './work-board-release-calendar'
 import { trackBoardUsage, withBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { ArrowRight, ArrowUpRight, MoreHorizontal, PanelRight } from 'lucide-react'
@@ -30,6 +31,7 @@ export function WorkBoardWorkbenchHeader({
   blockerCount,
   openDelivery,
   onDelete,
+  detailsRef,
   nextDecision,
   otherDecisions
 }: {
@@ -45,6 +47,7 @@ export function WorkBoardWorkbenchHeader({
   openDelivery: () => void
   confirmDone: () => Promise<void>
   onDelete: () => void
+  detailsRef: React.RefObject<HTMLButtonElement | null>
   nextDecision: () => void
   otherDecisions: number
 }) {
@@ -52,6 +55,9 @@ export function WorkBoardWorkbenchHeader({
   const { statuses } = useBoardLabels()
   const groupName = useWorkVersionLabel(item.groupName)
   const status = item.display?.status ?? item.status
+  const nextLabel = t('workBoard.cockpit.nextDecision', 'Next decision ({{count}})', {
+    count: otherDecisions
+  })
   const detailsLabel = t('workBoard.native.details', 'Details')
   const workspaceLabel = t('workBoard.native.openInWorkspace', 'Open in workspace')
   return (
@@ -93,22 +99,21 @@ export function WorkBoardWorkbenchHeader({
           <Button
             size="xs"
             variant="outline"
+            title={cockpitShortcutTitle(nextLabel, 'KeyJ')}
             onClick={() => {
               trackBoardUsage('next')
               nextDecision?.()
             }}
           >
-            {t('workBoard.cockpit.nextDecision', 'Next decision ({{count}})', {
-              count: otherDecisions
-            })}{' '}
-            <ArrowRight />
+            {nextLabel} <ArrowRight />
           </Button>
         )}
         <Button
           size="sm"
           variant={details ? 'secondary' : 'ghost'}
           aria-label={detailsLabel}
-          title={detailsLabel}
+          ref={detailsRef}
+          title={cockpitShortcutTitle(detailsLabel, 'KeyD')}
           aria-pressed={details}
           onClick={withBoardUsage('detail', toggleDetails)}
         >

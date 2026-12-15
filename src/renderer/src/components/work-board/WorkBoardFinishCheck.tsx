@@ -1,3 +1,12 @@
+import type { WorkflowStageId } from '../../../../shared/work-items/workflow-stages'
+import { useRef } from 'react'
+import {
+  workWaitingRows,
+  workSessionKey,
+  type WorkBoardSession
+} from '../../../../shared/work-items/work-board-session'
+import type { Item } from './work-board-rpc'
+import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { WorkFinishBlocker } from '../../../../shared/work-items/work-finish-blockers'
@@ -46,11 +55,11 @@ function blockerLabel(t: Translate, preset: WorkflowPreset, blocker: WorkFinishB
 export function WorkBoardFinishCheck({
   blockers,
   preset,
-  openTodos
+  actionFor
 }: {
   blockers: WorkFinishBlocker[]
   preset: WorkflowPreset
-  openTodos?: () => void
+  actionFor?: (blocker: WorkFinishBlocker) => (() => void) | undefined
 }) {
   const t = useTranslate()
   if (!blockers.length) {
@@ -63,17 +72,21 @@ export function WorkBoardFinishCheck({
         const pr = url?.match(/\/pull\/(\d+)/)?.[1]
         const label = blockerLabel(t, preset, blocker)
         const key = url ? blocker.kind + url : blocker.kind
-        if (blocker.kind === 'todo' && openTodos) {
+        const action = actionFor?.(blocker)
+        if (action) {
           return (
-            <Badge key={key} asChild variant="warning">
-              <button
-                type="button"
-                className="cursor-pointer underline underline-offset-2"
-                onClick={openTodos}
-              >
-                {label}
-              </button>
-            </Badge>
+            <Button
+              key={key}
+              type="button"
+              variant="outline"
+              size="xs"
+              title={url}
+              className="h-auto max-w-full whitespace-normal text-left"
+              onClick={action}
+            >
+              {pr && `#${pr} · `}
+              {label}
+            </Button>
           )
         }
         return (
@@ -90,4 +103,64 @@ export function WorkBoardFinishCheck({
       })}
     </div>
   )
+}
+
+export function useFinishCheck(
+  item: Item,
+  blockers: WorkFinishBlocker[],
+  showDetails: (tab: 'overview' | 'delivery') => void,
+  setDetails: (value: boolean) => void,
+  focusSession: (id: string, key: string, target: WorkBoardSession) => void
+) {
+  const stageRef = useRef<(stage: WorkflowStageId) => void>(null)
+  const summaryRef = useRef<HTMLElement>(null)
+  const todoRef = useRef<HTMLDivElement>(null)
+  const finishCheck = (
+    <WorkBoardFinishCheck
+      preset={item.workflowPreset}
+      blockers={blockers}
+      actionFor={(blocker) => {
+        switch (blocker.kind) {
+          case 'todo':
+            return () => {
+              showDetails('overview')
+              requestAnimationFrame(() => todoRef.current?.scrollIntoView({ block: 'nearest' }))
+            }
+          case 'main_stage':
+          case 'tracking': {
+            const stage = blocker.stages[0]
+            if (item.directDirectory || !stage) {
+              return
+            }
+            return () => {
+              setDetails(false)
+              stageRef.current?.(stage)
+            }
+          }
+          case 'waiting_reply': {
+            const prompt = workWaitingRows([item], [])[0]?.prompt
+            const target = prompt
+              ? { ...prompt, title: prompt.title || prompt.sessionId.slice(0, 8) }
+              : item.orcaSessions?.find((s) => workSessionKey(s) === item.orcaCoordinator)
+            if (!target) {
+              return
+            }
+            return () => {
+              setDetails(false)
+              focusSession(item.id, workSessionKey(target), target)
+            }
+          }
+          case 'running':
+          case 'not_in_review':
+            return
+          default:
+            return () => {
+              showDetails('delivery')
+              requestAnimationFrame(() => summaryRef.current?.scrollIntoView({ block: 'start' }))
+            }
+        }
+      }}
+    />
+  )
+  return { finishCheck, stageRef, summaryRef, todoRef }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useEffectEvent, useState } from 'react'
+import { useCallback, useLayoutEffect, useEffectEvent, useReducer, useState } from 'react'
 import { useAppStore } from '@/store'
 import {
   registerWorkBoardNavigation,
@@ -22,22 +22,31 @@ export function useCockpitSession(
   open: (id: string) => void
 ) {
   const [request, setRequest] = useState<SessionFocusRequest>()
-  if (request && (!active || request.workId !== selected?.id)) {
-    setRequest(undefined)
-  }
+  const selectedId = selected?.id
+  const coordinator = selected?.orcaCoordinator
+  useLayoutEffect(() => {
+    if (request && (!active || request.workId !== selectedId)) {
+      setRequest(undefined)
+    }
+  }, [active, request, selectedId])
   const consumeFocus = useCallback((handled: SessionFocusRequest) => {
     setRequest((pending) => (pending === handled ? undefined : pending))
   }, [])
-  const [keys, setKeys] = useState<Keys>({})
+  const [keys, selectKey] = useReducer(
+    (previous: Keys, change: Keys) => ({ ...previous, ...change }),
+    {}
+  )
   const selection = useSelectedWorkSession(selected, selected && keys[selected.id])
-  if (selected && selection.selectedDismissed) {
-    setKeys((previous) => ({ ...previous, [selected.id]: selected.orcaCoordinator }))
-  }
+  useLayoutEffect(() => {
+    if (selectedId && selection.selectedDismissed) {
+      selectKey({ [selectedId]: coordinator })
+    }
+  }, [selectedId, selection.selectedDismissed, coordinator])
   function focusSession(workId: string, key: string, target?: WorkBoardSession) {
     updateDismissedSessions(workId, { [key]: null })
     setRequest({ workId, key, target })
     open(workId)
-    setKeys((previous) => ({ ...previous, [workId]: key }))
+    selectKey({ [workId]: key })
   }
   const navigate = useEffectEvent((target: SessionTarget) => {
     if (useAppStore.getState().activeView !== 'work-board') {
@@ -70,10 +79,14 @@ export function useCockpitSession(
     if (focusChat) {
       open(selected.id)
     }
-    setKeys((previous) => ({ ...previous, [selected.id]: key }))
+    selectKey({ [selected.id]: key })
   }
   const { session } = selection
   const focusRequest =
-    request?.target || (session && request?.key === workSessionKey(session)) ? request : undefined
+    active &&
+    request?.workId === selectedId &&
+    (request?.target || (session && request?.key === workSessionKey(session)))
+      ? request
+      : undefined
   return { focusRequest, consumeFocus, session, selectSession, focusSession }
 }

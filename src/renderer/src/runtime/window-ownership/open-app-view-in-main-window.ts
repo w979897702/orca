@@ -17,7 +17,7 @@ function applyMainWindowViewRequest(request: OpenInMainWindowRequest): void {
       store.openSettingsPage()
       return
     case 'work-board':
-      store.openWorkBoard()
+      store.openWorkBoard(request.workId)
       return
     case 'tasks':
       store.openTaskPage()

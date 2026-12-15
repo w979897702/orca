@@ -153,13 +153,14 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
         activeView: state.previousViewBeforeArtifacts,
         worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'artifacts')
       })),
-    openWorkBoard: () => {
+    openWorkBoard: (workId) => {
       if (!isMainWindow()) {
-        routeAppViewToMainWindow({ view: 'work-board' })
+        routeAppViewToMainWindow({ view: 'work-board', workId })
         return
       }
       set((state) => ({
         activeView: 'work-board',
+        pendingWorkBoardId: workId,
         previousViewBeforeBoard:
           state.activeView === 'work-board' ? state.previousViewBeforeBoard : state.activeView
       }))

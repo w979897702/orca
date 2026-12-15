@@ -9,6 +9,7 @@ type WorkBoardContext = {
   selectedId?: string
   versionFilter: string | null
   decisionsOnly: boolean
+  history: boolean
   query: string
 }
 
@@ -66,7 +67,8 @@ export function setBrowserSessionReturnOrigin(
   state: AppState,
   worktreeId: string,
   pageId: string,
-  sourceTabId?: string
+  sourceTabId?: string,
+  work?: { id: string; label: string }
 ) {
   const source =
     state.unifiedTabsByWorktree[worktreeId]?.find(
@@ -81,9 +83,13 @@ export function setBrowserSessionReturnOrigin(
     sourceTabId: source?.id ?? null,
     sourceGroupId: source?.groupId ?? null,
     sourceLabel:
-      withoutUrl(source?.customLabel || source?.label || '') ||
+      withoutUrl(work?.label || source?.customLabel || source?.label || '') ||
       translate('agentPicker.surfaceChat', 'Chat'),
-    workBoardContext: context && { ...context, query: withoutUrl(context.query) }
+    workBoardContext: context && {
+      ...context,
+      selectedId: work?.id ?? context.selectedId,
+      query: withoutUrl(context.query)
+    }
   }
   stopWatching?.()
   stopWatching = useAppStore.subscribe((next, previous) => {

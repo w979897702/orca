@@ -1,5 +1,3 @@
-import { WorkBoardFinishCheck } from './WorkBoardFinishCheck'
-import type { WorkFinishBlocker } from '../../../../shared/work-items/work-finish-blockers'
 import { useRef, useState } from 'react'
 import { useKeepFloatingTerminalTriggerClear } from '@/components/floating-terminal/trigger/floating-terminal-trigger-keep-clear'
 import {
@@ -17,7 +15,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
+import { useWorkLink } from './WorkResourceLinks'
 import { mainTrackStages, trackingTrackStages } from '../../../../shared/work-items/workflow-stages'
 import { WorkBoardDeliveryImages } from './WorkBoardDeliveryImages'
 import { deliveryLabels, DeliveryEditor, reviewStatuses } from './WorkBoardDeliveryEditor'
@@ -94,8 +92,8 @@ export function WorkRepositoryStatusList({
 
 export function WorkBoardDeliveryTab({
   runDataReview,
-  blockers,
-  openTodos,
+  finishCheck,
+  summaryRef,
   updateStatus,
   item,
   workspace,
@@ -104,8 +102,8 @@ export function WorkBoardDeliveryTab({
 }: {
   item: Item
   runDataReview: () => Promise<void>
-  blockers: WorkFinishBlocker[]
-  openTodos: () => void
+  finishCheck: React.ReactNode
+  summaryRef: React.RefObject<HTMLElement | null>
   updateStatus: (status: 'done' | 'in_progress') => Promise<void>
   workspace?: Workspace
   prs: WorkPrStatuses
@@ -113,6 +111,7 @@ export function WorkBoardDeliveryTab({
 }) {
   const t = useTranslate()
   const [editing, setEditing] = useState(false)
+  const openLink = useWorkLink()
   const stageLabels = workStageLabels(t, item.workflowPreset)
   const standard = item.workflowPreset === 'standard'
   const groups = [
@@ -141,15 +140,7 @@ export function WorkBoardDeliveryTab({
   return (
     <div className="grid divide-y text-xs">
       <section className="pb-3">
-        {!ended && (
-          <div className="mb-3">
-            <WorkBoardFinishCheck
-              blockers={blockers}
-              preset={item.workflowPreset}
-              openTodos={openTodos}
-            />
-          </div>
-        )}
+        {!ended && <div className="mb-3">{finishCheck}</div>}
         <div className="mb-2 flex items-center justify-between">
           <h3 className="font-semibold">{t('workBoard.delivery.stages', 'Stage checklist')}</h3>
           <div className="flex flex-wrap gap-1">
@@ -211,7 +202,7 @@ export function WorkBoardDeliveryTab({
         <h3 className={heading}>{t('workBoard.delivery.repos', 'Repository changes')}</h3>
         <WorkRepositoryStatusList item={item} workspace={workspace} />
       </section>
-      <section className="py-3">
+      <section ref={summaryRef} className="py-3">
         <div className="mb-2 flex items-center justify-between gap-1">
           <h3 className="font-semibold">
             {t('workBoard.delivery.summary', 'Delivery and acceptance')}
@@ -237,10 +228,7 @@ export function WorkBoardDeliveryTab({
                         <a
                           className="block break-all underline underline-offset-2"
                           href={url}
-                          onClick={(e) => {
-                            e.preventDefault()
-                            void openSystemHttpLink(url)
-                          }}
+                          onClick={(e) => openLink(e, url)}
                         >
                           {url} <ExternalLink aria-hidden className="inline size-3" />
                         </a>
@@ -269,7 +257,7 @@ export function WorkBoardDeliveryTab({
                   type="button"
                   key={url}
                   className="block break-all text-left underline"
-                  onClick={() => void openSystemHttpLink(url)}
+                  onClick={(e) => openLink(e, url)}
                 >
                   {t('workBoard.sentinel.candidate', 'Unverified PR')} {url}
                 </button>

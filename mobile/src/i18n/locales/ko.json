@@ -8,6 +8,7 @@
     "reviewAsNeeded": "필요할 때",
     "autoPilot": "자동 진행",
     "native": {
+      "history": "기록",
       "workflowPreset": "작업 프리셋",
       "presetStandard": "표준 요청",
       "presetQuickFix": "간단한 수정",

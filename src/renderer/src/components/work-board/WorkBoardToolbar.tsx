@@ -1,3 +1,4 @@
+import { cockpitShortcutTitle } from './use-cockpit-shortcuts'
 import { appStoreActions } from '@/store/actions'
 import {
   ChartBar,
@@ -38,6 +39,7 @@ export function WorkBoardToolbar({
   view,
   setView,
   query,
+  searchRef,
   setQuery,
   decisionCount,
   scheduleCount,
@@ -58,6 +60,7 @@ export function WorkBoardToolbar({
 }: {
   view: string
   setView: (view: string) => void
+  searchRef: React.RefObject<HTMLInputElement | null>
   query: string
   setQuery: (query: string) => void
   decisionCount: number
@@ -144,6 +147,15 @@ export function WorkBoardToolbar({
         </Tooltip>
       )}
       <Input
+        ref={searchRef}
+        title={
+          view === 'cockpit'
+            ? cockpitShortcutTitle(
+                t('workBoard.native.searchBoard', 'Search ID, title, version…'),
+                'Slash'
+              )
+            : undefined
+        }
         density="compact"
         aria-label={t('workBoard.native.search', 'Search')}
         placeholder={
@@ -204,7 +216,17 @@ export function WorkBoardToolbar({
         {focusCount > 0 && <Badge variant="warning">{focusCount}</Badge>}
       </Button>
       <div className="flex shrink-0 items-stretch rounded-md border border-border bg-background shadow-xs">
-        <Button size="toolbar" disabled={!loaded} variant="menu-launch" onClick={openIntake}>
+        <Button
+          size="toolbar"
+          title={
+            view === 'cockpit'
+              ? cockpitShortcutTitle(t('workBoard.intake.title', 'Quick intake'), 'KeyN')
+              : undefined
+          }
+          disabled={!loaded}
+          variant="menu-launch"
+          onClick={openIntake}
+        >
           <Plus />
           {t('workBoard.toolbar.new', 'New')}
         </Button>

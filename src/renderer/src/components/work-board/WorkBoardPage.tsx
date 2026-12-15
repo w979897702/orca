@@ -6,31 +6,27 @@ import {
 import { versionReviewActions } from './version-review-actions'
 import { WorkWaitingList } from './WorkWaitingList'
 import { WorkBoardDailyBriefDialog } from './WorkBoardDailyBriefDialog'
-import { releaseCalendarDay } from '../../../../shared/work-items/release-calendar'
-import { buildDailyBrief } from '../../../../shared/work-items/daily-brief'
 import { WorkBoardReleasesView } from './WorkBoardReleasesView'
 import { WorkBoardDirectoryDialog } from './WorkBoardDirectoryDialog'
 import { workSessionKey } from './work-board-session'
-import { VersionScope, boardVersions, useReleaseCalendar } from './work-board-release-calendar'
+import { useCommandBoard } from './use-command-board'
+import { adjacentCommandItem } from './work-board-command-items'
+import { VersionScope, useReleaseCalendar } from './work-board-release-calendar'
 import { WorkBoardToolbar } from './WorkBoardToolbar'
 import { scheduleDiffCount } from '../../../../shared/work-items/release-schedule'
 import { usePrPoll, useScheduleSentinel } from './work-board-sentinels'
-import { WorkBoardCommandList, useCockpitShortcuts } from './WorkBoardCommandList'
-import {
-  adjacentCommandItem,
-  commandOverview,
-  filterCommandItems,
-  visibleCommandItems
-} from './work-board-command-items'
+import { useCockpitShortcuts } from './use-cockpit-shortcuts'
+import { WorkBoardCommandList } from './WorkBoardCommandList'
 import { useCockpitSession } from './use-cockpit-session'
 import { usePinnedWork, usePinnedCollapse } from './use-pinned-work'
 import { Plus, Zap } from 'lucide-react'
 import { useWorkBoardDeviceConsole } from './WorkBoardDeviceConsoleDialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { useWorkBoardData } from './use-work-board-data'
-import { useEffect, useRef, useState } from 'react'
+import { useAppStore } from '@/store'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { withBoardUsage, type Item } from './work-board-rpc'
+import { withBoardUsage, trackBoardUsage, type Item } from './work-board-rpc'
 import { WorkBoardKanban } from './WorkBoardKanban'
 import { WorkBoardQuickIntakeDialog } from './WorkBoardQuickIntakeDialog'
 import { WorkBoardImportWorkspaceDialog } from './WorkBoardImportWorkspaceDialog'
@@ -58,12 +54,14 @@ export default function WorkBoardPage(props: {
   const [directory, setDirectory] = useState<'repositories' | 'workspaces'>()
   const [briefOpen, setBriefOpen] = useState(false)
   const navigation = useBoardNavigation(setView)
-  const { query, setQuery, selectedId, select, versionFilter, decisionsOnly } = navigation
+  const { query, setQuery, selectedId, select, decisionsOnly } = navigation
   const { pinnedIds, pinError, receivePins, pinRevision, placePin, removePin } = usePinnedWork()
   const { pinnedCollapsed, togglePinned } = usePinnedCollapse()
-  const [history, setHistory] = useState(false)
+  const { history, setHistory } = navigation
+  const searchRef = useRef<HTMLInputElement>(null)
+  const detailsRef = useRef<HTMLButtonElement>(null)
   const [listCollapsed, setListCollapsed] = useState(false)
-  const [drafts, setDrafts] = useState<Record<string, WorkDescriptionDraft>>({})
+  const draftCache = useRef(new Map<string, WorkDescriptionDraft>())
   const { data, error, refresh } = useWorkBoardData(active, receivePins, pinRevision)
   const firstStageRequest = useRef<string | null>(null)
   const [focusedChatWorkId, setFocusedChatWorkId] = useState<string>()
@@ -75,48 +73,48 @@ export default function WorkBoardPage(props: {
   const prError = usePrPoll(active, data?.snapshot.items, data?.prs, refresh)
   const cockpit = active && view === 'cockpit'
   const onExpandSidebar = useCockpitSidebar(cockpit)
-  const items = data?.snapshot.items ?? []
-  const { waitingRows, decisionCount } = commandOverview(items, pinnedIds, data?.prs ?? {})
-  const brief = buildDailyBrief({
-    items,
-    docWatch: data?.docWatch,
-    calendar: calendar.state,
-    dataReviewDispatches: data?.snapshot.dataReviewDispatches,
-    dataReviewAcks: data?.snapshot.dataReviewAcks,
-    prStatuses: data?.prs ?? {},
-    schedule: schedule.state,
-    today: releaseCalendarDay()
-  })
-  const versions = boardVersions(items, calendar.state)
-  const version = versions.some((v) => v.version === versionFilter) ? versionFilter : null
-  const openIntake = withBoardUsage('intake', () => setIntake(true))
-  const { needle, matching, groups, decisions } = filterCommandItems(
-    items,
-    query,
-    version,
-    data?.prs ?? {},
+  const command = useCommandBoard(
+    data,
+    calendar.state,
+    schedule.state,
+    navigation,
     pinnedIds,
-    decisionsOnly
+    pinnedCollapsed
   )
-  const visible = visibleCommandItems(groups, decisionsOnly, history, pinnedCollapsed)
-  const item =
-    groups.pinned.find((row) => row.id === selectedId) ??
-    visible.find((row) => row.id === selectedId) ??
-    visible[0]
-  if (cockpit && data && item?.id !== selectedId) {
-    select(item?.id)
-  }
+  const { items, waitingRows, decisionCount, brief, versions, version } = command
+  const { needle, matching, groups, decisions, visible, item } = command
+  const openIntake = withBoardUsage('intake', () => setIntake(true))
   function openFromBoard(workId: string) {
     const target = items.find((row) => row.id === workId)
     if (target && ['done', 'canceled'].includes(target.display?.status ?? target.status)) {
       setHistory(true)
     }
-    if (!target || (!visible.includes(target) && !groups.pinned.includes(target))) {
+    if (
+      !target ||
+      (!visible.includes(target) &&
+        !groups.pinned.includes(target) &&
+        (decisionsOnly || !groups.history.includes(target)))
+    ) {
       navigation.resetFilters(null)
     }
     select(workId)
     setView('cockpit')
   }
+  const jumpId = useAppStore((state) => state.pendingWorkBoardId)
+  const jump = useEffectEvent((id: string) => {
+    setBriefOpen(false)
+    setReleaseOpen(false)
+    setListCollapsed(false)
+    openFromBoard(id)
+    useAppStore.setState({ pendingWorkBoardId: undefined })
+  })
+  useLayoutEffect(() => {
+    if (active && jumpId && items.some((row) => row.id === jumpId)) {
+      jump(jumpId)
+    } else if (cockpit && data && item?.id !== selectedId) {
+      select(item?.id)
+    }
+  }, [active, jumpId, items, cockpit, data, item?.id, selectedId, select])
   const workspaceHost = useWorkBoardWorkspace(
     cockpit,
     item,
@@ -163,13 +161,28 @@ export default function WorkBoardPage(props: {
     select(target.id)
     return target.id
   }
-  useCockpitShortcuts(cockpit && !releaseOpen, move)
+  const { otherDecisions, next } = command
+  function nextDecision() {
+    openFromBoard(next.id)
+  }
+  useCockpitShortcuts(cockpit && !releaseOpen && !!data, move, {
+    Slash: () => searchRef.current?.select(),
+    KeyJ:
+      otherDecisions > 0
+        ? () => {
+            trackBoardUsage('next', 'hotkey')
+            nextDecision()
+          }
+        : undefined,
+    KeyD: item ? () => detailsRef.current?.click() : undefined,
+    KeyN: () => {
+      trackBoardUsage('intake', 'hotkey')
+      setIntake(true)
+    }
+  })
   if (!active) {
     return devices.dialog
   }
-  const decisionIndex = decisions.findIndex((row) => row.id === item?.id)
-  const otherDecisions = decisions.length - Number(decisionIndex !== -1)
-  const next = decisions[(decisionIndex + 1) % decisions.length]
   const waitingList = (
     <WorkWaitingList
       rows={waitingRows}
@@ -187,7 +200,7 @@ export default function WorkBoardPage(props: {
       className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
     >
       <WorkBoardToolbar
-        {...{ view, setView, query, setQuery, decisionCount, listCollapsed, refresh }}
+        {...{ view, setView, query, setQuery, searchRef, decisionCount, listCollapsed, refresh }}
         scheduleCount={scheduleDiffCount(schedule.state?.unreadDiff)}
         restoreList={() => setListCollapsed(false)}
         onExpandSidebar={onExpandSidebar}
@@ -252,21 +265,7 @@ export default function WorkBoardPage(props: {
                 <WorkBoardWorkbench
                   key={item.id}
                   {...{ data, item, otherDecisions }}
-                  nextDecision={() =>
-                    visible.includes(next) ? select(next.id) : openFromBoard(next.id)
-                  }
-                  draft={drafts[item.id]}
-                  setDraft={(draft) =>
-                    setDrafts((current) => {
-                      const next = { ...current }
-                      if (draft) {
-                        next[item.id] = draft
-                      } else {
-                        delete next[item.id]
-                      }
-                      return next
-                    })
-                  }
+                  {...{ nextDecision, draftCache, detailsRef }}
                   takeFirstStageRequest={() => {
                     if (firstStageRequest.current !== item.id) {
                       return false
@@ -355,6 +354,7 @@ export default function WorkBoardPage(props: {
       )}
       {data && intake && (
         <WorkBoardQuickIntakeDialog
+          initialVersion={versions.find((v) => v.version === version)?.label ?? null}
           repos={data.repos}
           close={() => setIntake(false)}
           open={async (workId, startFirst) => {
@@ -377,7 +377,6 @@ export default function WorkBoardPage(props: {
           repos={data.repos}
           imported={openImported}
           initial={create}
-          refresh={refresh}
           close={() => setCreate(undefined)}
         />
       )}

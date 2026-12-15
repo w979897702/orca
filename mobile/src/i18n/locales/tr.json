@@ -8,6 +8,7 @@
     "reviewAsNeeded": "Gerektiğinde",
     "autoPilot": "Otomatik pilot",
     "native": {
+      "history": "Geçmiş",
       "workflowPreset": "İş akışı",
       "presetStandard": "Standart istek",
       "presetQuickFix": "Küçük değişiklik",

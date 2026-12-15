@@ -16,6 +16,9 @@ export function MobileWorkBoardFilters({
   tools,
   query,
   setQuery,
+  history,
+  historyCount,
+  toggleHistory,
   decisionLabel,
   count,
   decisionsOnly,
@@ -29,6 +32,9 @@ export function MobileWorkBoardFilters({
   tools: import('react').ReactNode
   query: string
   setQuery: (query: string) => void
+  history: boolean
+  historyCount: number
+  toggleHistory: () => void
   decisionLabel: string
   count: number
   decisionsOnly: boolean
@@ -101,6 +107,17 @@ export function MobileWorkBoardFilters({
           selected={!selectedVersion}
           onPress={() => pickVersion(null)}
         />
+        {historyCount > 0 && (
+          <BoardPill
+            compact
+            label={t('workBoard.native.history', 'History') + ' (' + historyCount + ')'}
+            selected={history}
+            onPress={() => {
+              triggerSelection()
+              toggleHistory()
+            }}
+          />
+        )}
         {versions.map((v) => (
           <BoardPill
             compact

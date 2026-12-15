@@ -8,6 +8,7 @@
     "reviewAsNeeded": "必要に応じて",
     "autoPilot": "自動進行",
     "native": {
+      "history": "履歴",
       "workflowPreset": "作業プリセット",
       "presetStandard": "標準の依頼",
       "presetQuickFix": "軽微な修正",

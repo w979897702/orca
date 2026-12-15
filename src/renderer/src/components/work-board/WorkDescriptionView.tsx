@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import type { Item } from './work-board-rpc'
 export type WorkDescriptionDraft = {
   title: string
@@ -6,7 +8,7 @@ export type WorkDescriptionDraft = {
 }
 const brandIcons = { 'feishu.cn': '飞', 'figma.com': 'Fg', 'github.com': 'GH' } as const
 import { CommentMarkdownAsync } from '@/components/comment-markdown/comment-markdown-lazy'
-import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
+import { useWorkLink } from './WorkResourceLinks'
 
 type Block = { line: number } & (
   | { kind: 'text'; text: string }
@@ -49,6 +51,7 @@ function descriptionBlocks(description: string) {
   return blocks
 }
 export function WorkDescriptionView({ description }: { description: string }) {
+  const openLink = useWorkLink()
   return (
     <div className="min-w-0 text-sm leading-6 [overflow-wrap:anywhere]">
       {descriptionBlocks(description).map((block) => {
@@ -61,8 +64,7 @@ export function WorkDescriptionView({ description }: { description: string }) {
                 variant="document"
                 onLinkClick={(event, href) => {
                   if (href && /^https?:\/\//iu.test(href)) {
-                    event.preventDefault()
-                    void openSystemHttpLink(href)
+                    openLink(event, href)
                   }
                 }}
                 className="my-2 min-w-0 max-w-full [&_pre]:overflow-x-auto"
@@ -77,10 +79,7 @@ export function WorkDescriptionView({ description }: { description: string }) {
           <a
             key={block.line}
             href={block.url.href}
-            onClick={(e) => {
-              e.preventDefault()
-              void openSystemHttpLink(block.url.href)
-            }}
+            onClick={(e) => openLink(e, block.url.href)}
             title={block.url.href}
             className="flex min-w-0 items-center gap-2.5 border-b px-1.5 py-2 hover:bg-accent"
           >
@@ -102,4 +101,43 @@ export function WorkDescriptionView({ description }: { description: string }) {
       })}
     </div>
   )
+}
+
+export function useWorkDraft(
+  item: Item,
+  cache: React.RefObject<Map<string, WorkDescriptionDraft>>,
+  save: (value: Pick<Item, 'title' | 'description'>) => Promise<void>
+) {
+  const t = useTranslate()
+  const [draft, updateDraft] = useState(() => cache.current.get(item.id))
+  function setDraft(value: WorkDescriptionDraft | null) {
+    if (value) {
+      cache.current.set(item.id, value)
+    } else {
+      cache.current.delete(item.id)
+    }
+    updateDraft(value ?? undefined)
+  }
+  function editDescription() {
+    if (!draft) {
+      const original = { title: item.title, description: item.description }
+      setDraft({ ...original, original })
+    }
+  }
+  async function saveDraft() {
+    if (!draft) {
+      return
+    }
+    if (item.title !== draft.original.title || item.description !== draft.original.description) {
+      throw new Error(
+        t(
+          'workBoard.native.editConflict',
+          'The title or description has changed. Reopen the editor to use the latest version.'
+        )
+      )
+    }
+    await save({ title: draft.title, description: draft.description })
+    setDraft(null)
+  }
+  return { draft, setDraft, editDescription, saveDraft }
 }

@@ -77,10 +77,14 @@ export function useWorkActivity(item: Item, refresh: () => Promise<void>) {
   const [activity, setActivity] = useState<{ key: string; value: WorkActivity }>(),
     [error, setError] = useState<{ key: string; message: string }>()
   const key = item.orcaCoordinator
+  const id = item.id
+  const ended = item.status === 'done' || item.status === 'canceled'
+  const linked = JSON.stringify(item.orcaSessions?.map(workSessionKey).sort() ?? [])
   useEffect(() => {
     if (!key) {
       return
     }
+    const sessions = new Set<string>(JSON.parse(linked))
     let disposed = false
     let timer: ReturnType<typeof setTimeout>
     async function read() {
@@ -93,18 +97,15 @@ export function useWorkActivity(item: Item, refresh: () => Promise<void>) {
             }
             setActivity({ key: key!, value: next })
             setError(undefined)
-            if (item.status === 'done' || item.status === 'canceled') {
+            if (ended) {
               return
             }
             const missing = next.workers.filter(
-              (w) =>
-                w.sessionId &&
-                w.worktreeId &&
-                !item.orcaSessions?.some((s) => s.kind === w.kind && s.sessionId === w.sessionId)
+              (w) => w.sessionId && w.worktreeId && !sessions.has(`orca:${w.kind}:${w.sessionId}`)
             )
             for (const w of missing) {
               await boardRpc('sessions.link', {
-                id: item.id,
+                id,
                 kind: w.kind === 'chat' ? 'chat' : 'terminal',
                 sessionId: w.sessionId!,
                 worktreeId: w.worktreeId!,
@@ -132,7 +133,7 @@ export function useWorkActivity(item: Item, refresh: () => Promise<void>) {
       disposed = true
       clearTimeout(timer)
     }
-  }, [item, key, refresh])
+  }, [id, key, ended, linked, refresh])
   return {
     activity: activity && activity.key === key ? activity.value : undefined,
     error: error && error.key === key ? error.message : ''

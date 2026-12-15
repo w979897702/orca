@@ -8,6 +8,7 @@
     "reviewAsNeeded": "По необходимости",
     "autoPilot": "Автопилот",
     "native": {
+      "history": "История",
       "workflowPreset": "Тип задачи",
       "presetStandard": "Стандартный запрос",
       "presetQuickFix": "Небольшая правка",
