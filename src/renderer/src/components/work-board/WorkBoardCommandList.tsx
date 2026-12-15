@@ -83,6 +83,7 @@ export function WorkBoardCommandList({
   runPreReviewRegression,
   openReadiness,
   history,
+  more,
   toggleHistory,
   selected,
   select,
@@ -108,6 +109,7 @@ export function WorkBoardCommandList({
   setVersion: (key: string | null) => void
   toggleDecisions: () => void
   history: boolean
+  more: () => void
   toggleHistory: () => void
   selected?: string
   select: (id: string) => void
@@ -318,14 +320,21 @@ export function WorkBoardCommandList({
                 <Cleanup compact refresh={refresh} />
               </div>
               {history &&
-                groups.history.map((item) => (
-                  <CommandRow
-                    key={item.id}
-                    onPin={(id) => placePin(id, null, false)}
-                    {...{ item, prs, select }}
-                    selected={item.id === selected}
-                  />
-                ))}
+                groups.history
+                  .filter((i) => !i.summaryOnly)
+                  .map((item) => (
+                    <CommandRow
+                      key={item.id}
+                      onPin={(id) => placePin(id, null, false)}
+                      {...{ item, prs, select }}
+                      selected={item.id === selected}
+                    />
+                  ))}
+              {history && groups.history.some((i) => i.summaryOnly) && (
+                <Button size="xs" variant="ghost-inset" onClick={more}>
+                  {t('gitGraph.loadMore', 'Load more')}
+                </Button>
+              )}
             </section>
           )}
         </div>

@@ -66,10 +66,15 @@ export function useInboxNavigation(
   useLayoutEffect(() => {
     if (active && jumpId && items.some((row) => row.id === jumpId)) {
       jump(jumpId)
-    } else if (cockpit && loaded && item?.id !== selectedId) {
+    } else if (
+      cockpit &&
+      loaded &&
+      item?.id !== selectedId &&
+      !visible.some((i) => i.id === selectedId && i.summaryOnly)
+    ) {
       select(item?.id)
     }
-  }, [active, jumpId, items, cockpit, loaded, item?.id, selectedId, select])
+  }, [active, jumpId, items, visible, cockpit, loaded, item?.id, selectedId, select])
   function move(step: number, fromId?: string) {
     const target = adjacentCommandItem(visible, fromId ?? item?.id, step)
     if (!target) {

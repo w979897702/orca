@@ -1,3 +1,4 @@
+import { invalidateGitStatusReads } from '../../../git/source-control/git-read-cache-invalidation'
 import * as path from 'node:path'
 import type { Event as WatcherEvent } from '@parcel/watcher'
 import { isWindowsAbsolutePathLike } from '../../../../shared/file-access/cross-platform-path'
@@ -20,12 +21,14 @@ export function observeLocalWatcherEvents(observer: LocalWatcherEventObserver): 
 }
 
 export function notifyLocalWatcherEvents(root: WatchedRoot, events: readonly WatcherEvent[]): void {
+  invalidateGitStatusReads([root.rootPath])
   for (const observer of observers) {
     observer.onEvents(root, events)
   }
 }
 
 export function notifyLocalWatcherInterrupted(root: WatchedRoot): void {
+  invalidateGitStatusReads([root.rootPath])
   for (const observer of observers) {
     observer.onInterrupted(root)
   }

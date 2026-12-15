@@ -43,6 +43,7 @@ export type MobileWorkBoardProps = import('./doc-watch-actions').MobileSentinelA
     items: readonly MobileWorkBoardItem[]
     loading: boolean
     error: string | null
+    onPage?: (page: import('../../../src/shared/work-items/mobile-work-board').BoardPage) => void
     onRefresh: () => void
     workflowActions?: WorkBoardWorkflowActions
     onCreate: CreateWork

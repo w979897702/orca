@@ -1,3 +1,4 @@
+import { archivedSessionTarget } from '../../../../work-board/archived-session-wake'
 import { structuredAgentSessionSendBlock } from '../../../../native-chat/agent-session-wire/operations/structured-agent-session-send-preparation'
 import {
   canResumeEvictedIdleChat,
@@ -136,6 +137,10 @@ export function createStructuredMailboxPointerHost(
   owner?: StructuredMailOwner
 ): StructuredMailboxPointerHost {
   return {
+    async archived(id) {
+      const host = getStructuredAgentSessionHost()
+      return host ? archivedSessionTarget(host.deps, id) : null
+    },
     narrowBatch: owner?.narrowBatch,
     mailHeld: owner?.mailHeld,
     async observeMail(attempt) {

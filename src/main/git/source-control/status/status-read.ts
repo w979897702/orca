@@ -19,6 +19,7 @@ import { readIndexRowsPastLimit } from './status-index-past-limit'
 import { waitForIndexLockRelease } from './status-index-lock-wait'
 import { findExistingWorktreeSymlinkPaths } from '../../worktrees/content-paths/worktree-symlink-detection'
 import type { GetStatusOptions } from './get-status-options'
+import { backgroundStatus } from './background-status-cache'
 import { statusReadLeaseOwner } from '../git-read-cache-invalidation'
 import { readRebaseIndexObservation } from '../mutations/rebase-index-observation'
 import { detectConflictOperation } from '../mutations/git-conflict-operation'
@@ -48,14 +49,21 @@ export async function getStatus(
 ): Promise<GitStatusResult> {
   // Reads preserve diff caches; mutations invalidate them and settled entries also validate input stamps.
   const cacheKey = getStatusReadKey(worktreePath, options)
-  return statusReadLeaseOwner.lease(cacheKey, options.signal, (sharedSignal) =>
-    withRepositoryGitCause(
-      worktreePath,
-      options,
-      { family: 'status', reason: 'status-read', cache: 'miss' },
-      () => runGetStatus(worktreePath, { ...options, signal: sharedSignal })
-    )
-  )
+  return statusReadLeaseOwner.lease(cacheKey, options.signal, (sharedSignal) => {
+    const load = () =>
+      withRepositoryGitCause(
+        worktreePath,
+        options,
+        { family: 'status', reason: 'status-read', cache: 'miss' },
+        () => runGetStatus(worktreePath, { ...options, signal: sharedSignal })
+      )
+    // 只有空闲安全轮询同时设置后台优先级和行统计复用。清理检查与切分支各只设置其中一项。
+    return options.admissionTier === 'background' &&
+      options.reuseLineStats &&
+      !options.bypassEffectiveUpstreamNegativeCache
+      ? backgroundStatus(cacheKey, load)
+      : load()
+  })
 }
 
 // Led by the worktree's line-stats key so an outside change can detach just that checkout's reads.

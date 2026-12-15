@@ -1,6 +1,6 @@
 import { normalizeVersionKey } from '../../shared/work-items/release-calendar.ts'
 import path from 'node:path'
-import { readFileSync } from 'node:fs'
+import { cachedJson } from './board-file-cache.mjs'
 import { writeAtomically } from './atomic-text-file.mjs'
 
 export function workBoardPrefs(directory, workItems) {
@@ -9,24 +9,16 @@ export function workBoardPrefs(directory, workItems) {
     const existing = new Set(rows.map((item) => item.id))
     return [...new Set(ids.filter((id) => existing.has(id)))]
   }
-  function read() {
-    try {
-      return JSON.parse(readFileSync(prefsPath, 'utf8'))
-    } catch (error) {
-      if (error.code === 'ENOENT') {
-        return { pinnedWorkIds: [] }
-      }
-      throw error
-    }
-  }
+  const { read, invalidate } = cachedJson(prefsPath, () => ({ pinnedWorkIds: [] }))
   function update(patch) {
     writeAtomically(prefsPath, JSON.stringify({ ...read(), ...patch }), 0o600)
+    invalidate()
   }
   return {
-    getPinnedWorkIds(rows = workItems.getSnapshot().items) {
+    getPinnedWorkIds(rows = workItems.getSnapshot({ summary: true }).items) {
       return normalizePins(read().pinnedWorkIds, rows)
     },
-    getBoardPreferences(rows = workItems.getSnapshot().items) {
+    getBoardPreferences(rows = workItems.getSnapshot({ summary: true }).items) {
       const {
         pinnedWorkIds,
         dataReviewDispatches = {},
@@ -72,7 +64,7 @@ export function workBoardPrefs(directory, workItems) {
       return dataReviewAcks
     },
     setPinnedWorkIds(ids) {
-      const pinnedWorkIds = normalizePins(ids, workItems.getSnapshot().items)
+      const pinnedWorkIds = normalizePins(ids, workItems.getSnapshot({ summary: true }).items)
       update({ pinnedWorkIds })
       return pinnedWorkIds
     },

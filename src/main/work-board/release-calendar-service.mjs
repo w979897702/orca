@@ -1,5 +1,5 @@
 import { runWorkBoardCommand } from './work-board-command.mjs'
-import { readFileSync } from 'node:fs'
+import { cachedJson } from './board-file-cache.mjs'
 import path from 'node:path'
 import { writeAtomically } from './atomic-text-file.mjs'
 import {
@@ -133,24 +133,18 @@ async function readVersions(read, id, now) {
 export class ReleaseCalendarService {
   constructor(directory, read = readLark) {
     this.filename = path.join(directory, 'release-calendar.json')
+    this.file = cachedJson(this.filename, () => ({
+      calendars: [],
+      health: { status: 'unconfigured' },
+      feishuVersions: [],
+      manualVersions: []
+    }))
     this.read = read
     this.syncing = undefined
   }
 
   stored() {
-    try {
-      return JSON.parse(readFileSync(this.filename, 'utf8'))
-    } catch (error) {
-      if (error.code !== 'ENOENT') {
-        throw error
-      }
-      return {
-        calendars: [],
-        health: { status: 'unconfigured' },
-        feishuVersions: [],
-        manualVersions: []
-      }
-    }
+    return this.file.read()
   }
 
   state({ feishuVersions, ...stored }) {
@@ -169,6 +163,7 @@ export class ReleaseCalendarService {
   update(patch) {
     const stored = { ...this.stored(), ...patch }
     writeAtomically(this.filename, `${JSON.stringify(stored, null, 2)}\n`, 0o600)
+    this.file.invalidate()
     return this.state(stored)
   }
 

@@ -152,6 +152,15 @@ export class StructuredMailStartRetry {
     }
   }
 
+  pause(mailboxHandle: string, sessionId: string) {
+    const state = this.states.get(mailboxHandle)
+    if (state?.sessionId !== sessionId) {
+      return
+    }
+    this.clearTimer(mailboxHandle)
+    state.deadline = state.mode === 'rejected' ? 0 : null
+  }
+
   forget(mailboxHandle: string): void {
     this.states.delete(mailboxHandle)
     this.clearTimer(mailboxHandle)

@@ -18,16 +18,13 @@ import {
   trackMobileUsage,
   useTrackBoardVisit
 } from '../../work-board/feature-usage'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useWorkBoardRefresh } from './use-work-board-refresh'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  mobileWorkBoardReviewResult,
-  mobileWorkBoardSnapshot
-} from '../../../../src/shared/work-items/mobile-work-board'
+import { mobileWorkBoardReviewResult } from '../../../../src/shared/work-items/mobile-work-board'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { isRpcDeliveryUnknown } from '../../transport/rpc/rpc-delivery-ambiguity'
-import { isMobileMethodUnavailableError } from '../../transport/rpc/mobile-method-unavailable'
+import { useBoardSnapshot } from './use-board-snapshot'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { MobileWorkBoard } from '../../work-board/MobileWorkBoard'
 
@@ -60,44 +57,7 @@ export default function HostWorkBoard({
   // subscribed 由主机页的 useFocusEffect 驱动，嵌入式列表则跟随挂载状态。
   const active = subscribed && connected && !authFailed && Boolean(client)
   useTrackBoardVisit(subscribed, active, client)
-  const manualRefresh = useRef(false)
-  const board = useQuery({
-    queryKey: ['work-board', hostId],
-    queryFn: async () => {
-      if (!client) {
-        throw new Error(t('common.waitingForHost', 'Waiting for host…'))
-      }
-      const refresh = manualRefresh.current
-      manualRefresh.current = false
-      const reply = await client.sendRequest(
-        'mobileRelay.workBoard',
-        refresh ? { refresh } : undefined,
-        {
-          failWhenDisconnected: true
-        }
-      )
-      if (!reply.ok) {
-        throw new Error(
-          isMobileMethodUnavailableError(reply.error.code, reply.error.message)
-            ? t('components.protocolBlockScreen.updateDesktopTitle', 'Update Orca on this host')
-            : reply.error.message
-        )
-      }
-      const snapshot = mobileWorkBoardSnapshot.parse(reply.result)
-      if (snapshot.unreadScopeVersion) {
-        void cache.invalidateQueries(
-          { queryKey: ['work-board-unread', hostId, snapshot.unreadScopeVersion] },
-          { cancelRefetch: false }
-        )
-      }
-      return snapshot
-    },
-    enabled: active,
-    staleTime: 0,
-    refetchOnWindowFocus: true,
-    retry: false,
-    refetchInterval: 30_000
-  })
+  const { board, manualRefresh, setPage } = useBoardSnapshot(client, hostId, active)
   const inbox = useWorkInboxCache(hostId, board.data, connected && !authFailed)
   const unreadScopeVersion = board.data?.unreadScopeVersion
   const unreadKey = ['work-board-unread', hostId, unreadScopeVersion] as const
@@ -267,6 +227,7 @@ export default function HostWorkBoard({
     <MobileBoardUsage.Provider value={client}>
       <MobileWorkBoard
         {...(authFailed ? {} : inbox)}
+        onPage={setPage}
         key={hostId}
         {...{ hostId, hostName, unreadIds, selectedItemId }}
         disconnected={!connected}

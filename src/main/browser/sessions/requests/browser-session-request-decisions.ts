@@ -1,3 +1,4 @@
+import { requestTiming } from './browser-navigation-timing'
 import {
   reportBrowserSessionWebRequest,
   type ObservedWebRequestDetails
@@ -94,7 +95,14 @@ export function answerBrowserSessionBeforeRequest(
   details: Electron.OnBeforeRequestListenerDetails,
   callback: (response: Electron.CallbackResponse) => void
 ): void {
+  const mark = (phase: string) => {
+    if (details.resourceType === 'mainFrame') {
+      requestTiming(session, details.id, phase)
+    }
+  }
+  mark('policy.enter')
   const answer = (response: Electron.CallbackResponse): void => {
+    mark(response.cancel ? 'policy.cancel' : 'policy.exit')
     noteBlockedMainFrame(details, response)
     callback(response)
   }
@@ -105,11 +113,11 @@ export function answerBrowserSessionBeforeRequest(
     warn('onBeforeRequest', error)
   }
   if (decision === null) {
-    callback({})
+    answer({})
   } else if ('then' in decision) {
     decision.then(answer, (error: unknown) => {
       warn('onBeforeRequest', error)
-      callback({})
+      answer({})
     })
   } else {
     answer(decision)

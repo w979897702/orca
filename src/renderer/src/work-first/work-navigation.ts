@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
+import { SEAM_WORKSPACE_RECORD_FIELDS } from '@/store/workspace-layout/seam-record-fields'
 import { useAppStore } from '@/store'
 import { selectActiveTabForWorktree } from '@/store/slices/tabs/active-tab-selection'
 import { worktreeGitCopyHostId } from '@/lib/workspace/ownership/worktree-git-copy'
@@ -175,8 +176,7 @@ export function createWorkNavigation(primary: WorkLocation) {
               'activeWorkspaceKey',
               'activeWorkspaceExecutionHostId',
               'activeWorktreeId',
-              'activeGroupIdByWorktree',
-              'groupsByWorktree'
+              ...SEAM_WORKSPACE_RECORD_FIELDS
             ],
             () => {
               if (start !== snapshot()) {

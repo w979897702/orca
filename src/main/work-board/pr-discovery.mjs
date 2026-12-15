@@ -86,8 +86,8 @@ export class PrDiscovery {
     }
   }
 
-  decorate(items) {
-    const { groups, registered } = groupBranches(items, this.store)
+  decorate(items, store = this.store) {
+    const { groups, registered } = groupBranches(items, store)
     const results = new Map()
     for (const { key, owners } of groups.values()) {
       const entry = this.cache[key]

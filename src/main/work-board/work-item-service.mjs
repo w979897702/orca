@@ -128,8 +128,8 @@ export class WorkItemService {
     this.syncItem = syncItem
   }
 
-  getSnapshot() {
-    return this.store.getSnapshot()
+  getSnapshot(options) {
+    return this.store.getSnapshot(options)
   }
 
   getItem(id) {

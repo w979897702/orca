@@ -1,9 +1,11 @@
+import { syncHealth, batchHealth, type SourceHealth } from './mobile-work-source-health'
 import { projectSessions } from './mobile-work-sessions'
 import { workPrUrls, parseGitHubPrUrl } from '../../../../../shared/work-items/pr-status'
 import { isDeepStrictEqual } from 'node:util'
 import type { WorkUnreadTarget } from '../../../../../shared/work-items/work-board-session'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 import {
+  type BoardPage,
   mobileWorkBoardItem,
   mobileLinkedSession,
   mobileWorkBoardSnapshot,
@@ -64,51 +66,32 @@ export const unreadScopes = new WeakMap<
   { targets: WorkUnreadTarget[]; version: number }
 >()
 
-type SourceHealth = NonNullable<z.infer<typeof mobileWorkBoardSnapshot>['sourceHealth']>
 const attempts = new WeakMap<RpcContext['runtime'], Map<string, number>>()
-const syncState = lazyZodSchema(() =>
-  z.object({
-    lastSyncedAt: z.string().optional(),
-    lastAttemptedAt: z.string().optional(),
-    health: z.object({ status: z.string(), message: z.string().optional() }).optional()
-  })
-)
-
-function syncHealth(value: unknown): SourceHealth[string] {
-  const { lastSyncedAt, lastAttemptedAt, health } = syncState.parse(value)
-  return {
-    status:
-      health?.status === 'unconfigured'
-        ? 'unconfigured'
-        : !health || health.status === 'ready'
-          ? 'ready'
-          : 'error',
-    lastSuccessAt: lastSyncedAt,
-    lastAttemptedAt,
-    lastError: health?.message
-  }
-}
-
-function batchHealth(rows: SourceHealth[string][]): SourceHealth[string] {
-  const failed = rows.find((r) => r.status === 'error')
-  return {
-    status: failed ? 'error' : rows.length ? 'ready' : 'unconfigured',
-    lastError: failed?.lastError,
-    lastSuccessAt: (failed ? [failed] : rows)
-      .flatMap((r) => r.lastSuccessAt ?? [])
-      .sort()
-      .at(-1),
-    lastAttemptedAt: rows
-      .flatMap((r) => r.lastAttemptedAt ?? [])
-      .sort()
-      .at(-1)
-  }
-}
-
-export async function readBoard(params: { refresh?: boolean } | undefined, context: RpcContext) {
+export async function readBoard(params: BoardPage | undefined, context: RpcContext) {
   const sourceHealth: SourceHealth = {}
+
+  const base = params?.mode
+    ? await workBoardCall(context, 'snapshot', { ...params, mobile: true })
+    : undefined
+  const sources = base
+    ? z
+        .object({
+          sources: z.record(
+            z.string(),
+            z.object({ value: z.unknown().optional(), error: z.string().optional() })
+          )
+        })
+        .parse(base).sources
+    : undefined
   async function source<T>(name: string, parse: (v: unknown) => T) {
     try {
+      if (sources) {
+        const { error, value } = sources[name]
+        if (error) {
+          throw new Error(error)
+        }
+        return parse(value)
+      }
       return parse(await workBoardCall(context, `${name}.get`))
     } catch (error) {
       sourceHealth[name] = {
@@ -129,7 +112,7 @@ export async function readBoard(params: { refresh?: boolean } | undefined, conte
     releaseDate: z.object({ from: z.string().optional(), to: z.string().optional() }).optional()
   })
   const [snapshot, calendar, prStatuses, docWatch, changes] = await Promise.all([
-    workBoardCall(context, 'list', { includeStageContext: true }),
+    base ? Promise.resolve(base) : workBoardCall(context, 'list', { includeStageContext: true }),
     source('calendar', (v) => {
       sourceHealth.calendar = syncHealth(v)
       return mobileWorkBoardSnapshot.shape.calendar.unwrap().parse(v)

@@ -1,3 +1,4 @@
+import { DesktopBoardRead } from '../../../../../shared/work-items/mobile-work-board'
 import { WORK_BOARD_USAGE_CALENDAR_METHODS } from './work-board-usage-calendar-methods'
 import { recordUsage } from '../work-board/record-usage'
 
@@ -70,8 +71,8 @@ export const WORK_BOARD_METHODS = [
     name: 'workBoard.list',
     permission: 'workspace',
     share: 'not-shared',
-    params: null,
-    handler: async (_p, c) => workBoardCall(c, 'list')
+    params: DesktopBoardRead,
+    handler: async (p, c) => (p?.mode ? workBoardCall(c, 'snapshot', p) : workBoardCall(c, 'list'))
   }),
   defineMethod({
     name: 'workBoard.get',

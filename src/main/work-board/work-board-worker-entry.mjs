@@ -35,6 +35,7 @@ const operations = new Set([
   'importDirectWorks',
   'listImportableWorkspaces',
   'list',
+  'snapshot',
   'setDataReviewAck',
   'setPinnedWorkIds',
   'setMobilePinnedCollapsed',
@@ -112,42 +113,69 @@ parentPort.on('message', (request) => {
     if (operation === 'usage.flush') {
       return usage.flush()
     }
-    opening ??= openWorkBoard(workerData.userData, host, workerData.options, usage).catch(
-      (error) => {
+    opening ??= openWorkBoard(workerData.userData, host, workerData.options, usage)
+      .then((board) => {
+        setTimeout(() => board.maintenance.start(), 1000).unref()
+        return board
+      })
+      .catch((error) => {
         opening = undefined
         throw error
-      }
-    )
+      })
     const board = await opening
-    if (
-      operation === 'runPreReviewRegression' ||
-      operation === 'runFactAudit' ||
-      operation === 'runDataReview'
-    ) {
-      return board[operation](...args, (id, instruction) =>
-        callWorkBoardPort(request.reply, 'dispatch', [id, instruction])
+    const write =
+      ![
+        'snapshot',
+        'get',
+        'list',
+        'listImportableWorkspaces',
+        'coordinatorChoices',
+        'readDeliveryImage'
+      ].includes(operation) &&
+      !/\.(get|getJob|getSettings|getWorkspace|list|listRepositories|listTodos|listTodoDrafts|listWorkspaces|readContext|preview)$/.test(
+        operation
       )
+    if (write) {
+      board.invalidate()
     }
-    if (operation === 'openCoordinator') {
-      const [id, selected, reviewCompletedWork] = args
-      return board.openCoordinator(
-        id,
-        selected,
-        (worktree, route) => callWorkBoardPort(request.reply, 'launch', [worktree, route]),
-        reviewCompletedWork
-      )
+    try {
+      return await dispatch(board, operation, args, request)
+    } finally {
+      if (write) {
+        board.invalidate()
+      }
     }
-    if (operation === 'move') {
-      return board.environments.syncItem(board.workItems.moveItem(...args))
-    }
-    if (operation === 'update') {
-      return board.workItems.updateItem(...args)
-    }
-    if (!operations.has(operation)) {
-      throw new Error('未知的任务中心操作')
-    }
-    const [group, nested] = operation.split('.')
-    const target = nested ? board[group] : board
-    return target[nested ?? group](...args)
   })
 })
+async function dispatch(board, operation, args, request) {
+  if (
+    operation === 'runPreReviewRegression' ||
+    operation === 'runFactAudit' ||
+    operation === 'runDataReview'
+  ) {
+    return board[operation](...args, (id, instruction) =>
+      callWorkBoardPort(request.reply, 'dispatch', [id, instruction])
+    )
+  }
+  if (operation === 'openCoordinator') {
+    const [id, selected, reviewCompletedWork] = args
+    return board.openCoordinator(
+      id,
+      selected,
+      (worktree, route) => callWorkBoardPort(request.reply, 'launch', [worktree, route]),
+      reviewCompletedWork
+    )
+  }
+  if (operation === 'move') {
+    return board.environments.syncItem(board.workItems.moveItem(...args))
+  }
+  if (operation === 'update') {
+    return board.workItems.updateItem(...args)
+  }
+  if (!operations.has(operation)) {
+    throw new Error('未知的任务中心操作')
+  }
+  const [group, nested] = operation.split('.')
+  const target = nested ? board[group] : board
+  return target[nested ?? group](...args)
+}

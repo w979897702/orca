@@ -19,7 +19,10 @@ import type {
   RpcParams
 } from '../../../../shared/rpc-contract/rpc-params-catalog.generated'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
-import type { MobileWorkBoardItem } from '../../../../shared/work-items/mobile-work-board'
+import type {
+  BoardPage,
+  MobileWorkBoardItem
+} from '../../../../shared/work-items/mobile-work-board'
 import type { WorkflowPreset, CrossReviewMode } from '../../../../shared/work-items/workflow-preset'
 
 import type { WorkDeliverySummary } from '../../../../shared/work-items/workflow-delivery'
@@ -36,6 +39,8 @@ export type Item = Pick<
   | 'waitingPrompts'
   | 'prDiscovery'
 > & {
+  summaryOnly?: boolean
+  repos?: string[]
   docWatch?: DocWatchSnapshot
   description: string
   groupName: string | null
@@ -181,6 +186,13 @@ type BoardResults = {
   get: { item: Item; workspace: Workspace | null; sessionAgents: Choice[] }
   'pins.set': { pinnedWorkIds: string[] }
   list: {
+    spaces: Workspace[]
+    settings: BoardResults['settings']
+    repos: Repository[]
+    sources: {
+      pr: { value?: WorkPrStatuses; error?: string }
+      docWatch: { value?: DocWatchSnapshot; error?: string }
+    }
     dataReviewDispatches?: DataReviewDispatches
     dataReviewAcks: DataReviewAcks
     pinnedWorkIds: string[]
@@ -218,30 +230,28 @@ export function boardRpc<M extends Method>(
   )
 }
 
-export async function loadBoard() {
-  const sourceErrors: string[] = []
-  function fallback<T>(value: T) {
-    return (error: unknown) => {
-      sourceErrors.push(String(error))
-      return value
-    }
-  }
-  const [snapshot, spaces, repos, settings, prs, docWatch] = await Promise.all([
-    boardRpc('list'),
-    boardRpc('workspace.list'),
-    boardRpc('repositories.list'),
-    boardRpc('settings'),
-    boardRpc('pr.get').catch(fallback<WorkPrStatuses>({})),
-    boardRpc('docWatch.get').catch(fallback<DocWatchSnapshot>({ entries: [] }))
+export async function loadBoard(page: BoardPage, directory: boolean) {
+  const [result, managed] = await Promise.all([
+    boardRpc('list', { ...page, mode: 'summary' }),
+    directory ? boardRpc('workspace.list') : undefined
   ])
-  const items: Item[] = snapshot.items.map((item) => ({
-    ...item,
-    docWatch: { entries: docWatch.entries.filter((e) => e.workId === item.id) }
-  }))
+  const { spaces, repos, settings, sources, ...snapshot } = result
+  const sourceErrors = [sources.pr.error, sources.docWatch.error].filter(Boolean)
+  const prs = sources.pr.value ?? {}
+  const docWatch = sources.docWatch.value ?? { entries: [] }
+  const byWork = Map.groupBy(docWatch.entries, (e) => e.workId)
+  const items = snapshot.items.map((item) =>
+    item.summaryOnly
+      ? item
+      : {
+          ...item,
+          docWatch: { entries: byWork.get(item.id) ?? [] }
+        }
+  )
   return {
     sourceError: sourceErrors.join(' · '),
     snapshot: { ...snapshot, items },
-    spaces: [...spaces.active, ...spaces.archived],
+    spaces: managed ? [...managed.active, ...managed.archived] : spaces,
     repos,
     settings,
     prs,

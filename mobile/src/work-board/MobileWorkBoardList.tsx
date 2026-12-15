@@ -126,6 +126,7 @@ function TaskCard({
   )
 }
 export function MobileWorkBoardList({
+  more,
   waitingList,
   entries,
   pinnedCollapsed,
@@ -135,6 +136,7 @@ export function MobileWorkBoardList({
   bottomInset,
   ...actions
 }: CardActions & {
+  more?: () => void
   waitingList?: React.ReactElement | null
   pinnedCollapsed: boolean
   togglePinned?: () => void
@@ -150,7 +152,9 @@ export function MobileWorkBoardList({
   return (
     <FlatList
       ListHeaderComponent={waitingList ?? undefined}
-      data={entries}
+      onEndReached={entries.some((i) => 'id' in i && i.summaryOnly) ? more : undefined}
+      onEndReachedThreshold={0.3}
+      data={entries.filter((i) => !('id' in i && i.summaryOnly))}
       keyExtractor={(entry) =>
         'tiles' in entry ? 'tiles:' + entry.tiles[0].id : 'id' in entry ? entry.id : entry.group
       }

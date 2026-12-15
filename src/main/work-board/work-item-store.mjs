@@ -1,4 +1,5 @@
-import { currentItemContext, mapItem } from './work-item-row.mjs'
+import { assemble, boardItems, boardSummaries } from './board-item-rows.mjs'
+import { currentItemContext } from './work-item-row.mjs'
 import {
   createItem,
   setStage,
@@ -89,7 +90,7 @@ export class WorkItemStore {
     return `WORK-${value}`
   }
 
-  #purgeDeletedItems() {
+  purgeDeletedItems() {
     const cutoff = new Date(Date.now() - WORK_ITEM_PURGE_AFTER_MS).toISOString()
     this.transaction(() => {
       for (const row of this.db
@@ -109,15 +110,6 @@ export class WorkItemStore {
         `SELECT * FROM work_items WHERE (id = ? OR identifier = ?) ${includeDeleted ? '' : 'AND deleted_at IS NULL'}`
       )
       .get(id, id)
-  }
-
-  #threadIds(itemId) {
-    return this.db
-      .prepare(
-        'SELECT thread_id FROM work_item_threads WHERE work_item_id = ? ORDER BY sort_order, thread_id'
-      )
-      .all(itemId)
-      .map((row) => row.thread_id)
   }
 
   orderedItemIds(status, excludedId = null) {
@@ -255,58 +247,8 @@ export class WorkItemStore {
     return owner?.work_item_id === row.id ? 'exclusive' : 'legacy-shared'
   }
 
-  #mapItem(row, threadIds = this.#threadIds(row.id)) {
-    const item = mapItem(row, threadIds, this.#workspaceBinding(row))
-    const summary = (id) => {
-      const target = this.itemRow(id, { includeDeleted: true })
-      return {
-        id,
-        identifier: target?.identifier || id,
-        title: target?.title || '工作项已清理',
-        status: target?.status || null,
-        unavailable: !target || Boolean(target.deleted_at)
-      }
-    }
-    const execution = this.db
-      .prepare('SELECT binding_json FROM work_item_executions WHERE work_item_id = ?')
-      .get(row.id)
-    const savedBinding = execution?.binding_json ? JSON.parse(execution.binding_json) : null
-    const bindings = Array.isArray(savedBinding) ? savedBinding : savedBinding ? [savedBinding] : []
-    const contextLayer = this.contexts.metadata(row)
-    const orcaSessions = this.db
-      .prepare(`SELECT kind, session_id AS sessionId, worktree_id AS worktreeId, title, created_at AS createdAt
-      FROM work_item_orca_sessions WHERE work_item_id = ? ORDER BY created_at DESC`)
-      .all(row.id)
-    const coordinator = this.db
-      .prepare('SELECT session_key FROM work_item_orca_coordinators WHERE work_item_id=?')
-      .get(row.id)
-    const todos = this.db
-      .prepare(
-        'SELECT COUNT(*) AS total, COUNT(*) - COUNT(completed_at) AS pending FROM work_item_todos WHERE work_item_id = ?'
-      )
-      .get(row.id)
-    return {
-      ...item,
-      ...(coordinator ? { orcaCoordinator: coordinator.session_key } : {}),
-      ...(orcaSessions.length ? { orcaSessions } : {}),
-      todoCount: Number(todos.pending),
-      todoTotal: Number(todos.total),
-      contentFingerprint: contextLayer.fingerprint,
-      contextLayer,
-      blockedBy: this.db
-        .prepare(
-          'SELECT dependency_id FROM work_item_dependencies WHERE work_item_id = ? ORDER BY dependency_id'
-        )
-        .all(row.id)
-        .map((entry) => summary(entry.dependency_id)),
-      blocks: this.db
-        .prepare(
-          'SELECT work_item_id FROM work_item_dependencies WHERE dependency_id = ? ORDER BY work_item_id'
-        )
-        .all(row.id)
-        .map((entry) => summary(entry.work_item_id)),
-      execution: { bindings, binding: bindings.length === 1 ? bindings[0] : null }
-    }
+  #mapItem(row) {
+    return assemble(this, '?', [row.id], new Map([[row.id, row]]))[0]
   }
 
   replaceDependencies(itemId, ids) {
@@ -501,26 +443,8 @@ export class WorkItemStore {
     return this.getItem(id)
   }
 
-  getSnapshot() {
-    this.#purgeDeletedItems()
-    const threadIdsByItem = new Map()
-    for (const row of this.db
-      .prepare(
-        'SELECT work_item_id, thread_id FROM work_item_threads ORDER BY work_item_id, sort_order, thread_id'
-      )
-      .all()) {
-      const threadIds = threadIdsByItem.get(row.work_item_id) || []
-      threadIds.push(row.thread_id)
-      threadIdsByItem.set(row.work_item_id, threadIds)
-    }
-    const items = this.db
-      .prepare(`
-      SELECT * FROM work_items WHERE deleted_at IS NULL
-      ORDER BY CASE status WHEN 'todo' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'in_review' THEN 2 WHEN 'pending' THEN 3 WHEN 'done' THEN 4 ELSE 5 END,
-        sort_order, created_at, id
-    `)
-      .all()
-      .map((row) => this.#mapItem(row, threadIdsByItem.get(row.id) || []))
+  getSnapshot({ summary = false } = {}) {
+    const items = summary ? boardSummaries(this.db) : boardItems(this)
     return {
       items,
       groupOrders: Object.fromEntries(

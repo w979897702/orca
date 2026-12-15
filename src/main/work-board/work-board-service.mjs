@@ -1,3 +1,6 @@
+import { createBoardReader } from './board-read-model.mjs'
+import { boardMaintenance } from './board-maintenance.mjs'
+import { boardSpaces } from './board-workspaces.mjs'
 import { workResources } from './work-resources.mjs'
 import { createFeatureUsageService } from './feature-usage-service.mjs'
 import { createDocWatch } from './doc-watch-service.mjs'
@@ -71,9 +74,10 @@ export async function openWorkBoard(
       remove: (id) => host.deleteProjectHostSetup({ setupId: id, hostId: 'local', force: true })
     }
   })
-  const prefs = workBoardPrefs(path.dirname(store.databasePath), workItems)
-  const pr = new PrStatusService(path.dirname(store.databasePath), workItems, undefined, store)
-  const calendar = new ReleaseCalendarService(path.dirname(store.databasePath))
+  const directory = path.dirname(store.databasePath)
+  const prefs = workBoardPrefs(directory, workItems)
+  const pr = new PrStatusService(directory, workItems, undefined, store)
+  const calendar = new ReleaseCalendarService(directory)
   const locks = new Map()
   const source = createHash('sha256').update(path.resolve(store.databasePath)).digest('hex')
   async function withItem(id, fn) {
@@ -150,16 +154,20 @@ export async function openWorkBoard(
     }
   }
 
-  async function readCoordinator(item, row, rows, { includeTitle = true } = {}) {
+  async function readCoordinator(item, row, rows, { includeTitle = true, initialize = true } = {}) {
     let key = row ? row.coordinatorKey : item.orcaCoordinator
     if (row && key === undefined && item.orcaCoordinator) {
-      const updated = await host.updateManagedWorktreeMeta(
-        `id:${row.worktreeId}`,
-        { coordinatorKey: item.orcaCoordinator },
-        undefined,
-        { initializeCoordinatorOnly: true }
-      )
-      key = updated.coordinatorKey === undefined ? item.orcaCoordinator : updated.coordinatorKey
+      if (!initialize) {
+        key = item.orcaCoordinator
+      } else {
+        const updated = await host.updateManagedWorktreeMeta(
+          `id:${row.worktreeId}`,
+          { coordinatorKey: item.orcaCoordinator },
+          undefined,
+          { initializeCoordinatorOnly: true }
+        )
+        key = updated.coordinatorKey === undefined ? item.orcaCoordinator : updated.coordinatorKey
+      }
     }
     let session = linkedSession(item, key)
     if (row && key && !session) {
@@ -214,14 +222,19 @@ export async function openWorkBoard(
       .all()
       .map((r) => r.workspace_path)
   }
-  async function display(inputItems, rows, includeStageContext = false) {
+  async function display(
+    inputItems,
+    rows,
+    includeStageContext = false,
+    spaces = boardSpaces(store.db, inputItems)
+  ) {
     const directories = boundDirectories()
     const matchingRows = await indexWorkspacePaths(rows, directories)
     const running = workBoardRunning(rows, new Set(directories.flatMap(matchingRows)))
     const states = new Map()
     const decorated = []
-    for (const entry of git.decorate(inputItems)) {
-      const workspace = entry.workspaceId ? store.getWorkspace(entry.workspaceId) : null
+    for (const entry of git.decorate(inputItems, spaces)) {
+      const workspace = spaces.get(entry.workspaceId)
       const directory = workspace?.workspacePath
       const matching = matchingRows(directory)
       const primary = coordinatorRow(matching)
@@ -231,7 +244,7 @@ export async function openWorkBoard(
       if (direct) {
         item.directDirectory = true
       }
-      const { key, session } = await readCoordinator(input, primary, rows)
+      const { key, session } = await readCoordinator(input, primary, rows, { initialize: false })
       if (key) {
         item.orcaCoordinator = key
         if (session && !linkedSession(input, key)) {
@@ -245,26 +258,6 @@ export async function openWorkBoard(
       )
       if (matching.length || workspaceRunning) {
         states.set(item.workspaceId, workspaceRunning)
-        if (
-          item.workspaceBinding === 'exclusive' &&
-          item.status === 'pending' &&
-          workspaceRunning
-        ) {
-          try {
-            const updated = items.updateItem(
-              item.id,
-              { status: 'in_progress' },
-              { ifVersion: item.version, actorType: 'system' }
-            )
-            item.status = updated.status
-            item.version = updated.version
-            item.updatedAt = updated.updatedAt
-          } catch (error) {
-            if (error.code !== 'VERSION_CONFLICT') {
-              console.warn(`任务看板无法将 ${item.identifier} 从搁置转为执行中`, error)
-            }
-          }
-        }
       } else if (
         item.workspaceBinding === 'exclusive' &&
         (item.orcaSessions?.length || item.orcaCoordinator)
@@ -349,7 +342,14 @@ export async function openWorkBoard(
       return { ...bound, directDirectory: true }
     })
   }
+  const rows = () => localRows(host, { includeSidebarHidden: true })
+  const docWatch = createDocWatch(userData, workItems, store)
+  const schedule = new ReleaseScheduleService(directory, workItems, environments)
+  const deps = { items, prefs, workspaces, display, rows, pr, docWatch, calendar, schedule }
+  const reader = createBoardReader(deps)
   return {
+    ...reader,
+    maintenance: boardMaintenance({ items, git, display, rows, invalidate: reader.invalidate }),
     devices: deviceConsole(store, config, host.focusSimulatorWindow),
     ...workBoardReviewActions({ workItems, store, calendar, prefs }),
     createDirectWork,
@@ -402,12 +402,12 @@ export async function openWorkBoard(
     },
     usage,
     resource: workResources(workItems, workspaces),
-    docWatch: createDocWatch(userData, workItems, store),
+    docWatch,
     pr,
     readDeliveryImage(id, filePath) {
       return readRegisteredDeliveryImage(workItems.getItem(id).item.deliverySummary, filePath)
     },
-    schedule: new ReleaseScheduleService(path.dirname(store.databasePath), workItems, environments),
+    schedule,
     calendar,
     store,
     workItems,
@@ -418,10 +418,14 @@ export async function openWorkBoard(
     async list({ includeStageContext = false } = {}) {
       const snapshot = workItems.getSnapshot()
       const rows = await localRows(host, { includeSidebarHidden: true })
+      const spaces = boardSpaces(store.db, snapshot.items)
       return {
         ...snapshot,
         ...prefs.getBoardPreferences(snapshot.items),
-        items: pr.discovery.decorate(await display(snapshot.items, rows, includeStageContext))
+        items: pr.discovery.decorate(
+          await display(snapshot.items, rows, includeStageContext, spaces),
+          { getWorkspace: (id) => spaces.get(id) }
+        )
       }
     },
     async get(id) {

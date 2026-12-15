@@ -1278,7 +1278,11 @@ import {
   SkillUploadCommitRequestSchema
 } from '../skills/sharing/skill-upload-session-contract'
 import { MobileWorkUsageTrack, WorkUsageTrack } from '../work-items/feature-usage-params'
-import { MobileBoardRead, MobileWorkTodoChange } from '../work-items/mobile-work-board'
+import {
+  DesktopBoardRead,
+  MobileBoardRead,
+  MobileWorkTodoChange
+} from '../work-items/mobile-work-board'
 import {
   DataReviewAck,
   DataReviewRun,
@@ -2704,7 +2708,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'workBoard.get': WorkId,
   'workBoard.group.move': WorkGroupMove,
   'workBoard.importDirect': WorkImportDirect,
-  'workBoard.list': null,
+  'workBoard.list': DesktopBoardRead,
   'workBoard.move': WorkMove,
   'workBoard.openCoordinator': WorkCoordinator,
   'workBoard.orcaWorkspaces': null,

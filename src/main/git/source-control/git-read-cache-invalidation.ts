@@ -1,3 +1,4 @@
+import { invalidateBackgroundStatus } from './status/background-status-cache'
 import type { GitDiffResult } from '../../../shared/git/diff/git-diff-compare-types'
 import type { GitStatusResult } from '../../../shared/git/status/git-status-types'
 import { InFlightPromiseDedupe } from '../../../shared/concurrency/in-flight-promise-dedupe'
@@ -37,6 +38,7 @@ export function invalidateGitReadCaches(): void {
   gitDiffReadDedupe.clear()
   settledDiffCache.clear()
   settledNumstatCache.clear()
+  invalidateBackgroundStatus()
   statusReadLeaseOwner.invalidate()
   invalidateGitBranchLineTotalInFlight()
   invalidateGitUpstreamStatusReads()
@@ -50,6 +52,7 @@ export function invalidateGitReadCaches(): void {
 // `null` means the changed checkouts are unknown.
 export function invalidateGitStatusReads(worktreePaths: readonly string[] | null): void {
   if (worktreePaths === null) {
+    invalidateBackgroundStatus()
     statusReadLeaseOwner.invalidate()
     clearGitStatusLineStatsCache()
     return
@@ -57,6 +60,7 @@ export function invalidateGitStatusReads(worktreePaths: readonly string[] | null
   for (const worktreePath of worktreePaths) {
     // Any execution host: a Windows-path repo may read status through WSL Git.
     const forPath = (key: string): boolean => isStatusKeyForWorktreePath(key, worktreePath)
+    invalidateBackgroundStatus(forPath)
     statusReadLeaseOwner.invalidateWhere(forPath)
     clearGitStatusLineStatsCacheKeysWhere(forPath)
     // Also fences a first native count still in flight, which has no cache entry yet.

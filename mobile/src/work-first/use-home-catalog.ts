@@ -4,6 +4,7 @@ import { keepNativeHostQueries } from '../query/native-query-persistence'
 import { clearWorkProjection } from './use-clear-work-projection'
 import { replaceEqualDeep, useQueryClient } from '@tanstack/react-query'
 import * as onboarding from '../onboarding/mobile-onboarding-plan'
+import { recomputeOn } from '../hooks/recompute-on'
 import { loadHostCatalog } from '../host-catalog/host-store'
 import type { HostCatalogEntry } from '../host-catalog/host-profile'
 const EMPTY_HOST_CATALOG: HostCatalogEntry[] = []
@@ -24,7 +25,7 @@ export function useHomeCatalog(router: ReturnType<typeof useRouter>) {
     useCallback(() => {
       let stale = false
       setHomeFocused(true)
-      void loadHostCatalog()
+      void recomputeOn([loadAttempt], loadHostCatalog)
         // A failed read proves nothing about the desktops; keep the ones already shown.
         .catch((): HostCatalogEntry[] | null => null)
         .then(async (catalog) => {

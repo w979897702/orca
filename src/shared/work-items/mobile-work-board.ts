@@ -88,6 +88,7 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
     identifier: z.string(),
     title: z.string(),
     status: workStatus,
+    summaryOnly: z.boolean().optional(),
     originalStatus: workStatus.optional(),
     priority: z.enum(['none', 'low', 'medium', 'high', 'urgent']),
     group: z.string().nullable(),
@@ -270,6 +271,18 @@ export type MobileWorkBoardSnapshot = z.infer<typeof mobileWorkBoardSnapshot>
 export type MobileWorkBoardItem = z.infer<typeof mobileWorkBoardItem>
 export { MobileWorkUsageTrack } from './feature-usage-params'
 
-export const MobileBoardRead = lazyZodSchema(() =>
-  z.object({ refresh: z.boolean().optional() }).optional()
+export const BoardRead = lazyZodSchema(() =>
+  z.object({
+    mode: z.literal('summary').optional(),
+    refresh: z.boolean().optional(),
+    target: z.string().optional(),
+    historyLimit: z.number().int().nonnegative().optional(),
+    version: z.string().nullable().optional(),
+    search: z.boolean().optional()
+  })
 )
+export const MobileBoardRead = lazyZodSchema(() => BoardRead.optional())
+export const DesktopBoardRead = lazyZodSchema(() =>
+  BoardRead.extend({ palette: z.boolean().optional() }).nullish()
+)
+export type BoardPage = z.infer<typeof BoardRead>

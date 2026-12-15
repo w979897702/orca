@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { cachedJson } from './board-file-cache.mjs'
 import path from 'node:path'
 import {
   computeScheduleDiff,
@@ -35,28 +35,29 @@ export class ReleaseScheduleService {
     this.filename = path.join(directory, 'release-schedule.json')
     this.workItems = workItems
     this.environments = environments
+    this.file = cachedJson(this.filename, () => ({
+      records: [],
+      importedByRecordId: {},
+      health: { status: 'unconfigured' }
+    }))
     this.read = read
     this.queue = Promise.resolve()
   }
 
   stored() {
-    try {
-      return JSON.parse(readFileSync(this.filename, 'utf8'))
-    } catch (error) {
-      if (error.code !== 'ENOENT') {
-        throw error
-      }
-      return { records: [], importedByRecordId: {}, health: { status: 'unconfigured' } }
-    }
+    return this.file.read()
   }
 
   save(stored) {
     writeAtomically(this.filename, `${JSON.stringify(stored)}\n`, 0o600)
+    this.file.invalidate()
   }
 
-  get() {
+  get(rows) {
     const { otherTables: _tables, pendingByRecordId: _pending, ...state } = this.stored()
-    const items = new Map(this.workItems.getSnapshot().items.map((i) => [i.id, i.identifier]))
+    const items = new Map(
+      (rows ?? this.workItems.getSnapshot({ summary: true }).items).map((i) => [i.id, i.identifier])
+    )
     const links = Object.entries(state.importedByRecordId).filter(([, id]) => items.has(id))
     return {
       ...state,

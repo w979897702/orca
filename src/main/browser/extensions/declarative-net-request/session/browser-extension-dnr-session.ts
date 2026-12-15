@@ -1,3 +1,5 @@
+import { DnrRuleHold } from './dnr-rule-hold'
+import { advanceRuleGeneration } from '../../../sessions/requests/browser-navigation-timing'
 import {
   installBrowserSessionHeadersReceived,
   installBrowserSessionRequestLifecycle
@@ -18,9 +20,6 @@ import { getBrowserExtensionInstallStore } from '../../installation/browser-exte
 import { extensionHasPermission } from '../../api-runtime/browser-extension-namespace-registry'
 import { whenBrowserExtensionProfileLoaded } from '../../profile-sessions/browser-extension-session-loader'
 import { resolveBrowserExtensionTab } from '../../tabs-and-windows/browser-extension-tab-model'
-
-// Chrome holds requests until rulesets load; a ruleset that never finishes must not stall pages.
-const LOAD_HOLD_LIMIT_MS = 5_000
 
 export type DnrSessionExtension = {
   rules: DnrExtensionRules
@@ -60,13 +59,14 @@ export class DnrSessionRuntime {
   evaluatesResponseConditions = false
   private readonly requestStates = new Map<number, DnrRequestState>()
   private readonly loads = new Set<Promise<void>>()
-  private loadHold: Promise<void> | null = null
-  private startupLoad: (() => Promise<void>) | null = null
+  private readonly hold: DnrRuleHold
 
   constructor(
     readonly session: Electron.Session,
     readonly profileId: string
-  ) {}
+  ) {
+    this.hold = new DnrRuleHold(session, this.loads)
+  }
 
   get engine(): DnrEngine | null {
     return this._engine
@@ -78,15 +78,13 @@ export class DnrSessionRuntime {
       this.evaluatesRequests ||
       this.evaluatesResponses ||
       this.loads.size > 0 ||
-      this.startupLoad !== null
+      this.hold.startupLoad !== null
     )
   }
 
   /** Chrome holds requests until rulesets load; at startup that includes extensions still loading. */
   holdForStartup(startupLoad: () => Promise<void>): void {
-    this.startupLoad = startupLoad
-    // Why: a hold built before a reattach waits on the old loads, so later requests get a new one.
-    this.loadHold = null
+    this.hold.arm(startupLoad)
   }
 
   addExtension(extension: Electron.Extension): Promise<void> {
@@ -110,7 +108,10 @@ export class DnrSessionRuntime {
             engine,
             profileId: this.profileId,
             staticRuleLimit: (extensionId) => this.staticRuleLimit(extensionId),
-            changed: () => this.refresh()
+            changed: () => {
+              advanceRuleGeneration(this.session)
+              this.refresh()
+            }
           },
           extension,
           getBrowserExtensionInstallStore().get(extension.id)?.installTime ?? 0,
@@ -131,6 +132,7 @@ export class DnrSessionRuntime {
         }
         console.warn(`[browser-extensions] Could not load rules of ${extension.id}:`, error)
       })
+    advanceRuleGeneration(this.session)
     this.loads.add(load)
     void load.finally(() => {
       this.loads.delete(load)
@@ -167,6 +169,7 @@ export class DnrSessionRuntime {
     if (!entry) {
       return
     }
+    advanceRuleGeneration(this.session)
     this.extensions.delete(extensionId)
     for (const state of this.requestStates.values()) {
       state.actions = state.actions.filter((action) => action.rule.extensionId !== extensionId)
@@ -181,30 +184,8 @@ export class DnrSessionRuntime {
     return Promise.all(this.loads).then(() => undefined)
   }
 
-  /** Requests made while rules load wait for them (bounded); null when nothing is loading. */
-  whenLoaded(): Promise<void> | null {
-    const startup = this.startupLoad
-    if (this.loads.size === 0 && !startup) {
-      return null
-    }
-    if (!this.loadHold) {
-      const hold = Promise.race([
-        // Why rules after startup: extensions loaded meanwhile add their own rule loads.
-        Promise.resolve(startup?.()).then(() => this.whenRulesLoaded()),
-        new Promise<void>((resolve) => setTimeout(resolve, LOAD_HOLD_LIMIT_MS))
-      ])
-      this.loadHold = hold
-      void hold.then(() => {
-        // A reattach may have re-armed the hold meanwhile; that one stays.
-        if (this.startupLoad === startup) {
-          this.startupLoad = null
-        }
-        if (this.loadHold === hold) {
-          this.loadHold = null
-        }
-      })
-    }
-    return this.loadHold
+  whenLoaded(requestId?: number) {
+    return this.hold.whenLoaded(requestId)
   }
 
   private refresh(): void {

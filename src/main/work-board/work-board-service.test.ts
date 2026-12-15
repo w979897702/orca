@@ -335,6 +335,7 @@ it('搁置的 Work 在专属工作区恢复执行后进入待确认，仅查看�
       ['inactive', 'in_progress', 'in_review']
     ] as const) {
       row.sidebarStatus = sidebar
+      await board.maintenance.confirmRunning()
       const listed = (await board.list()).items[0]
       const version = status === 'pending' ? pending.version : pending.version + 1
       expect(read()).toMatchObject({ status, version, updatedAt: listed.updatedAt })
@@ -376,7 +377,7 @@ it('迁移旧主控，工作区改绑后看板、详情和租约回收立即认�
     const row = rows.get(first.session.worktreeId)!
     delete row.coordinatorKey
     expect((await board.list()).items[0].orcaCoordinator).toBe(first.key)
-    expect(row.coordinatorKey).toBe(first.key)
+    expect(row.coordinatorKey).toBeUndefined()
     const session = {
       kind: 'terminal',
       sessionId: 'tab-new',

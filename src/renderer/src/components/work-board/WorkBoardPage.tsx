@@ -56,15 +56,16 @@ export default function WorkBoardPage(props: {
   const [directory, setDirectory] = useState<'repositories' | 'workspaces'>()
   const [briefOpen, setBriefOpen] = useState(false)
   const navigation = useBoardNavigation(setView)
-  const { query, setQuery, select, decisionsOnly } = navigation
+  const { query, setQuery, select, decisionsOnly, history, setHistory } = navigation
   const { pinnedIds, pinError, receivePins, pinRevision, placePin, removePin } = usePinnedWork()
   const { pinnedCollapsed, togglePinned } = usePinnedCollapse()
-  const { history, setHistory } = navigation
   const searchRef = useRef<HTMLInputElement>(null)
   const detailsRef = useRef<HTMLButtonElement>(null)
   const { setListCollapsed, setOverview, setTaskView } = useWorkShell()
   const draftCache = useRef(new Map<string, WorkDescriptionDraft>())
-  const { data, error, refresh } = useWorkBoardData(active, receivePins, pinRevision)
+  const full = view !== 'cockpit' || !!directory
+  const pins = { receivePins, pinRevision }
+  const { data, error, refresh, more } = useWorkBoardData(active, pins, navigation, directory, full)
   const [startWorkId, setStartWorkId] = useState<string>()
   const firstStageRequest = useRef<string | null>(null)
   const [focusedChatWorkId, setFocusedChatWorkId] = useState<string>()
@@ -227,6 +228,7 @@ export default function WorkBoardPage(props: {
                   showList()
                   navigation.setDecisionsOnly(!decisionsOnly)
                 }}
+                more={more}
                 toggleHistory={() => setHistory(!history)}
                 selected={item?.id}
                 {...{ move, groups, decisionsOnly, history }}

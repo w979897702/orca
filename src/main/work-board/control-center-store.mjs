@@ -26,7 +26,7 @@ function mapRepository(row) {
   }
 }
 
-function mapWorkspaceRepository(row) {
+export function mapWorkspaceRepository(row) {
   return {
     repositoryId: row.repository_id,
     name: row.name,
@@ -45,7 +45,7 @@ function mapWorkspaceRepository(row) {
   }
 }
 
-function mapWorkspace(row) {
+export function mapWorkspace(row) {
   if (!row) {
     return null
   }

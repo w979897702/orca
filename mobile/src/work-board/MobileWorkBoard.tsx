@@ -9,6 +9,7 @@ import { normalizeVersionKey } from '../../../src/shared/work-items/release-cale
 import { MobileWorkBoardCreateSheet } from './MobileWorkBoardCreateSheet'
 import { workWaitingRows } from '../../../src/shared/work-items/work-board-session'
 import { MobileWaitingList, useOpenWorkSession } from './MobileWaitingList'
+import { useBoardPage } from './use-board-page'
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { Banner } from '../ui/components/Banner'
@@ -70,6 +71,7 @@ export function MobileWorkBoard({
   onDocAction,
   loading,
   error,
+  onPage,
   onRefresh,
   onChoices,
   onCreate,
@@ -113,7 +115,15 @@ export function MobileWorkBoard({
     setOpenError
   )
 
-  const selectedItem = allItems.find((i) => i.id === selectedItemId) ?? null
+  const { selectedItem, loadMore } = useBoardPage({
+    items: allItems,
+    history,
+    query,
+    version,
+    selectedItemId,
+    onPage,
+    disconnected
+  })
   const sourceError = sourceWarning(sourceHealth)
   const { today, versionOptions, brief, entries, filteredDecisionsCount, historyCount } =
     useMobileCockpit({
@@ -325,6 +335,7 @@ export function MobileWorkBoard({
           <MobileNoMatchState onClear={clearFilters} bottomInset={insets.bottom} />
         ) : (
           <MobileWorkBoardList
+            more={history && !loading ? loadMore : undefined}
             waitingList={waitingList}
             {...{ entries, pinnedCollapsed, togglePinned, unreadIds, docWatch, versionOptions }}
             prs={prStatuses}

@@ -1,3 +1,4 @@
+import { requestTiming } from '../../../sessions/requests/browser-navigation-timing'
 import type { BrowserSessionRequestDecider } from '../../../sessions/requests/browser-session-request-decisions'
 import { createDnrRequestState, type DnrRequestState } from '../request-state'
 import type { DnrEvaluateOptions } from '../engine'
@@ -263,9 +264,14 @@ export const browserExtensionDnrRequestDecider: BrowserSessionRequestDecider = {
   beforeRequest: (session, details) => {
     const runtime = getDnrSessionRuntime(session)
     if (!runtime?.inUse || isRequestHiddenFromExtensions(details)) {
+      if (details.resourceType === 'mainFrame') {
+        requestTiming(session, details.id, 'dnr.skipped')
+      }
       return null
     }
-    const loading = runtime.whenLoaded()
+    const loading = runtime.whenLoaded(
+      details.resourceType === 'mainFrame' ? details.id : undefined
+    )
     return loading
       ? loading.then(() => decideBeforeRequest(runtime, details) ?? {})
       : decideBeforeRequest(runtime, details)

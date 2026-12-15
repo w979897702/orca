@@ -96,7 +96,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
     params: WorkUnreadWatch,
     handler: async (_p, c) => {
       if (!unreadScopes.has(c.runtime)) {
-        await readBoard(undefined, c)
+        await readBoard({ mode: 'summary' }, c)
       }
       return c.runtime.workBoardUnread({
         kind: 'watch',

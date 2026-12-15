@@ -1,3 +1,4 @@
+import { retryArchivedSessions } from '../../../../work-board/archived-session-wake'
 import { WORK_BOARD_REPOSITORY_METHODS } from './work-board-repositories-methods'
 import { recordUsage } from '../work-board/record-usage'
 import type { RpcContext } from '../../core'
@@ -223,7 +224,11 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
-    handler: async (p, c) => workBoardCall(c, 'workspaces.restoreWorkspace', p.id)
+    handler: async (p, c) => {
+      const result = await workBoardCall(c, 'workspaces.restoreWorkspace', p.id)
+      retryArchivedSessions({ workspace: p.id })
+      return result
+    }
   }),
   defineMethod({
     name: 'workBoard.workspace.delete',

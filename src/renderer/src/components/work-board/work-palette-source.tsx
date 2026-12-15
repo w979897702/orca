@@ -10,19 +10,12 @@ import { WORK_PALETTE_SOURCE_ID } from '../worktree-jump/worktree-jump-palette-m
 import { boardRpc } from './work-board-rpc'
 
 async function loadWorkRows() {
-  const [{ items }, spaces] = await Promise.all([boardRpc('list'), boardRpc('workspace.list')])
-  const repos = new Map(
-    [...spaces.active, ...spaces.archived].map((s) => [s.id, s.repositories.map((r) => r.name)])
-  )
+  const { items } = await boardRpc('list', { mode: 'summary', palette: true })
   return items.map((item) => ({
     id: item.id,
     title: `${item.identifier} · ${item.title}`,
     version: item.groupName ?? '',
-    repos: (
-      (item.workspaceId && repos.get(item.workspaceId)) ||
-      item.workspaceGitStatus?.repositories?.map((r) => r.name) ||
-      []
-    ).join(' · '),
+    repos: item.repos?.join(' · ') ?? '',
     ended: ['done', 'canceled'].includes(item.display?.status ?? item.status),
     updated: item.updatedAt ? Date.parse(item.updatedAt) : null
   }))

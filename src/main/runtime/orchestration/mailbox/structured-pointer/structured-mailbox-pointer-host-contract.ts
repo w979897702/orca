@@ -1,3 +1,4 @@
+import type { ArchivedTarget } from '../../../../work-board/archived-session-wake'
 import type { ChatMailPlace } from '../../../../../shared/connectors/external-conversation-link'
 import type { AgentMessageSource } from '../../../../../shared/agent-session/journal/agent-session-message-source'
 import type { OrchestrationDb } from '../../db/orchestration-db'
@@ -30,6 +31,7 @@ export type StructuredPointerSendOutcome =
   | { kind: 'obsolete' }
 
 export type StructuredMailboxPointerHost = {
+  archived?: (sessionId: string) => Promise<ArchivedTarget | null>
   send: (input: {
     sessionId: string
     dispatchId: string | null

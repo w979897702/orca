@@ -1,3 +1,4 @@
+import { archivedSessionTarget, onArchiveRecovery } from '../../../work-board/archived-session-wake'
 import {
   hasAttachedProviderRelay,
   providerRelayRunLiveness,
@@ -11,6 +12,7 @@ import { providerRelayPlacementLogFields } from '../../../provider-relay/provide
 
 /** `gone`: the kept agent ended before it could be reattached, so the chat was cut after all. */
 export type KeptAgentRebind = 'attached' | 'unresolved' | 'gone'
+const suspended = new WeakMap<StructuredAgentSessionAttachContext, Map<string, () => void>>()
 
 /** Reattaches the agent the terminal host kept running for this chat while Orca was closed. */
 export async function rebindKeptStructuredAgentSessionAgent(
@@ -33,6 +35,39 @@ async function rebind(
   context: StructuredAgentSessionAttachContext,
   sessionId: string
 ): Promise<KeptAgentRebind> {
+  const pending = suspended.get(context) ?? new Map<string, () => void>()
+  pending.get(sessionId)?.()
+  pending.delete(sessionId)
+  if (!hasAttachedProviderRelay(sessionId) && !context.sessions.get(sessionId)?.child) {
+    const archived = await archivedSessionTarget(context.deps, sessionId)
+    if (
+      archived &&
+      !hasAttachedProviderRelay(sessionId) &&
+      !context.sessions.get(sessionId)?.child
+    ) {
+      suspended.set(context, pending)
+      pending.get(sessionId)?.()
+      const stop = onArchiveRecovery(archived, () => {
+        pending.delete(sessionId)
+        const record = context.deps.store.getRecord(sessionId)
+        if (
+          record?.location.workspaceId === archived.tree &&
+          !context.sessions.get(sessionId)?.child &&
+          !hasAttachedProviderRelay(sessionId)
+        ) {
+          void rebindKeptStructuredAgentSessionAgent(open, context, sessionId).catch((error) =>
+            context.deps.logger.warn('恢复归档会话失败', {
+              scope: 'relay-rebind',
+              sessionId,
+              error: String(error)
+            })
+          )
+        }
+      })
+      pending.set(sessionId, stop)
+      return 'unresolved'
+    }
+  }
   const outcome = await withProviderRelayRebind(sessionId, async () => {
     await open(sessionId)
     return startStructuredAgentSessionAgentForOperation(context, sessionId)

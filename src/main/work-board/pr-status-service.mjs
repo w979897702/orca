@@ -1,5 +1,5 @@
 import { PrDiscovery } from './pr-discovery.mjs'
-import { readFileSync } from 'node:fs'
+import { cachedJson } from './board-file-cache.mjs'
 import path from 'node:path'
 import { normalizeWorkPrStatus, parseGitHubPrUrl } from '../../shared/work-items/pr-status.ts'
 import { writeAtomically } from './atomic-text-file.mjs'
@@ -11,6 +11,7 @@ const fields =
 export class PrStatusService {
   constructor(directory, workItems, run = runWorkBoardCommand, store) {
     this.filename = path.join(directory, 'pr-status.json')
+    this.file = cachedJson(this.filename, () => ({}))
     this.discovery = new PrDiscovery(directory, store)
     this.workItems = workItems
     this.run = run
@@ -18,19 +19,12 @@ export class PrStatusService {
   }
 
   get() {
-    try {
-      return JSON.parse(readFileSync(this.filename, 'utf8'))
-    } catch (error) {
-      if (error.code === 'ENOENT') {
-        return {}
-      }
-      throw error
-    }
+    return this.file.read()
   }
 
   adopt(id, url) {
     const item = this.discovery
-      .decorate(this.workItems.getSnapshot().items)
+      .decorate(this.workItems.getSnapshot({ summary: true }).items)
       .find((i) => i.id === id)
     if (!item?.prDiscovery?.urls.includes(url)) {
       throw new Error('PR 归属已变化，请刷新后重试。')
@@ -52,7 +46,7 @@ export class PrStatusService {
       : workId
         ? [this.workItems.getItem(workId).item]
         : this.workItems
-            .getSnapshot()
+            .getSnapshot({ summary: true })
             .items.filter((item) => !['done', 'canceled'].includes(item.status))
     const targets = new Set(
       (urls ?? items.flatMap((item) => item.deliverySummary?.prUrls ?? [])).flatMap((raw) => {
@@ -68,7 +62,7 @@ export class PrStatusService {
         fields,
         cache,
         workId,
-        this.workItems.getSnapshot().items
+        this.workItems.getSnapshot({ summary: true }).items
       ))
     const pending = targets.values()
     const fetchNext = async () => {
@@ -110,6 +104,7 @@ export class PrStatusService {
     await Promise.all(Array.from({ length: Math.min(2, targets.size) }, fetchNext))
     if (targets.size || discovered) {
       writeAtomically(this.filename, `${JSON.stringify(cache)}\n`, 0o600)
+      this.file.invalidate()
     }
     return cache
   }

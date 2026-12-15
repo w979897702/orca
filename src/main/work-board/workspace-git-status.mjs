@@ -1,3 +1,5 @@
+import { batches } from './board-item-rows.mjs'
+import { boardSpaces } from './board-workspaces.mjs'
 import { realpath } from 'node:fs/promises'
 
 import { runWorkBoardCommand as exec } from './work-board-command.mjs'
@@ -50,15 +52,31 @@ export class WorkspaceGitStatus {
     this.running = 0
   }
 
-  decorate(items) {
+  purgeOrphans() {
     this.db.exec(
       'DELETE FROM workspace_git_status_cache WHERE workspace_id NOT IN (SELECT id FROM workspaces)'
+    )
+  }
+
+  refresh(items) {
+    this.decorate(items, boardSpaces(this.db, items), true)
+    this.#drain()
+  }
+
+  decorate(items, spaces = boardSpaces(this.db, items), refresh = false) {
+    const cache = new Map(
+      batches([...spaces.keys()], (marks, batch) =>
+        this.db
+          .prepare(`SELECT * FROM workspace_git_status_cache WHERE workspace_id IN (${marks})`)
+          .all(...batch)
+          .map((row) => [row.workspace_id, row])
+      )
     )
     return items.map((item) => {
       if (!item.workspaceId) {
         return item
       }
-      const workspace = this.workspaces.store.getWorkspace(item.workspaceId)
+      const workspace = spaces.get(item.workspaceId)
       if (!workspace) {
         return item
       }
@@ -67,16 +85,11 @@ export class WorkspaceGitStatus {
         return item
       }
       const fingerprint = fingerprintFor(repositories)
-      const row = this.db
-        .prepare(
-          'SELECT fingerprint, payload FROM workspace_git_status_cache WHERE workspace_id = ?'
-        )
-        .get(workspace.id)
+      const row = cache.get(workspace.id)
       const cached = row?.fingerprint === fingerprint ? JSON.parse(row.payload) : null
       if (!cached || Date.now() - Date.parse(cached.attemptedAt) >= MAX_AGE) {
-        if (!this.pending.has(workspace.id)) {
+        if (refresh && !this.pending.has(workspace.id)) {
           this.pending.set(workspace.id, { workspace, repositories, fingerprint, cached })
-          queueMicrotask(() => this.#drain())
         }
       }
       return {

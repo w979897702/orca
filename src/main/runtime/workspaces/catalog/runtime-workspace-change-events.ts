@@ -1,3 +1,4 @@
+import { retryArchivedSessions } from '../../../work-board/archived-session-wake'
 import type { RuntimeWorktreeLifecycleEvent } from '../lifecycle/worktree-lifecycle-event'
 import type { AutomationsChangedPayload } from '../../../../shared/remote-runtime/session-graph/runtime-client-events'
 import type { WorkspaceCleanupRunFinishedEvent } from '../../../../shared/workspace-cleanup/workspace-cleanup-run'
@@ -21,6 +22,7 @@ export abstract class RuntimeWorkspaceChangeEvents extends NativeChatLaunchDraft
   ): void {
     if (options?.invalidateGitScans !== false) {
       runWorktreeChangeInvalidators(repoId)
+      retryArchivedSessions({ repo: repoId })
     }
     // Invalidators already ran above when requested; avoid running them a second time in the window notifier.
     this.notifier?.worktreesChanged(repoId, undefined, { invalidateGitScans: false })
@@ -51,6 +53,7 @@ export abstract class RuntimeWorkspaceChangeEvents extends NativeChatLaunchDraft
 
   protected notifyReposChanged(): void {
     this.pruneUnregisteredWorktreeScans()
+    retryArchivedSessions({})
     wakeFolderRepoGitUpgradeWatch()
     this.notifier?.reposChanged()
     this.emitClientEvent({ type: 'reposChanged' })

@@ -74,10 +74,12 @@ export class WorkContextStore {
     )
   }
 
-  state(row) {
-    const saved = this.db
+  state(
+    row,
+    saved = this.db
       .prepare('SELECT state_json FROM work_context_current WHERE work_item_id = ?')
       .get(row.id)
+  ) {
     if (!saved) {
       fail('缺少分层上下文记录，请检查数据库初始化', 'CONTEXT_NOT_INITIALIZED')
     }
@@ -88,11 +90,13 @@ export class WorkContextStore {
     return { ...state, id: row.id, title: row.title, description: row.description || '' }
   }
 
-  metadata(row) {
-    const state = this.state(row)
-    const saved = this.db
-      .prepare('SELECT revision FROM work_context_current WHERE work_item_id = ?')
+  metadata(
+    row,
+    saved = this.db
+      .prepare('SELECT revision, state_json FROM work_context_current WHERE work_item_id = ?')
       .get(row.id)
+  ) {
+    const state = this.state(row, saved ?? null)
     const fingerprints = this.fingerprints(state)
     return {
       protocolVersion: CONTEXT_PROTOCOL,

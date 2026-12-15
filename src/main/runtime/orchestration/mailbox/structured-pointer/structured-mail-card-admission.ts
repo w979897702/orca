@@ -1,3 +1,4 @@
+import { releaseRefusedMail } from './structured-mail-refusal'
 /** Hand a chat one card for a pass's mail: one operation id, a reservation per message. */
 
 import type { MessageRow } from '../../db/orchestration-records'
@@ -33,6 +34,7 @@ import { restoredMailNeedsRunningAgent } from './restored-mail-admission'
 export type StructuredMailAdmitStep = 'next' | 'park' | 'split'
 
 export type StructuredMailCardAdmission<TWaiter extends OrchestrationMessageWaiter> = {
+  archived?: (mailbox: string, sessionId: string) => Promise<boolean>
   deps: StructuredPointerDeliveryDependencies<TWaiter>
   authority: mailCustody.StructuredMailAuthority
   replyFollowUp: StructuredMailFollowUp
@@ -86,6 +88,12 @@ export async function admitStructuredMailCard<TWaiter extends OrchestrationMessa
       : undefined
   // Read before the fence, so a slow item read cannot leave the send a stale one; it never stops the send.
   const reportItems = await readReportItems(ctx, db, members)
+  if (ctx.archived && (await ctx.archived(mailboxHandle, sessionId))) {
+    return 'park'
+  }
+  if (ctx.deps.resolveStructuredTarget(mailboxHandle)?.sessionId !== sessionId) {
+    return 'park'
+  }
   const fence = ctx.deps.host.currentFence(sessionId)
   if (fence === null) {
     const retry = retryRefusal()
@@ -262,26 +270,14 @@ export async function admitStructuredMailCard<TWaiter extends OrchestrationMessa
   switch (outcome.kind) {
     case 'unattached':
     case 'refused': {
-      const retry = retryRefusal()
-      for (const attempt of attempts) {
-        if (!retry || !escalationIds?.has(attempt.message_id)) {
-          continue
-        }
-        const release = () => db.releaseStructuredMailSend(attempt)
-        let cleanup: (() => void) | undefined
-        try {
-          release()
-        } catch {
-          cleanup = release
-        }
-        retry(attempt.message_id, mailboxHandle, false, cleanup ? { release: cleanup } : undefined)
-      }
-      for (const attempt of attempts) {
-        if (!retry || !escalationIds?.has(attempt.message_id)) {
-          db.releaseStructuredMailSend(attempt)
-        }
-      }
-      if (!ctx.deps.host.mailHeld?.(sessionId) && !restoredMailNeedsRunningAgent(mailboxHandle)) {
+      const archived = await ctx.archived?.(mailboxHandle, sessionId)
+      const retry = archived ? undefined : retryRefusal()
+      releaseRefusedMail(db, attempts, mailboxHandle, escalationIds, retry)
+      if (
+        !archived &&
+        !ctx.deps.host.mailHeld?.(sessionId) &&
+        !restoredMailNeedsRunningAgent(mailboxHandle)
+      ) {
         ctx.startRetry?.scheduleRefused(mailboxHandle, sessionId)
       }
       return 'park'

@@ -1,3 +1,4 @@
+import { navigationTiming } from '../../../sessions/requests/browser-navigation-timing'
 import type {
   BrowserLoadStall,
   BrowserLoadStallPhase
@@ -16,6 +17,7 @@ import {
 export const BROWSER_LOAD_STALL_AFTER_MS = 5_000
 
 type PendingLoad = {
+  timing: ReturnType<typeof navigationTiming>
   origin: string
   url: URL
   startedAt: number
@@ -111,6 +113,7 @@ export function installBrowserNavigationStallWatchdog(
     if (!load) {
       return
     }
+    load.timing.end(outcome)
     pending = null
     if (load.timer) {
       clearTimeout(load.timer)
@@ -164,10 +167,12 @@ export function installBrowserNavigationStallWatchdog(
     if (!url) {
       return
     }
+    const startedAt = performance.now()
     const load: PendingLoad = {
+      timing: navigationTiming(session, startedAt),
       origin: url.origin,
       url,
-      startedAt: performance.now(),
+      startedAt,
       phase: isBrowserSessionWebRequestHeld(session, 'onBeforeRequest')
         ? 'no-request-seen'
         : 'unobserved',
@@ -200,9 +205,11 @@ export function installBrowserNavigationStallWatchdog(
       return
     }
     if (event === 'onBeforeRequest') {
+      load.timing.before(details.id)
       load.requestId = details.id
       load.phase = 'held'
     } else if (event === 'onBeforeSendHeaders' && details.id === load.requestId) {
+      load.timing.headers()
       load.phase = 'sent'
     }
   })

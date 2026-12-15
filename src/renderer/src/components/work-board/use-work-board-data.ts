@@ -8,40 +8,72 @@ import { loadBoard } from './work-board-rpc'
 export type BoardData = Awaited<ReturnType<typeof loadBoard>>
 export function useWorkBoardData(
   active: boolean,
-  receivePins: (ids: string[], revision: number) => void,
-  pinRevision: () => number
+  {
+    receivePins,
+    pinRevision
+  }: { receivePins: (ids: string[], revision: number) => void; pinRevision: () => number },
+  {
+    history,
+    query,
+    versionFilter,
+    selectedId
+  }: { history: boolean; query: string; versionFilter: string | null; selectedId?: string },
+  directory: string | undefined,
+  full: boolean
 ) {
   const [data, setData] = useState<BoardData>(),
     [error, setError] = useState('')
   const revision = useRef(0)
-  const refresh = useCallback(async () => {
-    const seq = ++revision.current
-    const pinsAtStart = pinRevision()
-    try {
-      const next = await loadBoard()
-      if (revision.current === seq) {
-        receivePins(next.snapshot.pinnedWorkIds, pinsAtStart)
-        setData(next)
-        setError(next.sourceError)
+  const version = history ? versionFilter : null
+  const [page, setPage] = useState<{ version: string | null; limit: number }>()
+  const limit = page?.version === version ? page.limit : 50
+  const search = !!query.trim() || full
+  const target = data?.snapshot.items.some(
+    (i) => i.id === selectedId && ['done', 'canceled'].includes(i.status)
+  )
+    ? selectedId
+    : undefined
+  const historyLimit = history ? limit : 0
+  const read = useCallback(
+    async (fresh = false) => {
+      const seq = ++revision.current
+      const pinsAtStart = pinRevision()
+      try {
+        const next = await loadBoard(
+          { historyLimit, version, search, target, refresh: fresh },
+          directory === 'workspaces'
+        )
+        if (revision.current === seq) {
+          receivePins(next.snapshot.pinnedWorkIds, pinsAtStart)
+          setData(next)
+          setError(next.sourceError)
+        }
+      } catch (e) {
+        if (revision.current === seq) {
+          setError(String(e))
+        }
       }
-    } catch (e) {
-      if (revision.current === seq) {
-        setError(String(e))
-      }
-    }
-  }, [receivePins, pinRevision])
-  useEffect(() => (active ? subscribeBoardRefresh(refresh) : undefined), [active, refresh])
+    },
+    [receivePins, pinRevision, historyLimit, version, search, target, directory]
+  )
+  const refresh = useCallback(() => read(true), [read])
+  useEffect(() => (active ? subscribeBoardRefresh(read) : undefined), [active, read])
   const docError = useDocWatchSentinel(active, refresh)
-  return { data, error: error || docError, refresh }
+  return {
+    data,
+    more: () => setPage({ version, limit: limit + 50 }),
+    error: error || docError,
+    refresh
+  }
 }
 
-function subscribeBoardRefresh(refresh: () => Promise<void>) {
+function subscribeBoardRefresh(refresh: (fresh?: boolean) => Promise<void>) {
   let timer: ReturnType<typeof setTimeout> | undefined
-  const schedule = (delay: number) => {
+  const schedule = (delay: number, fresh = true) => {
     clearTimeout(timer)
-    timer = setTimeout(refresh, delay)
+    timer = setTimeout(() => void refresh(fresh), delay)
   }
-  const immediately = () => schedule(0)
+  const immediately = () => schedule(0, false)
   const stopStatuses = useAppStore.getState().subscribeAgentStatusChanges((changes) => {
     if (
       changes.some(
@@ -69,7 +101,7 @@ function subscribeBoardRefresh(refresh: () => Promise<void>) {
   let stopResources: (() => void) | undefined
   const onError = (error: unknown) => console.warn('[work-board] 资料刷新订阅失败', error)
   void subscribeRuntimeRpc({ kind: 'local' }, 'workBoard.resource.subscribe', null, {
-    onEvent: immediately,
+    onEvent: () => schedule(0),
     onError,
     onClose: immediately
   }).then((subscription) => {
