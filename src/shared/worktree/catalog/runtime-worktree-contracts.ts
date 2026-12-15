@@ -146,6 +146,8 @@ export type RuntimeWorktreePsSummary = {
   workingMode?: AgentWorkingMode
   /** The desktop sidebar dot, including failed/interrupted/unconfirmed; older hosts omit it. */
   sidebarStatus?: WorktreeStatus
+  /** 独立终端仍在运行，即使同一行的智能体状态已失效。 */
+  hasIndependentWorkingTerminal?: true
   agents: RuntimeWorktreeAgentRow[]
   /** See `Worktree.removing`; sent only to clients that advertise background removal. */
   removing?: true

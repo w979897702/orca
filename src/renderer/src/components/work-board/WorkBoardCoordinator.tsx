@@ -4,7 +4,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useState, useEffect, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { withBoardActionCleanup } from './work-board-actions'
-import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
+import {
+  byRecentSessionActivity,
+  type WorkBoardSession
+} from '../../../../shared/work-items/work-board-session'
 import { workSessionKey } from './work-board-session'
 import { readWorkBoardActivity } from './work-board-activity'
 import { useAppStore } from '@/store'
@@ -182,7 +185,7 @@ export function WorkSessions({
   create: ReactNode
 }) {
   const t = useTranslate()
-  const sessions = item.orcaSessions ?? []
+  const sessions = item.orcaSessions?.toSorted(byRecentSessionActivity) ?? []
   return (
     <section className="min-w-0">
       <div className="mb-1 flex items-center justify-between">

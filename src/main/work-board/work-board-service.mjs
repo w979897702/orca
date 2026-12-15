@@ -3,6 +3,8 @@ import { createDocWatch } from './doc-watch-service.mjs'
 import { deviceConsole } from './simulator-console.mjs'
 import { workBoardReviewActions } from './work-board-data-review.mjs'
 import { agentFor, addSessionTimes, latestAgentSummary } from './work-board-session-activity.mjs'
+import { indexWorkspacePaths, workBoardRunning } from './work-board-running.mjs'
+import { byRecentSessionActivity } from '../../shared/work-items/work-board-session.ts'
 import { directPath, isDirectWorkspace } from './direct-workspace.mjs'
 import { isWorkspaceDirectory } from './workspace-directory.mjs'
 import { workStageResources } from '../../shared/work-items/quick-intake.ts'
@@ -26,8 +28,10 @@ import { simulatorCandidates, unlockAndroidPhysicalDevice } from './simulator-po
 function sessionKey(session) {
   return `orca:${session.kind}:${session.sessionId}`
 }
-async function localRows(host) {
-  const { worktrees } = await host.getWorktreePs(10000, true, false)
+async function localRows(host, { includeSidebarHidden = false } = {}) {
+  const { worktrees } = await host.getWorktreePs(10000, true, false, undefined, {
+    includeSidebarHidden
+  })
   return worktrees.filter((row) => row.hostId === 'local' && !row.isArchived)
 }
 
@@ -176,7 +180,7 @@ export async function openWorkBoard(
 
   async function choices(item, rows, optionalRecords = false) {
     const result = []
-    for (const session of item.orcaSessions ?? []) {
+    for (const session of item.orcaSessions?.toSorted(byRecentSessionActivity) ?? []) {
       let agent = agentFor(rows, session)?.agentType
       if (!agent && session.kind === 'chat') {
         agent = (await chatRecord(session, optionalRecords))?.provider
@@ -197,55 +201,40 @@ export async function openWorkBoard(
     return { ...item, orcaSessions: [...sessions.values()] }
   }
 
+  function boundDirectories() {
+    return store.db
+      .prepare(
+        'SELECT DISTINCT w.workspace_path FROM workspaces w JOIN work_items i ON w.id=i.workspace_id WHERE i.deleted_at IS NULL'
+      )
+      .all()
+      .map((r) => r.workspace_path)
+  }
   async function display(inputItems, rows, includeStageContext = false) {
+    const directories = boundDirectories()
+    const matchingRows = await indexWorkspacePaths(rows, directories)
+    const running = workBoardRunning(rows, new Set(directories.flatMap(matchingRows)))
     const states = new Map()
     const decorated = []
     for (const entry of git.decorate(inputItems)) {
       const workspace = entry.workspaceId ? store.getWorkspace(entry.workspaceId) : null
       const directory = workspace?.workspacePath
-      const matching = directory ? rows.filter((row) => row.path === directory) : []
+      const matching = matchingRows(directory)
+      const primary = coordinatorRow(matching)
       const direct = isDirectWorkspace(workspace)
       const input = direct ? await inheritSessions(entry, matching) : entry
       const { orcaCoordinator: _legacy, ...item } = input
       if (direct) {
         item.directDirectory = true
       }
-      const { key, session } = await readCoordinator(input, coordinatorRow(matching), rows)
+      const { key, session } = await readCoordinator(input, primary, rows)
       if (key) {
         item.orcaCoordinator = key
         if (session && !linkedSession(input, key)) {
           item.orcaSessions = [...(input.orcaSessions ?? []), session]
         }
       }
-      if (matching.length) {
-        const statuses = matching.map((row) => {
-          if (!row.agents?.length) {
-            return row.sidebarStatus
-          }
-          if (
-            row.agents.some(
-              (agent) =>
-                !agent.restoredUnconfirmed &&
-                ['working', 'monitoring'].includes(agent.mainAgent?.state ?? agent.state)
-            )
-          ) {
-            return 'working'
-          }
-          return row.unverifiableTerminalCount || row.sidebarStatus === 'unconfirmed'
-            ? 'unconfirmed'
-            : 'inactive'
-        })
-        const workspaceRunning = statuses.some((status) =>
-          ['working', 'monitoring'].includes(status)
-        )
-          ? true
-          : statuses.every((status) =>
-                ['active', 'inactive', 'done', 'permission', 'failed', 'interrupted'].includes(
-                  status
-                )
-              )
-            ? false
-            : null
+      const workspaceRunning = running(matching, item.orcaSessions)
+      if (matching.length || workspaceRunning) {
         states.set(item.workspaceId, workspaceRunning)
         if (
           item.workspaceBinding === 'exclusive' &&
@@ -281,7 +270,9 @@ export async function openWorkBoard(
       const liveSummary = latestAgentSummary(agent, relatedAgents)
       decorated.push({
         ...item,
-        orcaWorktreeIds: matching.map((r) => r.worktreeId),
+        orcaWorktreeIds: primary
+          ? [primary, ...matching.filter((r) => r !== primary)].map((r) => r.worktreeId)
+          : [],
         ...(includeStageContext
           ? {
               stageContext: {
@@ -369,14 +360,7 @@ export async function openWorkBoard(
           .filter((r) => !r.connectionId && (!r.executionHostId || r.executionHostId === 'local'))
           .map((r) => [r.id, r])
       )
-      const used = new Set(
-        store.db
-          .prepare(
-            'SELECT DISTINCT w.workspace_path FROM workspaces w JOIN work_items i ON w.id=i.workspace_id WHERE i.deleted_at IS NULL'
-          )
-          .all()
-          .map((r) => r.workspace_path)
-      )
+      const used = new Set(boundDirectories())
       const result = []
       for (const row of rows) {
         const repo = local.get(row.repoId)
@@ -425,7 +409,7 @@ export async function openWorkBoard(
     ...prefs,
     async list({ includeStageContext = false } = {}) {
       const snapshot = workItems.getSnapshot()
-      const rows = await localRows(host)
+      const rows = await localRows(host, { includeSidebarHidden: true })
       return {
         ...snapshot,
         ...prefs.getBoardPreferences(snapshot.items),
@@ -434,32 +418,31 @@ export async function openWorkBoard(
     },
     async get(id) {
       const { item, workspace } = environments.getContext(id)
-      const rows = await localRows(host)
+      const rows = await localRows(host, { includeSidebarHidden: true })
       const [projected] = await display([item], rows)
       return { item: projected, workspace, sessionAgents: await choices(projected, rows, true) }
     },
     coordinatorChoices(id) {
       return withItem(id, async (key) => {
         const { item, workspace } = await context(key)
-        const rows = await localRows(host)
-        return choices(
-          isDirectWorkspace(workspace)
-            ? await inheritSessions(
-                item,
-                rows.filter((r) => r.path === workspace.workspacePath)
-              )
-            : item,
-          rows
-        )
+        const rows = await localRows(host, { includeSidebarHidden: true })
+        let input = item
+        if (isDirectWorkspace(workspace)) {
+          const matchingRows = await indexWorkspacePaths(rows, [workspace.workspacePath])
+          input = await inheritSessions(item, matchingRows(workspace.workspacePath))
+        }
+        await addSessionTimes(host, rows, input.orcaSessions ?? [])
+        return choices(input, rows)
       })
     },
     openCoordinator(id, selected, launch, reviewCompletedWork = false) {
       return withItem(id, async (id) => {
         const ctx = await context(id, reviewCompletedWork)
         const workspace = ctx.workspace
-        const rows = await localRows(host)
+        const rows = await localRows(host, { includeSidebarHidden: true })
         const directory = workspace.workspacePath
-        const matching = rows.filter((row) => row.path === directory)
+        const matchingRows = await indexWorkspacePaths(rows, [directory])
+        const matching = matchingRows(directory)
         const direct = isDirectWorkspace(workspace)
         const item = direct ? await inheritSessions(ctx.item, matching) : ctx.item
         let row = coordinatorRow(matching)

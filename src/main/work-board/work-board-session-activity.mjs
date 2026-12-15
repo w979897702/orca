@@ -21,7 +21,8 @@ export async function addSessionTimes(host, rows, sessions) {
     const at =
       Math.max(
         live?.evidenceObservedAt ?? live?.updatedAt ?? 0,
-        recordTimes?.get(session.worktreeId)?.get(session.sessionId) ?? 0
+        recordTimes?.get(session.worktreeId)?.get(session.sessionId) ?? 0,
+        Date.parse(session.updatedAt) || 0
       ) || Date.parse(session.createdAt)
     if (at) {
       session.updatedAt = new Date(at).toISOString()

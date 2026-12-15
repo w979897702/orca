@@ -29,7 +29,7 @@ export function terminalTitleEvidenceMatchesSource(
 
 /** The desktop sidebar dot: host status stands in for the title heuristic under fresh agent verdicts. */
 export function resolveRuntimeWorktreeSidebarStatus(
-  summary: Pick<RuntimeWorktreePsSummary, 'status' | 'agents'>,
+  summary: Pick<RuntimeWorktreePsSummary, 'status' | 'agents' | 'hasIndependentWorkingTerminal'>,
   now: number,
   titleEvidence: readonly RuntimeTerminalTitleEvidence[],
   sourceOf: (paneKey: string) => AgentTitleSource | undefined
@@ -62,6 +62,9 @@ export function resolveRuntimeWorktreeSidebarStatus(
       !(evidence.paneKey && finishedWorkerParents.has(evidence.paneKey)) &&
       freshSources.every((source) => !terminalTitleEvidenceMatchesSource(evidence, source))
   )
+  if (titles.some((evidence) => evidence.status === 'working')) {
+    summary.hasIndependentWorkingTerminal = true
+  }
   const titleStatus = titles.some((evidence) => evidence.status === 'permission')
     ? 'permission'
     : titles.length > 0

@@ -1,7 +1,7 @@
 import { useDocWatchSentinel } from './work-board-sentinels'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
-import { shallow } from 'zustand/shallow'
+import { shallow } from '@/store/shallow'
 import { useAppStore } from '@/store'
 import { loadBoard } from './work-board-rpc'
 export type BoardData = Awaited<ReturnType<typeof loadBoard>>
@@ -47,6 +47,9 @@ function subscribeBoardRefresh(refresh: () => Promise<void>) {
         ({ previous, current }) =>
           (previous?.mainAgent?.state ?? previous?.state) !==
             (current?.mainAgent?.state ?? current?.state) ||
+          previous?.state !== current?.state ||
+          previous?.workingMode !== current?.workingMode ||
+          previous?.subagentObservation !== current?.subagentObservation ||
           !!previous?.restoredUnconfirmed !== !!current?.restoredUnconfirmed
       )
     ) {

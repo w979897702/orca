@@ -4,6 +4,7 @@ export type WorkBoardSession = {
   sessionId: string
   worktreeId: string
   title: string
+  createdAt?: string
   updatedAt?: string
   dispatchId?: string
 }
@@ -24,4 +25,18 @@ export type WorkBoardReceipt = WorkBoardTarget & WorkBoardSession
 
 export function workSessionKey(session: Pick<WorkBoardSession, 'kind' | 'sessionId'>) {
   return `orca:${session.kind}:${session.sessionId}`
+}
+
+function sessionActivity(session: WorkBoardSession) {
+  const updated = Date.parse(session.updatedAt ?? '')
+  const created = Date.parse(session.createdAt ?? '')
+  return Number.isFinite(updated)
+    ? updated
+    : Number.isFinite(created)
+      ? created
+      : Number.MIN_SAFE_INTEGER
+}
+
+export function byRecentSessionActivity(a: WorkBoardSession, b: WorkBoardSession) {
+  return sessionActivity(b) - sessionActivity(a)
 }
