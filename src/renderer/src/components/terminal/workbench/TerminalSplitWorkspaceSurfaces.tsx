@@ -1,4 +1,5 @@
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useDisplayedWorkspace } from '@/work-first/workspace-presentation'
+import { workspaceEngineVisible } from '@/lib/workspace/activation/work-board-host'
 import { useAnyBrowserGuestNeedsPaint } from '../../browser-pane/host-guest/retention/browser-guest-paint-retention'
 import { NativeChatSurfaceHost } from '../../native-chat/pane/routing/NativeChatSurfaceHost'
 import { WorktreeSplitSurface } from './TerminalWorktreeSplitSurface'
@@ -11,7 +12,7 @@ export function TerminalSplitWorkspaceSurfaces({
 }: {
   controller: TerminalController
 }): React.JSX.Element | null {
-  const hosted = useAppStoreKey('workBoardHostedWorktreeId')
+  const displayed = useDisplayedWorkspace()
   const {
     activationDeferredMountTabIdsByWorktreeRef,
     activeGroupIdByWorktree,
@@ -35,10 +36,12 @@ export function TerminalSplitWorkspaceSurfaces({
   if (!anyMountedWorktreeHasLayout) {
     return null
   }
+  const visible = workspaceEngineVisible(activeView, renderedActiveWorktreeId, displayed)
   const activeChatWorktreeId =
-    activeView === 'terminal' && Boolean(effectiveActiveLayout) ? renderedActiveWorktreeId : null
+    visible && Boolean(effectiveActiveLayout) ? renderedActiveWorktreeId : null
   return (
     <div
+      data-work-board-workspace={visible ? (displayed ?? undefined) : undefined}
       className={`relative flex flex-1 min-w-0 min-h-0 overflow-hidden${
         effectiveActiveLayout
           ? ''
@@ -48,15 +51,13 @@ export function TerminalSplitWorkspaceSurfaces({
       }`}
     >
       {workspaceSurfaces
-        .filter(
-          (workspace) => workspace.id !== hosted && mountedWorktreeIdsRef.current.has(workspace.id)
-        )
+        .filter((workspace) => mountedWorktreeIdsRef.current.has(workspace.id))
         .map((workspace) => {
           const layout = getEffectiveLayoutForWorktree(workspace.id)
           if (!layout) {
             return null
           }
-          const isVisible = activeView === 'terminal' && workspace.id === renderedActiveWorktreeId
+          const isVisible = visible && workspace.id === renderedActiveWorktreeId
           const shouldMeasureHiddenWorktree =
             !isVisible && measurableBackgroundWorktreeIdsRef.current.has(workspace.id)
           const shouldColdParkTerminalPanes =
@@ -96,7 +97,7 @@ export function TerminalSplitWorkspaceSurfaces({
         })}
       <NativeChatSurfaceHost
         activeWorktreeId={activeChatWorktreeId}
-        isTerminalViewActive={activeView === 'terminal'}
+        isTerminalViewActive={visible}
       />
     </div>
   )

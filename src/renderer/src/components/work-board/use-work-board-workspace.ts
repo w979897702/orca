@@ -1,5 +1,5 @@
 import { useAppStoreFields } from '@/store/use-app-store-keys'
-import { useEffect, useRef, useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { registerBrowserWorkBoardContext } from '@/lib/browser/navigation/browser-session-return-origin'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
@@ -8,7 +8,6 @@ import {
   selectFolderWorkspaces,
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
-import { useAppStore } from '@/store'
 import type { Item, Workspace } from './work-board-rpc'
 
 export function useBoardNavigation(setView: (view: string) => void) {
@@ -48,24 +47,6 @@ export function useBoardNavigation(setView: (view: string) => void) {
       setDecisionsOnly(false)
       setVersionFilter(version)
     }
-  }
-}
-
-export function useCockpitSidebar(cockpit: boolean) {
-  const sidebarExpandedByUser = useRef(false)
-  useEffect(() => {
-    if (!cockpit || sidebarExpandedByUser.current) {
-      return
-    }
-    useAppStore.getState().setSidebarOpen(false)
-    return useAppStore.subscribeKeys(['sidebarOpen'], (state, previous) => {
-      if (state.sidebarOpen && !previous.sidebarOpen) {
-        sidebarExpandedByUser.current = true
-      }
-    })
-  }, [cockpit])
-  return () => {
-    sidebarExpandedByUser.current = true
   }
 }
 

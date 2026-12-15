@@ -55,6 +55,7 @@ export type ShortcutDispatchInput = {
 export type AppShortcutActions = ReturnType<typeof useAppShortcutActions>
 
 export type AppShortcutState = {
+  terminalWorkbenchVisible?: boolean
   activeView: AppStoreState['activeView']
   activeWorktreeId: AppStoreState['activeWorktreeId']
   actions: AppShortcutActions
@@ -285,7 +286,7 @@ export function createAppCommandHandlers(
     [
       'sidebar.right.toggle',
       () =>
-        rightSidebarVisibility.canShowRightSidebarForView(activeView)
+        activeView === 'work-board' || rightSidebarVisibility.canShowRightSidebarForView(activeView)
           ? claim('sidebar.right.toggle', () => actions.toggleRightSidebar())
           : false
     ],

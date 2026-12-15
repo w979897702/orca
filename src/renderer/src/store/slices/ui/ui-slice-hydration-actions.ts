@@ -1,3 +1,4 @@
+import { hydrateWorkPreferences } from '@/work-first/hydrate-work-preferences'
 import { normalizeStatusBarUsageFormat } from '../../../../../shared/status-bar/status-bar-usage-format'
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import type { AppState } from '../../types'
@@ -45,7 +46,6 @@ import {
 import {
   hydrateTrustedOrcaHooks,
   hydrateUnexpectedSignoutDismissal,
-  sanitizeHydratedActiveView,
   sanitizePersistedRepoIds,
   sanitizeWorkspaceCleanupDismissals,
   sanitizePersistedSidebarWidth,
@@ -99,8 +99,7 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
         const sortBy = ui.sortBy
         const statusBarItemsWithGrok = hydrateStatusBarItems(ui)
         const web = isWebClientLocation()
-        const activeView =
-          source === 'sync' ? s.activeView : sanitizeHydratedActiveView(ui.activeView, web)
+        const { activeView, ...work } = hydrateWorkPreferences(ui, s, source, web)
         const hydrated = {
           // Why: persisted widths may be stale/corrupt/hand-edited; clamp during hydration so invalid values can't break layout.
           sidebarWidth: sanitizePersistedSidebarWidth(
@@ -108,6 +107,7 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
             s.sidebarWidth,
             MAX_LEFT_SIDEBAR_WIDTH
           ),
+          ...work,
           rightSidebarWidth: sanitizePersistedSidebarWidth(
             ui.rightSidebarWidth,
             s.rightSidebarWidth,

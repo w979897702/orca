@@ -1,8 +1,4 @@
-import {
-  knownWorktreeKeys,
-  selectKnownWorktreeById
-} from '@/store/workspaces/selection/known-worktree-selection'
-import { useAppStoreFields, useAppStoreEntry } from '@/store/use-app-store-keys'
+import { useWorktreeGitCopyHostId } from '@/lib/workspace/ownership/worktree-git-copy'
 import type { SessionFocusRequest } from './use-cockpit-session'
 import {
   isWorkspaceOwnedByThisWindow,
@@ -11,11 +7,10 @@ import {
 import { holdEmptyWorkspaceDefaultSurfaceForLaunch } from '@/lib/workspace/activation/initial-surface/empty-workspace-default-surface-claims'
 import { workBoardHostsWorkspace } from '@/lib/workspace/activation/work-board-host'
 import { useLayoutEffect } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
+import { useDisplayedWorkspace } from '@/work-first/workspace-presentation'
 import { translate } from '@/i18n/i18n'
 import { toast } from 'sonner'
-import { WorkspaceTabDragLayer } from '@/components/tab-group/WorkspaceTabDragLayer'
-import { TabGroupSplitNodeTree } from '@/components/tab-group/TabGroupSplitNodeTree'
-import { WorkspacePaneOverlayLayers } from '@/components/terminal/workbench/WorkspacePaneOverlayLayers'
 import { useAppStore } from '@/store'
 import { refreshLocalStructuredSessionWorktreeTabs } from '@/runtime/local-structured-session-tabs-sync/inventory-refresh'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
@@ -24,8 +19,6 @@ import {
   prepareWorkChatAfterRefresh,
   workSessionTab
 } from './work-board-session'
-
-const noPortals: [] = []
 
 function hasActiveTab(worktreeId: string) {
   const { groupsByWorktree, unifiedTabsByWorktree } = useAppStore.getState()
@@ -38,52 +31,38 @@ function hasActiveTab(worktreeId: string) {
 
 export function WorkBoardNativeWorkspaceHost({
   worktreeId,
-  workspacePath,
   session,
   focusRequest,
   consumeFocus
 }: {
   worktreeId: string
-  workspacePath?: string
   session?: WorkBoardSession
   focusRequest?: SessionFocusRequest
   consumeFocus: (request: SessionFocusRequest) => void
 }) {
-  const path =
-    useAppStoreFields(
-      knownWorktreeKeys,
-      (s) => selectKnownWorktreeById(s, worktreeId, 'local')?.path
-    ) ??
-    workspacePath ??
-    ''
-  const localOwner = isWorkspaceOwnedByThisWindow(worktreeId, 'local', useWindowOwnershipSnapshot())
-  const ownsHost = useAppStoreFields(['activeView', 'workBoardHostedWorktreeId'], (s) =>
-    workBoardHostsWorkspace(s, worktreeId)
-  )
-  const layout = useAppStoreEntry('layoutByWorktree', worktreeId)
-  const activeGroupId = useAppStoreEntry('activeGroupIdByWorktree', worktreeId)
-  const firstGroupId = useAppStoreEntry(
-    'groupsByWorktree',
-    activeGroupId ? null : worktreeId,
-    (groups) => groups?.[0]?.id
-  )
-  const focusedGroupId = activeGroupId ?? firstGroupId
+  const host = useWorktreeGitCopyHostId(worktreeId)
+  const ownership = useWindowOwnershipSnapshot()
+  const localOwner = host && isWorkspaceOwnedByThisWindow(worktreeId, host, ownership)
   useLayoutEffect(() => {
     const state = useAppStore.getState()
-    if (state.activeView !== 'work-board') {
+    if (!localOwner || state.activeView !== 'work-board') {
       return
     }
-    if (!state.setActiveWorktree(worktreeId, 'local')) {
+    if (!state.setActiveWorktree(worktreeId, host)) {
       return
     }
     state.ensureWorktreeRootGroup(worktreeId)
-    useAppStore.setState({ workBoardHostedWorktreeId: worktreeId })
+    const remembered = state.rightSidebarTabByWorktree[worktreeId]
+    useAppStore.setState({
+      workBoardHostedWorktreeId: worktreeId,
+      ...(remembered ? { rightSidebarTab: remembered } : {})
+    })
     return () => {
       if (useAppStore.getState().workBoardHostedWorktreeId === worktreeId) {
         useAppStore.setState({ workBoardHostedWorktreeId: null })
       }
     }
-  }, [worktreeId, localOwner])
+  }, [worktreeId, host, localOwner])
   const focused = focusRequest?.target ?? session
   const kind = focused?.kind
   const sessionId = focused?.worktreeId === worktreeId ? focused.sessionId : undefined
@@ -103,7 +82,9 @@ export function WorkBoardNativeWorkspaceHost({
         return
       }
       const target = kind && sessionId ? { kind, sessionId, worktreeId } : null
-      await refreshLocalStructuredSessionWorktreeTabs(worktreeId)
+      if (host === 'local') {
+        await refreshLocalStructuredSessionWorktreeTabs(worktreeId)
+      }
       if (!target || abort.signal.aborted || (!focusRequest && hasActiveTab(worktreeId))) {
         return
       }
@@ -143,46 +124,15 @@ export function WorkBoardNativeWorkspaceHost({
       abort.abort()
       release?.()
     }
-  }, [worktreeId, kind, sessionId, focusRequest, consumeFocus, localOwner])
+  }, [worktreeId, kind, sessionId, focusRequest, consumeFocus, host, localOwner])
 
-  const tree = layout ?? (focusedGroupId && { type: 'leaf' as const, groupId: focusedGroupId })
-  if (!localOwner || !ownsHost || !tree) {
-    return null
-  }
-  return (
-    <WorkspaceTabDragLayer worktreeId={worktreeId} enabled>
-      {({ isTabDragActive, hoveredTabInsertion, setDragRootNode }) => (
-        <div
-          ref={setDragRootNode}
-          data-work-board-workspace={worktreeId}
-          tabIndex={-1}
-          className="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-app-canvas"
-        >
-          <TabGroupSplitNodeTree
-            layout={tree}
-            worktreeId={worktreeId}
-            focusedGroupId={focusedGroupId}
-            isWorktreeActive
-            isTabDragActive={isTabDragActive}
-            hoveredTabInsertion={hoveredTabInsertion}
-            reservedTopRightWidth={0}
-          />
-          <WorkspacePaneOverlayLayers
-            worktreeId={worktreeId}
-            worktreePath={path}
-            isVisible
-            shouldMeasureHiddenWorktree={false}
-            shouldColdParkTerminalPanes={false}
-            isForceParked={false}
-            activityTerminalPortals={noPortals}
-            backgroundMountTabIds={null}
-            activationDeferredMountTabIds={null}
-            mountRetainedBrowserOverlay
-            mountEmulatorOverlay
-            useWindowChatSurface={false}
-          />
-        </div>
-      )}
-    </WorkspaceTabDragLayer>
+  const t = useTranslate()
+  const displayed = useDisplayedWorkspace()
+  return displayed === worktreeId ? null : (
+    <p role="status" className="m-auto text-sm text-muted-foreground">
+      {localOwner
+        ? t('workBoard.native.loadingTaskCenter', 'Loading Task Center…')
+        : t('workFirst.unavailable', 'Workspace unavailable in this window')}
+    </p>
   )
 }

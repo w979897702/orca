@@ -3,7 +3,14 @@ import type {
   GitHistoryResult
 } from '../../../../../../shared/git/history/git-history-types'
 import { BoundedMap } from '../../../../../../shared/collections/bounded-map'
-import type { GitBranchChangeEntry } from '../../../../../../shared/git/diff/git-diff-compare-types'
+import type {
+  GitBranchLineTotal,
+  GitStatusEntry
+} from '../../../../../../shared/git/status/git-status-types'
+import type {
+  GitBranchChangeEntry,
+  GitBranchCompareSummary
+} from '../../../../../../shared/git/diff/git-diff-compare-types'
 import {
   includesComposedSearchText,
   toComposedSearchQuery
@@ -160,4 +167,22 @@ export function summarizeChangeScopeEntries(
     }
   }
   return { files: paths.size, lines: known ? { added, removed } : null }
+}
+
+export function summarizeAllChanges(
+  entries: readonly GitStatusEntry[],
+  branchEntries: readonly GitBranchChangeEntry[],
+  branchSummary: GitBranchCompareSummary | null | undefined,
+  branchLineTotal: GitBranchLineTotal | null | undefined
+): ChangeScopeSummary {
+  if (branchSummary?.status !== 'ready') {
+    return summarizeChangeScopeEntries(entries)
+  }
+  // 已提交和未提交的改动可能涉及同一行，只认相同合并基点的去重总数。
+  const { files } = summarizeChangeScopeEntries([...entries, ...branchEntries])
+  const lines =
+    branchLineTotal && branchLineTotal.mergeBase === branchSummary.mergeBase
+      ? { added: branchLineTotal.added, removed: branchLineTotal.removed }
+      : null
+  return { files, lines }
 }

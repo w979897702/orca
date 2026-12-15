@@ -1,3 +1,4 @@
+import { useCodePanelOpen } from '@/work-first/workspace-presentation'
 import React, { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { PLUGIN_DECLARATIVE_MESSAGES } from '../../../../../../shared/plugins/declarative/plugin-declarative-message-names'
 import type { PluginFrameGuest } from '../../../../../../shared/plugins/frames/plugin-frame-bridge'
@@ -18,7 +19,6 @@ import { usePluginDeclarativeState } from './use-plugin-declarative-state'
 import { useReportDeclarativePanelDraw } from '../health/use-plugin-panel-draw-report'
 import { usePluginDeclarativeImages } from './use-plugin-declarative-images'
 import { usePluginPanelActDriver } from '../health/plugin-panel-act-driver'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   PluginDeclarativeIssueNotice,
   PluginDeclarativeReloadedNotice
@@ -64,7 +64,7 @@ export function PluginDeclarativePanel({
   const sendToGuest = useCallback((event: string, payload: unknown) => {
     pluginFrameWindowOf(frameRef.current)?.postMessage(pluginEvent(event, payload), '*')
   }, [])
-  const sidebarOpen = useAppStoreKey('rightSidebarOpen')
+  const sidebarOpen = useCodePanelOpen()
   const windowVisible = useSyncExternalStore(
     subscribeDocumentVisibility,
     () => document.visibilityState !== 'hidden'

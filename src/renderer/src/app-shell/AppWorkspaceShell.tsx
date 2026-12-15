@@ -1,3 +1,5 @@
+import { WorkSlots, useWorkSlots, WorkWindowBar } from '@/work-first/WorkFirstShell'
+import { useDrawerSlots } from '@/work-first/WorkDrawer'
 import { memo, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useTranslate } from '@/i18n/use-translate'
@@ -151,9 +153,31 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
 export function AppWorkspaceShell(props: {
   layout: AppChromeLayout
   floatingWorkspace: FloatingWorkspacePanelState
+}) {
+  const slots = useWorkSlots()
+  return (
+    <WorkSlots.Provider value={slots}>
+      <WorkspaceFrame {...props} slots={slots} />
+    </WorkSlots.Provider>
+  )
+}
+function WorkspaceFrame(props: {
+  slots: ReturnType<typeof useWorkSlots>
+  layout: AppChromeLayout
+  floatingWorkspace: FloatingWorkspacePanelState
 }): React.JSX.Element {
   const t = useTranslate()
-  const { layout, floatingWorkspace } = props
+  const { layout, floatingWorkspace, slots } = props
+  const { setInbox } = slots
+  const board = layout.activeView === 'work-board'
+  const pending = useAppStoreKey('persistedUIReady') === false
+  const drawer = useDrawerSlots()
+  const returning =
+    useAppStoreKey('previousViewBeforeSettings') === 'work-board' &&
+    layout.activeView === 'settings'
+  const fromMobile =
+    useAppStoreKey('previousViewBeforeMobile') === 'work-board' && layout.activeView === 'mobile'
+  const workFrame = board || returning || fromMobile || pending
   const titlebarLeftControls = <TitlebarLeftControls layout={layout} />
   const pageColumnRef = useRef<HTMLDivElement | null>(null)
   useRailPageFocusRecovery(pageColumnRef)
@@ -172,6 +196,7 @@ export function AppWorkspaceShell(props: {
 
   // Without a docked left rail or open sidebar, inset the card's left edge so its rounded corners stay framed.
   const insetCardLeft =
+    (!board || slots.hidden) &&
     layout.appRailWidth === 0 &&
     !(layout.showSidebar && layout.sidebarOpen) &&
     layout.activeView !== 'settings'
@@ -179,14 +204,17 @@ export function AppWorkspaceShell(props: {
   // never cross the card edge; the rounded card starts cleanly below the header row.
   const cardBelowHeader = layout.appRailWidth > 0 && layout.leftTitlebarChromeLayout.isFloating
   // Keep the workspace panel flush against the open right sidebar's 1px seam instead of separating them.
-  const connectedToRightSidebar = layout.showRightSidebarControls && layout.rightSidebarOpen
+  const connectedToRightSidebar =
+    layout.showRightSidebarControls && (board ? drawer.open : layout.rightSidebarOpen)
   // Defer fetching RightSidebar until opened, then retain it when closed so plugin panels survive toggles.
   const [hasOpenedRightSidebar, setHasOpenedRightSidebar] = useState(layout.rightSidebarOpen)
   if (layout.rightSidebarOpen && !hasOpenedRightSidebar) {
     setHasOpenedRightSidebar(true)
   }
   const shouldMountRightSidebar =
-    layout.showRightSidebarControls && (layout.rightSidebarOpen || hasOpenedRightSidebar)
+    !pending &&
+    layout.showRightSidebarControls &&
+    (layout.rightSidebarOpen || hasOpenedRightSidebar)
 
   return (
     // Avoid active-worktree reset keys that remount whole surfaces during wake.
@@ -212,7 +240,9 @@ export function AppWorkspaceShell(props: {
         {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
         <div className="flex flex-col flex-1 min-w-0 min-h-0">
           {/* Workspace tab groups reach the top; other pages retain the titlebar. */}
-          {!layout.leftTitlebarChromeLayout.shouldMount ? (
+          {workFrame ? (
+            <WorkWindowBar />
+          ) : !layout.leftTitlebarChromeLayout.shouldMount ? (
             <div className="titlebar">
               <div
                 className="flex items-center shrink-0 mr-2"
@@ -234,17 +264,25 @@ export function AppWorkspaceShell(props: {
             </div>
           ) : null}
           <div className="flex flex-row flex-1 min-h-0 overflow-hidden">
-            <AppShellLeftColumn
-              layout={layout}
-              titlebarLeftControls={titlebarLeftControls}
-              rail={
-                <AppRail
-                  listVisible={layout.showSidebar && layout.sidebarOpen}
-                  style={layout.leftSidebarStyle}
-                />
-              }
-              list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
-            />
+            {workFrame ? (
+              <div
+                ref={setInbox}
+                hidden={!board || slots.hidden}
+                className={`w-[280px] shrink-0 border-r bg-app-canvas ${slots.narrow ? 'absolute inset-y-9 left-0 z-30 shadow-md' : ''}`}
+              />
+            ) : (
+              <AppShellLeftColumn
+                layout={layout}
+                titlebarLeftControls={titlebarLeftControls}
+                rail={
+                  <AppRail
+                    listVisible={layout.showSidebar && layout.sidebarOpen}
+                    style={layout.leftSidebarStyle}
+                  />
+                }
+                list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
+              />
+            )}
             <div
               className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"
               data-workspace-shell-content=""
@@ -254,7 +292,7 @@ export function AppWorkspaceShell(props: {
               data-shell-card-settings={layout.activeView === 'settings' ? '' : undefined}
             >
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
-              {layout.stackedSidebarOpen ? (
+              {!workFrame && layout.stackedSidebarOpen ? (
                 <div className="titlebar">{titlebarMainStrip}</div>
               ) : null}
               {/* Why: overflow-clip (not hidden) so focus or scrollIntoView can't scroll the frame and expose a strip below the page. */}
@@ -343,12 +381,13 @@ export function AppWorkspaceShell(props: {
                 'Retry the sidebar or switch tabs to reload this surface.'
               )}
             >
-              <RightSidebar />
+              <RightSidebar work={board ? drawer : undefined} />
             </RecoverableRenderErrorBoundary>
           </Suspense>
         ) : null}
         {/* Why: outside the content column so the parked launcher stays above the right sidebar too; hide while Settings is shown (unless open) so it never covers Settings switches. */}
-        {floatingWorkspace.showToggleButton &&
+        {!workFrame &&
+        floatingWorkspace.showToggleButton &&
         !capturingPluginShot &&
         (layout.activeView !== 'settings' || floatingWorkspace.open) ? (
           <MemoFloatingTerminalToggleButton

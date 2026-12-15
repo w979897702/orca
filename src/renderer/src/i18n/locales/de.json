@@ -35525,6 +35525,26 @@
     "unavailable": "In diesem Arbeitsbereich konnte kein Antigravity-Chat geöffnet werden.",
     "updateHost": "Aktualisiere den Host, um das Hauptgespräch zu verwalten."
   },
+  "workFirst": {
+    "stages": "Phasen",
+    "native": "Zur nativen Orca-Ansicht wechseln",
+    "back": "Zurück zur Aufgabenzentrale",
+    "preference": "Aufgabenzentrale als Hauptfenster verwenden",
+    "task": "Aufgabe",
+    "code": "Quellcode",
+    "settings": "Einstellungen und Konten",
+    "pair": "Smartphone koppeln",
+    "changes": "Geänderte Dateien",
+    "merged": "Zusammengeführt",
+    "closed": "Geschlossen",
+    "open": "Offen",
+    "unavailable": "Arbeitsbereich in diesem Fenster nicht verfügbar",
+    "noWorkspace": "Wähle eine Aufgabe mit Arbeitsbereich, um den Code anzusehen.",
+    "other": "Wechsle zur nativen Orca-Ansicht, um einen anderen Arbeitsbereich zu öffnen.",
+    "calendar": "Release-Kalender",
+    "directories": "Arbeitsverzeichnisse",
+    "simulators": "Simulatorkonsole"
+  },
   "workBoard": {
     "reply": {
       "outside": "Andere Versionen: {{total}}",
@@ -35773,7 +35793,6 @@
       "off": "Autopilot · Aus"
     },
     "finish": {
-      "check": "Lieferprüfung · {{count}} offen",
       "ci": "CI nicht bestätigt",
       "confirm": "{{identifier}} trotz offener Punkte abschließen?",
       "docs": "Dokumente auf Änderungen prüfen",
@@ -35812,9 +35831,7 @@
       "completed": "{{identifier}} als erledigt markiert"
     },
     "inbox": {
-      "collapseSidebar": "Seitenleiste einklappen",
       "empty": "Alles erledigt. Keine Aufgabe wartet auf deine Entscheidung.",
-      "expandSidebar": "Seitenleiste ausklappen",
       "title": "Entscheidungen"
     },
     "stages": {
@@ -35914,9 +35931,7 @@
     "title": "Aufgabenzentrale",
     "toolbar": {
       "importWorkspaces": "Orca-Arbeitsbereiche importieren",
-      "simulators": "Simulatorgeräte",
       "new": "Neu",
-      "settings": "Einstellungen",
       "releases": "Releases"
     },
     "usage": {

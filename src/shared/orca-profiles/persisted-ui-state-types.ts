@@ -52,6 +52,10 @@ export type PersistedUIState = {
   activeView?: TopLevelView
   sidebarWidth: number
   sidebarOpen?: boolean
+  workFirstShell?: boolean
+  workDrawerOpen?: boolean
+  workDrawerSection?: 'task' | 'code'
+  rightSidebarWidthChosen?: boolean
   rightSidebarOpen: boolean
   rightSidebarTab: RightSidebarTab
   rightSidebarExplorerView: RightSidebarExplorerView

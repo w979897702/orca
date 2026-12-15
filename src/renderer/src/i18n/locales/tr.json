@@ -35528,6 +35528,26 @@
     "unavailable": "Bu çalışma alanında Antigravity sohbeti açılamadı.",
     "updateHost": "Ana sohbeti yönetmek için ana makineyi güncelleyin."
   },
+  "workFirst": {
+    "stages": "Aşamalar",
+    "native": "Orca’nın yerel görünümüne geç",
+    "back": "Görev merkezine dön",
+    "preference": "Görev merkezini ana pencere olarak kullan",
+    "task": "Görev",
+    "code": "Kod",
+    "settings": "Ayarlar ve hesaplar",
+    "pair": "Telefon eşleştir",
+    "changes": "Değişen dosyalar",
+    "merged": "Birleştirildi",
+    "closed": "Kapatıldı",
+    "open": "Açık",
+    "unavailable": "Çalışma alanı bu pencerede kullanılamıyor",
+    "noWorkspace": "Kodu görmek için çalışma alanı olan bir görev seçin.",
+    "other": "Başka bir çalışma alanı açmak için Orca’nın yerel görünümüne geçin.",
+    "calendar": "Sürüm takvimi",
+    "directories": "Çalışma dizinleri",
+    "simulators": "Simülatör konsolu"
+  },
   "workBoard": {
     "reply": {
       "outside": "Diğer sürümler: {{total}}",
@@ -35776,7 +35796,6 @@
       "off": "Otomatik pilot · Kapalı"
     },
     "finish": {
-      "check": "Teslim kontrolü · {{count}} eksik",
       "ci": "CI doğrulanmadı",
       "confirm": "Açık konulara rağmen {{identifier}} tamamlansın mı?",
       "docs": "Belge güncellemelerini kontrol et",
@@ -35815,9 +35834,7 @@
       "completed": "{{identifier}} tamamlandı olarak işaretlendi"
     },
     "inbox": {
-      "collapseSidebar": "Kenar çubuğunu daralt",
       "empty": "Tamamlandı. Kararınızı bekleyen görev yok.",
-      "expandSidebar": "Kenar çubuğunu genişlet",
       "title": "Karar bekleyenler"
     },
     "stages": {
@@ -35917,9 +35934,7 @@
     "title": "Görev merkezi",
     "toolbar": {
       "importWorkspaces": "Orca çalışma alanlarını içe aktar",
-      "simulators": "Simülatör cihazları",
       "new": "Yeni",
-      "settings": "Ayarlar",
       "releases": "Sürümler"
     },
     "usage": {

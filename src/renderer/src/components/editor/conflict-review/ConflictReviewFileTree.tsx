@@ -74,7 +74,7 @@ export function ConflictReviewFileTree({
   }
 
   return (
-    <aside className="flex w-72 shrink-0 flex-col border-r border-border bg-background">
+    <aside className="flex w-72 shrink-0 flex-col border-r border-border bg-background @max-2xl/conflict:h-28 @max-2xl/conflict:w-full @max-2xl/conflict:border-r-0 @max-2xl/conflict:border-b">
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
         <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
           {t('auto.components.editor.ConflictReviewFileTree.99496bab6e', 'Files')}

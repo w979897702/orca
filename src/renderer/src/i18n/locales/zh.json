@@ -35528,6 +35528,26 @@
     "unavailable": "当前工作区无法打开 Antigravity 聊天。",
     "updateHost": "请更新宿主上的 Orca 后再管理主对话。"
   },
+  "workFirst": {
+    "stages": "阶段",
+    "native": "切换到 Orca 原生视图",
+    "back": "返回任务中心",
+    "preference": "将任务中心设为主窗口",
+    "task": "任务",
+    "code": "代码",
+    "settings": "设置与账号",
+    "pair": "手机配对",
+    "changes": "变更文件",
+    "merged": "已合入",
+    "closed": "已关闭",
+    "open": "待合入",
+    "unavailable": "当前窗口无法打开此工作区",
+    "noWorkspace": "请选择已关联工作区的任务来浏览代码。",
+    "other": "请切换到 Orca 原生视图后再打开其他工作区。",
+    "calendar": "发布日历",
+    "directories": "工作目录",
+    "simulators": "模拟器控制台"
+  },
   "workBoard": {
     "reply": {
       "outside": "含其他版本 {{total}} 项",
@@ -35776,7 +35796,6 @@
       "off": "自动驾驶 · 关"
     },
     "finish": {
-      "check": "交付检查 · 缺 {{count}} 项",
       "ci": "CI 尚未通过",
       "confirm": "{{identifier}} 仍有未解决项，确认完成？",
       "docs": "检查文档更新",
@@ -35815,9 +35834,7 @@
       "completed": "{{identifier}} 已标记为已完成"
     },
     "inbox": {
-      "collapseSidebar": "收起侧栏",
       "empty": "全部已清空，暂无等待你拍板的任务",
-      "expandSidebar": "展开侧栏",
       "title": "待我拍板"
     },
     "native": {
@@ -35979,7 +35996,6 @@
       "removeTheRepositoryAndItsWorktree": "移除仓库及其工作树？",
       "removedDeviceHint": "移出名单后，已有 Work 绑定仍可保留或解绑，但不能新选该设备。",
       "reopen": "重开",
-      "repoChip": "{{count}} 仓",
       "repoCount": "{{count}} 个仓库",
       "repoDirectory": "仓库目录",
       "repositories": "仓库",
@@ -36080,9 +36096,7 @@
     },
     "toolbar": {
       "importWorkspaces": "导入 Orca 工作区",
-      "simulators": "模拟器设备列表",
       "new": "新建",
-      "settings": "设置",
       "releases": "版本"
     },
     "usage": {

@@ -1,3 +1,4 @@
+import { useCodePanelOpen } from '@/work-first/workspace-presentation'
 import { workspaceFileRoot } from '@/lib/files/search/workspace-file-root'
 import React, { useCallback, useId, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store/index'
@@ -79,7 +80,7 @@ function FileExplorerFiles(): React.JSX.Element {
   )
   const collapseAllDirs = appStoreActions.collapseAllDirs
   const activeFileId = useAppStoreKey('activeFileId')
-  const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
+  const rightSidebarOpen = useCodePanelOpen()
   const showDotfiles = useAppStoreKey('showDotfilesByWorktree', (showDotfilesByWorktree) =>
     activeWorktreeId ? (showDotfilesByWorktree[activeWorktreeId] ?? true) : true
   )

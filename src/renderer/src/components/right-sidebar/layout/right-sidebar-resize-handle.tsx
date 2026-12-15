@@ -47,6 +47,7 @@ export function RightSidebarResizeHandle({
   handleRef,
   isResizing,
   width,
+  minWidth = RIGHT_SIDEBAR_MIN_WIDTH,
   maxWidth,
   onResizeStart,
   onWidthChange
@@ -54,6 +55,7 @@ export function RightSidebarResizeHandle({
   handleRef: React.RefObject<HTMLDivElement | null>
   isResizing: boolean
   width: number
+  minWidth?: number
   maxWidth: number
   onResizeStart: (event: React.MouseEvent) => void
   onWidthChange: (width: number) => void
@@ -71,7 +73,7 @@ export function RightSidebarResizeHandle({
       tabIndex={0}
       aria-orientation="vertical"
       aria-label={t('components.paneResize.resizeSidebar', 'Resize sidebar')}
-      aria-valuemin={RIGHT_SIDEBAR_MIN_WIDTH}
+      aria-valuemin={minWidth}
       aria-valuemax={Math.round(maxWidth)}
       aria-valuenow={Math.round(width)}
       aria-valuetext={`${Math.round(width)}px`}
@@ -86,7 +88,7 @@ export function RightSidebarResizeHandle({
         if (isResizing || event.metaKey || event.ctrlKey || event.altKey) {
           return
         }
-        const next = rightSidebarKeyboardWidth(event, width, RIGHT_SIDEBAR_MIN_WIDTH, maxWidth)
+        const next = rightSidebarKeyboardWidth(event, width, minWidth, maxWidth)
         if (next === null) {
           return
         }

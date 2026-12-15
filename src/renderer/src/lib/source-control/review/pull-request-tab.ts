@@ -1,3 +1,4 @@
+import { useCodePanelOpen } from '@/work-first/workspace-presentation'
 import { captureWorktreeOperationGenerationSnapshot } from '../../workspace/ownership/worktree-operation-generation'
 import {
   findFirstIndexedWorktree,
@@ -140,7 +141,7 @@ export type ChecksPanelHostTarget = {
 }
 
 export function useSidebarChecksPanelHostTarget(): ChecksPanelHostTarget {
-  const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
+  const rightSidebarOpen = useCodePanelOpen()
   const rightSidebarTab = useAppStoreKey('rightSidebarTab')
   const isSidebarOpen = rightSidebarOpen && rightSidebarTab === 'checks'
   const defaultActiveWorktree = useActiveWorktree()

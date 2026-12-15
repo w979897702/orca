@@ -17,9 +17,16 @@ import {
   releaseCountdown
 } from '../../../../shared/work-items/release-calendar'
 import { type boardVersions, countdownLabel } from './work-board-release-calendar'
-import { ChevronRight, ListFilter, PanelLeftClose } from 'lucide-react'
+import { ChevronRight, ListFilter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { InboxButton } from '@/work-first/WorkInbox'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { useTranslate } from '@/i18n/use-translate'
 import { groupOrder, groupCommandItems, type filterCommandItems } from './work-board-command-items'
 import { useBoardLabels } from './work-board-labels'
@@ -80,7 +87,7 @@ export function WorkBoardCommandList({
   selected,
   select,
   move,
-  collapse
+  actions
 }: {
   snapshot: BoardData['snapshot']
   refresh: () => Promise<void>
@@ -105,7 +112,7 @@ export function WorkBoardCommandList({
   selected?: string
   select: (id: string) => void
   move: (step: number, fromId?: string) => string | undefined
-  collapse: () => void
+  actions: React.ReactNode
 }) {
   const t = useTranslate()
   const { statuses } = useBoardLabels()
@@ -126,7 +133,6 @@ export function WorkBoardCommandList({
     .filter(Boolean)
     .join(' · ')
   const decisionLabel = t('workBoard.inbox.title', 'Decision inbox')
-  const collapseLabel = t('workBoard.cockpit.collapse', 'Collapse command list')
   const [dragId, setDragId] = useState<string | null>(null)
   const dragged = dragId ? snapshot.items.find((item) => item.id === dragId) : undefined
   const sensors = useSensors(
@@ -180,7 +186,7 @@ export function WorkBoardCommandList({
   return (
     <nav
       aria-label={t('workBoard.cockpit.list', 'Command list')}
-      className="flex min-h-0 w-[276px] max-w-[40%] shrink-0 flex-col border-r"
+      className="flex min-h-0 flex-1 flex-col"
       onKeyDown={(e) => {
         if (
           dragId ||
@@ -204,58 +210,40 @@ export function WorkBoardCommandList({
         }
       }}
     >
-      <header className="flex h-11 shrink-0 items-center justify-between border-b px-3">
-        <Button
-          size="pill"
-          variant={decisionsOnly ? 'secondary' : 'outline'}
-          aria-pressed={decisionsOnly}
+      <header className="flex h-11 shrink-0 items-center gap-0.5 border-b px-2">
+        <Select
+          value={version ?? '*'}
+          onValueChange={(v) => {
+            trackBoardUsage('version')
+            setVersion(v === '*' ? null : v)
+          }}
+        >
+          <SelectTrigger
+            size="xs"
+            className="min-w-0 flex-1"
+            aria-label={t('workBoard.calendar.all', 'All')}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="*">{t('workBoard.calendar.all', 'All')}</SelectItem>
+            {activeVersions.map((row) => (
+              <SelectItem key={row.version} value={row.version}>
+                {row.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <InboxButton
+          pressed={decisionsOnly}
+          label={decisionLabel}
           onClick={withBoardUsage('decisions', toggleDecisions)}
         >
-          <ListFilter /> {decisionLabel} ({decisionCount})
-        </Button>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button size="icon-sm" variant="ghost" aria-label={collapseLabel} onClick={collapse}>
-              <PanelLeftClose />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{collapseLabel}</TooltipContent>
-        </Tooltip>
+          <ListFilter />
+          {decisionCount || null}
+        </InboxButton>
+        {actions}
       </header>
-      {versions.length > 0 && (
-        <div className="scrollbar-sleek flex shrink-0 gap-1 overflow-x-auto border-b px-2 py-1.5">
-          <Button
-            size="pill"
-            variant={!version ? 'secondary' : 'ghost'}
-            aria-pressed={!version}
-            onClick={() => {
-              trackBoardUsage('version')
-              setVersion(null)
-            }}
-          >
-            {t('workBoard.calendar.all', 'All')}
-          </Button>
-          {activeVersions.map((row) => {
-            const countdown = row.entry && releaseCountdown(row.entry, today)
-            return (
-              <Button
-                key={row.version}
-                size="pill"
-                variant={version === row.version ? 'secondary' : 'outline'}
-                aria-pressed={version === row.version}
-                onClick={() => {
-                  trackBoardUsage('version')
-                  setVersion(version === row.version ? null : row.version)
-                }}
-                className="shrink-0"
-              >
-                {row.label}
-                {version !== row.version && countdown && ` · ${countdownLabel(t, countdown)}`}
-              </Button>
-            )
-          })}
-        </div>
-      )}
       {selectedVersion && (
         <div className="flex flex-wrap items-center gap-1 border-b bg-muted/40 px-2.5 py-1.5">
           <span className="w-full truncate text-xs" title={versionContext}>

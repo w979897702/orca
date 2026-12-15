@@ -25,6 +25,10 @@ const LINEAR_TASK_PREFETCH_LIMIT = 36
 
 export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<UISlice> {
   return {
+    workFirstShell: true,
+    workDrawerOpen: false,
+    workDrawerSection: 'task',
+    rightSidebarWidthChosen: false,
     workBoardHostedWorktreeId: null,
     activeView: 'terminal',
     previousViewBeforeTasks: 'terminal',

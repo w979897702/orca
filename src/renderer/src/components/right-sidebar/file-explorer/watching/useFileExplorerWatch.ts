@@ -1,3 +1,4 @@
+import { useCodePanelOpen } from '@/work-first/workspace-presentation'
 import {
   useEffect,
   useLayoutEffect,
@@ -104,7 +105,7 @@ export function useFileExplorerWatch({
   const watchConnectionId = useAppStore((s) =>
     getFileExplorerWatchConnectionId(s, activeWorktreeId, operationOwner)
   )
-  const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
+  const rightSidebarOpen = useCodePanelOpen()
   const followSymlinks = useAppStoreKey(
     'settings',
     (settings) => settings?.followSymlinkedDirectories ?? false

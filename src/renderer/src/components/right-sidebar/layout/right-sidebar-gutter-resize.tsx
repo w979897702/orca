@@ -3,6 +3,8 @@ import {
   useCallback,
   useContext,
   useRef,
+  useLayoutEffect,
+  useMemo,
   type ReactNode,
   type RefObject
 } from 'react'
@@ -106,4 +108,26 @@ export function useRightSidebarGutterResize<T extends HTMLElement>(
     },
     onMouseLeave: (event) => setHover(event.currentTarget, false)
   }
+}
+
+export function useGutterController(
+  containerRef: RefObject<HTMLElement | null>,
+  resizeHandleRef: RefObject<HTMLElement | null>,
+  onResizeStart: GutterResize['startResize']
+) {
+  const gutterHoverOwnerRef = useRef<HTMLElement | null>(null)
+  const onResizeStartRef = useRef(onResizeStart)
+  useLayoutEffect(() => {
+    onResizeStartRef.current = onResizeStart
+  })
+  // Stable, so the panels below never re-render for the resize callback's width-dependent identity.
+  return useMemo(
+    () => ({
+      startResize: (event: React.MouseEvent) => onResizeStartRef.current(event),
+      containerRef,
+      handleRef: resizeHandleRef,
+      hoverOwnerRef: gutterHoverOwnerRef
+    }),
+    [containerRef, resizeHandleRef]
+  )
 }

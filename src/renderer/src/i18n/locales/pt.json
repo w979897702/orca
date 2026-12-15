@@ -36170,6 +36170,26 @@
     "unavailable": "Não foi possível abrir um chat do Antigravity neste espaço de trabalho.",
     "updateHost": "Atualize o host para gerenciar a conversa principal."
   },
+  "workFirst": {
+    "stages": "Etapas",
+    "native": "Mudar para a visualização nativa do Orca",
+    "back": "Voltar à central de tarefas",
+    "preference": "Usar a central de tarefas como janela principal",
+    "task": "Tarefa",
+    "code": "Código",
+    "settings": "Configurações e contas",
+    "pair": "Parear celular",
+    "changes": "Arquivos alterados",
+    "merged": "Mesclada",
+    "closed": "Fechada",
+    "open": "Aberta",
+    "unavailable": "Espaço de trabalho indisponível nesta janela",
+    "noWorkspace": "Selecione uma tarefa com espaço de trabalho para ver o código.",
+    "other": "Mude para a visualização nativa do Orca para abrir outro espaço de trabalho.",
+    "calendar": "Calendário de lançamentos",
+    "directories": "Diretórios de trabalho",
+    "simulators": "Console do simulador"
+  },
   "workBoard": {
     "reply": {
       "outside": "Outras versões: {{total}}",
@@ -36418,7 +36438,6 @@
       "off": "Piloto automático · Desligado"
     },
     "finish": {
-      "check": "Verificar entrega · {{count}} pendências",
       "ci": "CI não verificada",
       "confirm": "Concluir {{identifier}} com pendências?",
       "docs": "Verificar atualizações dos documentos",
@@ -36457,9 +36476,7 @@
       "completed": "{{identifier}} marcado como concluído"
     },
     "inbox": {
-      "collapseSidebar": "Recolher barra lateral",
       "empty": "Tudo em dia. Nenhuma tarefa aguarda sua decisão.",
-      "expandSidebar": "Expandir barra lateral",
       "title": "Decisões pendentes"
     },
     "stages": {
@@ -36559,9 +36576,7 @@
     "title": "Central de tarefas",
     "toolbar": {
       "importWorkspaces": "Importar espaços de trabalho do Orca",
-      "simulators": "Dispositivos simulados",
       "new": "Novo",
-      "settings": "Configurações",
       "releases": "Versões"
     },
     "usage": {

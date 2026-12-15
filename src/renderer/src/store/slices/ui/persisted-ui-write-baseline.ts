@@ -7,6 +7,10 @@ export type PersistedUIWriteBaseline = {
   gitGraphFiltersByWorktree?: PersistedUIState['gitGraphFiltersByWorktree']
   sidebarWidth: number
   sidebarOpen: boolean
+  workFirstShell: boolean
+  workDrawerOpen: boolean
+  workDrawerSection: 'task' | 'code'
+  rightSidebarWidthChosen: boolean
   rightSidebarOpen: boolean
   rightSidebarTab: PersistedUIState['rightSidebarTab']
   rightSidebarExplorerView: PersistedUIState['rightSidebarExplorerView']
@@ -44,6 +48,10 @@ const PERSISTED_UI_WRITE_BASELINE_FIELD_SET = {
   gitGraphFiltersByWorktree: true,
   sidebarWidth: true,
   sidebarOpen: true,
+  workFirstShell: true,
+  workDrawerOpen: true,
+  workDrawerSection: true,
+  rightSidebarWidthChosen: true,
   rightSidebarOpen: true,
   rightSidebarTab: true,
   rightSidebarExplorerView: true,

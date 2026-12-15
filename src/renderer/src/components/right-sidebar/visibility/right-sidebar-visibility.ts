@@ -1,3 +1,4 @@
+import { displayedBoardWorkspace } from '@/lib/workspace/activation/work-board-host'
 import type { AppState } from '@/store/types'
 import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
 import { getIndexedWorktreeMap } from '@/store/slices/worktrees/listing/worktree-catalog-index'
@@ -6,6 +7,19 @@ import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-reco
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
 
 type ActiveView = AppState['activeView']
+type WorkVisibility = Partial<
+  Pick<
+    AppState,
+    'workDrawerOpen' | 'workDrawerSection' | 'workBoardHostedWorktreeId' | 'activeWorkspaceKey'
+  >
+>
+export function codeVisible(
+  state: WorkVisibility & Pick<AppState, 'activeView' | 'activeWorktreeId' | 'rightSidebarOpen'>
+) {
+  return state.activeView === 'work-board'
+    ? state.workDrawerOpen && state.workDrawerSection === 'code' && !!displayedBoardWorkspace(state)
+    : state.rightSidebarOpen
+}
 
 const RIGHT_SIDEBAR_SUPPRESSED_VIEWS = new Set<ActiveView>([
   'settings',
@@ -26,10 +40,15 @@ export function canShowRightSidebarForView(activeView: ActiveView): boolean {
 
 /** Revealing a specific tab also needs the workspace layout, not the creation surface. */
 export function canRevealRightSidebar(layout: {
+  terminalWorkbenchVisible?: boolean
   activeView: ActiveView
   creationLayoutActive: boolean
 }): boolean {
-  return !layout.creationLayoutActive && canShowRightSidebarForView(layout.activeView)
+  return (
+    !layout.creationLayoutActive &&
+    (canShowRightSidebarForView(layout.activeView) ||
+      (layout.activeView === 'work-board' && layout.terminalWorkbenchVisible === true))
+  )
 }
 
 /** Workspace and creation surfaces have no titlebar strip, so the closed sidebar needs its own toggle there. */
@@ -49,7 +68,7 @@ export function showsFloatingRightSidebarToggle(layout: {
 /** Whether the open sidebar's shown tab can be read: creation publishes none, so only one published before it counts there. */
 export function selectRightSidebarPanelsShown(state: AppState): boolean {
   return (
-    state.rightSidebarOpen &&
+    !!codeVisible(state) &&
     !(selectWorktreeCreationSurfaceShown(state) && state.rightSidebarEffectiveTab === null)
   )
 }
@@ -63,11 +82,12 @@ export function rightSidebarShowsPullRequestData(
     | 'rightSidebarOpen'
     | 'rightSidebarTab'
     | 'worktreesByRepo'
-  >
+  > &
+    WorkVisibility
 ): boolean {
   if (
-    !canShowRightSidebarForView(state.activeView) ||
-    !state.rightSidebarOpen ||
+    (state.activeView !== 'work-board' && !canShowRightSidebarForView(state.activeView)) ||
+    !codeVisible(state) ||
     (state.rightSidebarTab !== 'checks' && state.rightSidebarTab !== 'source-control')
   ) {
     return false

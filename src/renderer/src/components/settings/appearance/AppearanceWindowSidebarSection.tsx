@@ -3,6 +3,8 @@ import type React from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { TilingModeRestartBanner } from './TilingModeRestartBanner'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
+import { switchShell } from '@/work-first/shell-preferences'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { SettingsGroupDisclosure } from '../section-layout/SettingsGroupDisclosure'
 import { SettingsGroupNestedRows, SettingsGroupSubsection } from '../section-layout/SettingsGroup'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -58,6 +60,10 @@ export function AppearanceWindowSidebarSection({
   forceVisiblePrimary = false
 }: AppearanceWindowSidebarSectionProps): React.JSX.Element {
   const t = useTranslate()
+  const workFirst = useAppStoreKey('workFirstShell')
+  const nativeTitle = t('workFirst.native', 'Switch to native Orca view')
+  const returnTitle = t('workFirst.back', 'Return to Task Center')
+  const shellTitle = t('workFirst.preference', 'Use Task Center as the main window')
   const searchQuery = useAppStoreKey('settingsSearchQuery')
   const isSearching = normalizeSettingsSearchQuery(searchQuery).length > 0
   const statusBarItems = useAppStoreKey('statusBarItems')
@@ -112,6 +118,20 @@ export function AppearanceWindowSidebarSection({
 
   return (
     <>
+      {!isWebClientLocation() && (
+        <SearchableSetting
+          title={shellTitle}
+          keywords={[nativeTitle, returnTitle]}
+          forceVisible={forceVisiblePrimary}
+        >
+          <SettingsSwitchRow
+            label={shellTitle}
+            description={workFirst ? nativeTitle : returnTitle}
+            checked={workFirst}
+            onChange={() => switchShell(!workFirst, true)}
+          />
+        </SearchableSetting>
+      )}
       {tilingWindowModeEntry && (
         <SearchableSetting
           {...tilingWindowModeEntry}

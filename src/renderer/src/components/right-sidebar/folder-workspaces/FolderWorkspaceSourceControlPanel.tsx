@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useAppStoreEntry, useAppStoreKey } from '@/store/use-app-store-keys'
+import { interceptWorkNavigation } from '@/work-first/code-sidebar-adapter'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import {
@@ -143,6 +144,9 @@ const WorktreeSection = memo(
           }
           onToggle={() => setExpanded(!isExpanded)}
           onOpen={() => {
+            if (interceptWorkNavigation(id, owner.executionHostId)) {
+              return
+            }
             activateAndRevealWorktree(id, {
               navigationIntent: 'user-open',
               executionHostId: owner.executionHostId,

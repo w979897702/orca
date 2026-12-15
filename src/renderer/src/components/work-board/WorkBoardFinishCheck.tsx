@@ -110,9 +110,9 @@ export function useFinishCheck(
   blockers: WorkFinishBlocker[],
   showDetails: (tab: 'overview' | 'delivery') => void,
   setDetails: (value: boolean) => void,
+  showStage: (stage: WorkflowStageId) => void,
   focusSession: (id: string, key: string, target: WorkBoardSession) => void
 ) {
-  const stageRef = useRef<(stage: WorkflowStageId) => void>(null)
   const summaryRef = useRef<HTMLElement>(null)
   const todoRef = useRef<HTMLDivElement>(null)
   const finishCheck = (
@@ -133,8 +133,7 @@ export function useFinishCheck(
               return
             }
             return () => {
-              setDetails(false)
-              stageRef.current?.(stage)
+              showStage(stage)
             }
           }
           case 'waiting_reply': {
@@ -162,5 +161,5 @@ export function useFinishCheck(
       }}
     />
   )
-  return { finishCheck, stageRef, summaryRef, todoRef }
+  return { finishCheck, summaryRef, todoRef }
 }

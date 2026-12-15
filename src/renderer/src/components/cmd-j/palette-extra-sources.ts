@@ -1,3 +1,4 @@
+import { useShellCommand } from '@/work-first/shell-preferences'
 import { useWorkPaletteSource } from '@/components/work-board/work-palette-source'
 import { useMemo } from 'react'
 import type { Worktree } from '../../../../shared/worktree/types'
@@ -23,9 +24,13 @@ export function usePaletteExtraSources({
   const bots = useBotPaletteSource({ query, visible })
   const templates = useBotTemplatePaletteSource({ query, visible: visible && !scoped })
   const work = useWorkPaletteSource(query, visible && !scoped)
+  const shell = useShellCommand(query, visible && !scoped)
   const sources = useMemo(
-    () => [bots, templates, work].filter((source): source is PaletteExtraSource => source !== null),
-    [bots, templates, work]
+    () =>
+      [shell, bots, templates, work].filter(
+        (source): source is PaletteExtraSource => source !== null
+      ),
+    [shell, bots, templates, work]
   )
   // Keyed by the predicates, not the results, so a keystroke that only changes bot rows keeps it.
   const botHides = bots?.hidesWorkspace

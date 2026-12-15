@@ -1,3 +1,5 @@
+import { useDisplayedWorkspace } from '@/work-first/workspace-presentation'
+import { workspaceEngineVisible } from '@/lib/workspace/activation/work-board-host'
 import { MountedTerminalWorktrees } from '../workspace-mounting/split-group-mount'
 import { useEffect, useRef } from 'react'
 import { useTerminalStartupActivation } from '../workspace-mounting/use-terminal-startup-activation'
@@ -16,48 +18,15 @@ import {
 } from '../../terminal-pane/parking/output-watchers/terminal-parked-watcher-registry'
 
 import { useAppStore } from '@/store'
-import type { TerminalColdActivationController } from '../workspace-mounting/terminal-cold-activation'
-import type { TerminalWatcherInputSnapshot } from './terminal-watcher-input-snapshot'
+import type {
+  TerminalWatcherController,
+  TerminalWatcherInputSnapshot
+} from './terminal-watcher-input-snapshot'
 import { selectParkedEquivalentMountTabIds } from '../workspace-mounting/startup-terminal-tab-hold'
 import { withUnadmittedMountTabIds } from '../workspace-mounting/background-terminal-worktree-mount'
 
 // Why shared: surfaces without watchable live tabs need no per-pass allocation.
 const NO_PARKED_TAB_IDS: ReadonlySet<string> = new Set()
-
-type TerminalWatcherController = Pick<
-  TerminalColdActivationController,
-  | 'activationDeferredMountTabIdsByWorktreeRef'
-  | 'activeTabId'
-  | 'activeTabIdByWorktree'
-  | 'activeView'
-  | 'activeWorktreeId'
-  | 'activityTerminalPortals'
-  | 'anyMountedWorktreeHasLayout'
-  | 'backgroundMountRevision'
-  | 'backgroundMountTabIdsByWorktreeRef'
-  | 'createTab'
-  | 'effectiveParkedTerminalWorktreeIds'
-  | 'evictionExemptTerminalTabIds'
-  | 'getEffectiveLayoutForWorktree'
-  | 'groupsByWorktree'
-  | 'hydrationSucceeded'
-  | 'measurableBackgroundWorktreeIdsRef'
-  | 'mountedWorktreeIdsRef'
-  | 'pairedRuntimeParkingEnvironmentIds'
-  | 'pendingStartupByTabId'
-  | 'reconcileWorktreeTabModel'
-  | 'renderedActiveWorktreeId'
-  | 'startupTerminalTabHold'
-  | 'tabsByWorktree'
-  | 'terminalParkingEnabled'
-  | 'terminalProviderSnapshotCapabilityRevision'
-  | 'terminalSshParkingEnabled'
-  | 'terminalStartupRestorationReady'
-  | 'terminalTitleSnapshotAuthorityEnabled'
-  | 'workspaceSessionReady'
-  | 'workspaceSurfaceIdSet'
-  | 'workspaceSurfaceIds'
->
 
 export function useTerminalWatcherEffects(controller: TerminalWatcherController): void {
   const {
@@ -89,12 +58,14 @@ export function useTerminalWatcherEffects(controller: TerminalWatcherController)
     workspaceSurfaceIds
   } = controller
 
+  const displayed = useDisplayedWorkspace()
   const { revision, takeChangedWorkspaces } =
     useTerminalParkingWorkspaceChanges(workspaceSurfaceIds)
   const previousWatcherInputs = useRef<TerminalWatcherInputSnapshot | null>(null)
   useEffect(() => {
     const previous = previousWatcherInputs.current
     previousWatcherInputs.current = {
+      displayed,
       activeTabId,
       activeView,
       activityTerminalPortals,
@@ -131,6 +102,7 @@ export function useTerminalWatcherEffects(controller: TerminalWatcherController)
         }
       }
       if (
+        previous.displayed !== displayed ||
         previous.activeView !== activeView ||
         previous.renderedActiveWorktreeId !== renderedActiveWorktreeId
       ) {
@@ -211,7 +183,9 @@ export function useTerminalWatcherEffects(controller: TerminalWatcherController)
       if (!anyMountedWorktreeHasLayout && mountedWorktreeIdsRef.current.has(workspaceId)) {
         const mountedParkedTabIds = new Set<string>()
         parkedTabIds = mountedParkedTabIds
-        const isVisible = activeView === 'terminal' && workspaceId === renderedActiveWorktreeId
+        const isVisible =
+          workspaceEngineVisible(activeView, renderedActiveWorktreeId, displayed) &&
+          workspaceId === renderedActiveWorktreeId
         const shouldMeasureHiddenWorktree =
           !isVisible && measurableBackgroundWorktreeIdsRef.current.has(workspaceId)
         const parked =
@@ -276,6 +250,7 @@ export function useTerminalWatcherEffects(controller: TerminalWatcherController)
     takeChangedWorkspaces,
     activationDeferredMountTabIdsByWorktreeRef,
     activeTabId,
+    displayed,
     activeView,
     activityTerminalPortals,
     activeTabIdByWorktree,

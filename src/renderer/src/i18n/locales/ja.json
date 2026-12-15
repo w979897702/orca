@@ -35528,6 +35528,26 @@
     "unavailable": "このワークスペースで Antigravity チャットを開けませんでした。",
     "updateHost": "メイン会話を管理するにはホストを更新してください。"
   },
+  "workFirst": {
+    "stages": "工程",
+    "native": "Orca の標準表示に切り替える",
+    "back": "タスクセンターに戻る",
+    "preference": "タスクセンターをメインウィンドウにする",
+    "task": "タスク",
+    "code": "コード",
+    "settings": "設定とアカウント",
+    "pair": "スマートフォンをペアリング",
+    "changes": "変更ファイル",
+    "merged": "マージ済み",
+    "closed": "クローズ済み",
+    "open": "オープン",
+    "unavailable": "このウィンドウではワークスペースを開けません",
+    "noWorkspace": "コードを見るにはワークスペースに紐づくタスクを選択してください。",
+    "other": "他のワークスペースを開くには Orca の標準表示に切り替えてください。",
+    "calendar": "リリースカレンダー",
+    "directories": "作業ディレクトリ",
+    "simulators": "シミュレーターコンソール"
+  },
   "workBoard": {
     "reply": {
       "outside": "他のバージョン {{total}} 件を含む",
@@ -35776,7 +35796,6 @@
       "off": "自動進行 · オフ"
     },
     "finish": {
-      "check": "納品チェック · 残り {{count}} 件",
       "ci": "CI 未確認",
       "confirm": "未解決の項目がある {{identifier}} を完了しますか？",
       "docs": "ドキュメントの更新を確認",
@@ -35815,9 +35834,7 @@
       "completed": "{{identifier}} を完了にしました"
     },
     "inbox": {
-      "collapseSidebar": "サイドバーを閉じる",
       "empty": "すべて対応済みです。判断待ちのタスクはありません。",
-      "expandSidebar": "サイドバーを開く",
       "title": "判断待ち"
     },
     "stages": {
@@ -35917,9 +35934,7 @@
     "title": "タスクセンター",
     "toolbar": {
       "importWorkspaces": "Orca ワークスペースをインポート",
-      "simulators": "シミュレータのデバイス一覧",
       "new": "新規",
-      "settings": "設定",
       "releases": "リリース"
     },
     "usage": {

@@ -125,7 +125,7 @@ export function useRightSidebarActivityItems({
   )
   // Why here: the checks tab announces this status, so a plugin tab's name is judged against it.
   const checksStatus = useAppStore((s) =>
-    s.rightSidebarOpen && !creatingWorktree ? getActiveChecksStatus(s) : null
+    rightSidebarOpen && !creatingWorktree ? getActiveChecksStatus(s) : null
   )
 
   // A bot's page labels every tab (labeledTab): Home, Connectors, Chats, Files.

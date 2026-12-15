@@ -1,7 +1,7 @@
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { WorkBoardTrackingMenu } from './WorkBoardTrackingMenu'
 import { trackBoardUsage, boardRpc, type Item } from './work-board-rpc'
-import { useEffect, useEffectEvent, useImperativeHandle, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import {
   Select,
   SelectContent,
@@ -37,13 +37,15 @@ import {
 
 export function WorkBoardStageStrip({
   item,
-  stageRef,
+  target,
+  consumeStage,
   takeFirstStageRequest,
   refresh,
   ...context
 }: StagePanelContext & {
   item: Item
-  stageRef: React.Ref<(stage: WorkflowStageId) => void>
+  target?: { workId: string; stage: WorkflowStageId }
+  consumeStage: () => void
   takeFirstStageRequest: () => boolean
   refresh: () => Promise<void>
 }) {
@@ -67,16 +69,21 @@ export function WorkBoardStageStrip({
   const standard = item.workflowPreset === 'standard'
   const skipped = isTrackingTrackSkipped(item.workflowStages)
   const [expanded, setExpanded] = useState(false)
-  useImperativeHandle(
-    stageRef,
-    () => (stage) => {
-      if (isTrackingTrackStage(stage)) {
-        setExpanded(true)
-      }
-      setSelectedStage(stage)
-    },
-    []
-  )
+  const strip = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!target || target.workId !== item.id) {
+      return
+    }
+    if (isTrackingTrackStage(target.stage)) {
+      setExpanded(true)
+    }
+    setSelectedStage(target.stage)
+    consumeStage()
+    const panel = strip.current
+    requestAnimationFrame(() =>
+      panel?.querySelector(`[data-stage="${target.stage}"]`)?.scrollIntoView({ block: 'nearest' })
+    )
+  }, [target, item.id, consumeStage])
   const collapsed = skipped || (item.deliveryScope === 'server' && !expanded)
   async function setTracking(status: 'idle' | 'skipped') {
     if (disabled) {
@@ -168,7 +175,7 @@ export function WorkBoardStageStrip({
   function renderTrack(ids: readonly WorkflowStageId[], isTracking = false) {
     const suggested = nextWorkStage(item, ids)
     return (
-      <div className="flex min-w-max items-center gap-1.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         {standard && (
           <span className="min-w-8 text-2xs font-medium text-muted-foreground">
             {isTracking
@@ -202,7 +209,7 @@ export function WorkBoardStageStrip({
                   ) : status === 'done' ? (
                     <Check aria-hidden className="size-3 text-status-success" />
                   ) : status === 'in_progress' ? (
-                    <span aria-hidden className="size-1.5 rounded-full bg-callout-note" />
+                    <Play aria-hidden className="size-3" />
                   ) : (
                     <span aria-hidden className="text-2xs tabular-nums">
                       {index + 1}
@@ -239,7 +246,7 @@ export function WorkBoardStageStrip({
             </ContextMenu>
           )
         })}
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           {(standard || !selectedStage) && !readOnly && suggested && (
             <Button
               size="xs"
@@ -265,7 +272,7 @@ export function WorkBoardStageStrip({
               value={item.autoPilotUntil ?? 'off'}
               onValueChange={(value) => void setPilot(value)}
             >
-              <SelectTrigger size="xs" aria-label={pilotLabel} className="ml-auto shrink-0">
+              <SelectTrigger size="xs" aria-label={pilotLabel} className="max-w-full">
                 <Zap className="size-3" />
                 <SelectValue>{pilotLabel}</SelectValue>
               </SelectTrigger>
@@ -290,18 +297,15 @@ export function WorkBoardStageStrip({
   return (
     <>
       <div
+        ref={strip}
         role="group"
         aria-label={t('workBoard.stages.label', 'Workflow stages')}
-        className={
-          standard
-            ? 'scrollbar-sleek flex min-w-0 shrink-0 flex-col gap-1 overflow-x-auto border-b px-4 py-1.5'
-            : 'scrollbar-sleek flex h-10 min-w-0 shrink-0 flex-col justify-center overflow-x-auto border-b px-4'
-        }
+        className="flex min-w-0 flex-col gap-3 border-b pb-3"
       >
         {renderTrack(stages)}
         {standard &&
           (collapsed ? (
-            <div className="flex min-w-max items-center gap-2 text-2xs text-muted-foreground">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 text-2xs text-muted-foreground">
               {skipped
                 ? t('workBoard.stages.trackingSkipped', 'Tracking skipped')
                 : t('workBoard.stages.serverSkip', 'Tracking skipped by default for server only')}

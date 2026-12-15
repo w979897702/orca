@@ -301,68 +301,70 @@ export function ConflictReviewPanel({
   }
 
   return (
-    <div className="flex h-full min-h-0 bg-background">
-      <ConflictReviewFileTree
-        entries={treeEntries}
-        collapsed={fileTreeCollapsed}
-        onCollapsedChange={setFileTreeCollapsed}
-        selectedPath={selectedFile?.relativePath ?? null}
-        onOpenEntry={onOpenEntry}
-      />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-5 py-4">
-          <div className="flex min-w-0 items-start gap-2">
-            {fileTreeCollapsed && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={t(
-                      'auto.components.editor.ConflictComponents.c8ca989aea',
-                      'Show file tree'
-                    )}
-                    onClick={() => setFileTreeCollapsed(false)}
-                  >
-                    <PanelLeftOpen className="size-3.5" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={6}>
-                  {t('auto.components.editor.ConflictComponents.c8ca989aea', 'Show file tree')}
-                </TooltipContent>
-              </Tooltip>
-            )}
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-              <span className="text-sm font-medium text-foreground">
-                {t(
-                  'auto.components.editor.ConflictComponents.unresolvedConflicts',
-                  '{{count}} unresolved conflicts',
-                  { count: unresolvedCount, defaultValue_one: '{{count}} unresolved conflict' }
-                )}
-              </span>
-              <span className="text-muted-foreground/50">·</span>
-              <span className="text-xs text-muted-foreground">
-                {t('editorConflicts.snapshotCapturedAt', 'Snapshot captured at {{time}}.', {
-                  time: snapshotTime
-                })}
-              </span>
-            </div>
-          </div>
-          <Button type="button" size="sm" variant="outline" onClick={onRefreshSnapshot}>
-            <RefreshCw className="size-3.5" />
-            {t('auto.components.editor.ConflictComponents.90d576adb2', 'Refresh')}
-          </Button>
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col">
-          {selectedContent ?? (
-            <div className="flex h-full min-h-0 items-center justify-center px-6 text-center text-sm text-muted-foreground">
-              {t(
-                'auto.components.editor.ConflictComponents.f338288514',
-                'Loading conflict contents...'
+    <div className="@container/conflict h-full min-h-0 bg-background">
+      <div className="flex h-full min-h-0 @max-2xl/conflict:flex-col">
+        <ConflictReviewFileTree
+          entries={treeEntries}
+          collapsed={fileTreeCollapsed}
+          onCollapsedChange={setFileTreeCollapsed}
+          selectedPath={selectedFile?.relativePath ?? null}
+          onOpenEntry={onOpenEntry}
+        />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-5 py-4">
+            <div className="flex min-w-0 items-start gap-2">
+              {fileTreeCollapsed && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={t(
+                        'auto.components.editor.ConflictComponents.c8ca989aea',
+                        'Show file tree'
+                      )}
+                      onClick={() => setFileTreeCollapsed(false)}
+                    >
+                      <PanelLeftOpen className="size-3.5" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" sideOffset={6}>
+                    {t('auto.components.editor.ConflictComponents.c8ca989aea', 'Show file tree')}
+                  </TooltipContent>
+                </Tooltip>
               )}
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+                <span className="text-sm font-medium text-foreground">
+                  {t(
+                    'auto.components.editor.ConflictComponents.unresolvedConflicts',
+                    '{{count}} unresolved conflicts',
+                    { count: unresolvedCount, defaultValue_one: '{{count}} unresolved conflict' }
+                  )}
+                </span>
+                <span className="text-muted-foreground/50">·</span>
+                <span className="text-xs text-muted-foreground">
+                  {t('editorConflicts.snapshotCapturedAt', 'Snapshot captured at {{time}}.', {
+                    time: snapshotTime
+                  })}
+                </span>
+              </div>
             </div>
-          )}
+            <Button type="button" size="sm" variant="outline" onClick={onRefreshSnapshot}>
+              <RefreshCw className="size-3.5" />
+              {t('auto.components.editor.ConflictComponents.90d576adb2', 'Refresh')}
+            </Button>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col">
+            {selectedContent ?? (
+              <div className="flex h-full min-h-0 items-center justify-center px-6 text-center text-sm text-muted-foreground">
+                {t(
+                  'auto.components.editor.ConflictComponents.f338288514',
+                  'Loading conflict contents...'
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

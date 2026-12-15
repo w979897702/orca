@@ -183,6 +183,10 @@ export type UISliceCore = {
   /** Session-local protection for turns explicitly marked unread. */
   manuallyUnreadTurnsByPaneKey: Record<string, number>
   clearManuallyUnreadTurns: (paneKeys: string[]) => void
+  workFirstShell: boolean
+  workDrawerOpen: boolean
+  workDrawerSection: 'task' | 'code'
+  rightSidebarWidthChosen: boolean
   workBoardHostedWorktreeId: string | null
   activeView: TopLevelView
   previousViewBeforeTasks: Exclude<UiViewHistory, 'tasks'>

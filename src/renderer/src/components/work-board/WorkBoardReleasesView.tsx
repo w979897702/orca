@@ -16,7 +16,7 @@ import {
 import type { BoardVersion } from '../../../../shared/work-items/release-readiness'
 import { scheduleDiffCount } from '../../../../shared/work-items/release-schedule'
 import { mergeCalendarMonthEvents } from '../../../../shared/work-items/release-calendar-grid'
-import { BoardDialog, FieldSelect, Action } from './work-board-actions'
+import { FieldSelect, Action } from './work-board-actions'
 import type { useScheduleSentinel } from './work-board-sentinels'
 import { CountdownBadge, milestoneLabels } from './work-board-release-calendar'
 import { WorkBoardReleaseMonthView } from './WorkBoardReleaseMonthView'
@@ -124,12 +124,13 @@ export function WorkBoardReleasesView({
             : undefined
 
   return (
-    <BoardDialog
-      title={t('workBoard.toolbar.releases', 'Releases')}
-      width="releases"
-      flush
-      close={close}
-    >
+    <section className="flex min-h-0 flex-1 flex-col">
+      <header className="flex h-10 shrink-0 items-center justify-between border-b px-3 text-sm font-medium">
+        {t('workBoard.toolbar.releases', 'Releases')}
+        <Button variant="ghost" size="sm" onClick={close}>
+          {t('workFirst.back', 'Return to Task Center')}
+        </Button>
+      </header>
       <Tabs
         value={tab}
         onValueChange={(v) => setTab(v === 'schedule' ? 'schedule' : 'timeline')}
@@ -334,6 +335,6 @@ export function WorkBoardReleasesView({
           </div>
         </TabsContent>
       </Tabs>
-    </BoardDialog>
+    </section>
   )
 }

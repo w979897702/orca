@@ -24,6 +24,7 @@ export function selectActiveTabForWorktree(
 
 /** The tab in front of the window: the active workspace's, while its tabs are the view. */
 export function selectFrontTab(state: {
+  workBoardHostedWorktreeId?: string | null
   activeView: string
   activeWorkspaceKey: string | null
   activeWorktreeId: string | null
@@ -31,8 +32,12 @@ export function selectFrontTab(state: {
   groupsByWorktree: Record<string, TabGroup[]>
   unifiedTabsByWorktree: Record<string, Tab[]>
 }): Tab | null {
-  const workspaceId = state.activeWorkspaceKey ?? state.activeWorktreeId
-  return workspaceId && state.activeView === 'terminal'
+  const board =
+    state.activeView === 'work-board' && state.workBoardHostedWorktreeId === state.activeWorktreeId
+  const workspaceId = board
+    ? state.activeWorktreeId
+    : (state.activeWorkspaceKey ?? state.activeWorktreeId)
+  return workspaceId && (board || state.activeView === 'terminal')
     ? selectActiveTabForWorktree(state, workspaceId)
     : null
 }

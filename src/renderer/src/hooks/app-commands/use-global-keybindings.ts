@@ -63,6 +63,7 @@ export function useGlobalKeybindings(args: {
   const pluginCommands = useRunnablePluginCommands()
 
   const shortcutState: Omit<AppShortcutState, 'activeWorktreeId'> = {
+    terminalWorkbenchVisible: layout.terminalWorkbenchVisible,
     activeView: layout.activeView,
     actions,
     creationLayoutActive: layout.creationLayoutActive,
@@ -105,10 +106,8 @@ export function useGlobalKeybindings(args: {
     const dispatchShortcutInput = (input: ShortcutDispatchInput): void => {
       const state = readShortcutState()
       const {
-        activeView,
         activeWorktreeId,
         actions,
-        creationLayoutActive,
         floatingWorkspaceShortcutsActive,
         floatingTerminalOpen,
         floatingVisibleTabCount,
@@ -155,7 +154,7 @@ export function useGlobalKeybindings(args: {
         })
       }
 
-      const rightSidebarRevealable = canRevealRightSidebar({ activeView, creationLayoutActive })
+      const rightSidebarRevealable = canRevealRightSidebar(state)
 
       if (matchShortcut('sidebar.search.toggle') && rightSidebarRevealable) {
         // Find in Folder uses the selected folder as an include pattern.

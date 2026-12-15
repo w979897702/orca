@@ -1,3 +1,4 @@
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { seedPendingRuntimeRepoRemovals } from '@/store/repos/pending-runtime-repo-removals'
 import { replayPendingRuntimeRepoRemovalsForReadyServers } from '@/store/repos/pending-runtime-repo-removal-replay'
 import {
@@ -26,10 +27,16 @@ export function hydratePersistedUIAfterStartupRead({
   seedPendingRuntimeRepoRemovals(persistedUI.pendingRuntimeRepoRemovals)
   replayPendingRuntimeRepoRemovalsForReadyServers()
   // Secondary windows always show their workspace workbench, never main-only top-level pages.
-  hydratePersistedUI(
-    !isMainWindow() ? { ...persistedUI, activeView: 'terminal' } : persistedUI,
-    'startup'
-  )
+  const activeView = !isMainWindow()
+    ? 'terminal'
+    : isWebClientLocation()
+      ? persistedUI.activeView
+      : persistedUI.workFirstShell !== false
+        ? 'work-board'
+        : persistedUI.activeView === 'work-board'
+          ? 'terminal'
+          : persistedUI.activeView
+  hydratePersistedUI({ ...persistedUI, activeView }, 'startup')
   return true
 }
 

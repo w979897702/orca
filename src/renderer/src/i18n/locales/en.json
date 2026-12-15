@@ -35537,6 +35537,26 @@
     "unavailable": "Could not open an Antigravity chat in this workspace.",
     "updateHost": "Update the host to manage the main conversation."
   },
+  "workFirst": {
+    "stages": "Stages",
+    "native": "Switch to native Orca view",
+    "back": "Return to Task Center",
+    "preference": "Use Task Center as the main window",
+    "task": "Task",
+    "code": "Code",
+    "settings": "Settings and accounts",
+    "pair": "Pair a phone",
+    "changes": "Changed files",
+    "merged": "Merged",
+    "closed": "Closed",
+    "open": "Open",
+    "unavailable": "Workspace unavailable in this window",
+    "noWorkspace": "Select a Work with a workspace to browse code.",
+    "other": "Switch to native Orca view to open another workspace.",
+    "calendar": "Release calendar",
+    "directories": "Working directories",
+    "simulators": "Simulator console"
+  },
   "workBoard": {
     "reply": {
       "outside": "Other versions: {{total}}",
@@ -35785,7 +35805,6 @@
       "off": "Auto-pilot · Off"
     },
     "finish": {
-      "check": "Delivery check · {{count}} pending",
       "ci": "CI not verified",
       "confirm": "Complete {{identifier}} with outstanding items?",
       "docs": "Check document updates",
@@ -35824,9 +35843,7 @@
       "completed": "{{identifier}} marked as done"
     },
     "inbox": {
-      "collapseSidebar": "Collapse sidebar",
       "empty": "All clear. No tasks are waiting for your decision.",
-      "expandSidebar": "Expand sidebar",
       "title": "Decision inbox"
     },
     "stages": {
@@ -36023,7 +36040,6 @@
       "removeTheRepositoryAndItsWorktree": "Remove the repository and its worktree?",
       "removedDeviceHint": "Removing a device keeps existing Work bindings. You can unbind it, but cannot select it for a new binding.",
       "reopen": "Reopen",
-      "repoChip": "{{count}} repos",
       "repoCount": "{{count}} repositories",
       "repoDirectory": "Repository directory",
       "repositories": "Repositories",
@@ -36089,9 +36105,7 @@
     },
     "toolbar": {
       "importWorkspaces": "Import Orca workspaces",
-      "simulators": "Simulator devices",
       "new": "New",
-      "settings": "Settings",
       "releases": "Releases"
     },
     "usage": {

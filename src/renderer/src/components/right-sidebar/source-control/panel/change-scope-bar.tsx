@@ -10,6 +10,7 @@ import { SourceControlChangeScopeMenuContent, commitMetaLine } from './change-sc
 import {
   ALL_CHANGES_SCOPE,
   summarizeChangeScopeEntries,
+  summarizeAllChanges,
   type ChangeScopeSummary,
   type SourceControlChangeScope
 } from './change-scope'
@@ -112,18 +113,7 @@ export function SourceControlChangeScopeBar({
       : null
   let all: ChangeScopeSummary | null = null
   if (changeScopeMenuOpen || changeScope.kind === 'all') {
-    const allRows = summarizeChangeScopeEntries(
-      branchReady ? [...entries, ...branchEntries] : entries
-    )
-    // Committed + uncommitted rows overlap per path, so only the deduplicated merge-base total is a true sum.
-    all = {
-      files: allRows.files,
-      lines: !branchReady
-        ? allRows.lines
-        : branchLineTotal && branchLineTotal.mergeBase === branchSummary.mergeBase
-          ? { added: branchLineTotal.added, removed: branchLineTotal.removed }
-          : null
-    }
+    all = summarizeAllChanges(entries, branchEntries, branchSummary, branchLineTotal)
   }
   const commitsAhead = branchReady ? (branchSummary.commitsAhead ?? 0) : 0
   const commitFiles =

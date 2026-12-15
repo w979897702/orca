@@ -1,3 +1,4 @@
+import { useCodePanelOpen } from '@/work-first/workspace-presentation'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { getExplorerTreeView } from '@/store/slices/right-sidebar/right-sidebar-route'
 import type React from 'react'
@@ -61,7 +62,7 @@ export function useFileExplorerKeys(opts: {
   activeWorktreeId: string | null
   pathOwner: LocalPathOpenOwner
 }): void {
-  const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
+  const rightSidebarOpen = useCodePanelOpen()
   const rightSidebarTab = useAppStoreKey('rightSidebarTab')
   const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
   const keybindings = useAppStoreKey('keybindings')

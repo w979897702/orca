@@ -6,6 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { interceptWorkNavigation } from '@/work-first/code-sidebar-adapter'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import type { AppState } from '@/store/types'
 import { worktreeGitCopyHostId } from '@/lib/workspace/ownership/worktree-git-copy'
@@ -55,6 +56,9 @@ function createEnvironmentNameSelector(environmentId: string | null) {
 }
 
 function openBranchWorkspace(workspace: BranchWorkspace): void {
+  if (interceptWorkNavigation(workspace.id, workspace.hostId)) {
+    return
+  }
   activateAndRevealWorktree(workspace.id, {
     navigationIntent: 'user-open',
     executionHostId: workspace.hostId,

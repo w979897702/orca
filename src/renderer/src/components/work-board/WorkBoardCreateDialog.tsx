@@ -26,7 +26,9 @@ export function WorkBoardCreateDialog({
   imported,
   close,
   initial
-}: DialogProps & { initial: { status: Item['status']; group: string | null } }) {
+}: DialogProps & {
+  initial: { directory?: string; status: Item['status']; group: string | null }
+}) {
   const t = useTranslate()
   const versionOptions = useContext(WorkVersions)
   const { deliveryScope, changeScope, repositories, picker } = useScopeRepositories(repos)
@@ -36,7 +38,7 @@ export function WorkBoardCreateDialog({
   const [reviewOverride, setReviewOverride] = useState<Item['crossReviewMode']>()
   const [created, setCreated] = useState<Item>()
   const directoryId = useId()
-  const [directory, setDirectory] = useState('')
+  const [directory, setDirectory] = useState(initial.directory ?? '')
   const [pin, setPin] = useState(true)
   const [titleOverride, setTitle] = useState<string>(),
     [description, setDesc] = useState(''),

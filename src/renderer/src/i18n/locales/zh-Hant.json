@@ -35528,6 +35528,26 @@
     "unavailable": "目前工作區無法開啟 Antigravity 聊天。",
     "updateHost": "請更新主機上的 Orca 後再管理主對話。"
   },
+  "workFirst": {
+    "stages": "階段",
+    "native": "切換到 Orca 原生檢視",
+    "back": "返回任務中心",
+    "preference": "將任務中心設為主視窗",
+    "task": "任務",
+    "code": "程式碼",
+    "settings": "設定與帳號",
+    "pair": "手機配對",
+    "changes": "變更的檔案",
+    "merged": "已合併",
+    "closed": "已關閉",
+    "open": "待合併",
+    "unavailable": "目前視窗無法開啟此工作區",
+    "noWorkspace": "請選擇已連結工作區的任務來瀏覽程式碼。",
+    "other": "請切換到 Orca 原生檢視後再開啟其他工作區。",
+    "calendar": "發佈日曆",
+    "directories": "工作目錄",
+    "simulators": "模擬器控制台"
+  },
   "workBoard": {
     "reply": {
       "outside": "含其他版本 {{total}} 項",
@@ -35776,7 +35796,6 @@
       "off": "自動駕駛 · 關"
     },
     "finish": {
-      "check": "交付檢查 · 缺 {{count}} 項",
       "ci": "CI 尚未通過",
       "confirm": "{{identifier}} 仍有未解決項目，確定完成？",
       "docs": "檢查文件更新",
@@ -35815,9 +35834,7 @@
       "completed": "{{identifier}} 已標記為已完成"
     },
     "inbox": {
-      "collapseSidebar": "收合側欄",
       "empty": "已全部清空，目前沒有等待你決定的任務",
-      "expandSidebar": "展開側欄",
       "title": "待我決定"
     },
     "stages": {
@@ -35918,9 +35935,7 @@
     },
     "toolbar": {
       "importWorkspaces": "匯入 Orca 工作區",
-      "simulators": "模擬器裝置清單",
       "new": "新增",
-      "settings": "設定",
       "releases": "版本"
     },
     "usage": {

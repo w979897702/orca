@@ -36165,6 +36165,26 @@
     "unavailable": "No se pudo abrir un chat de Antigravity en este espacio de trabajo.",
     "updateHost": "Actualiza el host para gestionar la conversación principal."
   },
+  "workFirst": {
+    "stages": "Etapas",
+    "native": "Cambiar a la vista nativa de Orca",
+    "back": "Volver al centro de tareas",
+    "preference": "Usar el centro de tareas como ventana principal",
+    "task": "Tarea",
+    "code": "Código",
+    "settings": "Configuración y cuentas",
+    "pair": "Vincular un teléfono",
+    "changes": "Archivos modificados",
+    "merged": "Fusionada",
+    "closed": "Cerrada",
+    "open": "Abierta",
+    "unavailable": "Espacio de trabajo no disponible en esta ventana",
+    "noWorkspace": "Selecciona una tarea con un espacio de trabajo para ver el código.",
+    "other": "Cambia a la vista nativa de Orca para abrir otro espacio de trabajo.",
+    "calendar": "Calendario de lanzamientos",
+    "directories": "Directorios de trabajo",
+    "simulators": "Consola del simulador"
+  },
   "workBoard": {
     "reply": {
       "outside": "Otras versiones: {{total}}",
@@ -36413,7 +36433,6 @@
       "off": "Piloto automático · Desactivado"
     },
     "finish": {
-      "check": "Revisión de entrega · {{count}} pendientes",
       "ci": "CI sin verificar",
       "confirm": "¿Finalizar {{identifier}} con asuntos pendientes?",
       "docs": "Buscar cambios en los documentos",
@@ -36452,9 +36471,7 @@
       "completed": "{{identifier}} se ha marcado como terminado"
     },
     "inbox": {
-      "collapseSidebar": "Contraer barra lateral",
       "empty": "Todo al día. Ninguna tarea espera tu decisión.",
-      "expandSidebar": "Expandir barra lateral",
       "title": "Decisiones pendientes"
     },
     "stages": {
@@ -36554,9 +36571,7 @@
     "title": "Centro de tareas",
     "toolbar": {
       "importWorkspaces": "Importar espacios de trabajo de Orca",
-      "simulators": "Dispositivos simulados",
       "new": "Nuevo",
-      "settings": "Configuración",
       "releases": "Versiones"
     },
     "usage": {

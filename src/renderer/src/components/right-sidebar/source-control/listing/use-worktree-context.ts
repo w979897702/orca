@@ -1,3 +1,4 @@
+import { useCodePanelOpen } from '@/work-first/workspace-presentation'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import {
   useSourceControlScope,
@@ -216,7 +217,7 @@ export function useSourceControlWorktreeContext() {
   )
   const activeRepoRuntimeEnvironmentId =
     activeRepoTarget?.kind === 'environment' ? activeRepoTarget.environmentId : null
-  const rightSidebarOpen = useSourceControlState((s) => s.rightSidebarOpen)
+  const rightSidebarOpen = useCodePanelOpen()
 
   const isFolder = activeRepo ? isFolderRepo(activeRepo) : false
   const worktreePath = activeWorktree?.path ?? null

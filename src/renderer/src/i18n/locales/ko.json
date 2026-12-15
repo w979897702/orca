@@ -35528,6 +35528,26 @@
     "unavailable": "이 작업 공간에서 Antigravity 채팅을 열 수 없습니다.",
     "updateHost": "주 대화를 관리하려면 호스트를 업데이트하세요."
   },
+  "workFirst": {
+    "stages": "단계",
+    "native": "Orca 기본 보기로 전환",
+    "back": "작업 센터로 돌아가기",
+    "preference": "작업 센터를 기본 창으로 사용",
+    "task": "작업",
+    "code": "코드",
+    "settings": "설정 및 계정",
+    "pair": "휴대폰 페어링",
+    "changes": "변경된 파일",
+    "merged": "병합됨",
+    "closed": "닫힘",
+    "open": "열림",
+    "unavailable": "이 창에서 작업 공간을 열 수 없습니다",
+    "noWorkspace": "코드를 보려면 작업 공간에 연결된 작업을 선택하세요.",
+    "other": "다른 작업 공간을 열려면 Orca 기본 보기로 전환하세요.",
+    "calendar": "출시 일정",
+    "directories": "작업 디렉터리",
+    "simulators": "시뮬레이터 콘솔"
+  },
   "workBoard": {
     "reply": {
       "outside": "다른 버전 {{total}}건 포함",
@@ -35776,7 +35796,6 @@
       "off": "자동 진행 · 꺼짐"
     },
     "finish": {
-      "check": "전달 점검 · {{count}}개 남음",
       "ci": "CI 미확인",
       "confirm": "미해결 항목이 있는 {{identifier}}을(를) 완료할까요?",
       "docs": "문서 업데이트 확인",
@@ -35815,9 +35834,7 @@
       "completed": "{{identifier}}을(를) 완료로 표시했습니다"
     },
     "inbox": {
-      "collapseSidebar": "사이드바 접기",
       "empty": "모두 처리했습니다. 결정을 기다리는 작업이 없습니다.",
-      "expandSidebar": "사이드바 펼치기",
       "title": "결정 대기"
     },
     "stages": {
@@ -35917,9 +35934,7 @@
     "title": "작업 센터",
     "toolbar": {
       "importWorkspaces": "Orca 작업 공간 가져오기",
-      "simulators": "시뮬레이터 기기 목록",
       "new": "새로 만들기",
-      "settings": "설정",
       "releases": "릴리스"
     },
     "usage": {

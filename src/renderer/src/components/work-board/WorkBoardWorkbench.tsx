@@ -1,3 +1,4 @@
+import { WorkUpdated } from '@/work-first/WorkUpdated'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useFinishCheck } from './WorkBoardFinishCheck'
 import { workFinishBlockers } from '../../../../shared/work-items/work-finish-blockers'
@@ -12,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { WorkItemProperties, type WorkPatch } from './WorkItemProperties'
 import { AttachedWorkResources, WorkLinkSource, useWorkLinkSource } from './WorkResourceLinks'
 import { useWorkDraft, WorkDescriptionView, type WorkDescriptionDraft } from './WorkDescriptionView'
@@ -32,7 +33,9 @@ import { WorkEnvironment } from './WorkBoardEnvironment'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
 import { useReadWorkUnread } from './work-board-unread'
 import { openWorkBoardSession, workSessionKey } from './work-board-session'
-import { WorkBoardWorkbenchHeader } from './WorkBoardWorkbenchHeader'
+import { WorkHeader } from '@/work-first/WorkHeader'
+import { WorkDrawer } from '@/work-first/WorkDrawer'
+import { useWorkDrawer } from '@/work-first/use-work-drawer'
 import { WorkBoardConversationEmpty } from './WorkBoardConversationEmpty'
 
 import { WorkBoardDeliveryTab } from './WorkBoardDeliveryTab'
@@ -41,6 +44,7 @@ import { WorkBoardStageStrip } from './WorkBoardStageStrip'
 
 export function WorkBoardWorkbench({
   item,
+  startFirst,
   takeFirstStageRequest,
   data,
   openSimulatorSettings,
@@ -59,6 +63,7 @@ export function WorkBoardWorkbench({
   refresh
 }: {
   item: Item
+  startFirst: boolean
   takeFirstStageRequest: () => boolean
   data: BoardData
   session?: WorkBoardSession
@@ -77,18 +82,15 @@ export function WorkBoardWorkbench({
   refresh: () => Promise<void>
 }) {
   useReadWorkUnread(item, session)
-  const t = useTranslate(),
-    locale = useIntlLocale()
+  const t = useTranslate()
   const workspace = data.spaces.find((s) => s.id === item.workspaceId)
   const { activity, error } = useWorkActivity(item, refresh)
   const { agents, readError } = useSessionAgents(item)
-  const [details, setDetails] = useState(
-    !item.directDirectory && (readOnly || !item.orcaCoordinator)
-  )
+  const drawer = useWorkDrawer(item, startFirst)
+  const { details, setDetails, showDetails, showStage, tab, setTab } = drawer
   const [deleting, setDeleting] = useState(false)
   const [simulatorsOpen, setSimulatorsOpen] = useState(false)
   const confirm = useConfirmationDialog()
-  const [tab, setTab] = useState('overview')
   async function openWorkspace() {
     if (!session) {
       return
@@ -124,119 +126,79 @@ export function WorkBoardWorkbench({
   const newSessionLabel = t('workBoard.native.newLinkedSession', 'New linked session')
   const canCreate = !!workspace && !readOnly
   const blockers = workFinishBlockers(current, data.prs)
-  function showDetails(next: 'overview' | 'delivery' | 'environment') {
-    setTab(next)
-    setDetails(true)
-  }
-  const { finishCheck, stageRef, summaryRef, todoRef } = useFinishCheck(
+  const { finishCheck, summaryRef, todoRef } = useFinishCheck(
     item,
     blockers,
     showDetails,
     setDetails,
+    showStage,
     focusSession
   )
   const linkSource = useWorkLinkSource(primaryWorktreeId, item)
   const detailsLabel = t('workBoard.native.details', 'Details')
   const content = (
-    <section aria-label={item.identifier} className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <WorkBoardWorkbenchHeader
+    <section
+      aria-label={item.identifier}
+      className={
+        primaryWorktreeId ? 'flex min-w-0 flex-col' : 'flex min-h-0 min-w-0 flex-1 flex-col'
+      }
+    >
+      <WorkHeader
+        stage={drawer.stage}
+        toggleStage={drawer.toggleStage}
         blockerCount={blockers.length}
         openDelivery={() => showDetails('delivery')}
         {...{ item, session, details, readOnly, openWorkspace, detailsRef }}
         {...{ nextDecision, otherDecisions }}
         prs={data.prs}
-        toggleDetails={() => setDetails(!details)}
+        toggleDetails={drawer.toggleDetails}
         onStartCoordinator={primaryWorktreeId && !item.orcaCoordinator ? onStarted : undefined}
         confirmDone={() => save({ status: 'done' })}
         onDelete={() => setDeleting(true)}
       />
       <WorkBoardDocWatchBanner refresh={refresh} item={item} workspace={workspace} />
-      {!item.directDirectory && (
-        <WorkBoardStageStrip
-          key={item.workflowPreset}
-          {...{ finishCheck, stageRef, item, takeFirstStageRequest, workspace, refresh }}
-          codexSessions={(item.orcaSessions ?? []).filter((s) => {
-            const key = workSessionKey(s)
-            const agent =
-              agents.find((a) => a.key === key)?.agent ??
-              activity?.workers.find((w) => w.sessionId === s.sessionId && w.kind === s.kind)?.agent
-            return key !== item.orcaCoordinator && agent === 'codex'
-          })}
-          openDetails={(nextTab, action) => {
-            if (action === 'simulators') {
-              setSimulatorsOpen(true)
-            }
-            if (action === 'description') {
-              editDescription()
-            }
-
-            showDetails(nextTab)
-          }}
-          selectChat={(key) => {
-            selectSession(key, true)
-            setDetails(false)
-          }}
+      {primaryWorktreeId ? (
+        <WorkBoardNativeWorkspaceHost
+          key={primaryWorktreeId}
+          worktreeId={primaryWorktreeId}
+          {...{ session, focusRequest, consumeFocus }}
         />
-      )}
-      <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
-        <main
-          className={details ? 'min-h-0 min-w-0 flex-1 max-md:hidden' : 'min-h-0 min-w-0 flex-1'}
-        >
-          {primaryWorktreeId ? (
-            <WorkBoardNativeWorkspaceHost
-              key={primaryWorktreeId}
-              worktreeId={primaryWorktreeId}
-              workspacePath={workspace?.workspacePath}
-              {...{ session, focusRequest, consumeFocus }}
-            />
-          ) : (
-            <WorkBoardSessionTabBar
-              {...{ item, session, agents, activity, readOnly }}
-              showCoordinatorPlaceholder={
-                !item.directDirectory && !item.orcaCoordinator && !readOnly
-              }
-              selectSession={selectSession}
-              refresh={refresh}
-              createSession={canCreate ? linked : undefined}
-            >
-              {session?.kind === 'chat' ? (
-                <div ref={mountChat} className="h-full" />
-              ) : (
-                <WorkBoardConversationEmpty
-                  {...{ item, session, readOnly, readError, openWorkspace, onStarted }}
-                  choices={agents}
-                />
-              )}
-            </WorkBoardSessionTabBar>
-          )}
+      ) : (
+        <main className="min-h-0 min-w-0 flex-1">
+          <WorkBoardSessionTabBar
+            {...{ item, session, agents, activity, readOnly }}
+            showCoordinatorPlaceholder={!item.directDirectory && !item.orcaCoordinator && !readOnly}
+            selectSession={selectSession}
+            refresh={refresh}
+            createSession={canCreate ? linked : undefined}
+          >
+            {session?.kind === 'chat' ? (
+              <div ref={mountChat} className="h-full" />
+            ) : (
+              <WorkBoardConversationEmpty
+                {...{ item, session, readOnly, readError, openWorkspace, onStarted }}
+                choices={agents}
+              />
+            )}
+          </WorkBoardSessionTabBar>
         </main>
-        <aside
+      )}
+      <WorkDrawer>
+        <section
           aria-label={detailsLabel}
-          hidden={!details}
-          className="scrollbar-sleek w-[clamp(360px,30vw,420px)] shrink-0 overflow-y-auto border-l bg-card p-4 text-card-foreground [overflow-wrap:anywhere] max-md:absolute max-md:inset-0 max-md:z-10 max-md:w-full max-md:border-l-0"
+          className="scrollbar-sleek h-full overflow-y-auto overflow-x-hidden p-3 text-foreground [overflow-wrap:anywhere]"
         >
           <header className="grid min-w-0 gap-2.5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span className="font-mono">{item.identifier}</span>
-              {item.updatedAt && (
-                <span>
-                  ·{' '}
-                  {t('workBoard.native.updated', 'Updated {{date}}', {
-                    date: new Date(item.updatedAt).toLocaleString(locale, {
-                      dateStyle: 'short',
-                      timeStyle: 'short'
-                    })
-                  })}
-                </span>
-              )}
-            </div>
+            <WorkUpdated item={item} />
             {draft && !readOnly ? (
               <Input
                 aria-label={t('workBoard.native.title', 'Title')}
                 value={draft.title}
                 onChange={(e) => setDraft({ ...draft, title: e.target.value })}
               />
-            ) : null}
+            ) : (
+              <h2 className="text-sm font-semibold">{item.title}</h2>
+            )}
             <fieldset disabled={readOnly} className="min-w-0">
               <WorkItemProperties {...{ item, save }}>
                 <WorkItemSimulators
@@ -252,35 +214,71 @@ export function WorkBoardWorkbench({
             </fieldset>
           </header>
           <Tabs value={tab} onValueChange={withBoardUsage('tab', setTab)} className="mt-5">
-            <div className="mb-3 border-b">
-              <TabsList variant="line" className="max-w-full flex-wrap h-auto">
+            <div className="mb-3 h-9 border-b">
+              <TabsList
+                size="header"
+                variant="line"
+                className={
+                  item.directDirectory ? 'grid w-full grid-cols-4' : 'grid w-full grid-cols-5'
+                }
+              >
                 {[
+                  ...(!item.directDirectory ? [['stages', t('workFirst.stages', 'Stages')]] : []),
                   ['overview', t('workBoard.native.overview', 'Overview')],
-                  [
-                    'sessions',
-                    t('workBoard.native.sessions', 'Sessions'),
-                    item.orcaSessions?.length ?? 0
-                  ],
-                  [
-                    'environment',
-                    t('workBoard.native.environment', 'Environment'),
-                    t('workBoard.native.repoChip', '{{count}} repos', {
-                      count: workspace?.repositories.length ?? 0
-                    })
-                  ],
+                  ['sessions', t('workBoard.native.sessions', 'Sessions')],
+                  ['environment', t('workBoard.native.environment', 'Environment')],
                   ['delivery', t('workBoard.delivery.title', 'Delivery sheet')]
-                ].map(([key, label, count]) => (
-                  <TabsTrigger key={key} value={String(key)} className="min-w-0">
-                    {label}
-                    {count !== undefined && (
-                      <span className="rounded-full bg-muted px-1.5 text-2xs font-normal text-muted-foreground">
-                        {count}
-                      </span>
-                    )}
+                ].map(([key, label]) => (
+                  <TabsTrigger
+                    key={key}
+                    value={String(key)}
+                    className="min-w-0"
+                    title={String(label)}
+                  >
+                    <span className="truncate">{label}</span>
                   </TabsTrigger>
                 ))}
               </TabsList>
             </div>
+            <TabsContent value="stages" className="min-w-0">
+              {!item.directDirectory && (
+                <WorkBoardStageStrip
+                  key={item.workflowPreset}
+                  {...{
+                    finishCheck,
+                    target: drawer.target,
+                    consumeStage: drawer.consumeStage,
+                    item,
+                    takeFirstStageRequest,
+                    workspace,
+                    refresh
+                  }}
+                  codexSessions={(item.orcaSessions ?? []).filter((s) => {
+                    const key = workSessionKey(s)
+                    const agent =
+                      agents.find((a) => a.key === key)?.agent ??
+                      activity?.workers.find(
+                        (w) => w.sessionId === s.sessionId && w.kind === s.kind
+                      )?.agent
+                    return key !== item.orcaCoordinator && agent === 'codex'
+                  })}
+                  openDetails={(nextTab, action) => {
+                    if (action === 'simulators') {
+                      setSimulatorsOpen(true)
+                    }
+                    if (action === 'description') {
+                      editDescription()
+                    }
+
+                    showDetails(nextTab)
+                  }}
+                  selectChat={(key) => {
+                    selectSession(key, true)
+                    setDetails(false)
+                  }}
+                />
+              )}
+            </TabsContent>
             <TabsContent value="overview" className="min-w-0">
               <div className="space-y-6">
                 <section>
@@ -379,8 +377,8 @@ export function WorkBoardWorkbench({
               )}
             </TabsContent>
           </Tabs>
-        </aside>
-      </div>
+        </section>
+      </WorkDrawer>
       {deleting && (
         <WorkBoardDeleteDialog
           item={item}

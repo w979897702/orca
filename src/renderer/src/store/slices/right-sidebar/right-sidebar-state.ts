@@ -51,6 +51,16 @@ export type RightSidebarState = {
   setActivityBarPosition: (position: ActivityBarPosition) => void
 }
 
+function sidebarTab(state: ReturnType<EditorGet>, tab: ActiveRightSidebarTab) {
+  const id = state.activeWorktreeId
+  return {
+    rightSidebarTab: tab,
+    ...(id && (state.activeView === 'terminal' || state.activeView === 'work-board')
+      ? { rightSidebarTabByWorktree: { ...state.rightSidebarTabByWorktree, [id]: tab } }
+      : {})
+  }
+}
+
 export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightSidebarState {
   return {
     rightSidebarOpen: false,
@@ -72,12 +82,23 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
     setActivityBarOrder: (activityBarOrder) => set({ activityBarOrder }),
     setActivityBarBotOrder: (activityBarBotOrder) => set({ activityBarBotOrder }),
     setActivityBarHidden: (activityBarHidden) => set({ activityBarHidden }),
-    toggleRightSidebar: () => set((s) => ({ rightSidebarOpen: !s.rightSidebarOpen })),
-    setRightSidebarOpen: (open) => set({ rightSidebarOpen: open }),
-    setRightSidebarWidth: (width) => set({ rightSidebarWidth: width }),
+    toggleRightSidebar: () =>
+      set((s) =>
+        s.activeView === 'work-board'
+          ? { workDrawerOpen: !s.workDrawerOpen }
+          : { rightSidebarOpen: !s.rightSidebarOpen }
+      ),
+    setRightSidebarOpen: (open) =>
+      set((s) =>
+        s.activeView === 'work-board'
+          ? { workDrawerOpen: open, workDrawerSection: 'code' }
+          : { rightSidebarOpen: open }
+      ),
+    setRightSidebarWidth: (width) =>
+      set({ rightSidebarWidth: width, rightSidebarWidthChosen: true }),
     setRightSidebarTab: (tab, options) =>
       set((s) => ({
-        rightSidebarTab: tab,
+        ...sidebarTab(s, tab),
         rightSidebarRouteRequestId: s.rightSidebarRouteRequestId + 1,
         rightSidebarRouteFocusesVaultSearch: tab === 'vault' && options?.focusVaultSearch === true,
         ...(tab === 'explorer' ? { rightSidebarExplorerView: 'files' as const } : {})
@@ -88,8 +109,10 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
         const search = id ? s.fileSearchStateByWorktree[id] : undefined
         const revision = ++lastFileSearchRevision
         return {
-          rightSidebarOpen: true,
-          rightSidebarTab: 'explorer',
+          ...(s.activeView === 'work-board'
+            ? { workDrawerOpen: true, workDrawerSection: 'code' as const }
+            : { rightSidebarOpen: true }),
+          ...sidebarTab(s, 'explorer'),
           rightSidebarExplorerView: 'files',
           rightSidebarRouteRequestId: s.rightSidebarRouteRequestId + 1,
           ...(id && {
@@ -124,8 +147,10 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
     showRightSidebarSearch: (payload) =>
       set((s) => {
         const next = {
-          rightSidebarOpen: true,
-          rightSidebarTab: 'explorer' as const,
+          ...(s.activeView === 'work-board'
+            ? { workDrawerOpen: true, workDrawerSection: 'code' as const }
+            : { rightSidebarOpen: true }),
+          ...sidebarTab(s, 'explorer'),
           rightSidebarExplorerView: 'files' as const,
           rightSidebarRouteRequestId: s.rightSidebarRouteRequestId + 1,
           ...(s.activeWorktreeId
@@ -184,8 +209,10 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
     // Settings sends the user here; the panel owns scope, so this asks rather than writes.
     showAiVaultSearch: () =>
       set((s) => ({
-        rightSidebarOpen: true,
-        rightSidebarTab: 'vault' as const,
+        ...(s.activeView === 'work-board'
+          ? { workDrawerOpen: true, workDrawerSection: 'code' as const }
+          : { rightSidebarOpen: true }),
+        ...sidebarTab(s, 'vault'),
         rightSidebarRouteRequestId: s.rightSidebarRouteRequestId + 1,
         aiVaultSearchFocusRequested: true
       })),

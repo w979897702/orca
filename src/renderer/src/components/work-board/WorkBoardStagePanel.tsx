@@ -293,9 +293,9 @@ export function WorkBoardStagePanel({
     <section
       id="work-board-stage-panel"
       aria-label={label}
-      className="flex max-h-[min(220px,30vh)] min-h-0 shrink-0 flex-col gap-2 border-b bg-card px-4 py-2.5 text-xs text-card-foreground"
+      className="flex min-h-0 min-w-0 flex-col gap-2 border-b py-3 text-xs text-card-foreground"
     >
-      <header className="flex shrink-0 items-center justify-between">
+      <header className="flex min-w-0 flex-wrap items-center justify-between">
         <h2 className="mr-auto text-sm font-semibold">{label}</h2>
         {!readOnly && (stage === 'prd_design_review' || stage === 'tracking_review') && (
           <CheckDocumentUpdates workId={item.id} refresh={refresh} compact />

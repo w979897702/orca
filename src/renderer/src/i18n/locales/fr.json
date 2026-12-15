@@ -36165,6 +36165,26 @@
     "unavailable": "Impossible d’ouvrir une conversation Antigravity dans cet espace de travail.",
     "updateHost": "Mettez à jour l’hôte pour gérer la conversation principale."
   },
+  "workFirst": {
+    "stages": "Étapes",
+    "native": "Passer à la vue native d’Orca",
+    "back": "Retour au centre des tâches",
+    "preference": "Utiliser le centre des tâches comme fenêtre principale",
+    "task": "Tâche",
+    "code": "Code",
+    "settings": "Paramètres et comptes",
+    "pair": "Associer un téléphone",
+    "changes": "Fichiers modifiés",
+    "merged": "Fusionnée",
+    "closed": "Fermée",
+    "open": "Ouverte",
+    "unavailable": "Espace de travail indisponible dans cette fenêtre",
+    "noWorkspace": "Sélectionnez une tâche associée à un espace de travail pour voir le code.",
+    "other": "Passez à la vue native d’Orca pour ouvrir un autre espace de travail.",
+    "calendar": "Calendrier des versions",
+    "directories": "Répertoires de travail",
+    "simulators": "Console du simulateur"
+  },
   "workBoard": {
     "reply": {
       "outside": "Autres versions : {{total}}",
@@ -36413,7 +36433,6 @@
       "off": "Pilotage automatique · Désactivé"
     },
     "finish": {
-      "check": "Livraison · {{count}} points en attente",
       "ci": "CI non validée",
       "confirm": "Clôturer {{identifier}} malgré les points en attente ?",
       "docs": "Rechercher les mises à jour des documents",
@@ -36452,9 +36471,7 @@
       "completed": "{{identifier}} a été marqué comme terminé"
     },
     "inbox": {
-      "collapseSidebar": "Replier la barre latérale",
       "empty": "Tout est à jour. Aucune tâche n’attend votre décision.",
-      "expandSidebar": "Déployer la barre latérale",
       "title": "Décisions en attente"
     },
     "stages": {
@@ -36554,9 +36571,7 @@
     "title": "Centre des tâches",
     "toolbar": {
       "importWorkspaces": "Importer des espaces de travail Orca",
-      "simulators": "Appareils simulés",
       "new": "Nouveau",
-      "settings": "Paramètres",
       "releases": "Versions"
     },
     "usage": {
