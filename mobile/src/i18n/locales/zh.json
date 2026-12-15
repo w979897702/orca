@@ -10190,5 +10190,18 @@
       "invalid": "请输入有效版本号，如 2.4.0 或 240。",
       "none": "无版本"
     }
+  },
+  "workFirst": {
+    "workspaces": "工作区列表",
+    "back": "返回任务中心",
+    "manage": "主机管理",
+    "repair": "请重新配对手机后查看任务。",
+    "linked": "关联会话",
+    "expired": "会话已失效，请刷新后重试。",
+    "coordinator": "主控",
+    "terminal": "终端",
+    "chat": "聊天",
+    "waiting": "等你回复",
+    "running": "运行中"
   }
 }

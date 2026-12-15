@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useDisplayedWorkspace } from '@/work-first/workspace-presentation'
+import { useLayoutEffect, useState } from 'react'
 import { hasVisibleOverlayOver } from '@/lib/overlay-interaction/visible-overlay'
 import { registerBrowserClientPagePositionSync } from '../host-guest/viewport/browser-client-page-position-driver'
 import {
@@ -16,7 +17,8 @@ export function useBrowserDevToolsDockBounds(
   placeholder: HTMLElement | null
 ): BrowserDevToolsDockSnapshot | null {
   const [snapshot, setSnapshot] = useState<BrowserDevToolsDockSnapshot | null>(null)
-  useEffect(() => {
+  const displayed = useDisplayedWorkspace()
+  useLayoutEffect(() => {
     if (!placeholder) {
       return
     }
@@ -25,6 +27,9 @@ export function useBrowserDevToolsDockBounds(
     const sync = (): void => {
       const rect = placeholder.getBoundingClientRect()
       const visible =
+        (!displayed ||
+          placeholder.closest<HTMLElement>('[data-workspace-surface-id]')?.dataset
+            .workspaceSurfaceId === displayed) &&
         rect.width > 0 &&
         rect.height > 0 &&
         placeholder.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
@@ -60,10 +65,11 @@ export function useBrowserDevToolsDockBounds(
     const releaseDragPassthrough = registerWebviewDragPassthroughSurface(sync)
     sync()
     return () => {
+      applied = 'disposed'
       releaseSync()
       releaseDragPassthrough()
       void window.api.browser.setDevToolsDockBounds({ browserPageId, bounds: null })
     }
-  }, [browserPageId, placeholder])
+  }, [browserPageId, placeholder, displayed])
   return snapshot
 }

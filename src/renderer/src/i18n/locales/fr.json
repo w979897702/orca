@@ -36183,13 +36183,23 @@
     "other": "Passez à la vue native d’Orca pour ouvrir un autre espace de travail.",
     "calendar": "Calendrier des versions",
     "directories": "Répertoires de travail",
-    "simulators": "Console du simulateur"
+    "simulators": "Console du simulateur",
+    "expired": "Cette session n’est plus disponible. Actualisez et réessayez.",
+    "coordinator": "Coordinateur",
+    "terminal": "Terminal",
+    "chat": "Discussion",
+    "waiting": "En attente de votre réponse",
+    "running": "En cours",
+    "worker": "Agent auxiliaire",
+    "sessions": "Sessions liées et passées",
+    "viewing": "Espace secondaire {{name}}",
+    "primary": "Retour à l’espace principal",
+    "tabClosed": "L’onglet d’origine a été fermé. Retour à la tâche."
   },
   "workBoard": {
     "reply": {
       "outside": "Autres versions : {{total}}",
-      "title": "En attente de réponse ({{total}})",
-      "unavailable": "Impossible d’ouvrir la session d’origine. Essayez le coordinateur."
+      "title": "En attente de réponse ({{total}})"
     },
     "devices": {
       "title": "Console des appareils",

@@ -35543,13 +35543,23 @@
     "other": "Wechsle zur nativen Orca-Ansicht, um einen anderen Arbeitsbereich zu öffnen.",
     "calendar": "Release-Kalender",
     "directories": "Arbeitsverzeichnisse",
-    "simulators": "Simulatorkonsole"
+    "simulators": "Simulatorkonsole",
+    "expired": "Diese Sitzung ist nicht mehr verfügbar. Aktualisiere die Ansicht und versuche es erneut.",
+    "coordinator": "Koordinator",
+    "terminal": "Terminal",
+    "chat": "Chat",
+    "waiting": "Wartet auf deine Antwort",
+    "running": "Läuft",
+    "worker": "Worker",
+    "sessions": "Verknüpfte und frühere Sitzungen",
+    "viewing": "Untergeordneter Worktree {{name}}",
+    "primary": "Zum Hauptarbeitsbereich",
+    "tabClosed": "Der ursprüngliche Tab wurde geschlossen. Du kehrst zur Aufgabe zurück."
   },
   "workBoard": {
     "reply": {
       "outside": "Andere Versionen: {{total}}",
-      "title": "Wartet auf dich ({{total}})",
-      "unavailable": "Die ursprüngliche Sitzung lässt sich nicht öffnen. Versuche es über den Koordinator."
+      "title": "Wartet auf dich ({{total}})"
     },
     "devices": {
       "title": "Gerätekonsole",

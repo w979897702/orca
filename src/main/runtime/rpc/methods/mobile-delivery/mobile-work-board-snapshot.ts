@@ -1,9 +1,11 @@
+import { projectSessions } from './mobile-work-sessions'
 import { workPrUrls, parseGitHubPrUrl } from '../../../../../shared/work-items/pr-status'
 import { isDeepStrictEqual } from 'node:util'
 import type { WorkUnreadTarget } from '../../../../../shared/work-items/work-board-session'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 import {
   mobileWorkBoardItem,
+  mobileLinkedSession,
   mobileWorkBoardSnapshot,
   workUnreadTarget
 } from '../../../../../shared/work-items/mobile-work-board'
@@ -23,12 +25,13 @@ const displayedBoard = lazyZodSchema(() =>
           repos: true,
           modifiedRepos: true,
           cleanRepos: true,
+          sessions: true,
           coordinator: true
         })
         .extend({
           orcaWorktreeIds: workUnreadTarget.shape.orcaWorktreeIds,
           orcaCoordinator: z.string().nullish(),
-          orcaSessions: z.array(mobileWorkBoardItem.shape.coordinator.unwrap()).nullish(),
+          orcaSessions: z.array(mobileLinkedSession).nullish(),
           groupName: mobileWorkBoardItem.shape.group,
           workspaceGitStatus: z
             .object({
@@ -268,8 +271,11 @@ export async function readBoard(params: { refresh?: boolean } | undefined, conte
           ...item,
           waitingPrompts: item.waitingPrompts?.length ? item.waitingPrompts : undefined,
           hasPendingQuestions: Boolean(display?.pendingQuestionThreadIds?.length),
-          coordinator: orcaSessions?.find(
-            (session) => `orca:${session.kind}:${session.sessionId}` === orcaCoordinator
+          sessions: projectSessions(orcaSessions, orcaCoordinator, item.waitingPrompts),
+          coordinator: mobileWorkBoardItem.shape.coordinator.parse(
+            orcaSessions?.find(
+              (session) => `orca:${session.kind}:${session.sessionId}` === orcaCoordinator
+            )
           ),
           group: groupName,
           status: display?.status ?? item.status,

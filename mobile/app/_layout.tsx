@@ -36,6 +36,7 @@ import { ensureDesktopNotificationChannel } from '../src/notifications/foregroun
 import { loadHostCatalog } from '../src/host-catalog/host-store'
 import { usePairingLinks } from '../src/navigation/use-pairing-links'
 import { readWorkspaceRouteExecutionHost } from '../src/navigation/route-param-reader'
+import { stayHome, settleIntent } from '../src/work-first/entry-decision'
 import { consumeInitialLaunchIntent } from '../src/navigation/initial-launch-intent'
 import { recoverMobileRelayPairing } from '../src/pairing/mobile-relay-pairing-recovery'
 import { appUpdateChecker, isRetiredGithubAndroidApp } from '../src/app-update/app-update-runtime'
@@ -92,6 +93,11 @@ const handledNotificationIds = new Set<string>()
 // Keep route-param tracking in a leaf so every navigation doesn't re-render RootLayout and the entire provider tree.
 function NotificationViewingTracker() {
   const pathname = usePathname()
+  useEffect(() => {
+    if (pathname !== '/') {
+      stayHome()
+    }
+  }, [pathname])
   const {
     hostId,
     worktreeId,
@@ -188,6 +194,7 @@ export default function RootLayout() {
         }
       }
 
+      stayHome()
       const target = await getNavigationTarget(response.notification)
       clearLastNotificationResponse()
       if (disposed) {
@@ -202,7 +209,9 @@ export default function RootLayout() {
       ? getInitialNotificationResponse()
       : null
     if (initialResponse) {
-      void handleNotificationResponse(initialResponse)
+      void handleNotificationResponse(initialResponse).finally(() => settleIntent('notification'))
+    } else {
+      settleIntent('notification')
     }
 
     const sub = Notifications.addNotificationResponseReceivedListener((response) => {

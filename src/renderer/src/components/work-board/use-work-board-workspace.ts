@@ -1,3 +1,4 @@
+import type { SessionFocusRequest } from '@/work-first/work-navigation'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { useLayoutEffect, useState } from 'react'
 import { registerBrowserWorkBoardContext } from '@/lib/browser/navigation/browser-session-return-origin'
@@ -11,6 +12,8 @@ import {
 import type { Item, Workspace } from './work-board-rpc'
 
 export function useBoardNavigation(setView: (view: string) => void) {
+  const focus = useState<SessionFocusRequest>()
+  const setFocus = focus[1]
   const [query, setQuery] = useState('')
   const [selectedId, select] = useState<string>()
   const [versionFilter, setVersionFilter] = useState<string | null>(null)
@@ -23,15 +26,18 @@ export function useBoardNavigation(setView: (view: string) => void) {
         restore: (context) => {
           setView('cockpit')
           select(context.selectedId)
+          const location = context.location
+          setFocus(location && { workId: location.workId, location })
           setQuery(context.query)
           setVersionFilter(context.versionFilter)
           setDecisionsOnly(context.decisionsOnly)
           setHistory(context.history)
         }
       }),
-    [query, selectedId, versionFilter, decisionsOnly, history, setView]
+    [query, selectedId, versionFilter, decisionsOnly, history, setView, setFocus]
   )
   return {
+    focus,
     history,
     setHistory,
     query,

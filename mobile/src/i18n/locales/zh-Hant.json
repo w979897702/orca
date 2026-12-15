@@ -10153,5 +10153,18 @@
     "claudeUnrenderableContent": "Claude 傳送了 Orca 目前還無法顯示的內容",
     "commandNotStarted": "命令尚未開始執行。",
     "piDialogTooLarge": "Pi 要求的對話方塊過大，或超過可同時開啟的對話方塊上限，因此 Orca 已將其取消。"
+  },
+  "workFirst": {
+    "workspaces": "工作區列表",
+    "back": "返回任務中心",
+    "manage": "主機管理",
+    "repair": "請重新配對手機後查看任務。",
+    "linked": "關聯對話",
+    "expired": "對話已失效，請重新整理後再試。",
+    "coordinator": "主控",
+    "terminal": "終端機",
+    "chat": "對話",
+    "waiting": "等你回覆",
+    "running": "執行中"
   }
 }

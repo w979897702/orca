@@ -1,3 +1,4 @@
+import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
 import { useAppStore } from '@/store'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
@@ -47,8 +48,49 @@ export async function readWorkBoardActivity(key: string) {
         title: worker.title,
         agent: worker.agent,
         state: worker.state,
+        running: worker.liveness === 'live' && worker.activity === 'working',
+        waiting:
+          worker.liveness === 'live' &&
+          (worker.activity === 'waiting' ||
+            worker.activity === 'blocked' ||
+            worker.pendingQuestion === true),
         updatedAt: worker.settledAt ?? worker.progressUpdatedAt ?? worker.startedAt,
         createdAt: new Date(worker.startedAt).toISOString()
       }))
   }
+}
+
+export function withWorkWorkers(
+  linked: WorkBoardSession[] | undefined,
+  activity?: Awaited<ReturnType<typeof readWorkBoardActivity>>
+) {
+  const sessions = [...(linked ?? [])]
+  for (const w of activity?.workers ?? []) {
+    if (!w.sessionId || !w.worktreeId || (w.kind !== 'chat' && w.kind !== 'terminal')) {
+      continue
+    }
+    const index = sessions.findIndex(
+      (s) => s.worktreeId === w.worktreeId && s.kind === w.kind && s.sessionId === w.sessionId
+    )
+    const previous = sessions[index]
+    const next: WorkBoardSession = {
+      ...previous,
+      kind: w.kind,
+      sessionId: w.sessionId,
+      worktreeId: w.worktreeId,
+      title: previous?.title || w.title,
+      dispatchId: w.dispatchId,
+      agent: w.agent ?? previous?.agent,
+      running: previous?.running || w.running,
+      updatedAt: new Date(
+        Math.max(Date.parse(previous?.updatedAt ?? '') || 0, w.updatedAt)
+      ).toISOString()
+    }
+    if (index === -1) {
+      sessions.push(next)
+    } else {
+      sessions[index] = next
+    }
+  }
+  return sessions
 }

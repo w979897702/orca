@@ -10157,5 +10157,18 @@
     "claudeUnrenderableContent": "Claude hat Inhalte gesendet, die Orca noch nicht anzeigen kann",
     "commandNotStarted": "Der Befehl wurde noch nicht gestartet.",
     "piDialogTooLarge": "Pi hat einen Dialog angefordert, der zu groß war oder das Limit für offene Dialoge überschritten hat, daher hat Orca ihn abgebrochen."
+  },
+  "workFirst": {
+    "workspaces": "Arbeitsbereiche",
+    "back": "Zurück zum Aufgabencenter",
+    "manage": "Hosts verwalten",
+    "repair": "Kopple dieses Smartphone erneut, um Aufgaben anzuzeigen.",
+    "linked": "Verknüpfte Sitzungen",
+    "expired": "Diese Sitzung ist nicht mehr verfügbar. Aktualisiere die Ansicht und versuche es erneut.",
+    "coordinator": "Koordinator",
+    "terminal": "Terminal",
+    "chat": "Chat",
+    "waiting": "Wartet auf deine Antwort",
+    "running": "Läuft"
   }
 }

@@ -35546,13 +35546,23 @@
     "other": "請切換到 Orca 原生檢視後再開啟其他工作區。",
     "calendar": "發佈日曆",
     "directories": "工作目錄",
-    "simulators": "模擬器控制台"
+    "simulators": "模擬器控制台",
+    "expired": "對話已失效，請重新整理後再試。",
+    "coordinator": "主控",
+    "terminal": "終端機",
+    "chat": "對話",
+    "waiting": "等你回覆",
+    "running": "執行中",
+    "worker": "子對話",
+    "sessions": "關聯 / 歷史對話",
+    "viewing": "正在檢視子工作樹 {{name}}",
+    "primary": "返回主工作區",
+    "tabClosed": "原分頁已關閉，已返回原任務。"
   },
   "workBoard": {
     "reply": {
       "outside": "含其他版本 {{total}} 項",
-      "title": "等你回覆 ({{total}})",
-      "unavailable": "無法開啟原對話，請嘗試開啟主控。"
+      "title": "等你回覆 ({{total}})"
     },
     "devices": {
       "title": "裝置控制台",

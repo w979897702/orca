@@ -1,3 +1,4 @@
+import { settleIntent, stayHome } from '../work-first/entry-decision'
 import { useEffect } from 'react'
 import { useRouter } from 'expo-router'
 import * as Linking from 'expo-linking'
@@ -17,6 +18,7 @@ export function usePairingLinks(): void {
       if (disposed) {
         return
       }
+      stayHome()
       const code = extractPairingCodeFromUrl(url)
       if (code) {
         // Replace the camera's unmatched pair route so Back cannot reveal the router error.
@@ -46,7 +48,8 @@ export function usePairingLinks(): void {
             handleUrl(url)
           }
         })
-        .catch(() => {})
+        .catch(stayHome)
+        .finally(() => settleIntent('link'))
     }
     const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url))
     return () => {

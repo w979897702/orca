@@ -2,6 +2,7 @@ import {
   workVersionLabel,
   type ReleaseVersionEntry
 } from '../../../src/shared/work-items/release-calendar'
+import { WorkSessionList } from '../work-first/WorkSessionList'
 import { MobileWorkVersionEditor } from './MobileWorkVersionPicker'
 import { MobileWorkBoardTodos } from './MobileWorkBoardTodos'
 import { itemPrs, prStatusLabel } from './mobile-cockpit'
@@ -239,7 +240,11 @@ function DetailActions({
     []
   )
   const [choices, setChoices] = useState<CoordinatorChoice[] | null>(null)
-  const press = async (pick: boolean, selected?: string) => {
+  const press = async (
+    pick: boolean,
+    selected?: string,
+    targetSession?: MobileWorkBoardItem['coordinator']
+  ) => {
     if (!open || request.current) {
       return
     }
@@ -255,7 +260,12 @@ function DetailActions({
           setChoices(rows)
         }
       } else {
-        await open(item, current, selected, { focusCoordinator: true })
+        await open(
+          item,
+          current,
+          selected,
+          targetSession ? { targetSession } : { focusCoordinator: true }
+        )
       }
     } catch (err) {
       if (current()) {
@@ -269,7 +279,7 @@ function DetailActions({
     }
   }
   return (
-    <View style={styles.sectionBleed}>
+    <View style={styles.sessionActions}>
       <ListSection variant="insetGrouped">
         {item.status !== 'done' && item.status !== 'canceled' && (
           <ListRow
@@ -320,6 +330,11 @@ function DetailActions({
           <ListRow title={properties} variant="navigation" onPress={toggleProperties} />
         )}
       </ListSection>
+      <WorkSessionList
+        item={item}
+        disabled={!open || busy}
+        select={(s) => void press(false, undefined, s)}
+      />
       {error && (
         <View style={styles.controls}>
           <Banner

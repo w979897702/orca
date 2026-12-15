@@ -1,3 +1,4 @@
+import { primedBackend } from './primed-backend'
 import {
   experimental_createQueryPersister,
   type PersistedQuery
@@ -106,44 +107,11 @@ export function hostQueryPersistenceOf(
 export type HostQueryPersistence = {
   // Restores keys that hold no data yet, from one store read; resolves once each is applied or missed.
   restore(keys: readonly PersistedHostQueryKey[]): Promise<void>
+  forget(key: PersistedHostQueryKey): Promise<void>
   // Writes what is pending now; for hidden and page close.
   flush(): Promise<void>
   // Stops writing this host's queries, as when the host is removed; writes already pending still flush.
   stop(): void
-}
-
-// The boot read fetches every first-paint key in one store call; each key's later getItem takes its value once.
-function primedBackend(backend: OrcaQueryStoreBackend) {
-  const primed = new Map<string, string | null>()
-  return {
-    async prime(keys: readonly string[]): Promise<void> {
-      if (keys.length === 0) {
-        return
-      }
-      const read = await backend.read(keys)
-      if (read.status === 'ok') {
-        keys.forEach((key, at) => primed.set(key, read.values[at] ?? null))
-      }
-    },
-    backend: {
-      hostId: backend.hostId,
-      read: async (keys: readonly string[]) => {
-        const [key] = keys
-        if (keys.length === 1 && key !== undefined && primed.has(key)) {
-          const value = primed.get(key) ?? null
-          primed.delete(key)
-          return { status: 'ok' as const, values: [value] }
-        }
-        return backend.read(keys)
-      },
-      write: (ops: readonly { readonly key: string; readonly value: string | null }[]) => {
-        for (const op of ops) {
-          primed.delete(op.key)
-        }
-        return backend.write(ops)
-      }
-    } satisfies OrcaQueryStoreBackend
-  }
 }
 
 export function createHostQueryPersistence(
@@ -237,7 +205,10 @@ export function createHostQueryPersistence(
       void after
         .then(() =>
           persisterFor(family, persist).retrieveQuery(queryHash, (record) => {
-            if (queryClient.getQueryData(queryKey) === undefined) {
+            if (
+              restoring.get(queryHash) === restore &&
+              queryClient.getQueryData(queryKey) === undefined
+            ) {
               const { data, dataUpdatedAt } = record.state
               settledAt.set(queryHash, dataUpdatedAt)
               // Marked first: listeners told of this write must already see it as an earlier launch's.
@@ -261,7 +232,11 @@ export function createHostQueryPersistence(
           },
           () => settle()
         )
-    }).finally(() => restoring.delete(queryHash))
+    }).finally(() => {
+      if (restoring.get(queryHash) === restore) {
+        restoring.delete(queryHash)
+      }
+    })
     restoring.set(queryHash, restore)
     return restore
   }
@@ -311,6 +286,18 @@ export function createHostQueryPersistence(
   })
 
   const persistence: HostQueryPersistence = {
+    async forget({ queryKey, persist }) {
+      const family = familyOf(queryKey)
+      if (family === null) {
+        return
+      }
+      const hash = hashKey(queryKey)
+      // 鉴权失效后，晚到的缓存读取也不能重新填入页面。
+      restoring.delete(hash)
+      queryClient.removeQueries({ queryKey, exact: true })
+      await storage.removeItem(`${familyPrefix(family, persist)}-${hash}`)
+      await storage.flush()
+    },
     async restore(keys) {
       const empty = keys.flatMap((key) => {
         const family = familyOf(key.queryKey)

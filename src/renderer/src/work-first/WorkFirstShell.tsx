@@ -9,6 +9,7 @@ import { rememberWorkFocus, switchShell } from './shell-preferences'
 
 export function useWorkSlots() {
   const [inbox, setInbox] = useState<HTMLDivElement | null>(null)
+  const [menu, setMenu] = useState<HTMLDivElement | null>(null)
   const [drawer, setDrawer] = useState<HTMLDivElement | null>(null)
   const [collapsed, setCollapsed] = useState(false)
   const [taskView, setTaskView] = useState<{ workId: string; tab: string }>()
@@ -23,6 +24,8 @@ export function useWorkSlots() {
   const hidden = collapsed || (narrow && expandedAt !== width)
   const overlay = width < 552 + 320 + 18 + side
   return {
+    menu,
+    setMenu,
     inbox,
     setInbox,
     drawer,

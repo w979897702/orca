@@ -1,3 +1,4 @@
+import { withWorkWorkers } from './work-board-activity'
 import { WorkUpdated } from '@/work-first/WorkUpdated'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useFinishCheck } from './WorkBoardFinishCheck'
@@ -6,7 +7,8 @@ import type { SessionFocusRequest } from './use-cockpit-session'
 import { trackBoardUsage, withBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { WorkBoardDocWatchBanner } from './WorkBoardDocWatchBanner'
 import { WorkBoardNativeWorkspaceHost } from './WorkBoardNativeWorkspaceHost'
-import { toast } from 'sonner'
+import { useDisplayedWorkspace } from '@/work-first/workspace-presentation'
+import type { WorkLocation } from '@/work-first/work-tab-memory'
 import { useState, type RefCallback } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -50,6 +52,7 @@ export function WorkBoardWorkbench({
   openSimulatorSettings,
   session,
   focusSession,
+  focusLocation,
   selectSession,
   mountChat,
   primaryWorktreeId,
@@ -67,7 +70,8 @@ export function WorkBoardWorkbench({
   takeFirstStageRequest: () => boolean
   data: BoardData
   session?: WorkBoardSession
-  focusSession: (id: string, key: string, target: WorkBoardSession) => void
+  focusSession: (id: string, key: string, target: WorkBoardSession, location?: WorkLocation) => void
+  focusLocation: (location: WorkLocation) => void
   selectSession: (key?: string, focusChat?: boolean) => void
   primaryWorktreeId: string | null
   focusRequest?: SessionFocusRequest
@@ -108,6 +112,7 @@ export function WorkBoardWorkbench({
   }
   const current = {
     ...item,
+    orcaSessions: withWorkWorkers(item.orcaSessions, activity),
     waiting: activity?.waiting || item.waiting || !!item.display?.pendingQuestionThreadIds?.length
   }
   async function save(patch: WorkPatch) {
@@ -134,7 +139,7 @@ export function WorkBoardWorkbench({
     showStage,
     focusSession
   )
-  const linkSource = useWorkLinkSource(primaryWorktreeId, item)
+  const linkSource = useWorkLinkSource(useDisplayedWorkspace(), item)
   const detailsLabel = t('workBoard.native.details', 'Details')
   const content = (
     <section
@@ -144,6 +149,7 @@ export function WorkBoardWorkbench({
       }
     >
       <WorkHeader
+        primaryWorktreeId={primaryWorktreeId}
         stage={drawer.stage}
         toggleStage={drawer.toggleStage}
         blockerCount={blockers.length}
@@ -161,7 +167,8 @@ export function WorkBoardWorkbench({
         <WorkBoardNativeWorkspaceHost
           key={primaryWorktreeId}
           worktreeId={primaryWorktreeId}
-          {...{ session, focusRequest, consumeFocus }}
+          item={current}
+          {...{ activity, session, focusRequest, consumeFocus, focusLocation, focusSession }}
         />
       ) : (
         <main className="min-h-0 min-w-0 flex-1">
@@ -335,12 +342,10 @@ export function WorkBoardWorkbench({
               <WorkSessions
                 item={current}
                 select={(s) => {
-                  if (primaryWorktreeId && s.worktreeId !== primaryWorktreeId) {
-                    void openWorkBoardSession(s).catch((error) => toast.error(String(error)))
-                    return
+                  focusSession(item.id, workSessionKey(s), s)
+                  if (!primaryWorktreeId) {
+                    setDetails(false)
                   }
-                  selectSession(workSessionKey(s))
-                  setDetails(false)
                 }}
                 agents={agents}
                 activity={activity}
@@ -361,7 +366,7 @@ export function WorkBoardWorkbench({
                   const { session } = await boardRpc('runDataReview', { workId: item.id })
                   await refresh()
                   setDetails(false)
-                  selectSession(workSessionKey(session), true)
+                  focusSession(item.id, workSessionKey(session), session)
                 }}
                 prs={data.prs}
               />

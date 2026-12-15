@@ -35546,13 +35546,23 @@
     "other": "他のワークスペースを開くには Orca の標準表示に切り替えてください。",
     "calendar": "リリースカレンダー",
     "directories": "作業ディレクトリ",
-    "simulators": "シミュレーターコンソール"
+    "simulators": "シミュレーターコンソール",
+    "expired": "このセッションは利用できません。更新して再試行してください。",
+    "coordinator": "コーディネーター",
+    "terminal": "ターミナル",
+    "chat": "チャット",
+    "waiting": "返信待ち",
+    "running": "実行中",
+    "worker": "ワーカー",
+    "sessions": "関連セッションと履歴",
+    "viewing": "子ワークツリー {{name}} を表示中",
+    "primary": "メインに戻る",
+    "tabClosed": "元のタブが閉じられたため、タスクに戻ります。"
   },
   "workBoard": {
     "reply": {
       "outside": "他のバージョン {{total}} 件を含む",
-      "title": "返信待ち ({{total}})",
-      "unavailable": "元のセッションを開けません。コーディネーターを開いてください。"
+      "title": "返信待ち ({{total}})"
     },
     "devices": {
       "title": "デバイスコンソール",

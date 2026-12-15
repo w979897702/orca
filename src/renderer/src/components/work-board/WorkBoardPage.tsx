@@ -119,7 +119,7 @@ export default function WorkBoardPage(props: {
     item,
     data?.spaces.find((s) => s.id === item?.workspaceId)
   )
-  const selection = useCockpitSession(cockpit, items, item, (id) => {
+  const selection = useCockpitSession(cockpit, items, item, navigation.focus, (id) => {
     if (!cockpit || id !== item?.id) {
       openFromBoard(id)
     }
@@ -127,10 +127,10 @@ export default function WorkBoardPage(props: {
   })
   const { session, focusSession } = selection
   useLayoutEffect(() => {
-    if (cockpit && workspaceHost.primaryWorktreeId) {
+    if (cockpit) {
       restoreWorkFocus()
     }
-  }, [cockpit, workspaceHost.primaryWorktreeId])
+  }, [cockpit])
   async function openImported(created: Item[], pin: boolean) {
     await refresh()
     if (pin) {
@@ -154,7 +154,7 @@ export default function WorkBoardPage(props: {
   }
   const reviewActions = versionReviewActions(refresh, (workId, session) => {
     viewVersion(null, workId)
-    focusSession(workId, workSessionKey(session))
+    focusSession(workId, workSessionKey(session), session)
   })
   if (!active) {
     return devices.dialog

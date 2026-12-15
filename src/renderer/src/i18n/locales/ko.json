@@ -35546,13 +35546,23 @@
     "other": "다른 작업 공간을 열려면 Orca 기본 보기로 전환하세요.",
     "calendar": "출시 일정",
     "directories": "작업 디렉터리",
-    "simulators": "시뮬레이터 콘솔"
+    "simulators": "시뮬레이터 콘솔",
+    "expired": "세션이 만료되었습니다. 새로 고침 후 다시 시도하세요.",
+    "coordinator": "코디네이터",
+    "terminal": "터미널",
+    "chat": "채팅",
+    "waiting": "답변 대기 중",
+    "running": "실행 중",
+    "worker": "워커",
+    "sessions": "연결된 세션 및 기록",
+    "viewing": "하위 작업 트리 {{name}} 보는 중",
+    "primary": "기본 작업 공간으로",
+    "tabClosed": "원래 탭이 닫혀 작업으로 돌아갑니다."
   },
   "workBoard": {
     "reply": {
       "outside": "다른 버전 {{total}}건 포함",
-      "title": "답변 대기 중 ({{total}})",
-      "unavailable": "원래 세션을 열 수 없습니다. 코디네이터를 열어 보세요."
+      "title": "답변 대기 중 ({{total}})"
     },
     "devices": {
       "title": "기기 콘솔",

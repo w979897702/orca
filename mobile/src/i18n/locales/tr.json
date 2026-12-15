@@ -10157,5 +10157,18 @@
     "claudeUnrenderableContent": "Claude, Orca’nın henüz görüntüleyemediği içerik gönderdi",
     "commandNotStarted": "Komut henüz başlamadı.",
     "piDialogTooLarge": "Pi çok büyük veya açık iletişim kutusu sınırını aşan bir iletişim kutusu istedi, bu nedenle Orca bunu iptal etti."
+  },
+  "workFirst": {
+    "workspaces": "Çalışma alanları",
+    "back": "Görev merkezine dön",
+    "manage": "Ana makineleri yönet",
+    "repair": "Görevleri görmek için bu telefonu yeniden eşleştirin.",
+    "linked": "Bağlı oturumlar",
+    "expired": "Bu oturum artık kullanılamıyor. Yenileyip tekrar deneyin.",
+    "coordinator": "Koordinatör",
+    "terminal": "Terminal",
+    "chat": "Sohbet",
+    "waiting": "Yanıtınız bekleniyor",
+    "running": "Çalışıyor"
   }
 }

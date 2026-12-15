@@ -1,3 +1,5 @@
+import { worktreeGitCopyHostId } from '@/lib/workspace/ownership/worktree-git-copy'
+import { isWorkspaceOwnedByThisWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { ownerInputs } from '@/components/native-chat/session/status/structured-agent-session-tab-owner-cache'
 import { trackBoardUsage, boardRpc } from './work-board-rpc'
 import { createWorkspaceTabCloseCommands } from '@/lib/workspace/tabs/close/workspace-tab-close-commands'
@@ -30,6 +32,10 @@ export function recordWorkBoardSession({
 
 export async function openWorkBoardSession(session: WorkBoardSession): Promise<void> {
   const { worktreeId, sessionId } = session
+  const executionHostId = worktreeGitCopyHostId(useAppStore.getState(), worktreeId)
+  if (executionHostId !== 'local' || !isWorkspaceOwnedByThisWindow(worktreeId, executionHostId)) {
+    throw new Error(translate('workFirst.unavailable', 'Workspace unavailable in this window'))
+  }
   if (session.kind === 'chat') {
     const result = await openDesktopStructuredSession(
       { kind: 'history', structuredSession: { workspaceId: worktreeId, sessionId } },
@@ -49,7 +55,7 @@ export async function openWorkBoardSession(session: WorkBoardSession): Promise<v
     )
     return
   }
-  if (!tab || !activateAndRevealWorktree(worktreeId, { executionHostId: 'local' })) {
+  if (!tab || !activateAndRevealWorktree(worktreeId, { executionHostId })) {
     throw new Error('Orca 原终端已不可用')
   }
   useAppStore.getState().activateTab(tab.id, { worktreeId, preservePreview: true })

@@ -35546,13 +35546,23 @@
     "other": "Başka bir çalışma alanı açmak için Orca’nın yerel görünümüne geçin.",
     "calendar": "Sürüm takvimi",
     "directories": "Çalışma dizinleri",
-    "simulators": "Simülatör konsolu"
+    "simulators": "Simülatör konsolu",
+    "expired": "Bu oturum artık kullanılamıyor. Yenileyip tekrar deneyin.",
+    "coordinator": "Koordinatör",
+    "terminal": "Terminal",
+    "chat": "Sohbet",
+    "waiting": "Yanıtınız bekleniyor",
+    "running": "Çalışıyor",
+    "worker": "Yardımcı",
+    "sessions": "Bağlı ve geçmiş oturumlar",
+    "viewing": "Alt çalışma alanı {{name}}",
+    "primary": "Ana çalışma alanına dön",
+    "tabClosed": "Önceki sekme kapatıldı. Göreve dönülüyor."
   },
   "workBoard": {
     "reply": {
       "outside": "Diğer sürümler: {{total}}",
-      "title": "Yanıt bekliyor ({{total}})",
-      "unavailable": "Özgün oturum açılamadı. Koordinatörü açmayı deneyin."
+      "title": "Yanıt bekliyor ({{total}})"
     },
     "devices": {
       "title": "Cihaz konsolu",

@@ -10365,5 +10365,18 @@
     "claudeUnrenderableContent": "Claude envió contenido que Orca aún no puede mostrar",
     "commandNotStarted": "El comando aún no ha comenzado.",
     "piDialogTooLarge": "Pi solicitó un diálogo demasiado grande o que superó el límite de diálogos abiertos, por lo que Orca lo canceló."
+  },
+  "workFirst": {
+    "workspaces": "Lista de espacios de trabajo",
+    "back": "Volver al centro de tareas",
+    "manage": "Gestionar hosts",
+    "repair": "Vuelve a vincular este teléfono para ver las tareas.",
+    "linked": "Sesiones vinculadas",
+    "expired": "Esta sesión ya no está disponible. Actualiza y vuelve a intentarlo.",
+    "coordinator": "Coordinador",
+    "terminal": "Terminal",
+    "chat": "Chat",
+    "waiting": "Esperando tu respuesta",
+    "running": "En ejecución"
   }
 }

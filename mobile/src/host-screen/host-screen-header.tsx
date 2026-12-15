@@ -1,4 +1,3 @@
-import { MobileSegmentedControl } from '../components/controls/MobileSegmentedControl'
 import type { HomeMode } from './host-screen-view'
 import { useRef, useState } from 'react'
 import { Pressable, Text, type HostInstance } from 'react-native'
@@ -167,6 +166,17 @@ export function HostScreenHeader({
 
   const navigationGroup: ActionSheetAction[] = [
     {
+      id: 'work-home',
+      icon: List,
+      closeBeforePress: true,
+      label:
+        homeMode === 'work-board'
+          ? t('workFirst.workspaces', 'Workspace list')
+          : t('workFirst.back', 'Return to Task Center'),
+      onPress: () => onSelect(homeMode === 'work-board' ? 'workspaces' : 'work-board')
+    },
+
+    {
       id: 'tasks',
       label: t('hostScreen.hostScreenHeader.tasks', 'Tasks'),
       icon: List,
@@ -229,6 +239,13 @@ export function HostScreenHeader({
   ]
   // Unlike the screens above, these work on the saved host, so they stay offered while disconnected.
   const hostGroup: ActionSheetAction[] = [
+    {
+      id: 'hosts',
+      icon: Server,
+      closeBeforePress: true,
+      label: t('workFirst.manage', 'Manage hosts'),
+      onPress: actions.leaveHost
+    },
     hostEditAction(() => actions.navigateFromHostList(`${hostPath}/edit`), t),
     hostDiagnosticsAction(() => router.push({ pathname: '/connection-log', params: { hostId } }), t)
   ]
@@ -263,16 +280,6 @@ export function HostScreenHeader({
             active={menuOpen}
           />
         }
-      />
-      <MobileSegmentedControl<HomeMode>
-        tabs
-        fill
-        selected={homeMode}
-        onSelect={onSelect}
-        segments={[
-          { value: 'work-board', label: t('workBoard.title', 'Task Center') },
-          { value: 'workspaces', label: t('mcpServers.workspaces', 'Workspaces') }
-        ]}
       />
       {!hidden ? (
         <PullDownMenu

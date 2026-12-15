@@ -1,4 +1,5 @@
 import type { TabGroupLayoutNode } from '../../../../shared/workspace-layout/tab-groups/tab-types'
+import { WorkSessionMenuSlot } from '@/work-first/WorkSessionMenuSlot'
 import TabGroupPanel from './TabGroupPanel'
 import {
   ALL_OUTER_EDGES,
@@ -52,6 +53,11 @@ function SplitNode({
       reservedTopRightWidth === undefined && !isPersonWorkspaceKey(worktreeId)
     return (
       <TabGroupPanel
+        stripTrailing={
+          isWorktreeActive && node.groupId === focusedGroupId ? (
+            <WorkSessionMenuSlot worktreeId={worktreeId} />
+          ) : undefined
+        }
         groupId={node.groupId}
         worktreeId={worktreeId}
         isVisible={isWorktreeActive}

@@ -69,7 +69,7 @@ async function runHostRequest(runtime: Runtime, request: HostRequest) {
     }
     case 'getChatActivityTimes': {
       const store = await runtime.openAgentSessionRecordStore()
-      const times = new Map<string, Map<string, number>>()
+      const times = new Map<string, Map<string, { at: number; agent: string }>>()
       for (const { sessionId, worktreeId } of request.args[0]) {
         const record = store.getRecord(sessionId)
         if (
@@ -78,8 +78,11 @@ async function runHostRequest(runtime: Runtime, request: HostRequest) {
         ) {
           continue
         }
-        const workspace = times.get(worktreeId) ?? new Map<string, number>()
-        workspace.set(sessionId, record.lastTurn?.at ?? record.updatedAt)
+        const workspace = times.get(worktreeId) ?? new Map<string, { at: number; agent: string }>()
+        workspace.set(sessionId, {
+          at: record.lastTurn?.at ?? record.updatedAt,
+          agent: record.provider
+        })
         times.set(worktreeId, workspace)
       }
       return times

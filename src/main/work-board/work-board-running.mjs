@@ -128,6 +128,31 @@ export function workBoardRunning(rows, boundRows) {
         agents.add(agent)
       }
     }
+    // 只有从已关联会话沿 parentPaneKey 可追溯的本机 worker 才进入会话列表。
+    const linkedAgents = new Set((sessions ?? []).map((s) => agentFor(rows, s)).filter(Boolean))
+    const linkedWorkers = []
+    for (const agent of linkedAgents) {
+      for (const worker of workers.get(agent.paneKey) ?? []) {
+        if (linkedAgents.has(worker) || worker.restoredUnconfirmed || !worker.paneKey) {
+          continue
+        }
+        linkedAgents.add(worker)
+        const worktreeId = owners.get(worker).worktreeId
+        const tab = worker.paneKey.split(':')[0]
+        const prefix = 'structured-agent-session-'
+        const chat = tab.startsWith(prefix)
+        const sessionId = chat ? tab.slice(prefix.length) : tab
+        if (!sessionId) {
+          continue
+        }
+        linkedWorkers.push({
+          worktreeId,
+          sessionId,
+          kind: chat ? 'chat' : 'terminal',
+          title: worker.conversationName || worker.displayName || sessionId
+        })
+      }
+    }
     const prompts = []
     // 跨工作树派发链可以贡献运行状态，提问仅限所属工作树或显式关联会话。
     if (collectPrompts) {
@@ -157,8 +182,34 @@ export function workBoardRunning(rows, boundRows) {
       }
     }
     return {
+      linkedWorkers,
       workspaceRunning: active || (confirmed ? false : null),
       waitingPrompts: sortedWaitingPrompts(prompts)
     }
   }
+}
+
+export function projectLinkedSessions(rows, sessions, workers) {
+  if (!sessions?.length) {
+    return sessions
+  }
+  const linked = new Map()
+  for (const s of [...sessions, ...workers]) {
+    const key = JSON.stringify([s.worktreeId, s.kind, s.sessionId])
+    if (linked.has(key)) {
+      continue
+    }
+    const live = agentFor(rows, s)
+    const item = { ...s }
+    if (live && !live.restoredUnconfirmed) {
+      if (isAgentRunning(live)) {
+        item.running = true
+      }
+      if (['waiting', 'blocked'].includes(live.mainAgent?.state ?? live.state)) {
+        item.waiting = true
+      }
+    }
+    linked.set(key, item)
+  }
+  return [...linked.values()]
 }

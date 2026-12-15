@@ -77,10 +77,15 @@ export async function addSessionTimes(host, rows, sessions) {
   const recordTimes = chats.length ? await host.getChatActivityTimes?.(chats) : undefined
   for (const session of sessions) {
     const live = agentFor(rows, session)
+    const record = recordTimes?.get(session.worktreeId)?.get(session.sessionId)
+    const agent = live?.agentType ?? record?.agent
+    if (agent) {
+      session.agent = agent
+    }
     const at =
       Math.max(
         live?.evidenceObservedAt ?? live?.updatedAt ?? 0,
-        recordTimes?.get(session.worktreeId)?.get(session.sessionId) ?? 0,
+        typeof record === 'number' ? record : (record?.at ?? 0),
         Date.parse(session.updatedAt) || 0
       ) || Date.parse(session.createdAt)
     if (at) {

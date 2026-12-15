@@ -41,6 +41,9 @@ export type WorkBoardSession = {
   title: string
   createdAt?: string
   updatedAt?: string
+  agent?: string
+  running?: boolean
+  waiting?: boolean
   dispatchId?: string
 }
 export type WorkUnreadTarget = {

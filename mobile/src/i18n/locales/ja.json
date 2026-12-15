@@ -10153,5 +10153,18 @@
     "claudeUnrenderableContent": "Claude から、Orca がまだ表示できないコンテンツが送信されました",
     "commandNotStarted": "コマンドはまだ開始されていません。",
     "piDialogTooLarge": "Pi が大きすぎるダイアログ、または同時に開けるダイアログの上限を超える要求を行ったため、Orca がキャンセルしました。"
+  },
+  "workFirst": {
+    "workspaces": "ワークスペース一覧",
+    "back": "タスクセンターに戻る",
+    "manage": "ホストを管理",
+    "repair": "タスクを表示するには、このスマートフォンを再度ペアリングしてください。",
+    "linked": "関連セッション",
+    "expired": "このセッションは利用できません。更新して再試行してください。",
+    "coordinator": "コーディネーター",
+    "terminal": "ターミナル",
+    "chat": "チャット",
+    "waiting": "返信待ち",
+    "running": "実行中"
   }
 }

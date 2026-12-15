@@ -10,6 +10,7 @@ export const workBoardStylesSheet = uiStyleSheet(({ colors }) => ({
   sheetTitle: { ...textVariants.title, color: colors.foreground },
   calendarCard: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space[2] },
   actionInsets: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], padding: space[3] },
+  sessionActions: { marginHorizontal: -space[4], gap: space[3] },
   sectionBleed: { marginHorizontal: -space[4] },
   detailHeader: {
     flexDirection: 'row',

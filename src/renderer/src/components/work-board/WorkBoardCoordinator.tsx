@@ -79,11 +79,13 @@ export function useWorkActivity(item: Item, refresh: () => Promise<void>) {
   const key = item.orcaCoordinator
   const id = item.id
   const ended = item.status === 'done' || item.status === 'canceled'
+  const ownedTrees = JSON.stringify(item.orcaWorktreeIds ?? [])
   const linked = JSON.stringify(item.orcaSessions?.map(workSessionKey).sort() ?? [])
   useEffect(() => {
     if (!key) {
       return
     }
+    const owned = new Set<string>(JSON.parse(ownedTrees))
     const sessions = new Set<string>(JSON.parse(linked))
     let disposed = false
     let timer: ReturnType<typeof setTimeout>
@@ -101,7 +103,11 @@ export function useWorkActivity(item: Item, refresh: () => Promise<void>) {
               return
             }
             const missing = next.workers.filter(
-              (w) => w.sessionId && w.worktreeId && !sessions.has(`orca:${w.kind}:${w.sessionId}`)
+              (w) =>
+                w.sessionId &&
+                w.worktreeId &&
+                owned.has(w.worktreeId) &&
+                !sessions.has(`orca:${w.kind}:${w.sessionId}`)
             )
             for (const w of missing) {
               await boardRpc('sessions.link', {
@@ -133,7 +139,7 @@ export function useWorkActivity(item: Item, refresh: () => Promise<void>) {
       disposed = true
       clearTimeout(timer)
     }
-  }, [id, key, ended, linked, refresh])
+  }, [id, key, ended, linked, refresh, ownedTrees])
   return {
     activity: activity && activity.key === key ? activity.value : undefined,
     error: error && error.key === key ? error.message : ''
@@ -213,7 +219,7 @@ export function WorkSessions({
           worker?.agent ?? agents.find((a) => a.key === workSessionKey(s))?.agent
         )
         return (
-          <div key={s.kind + s.sessionId} className="border-b">
+          <div key={JSON.stringify([s.worktreeId, s.kind, s.sessionId])} className="border-b">
             <Button
               variant="ghost"
               className="h-auto min-h-10 w-full justify-start"

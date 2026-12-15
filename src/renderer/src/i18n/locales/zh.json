@@ -35546,13 +35546,23 @@
     "other": "请切换到 Orca 原生视图后再打开其他工作区。",
     "calendar": "发布日历",
     "directories": "工作目录",
-    "simulators": "模拟器控制台"
+    "simulators": "模拟器控制台",
+    "expired": "会话已失效，请刷新后重试。",
+    "coordinator": "主控",
+    "terminal": "终端",
+    "chat": "聊天",
+    "waiting": "等你回复",
+    "running": "运行中",
+    "worker": "子会话",
+    "sessions": "关联 / 历史会话",
+    "viewing": "正在查看子工作树 {{name}}",
+    "primary": "返回主工作区",
+    "tabClosed": "原标签页已关闭，已返回原任务。"
   },
   "workBoard": {
     "reply": {
       "outside": "含其他版本 {{total}} 项",
-      "title": "等你回复 ({{total}})",
-      "unavailable": "无法打开原会话，请尝试打开主控。"
+      "title": "等你回复 ({{total}})"
     },
     "devices": {
       "title": "设备控制台",

@@ -85,12 +85,17 @@ export function HostScreenView({ controller }: { controller: HostScreenControlle
   const t = useMobileTranslation()
   const [bottomBarHeight, setBottomBarHeight] = useState(0)
   const botGroupEditor = useMobileBotGroupEditor(controller)
-  if (controller.state.error) {
+  const denied = controller.isReadOnly
+  if (denied || controller.state.error) {
     return (
       <View style={styles.container}>
         <MobileStateView
           icon={CircleAlert}
-          title={controller.state.error}
+          title={
+            denied
+              ? t('workFirst.repair', 'Pair this phone again to view tasks.')
+              : controller.state.error!
+          }
           action={{ label: t('common.back', 'Back'), onPress: controller.actions.leaveHost }}
         />
       </View>

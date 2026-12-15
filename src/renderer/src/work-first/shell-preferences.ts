@@ -24,6 +24,7 @@ export function restoreWorkFocus() {
     requestAnimationFrame(() => {
       if (
         target.isConnected &&
+        !target.closest('[inert], [aria-hidden=true], [data-unfocused-split-group]') &&
         target.closest('[data-work-board-workspace]') &&
         !document.body.hasAttribute('data-modal-overlay-open')
       ) {

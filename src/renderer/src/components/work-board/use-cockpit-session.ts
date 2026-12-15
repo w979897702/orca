@@ -1,4 +1,7 @@
-import { useCallback, useLayoutEffect, useEffectEvent, useReducer, useState } from 'react'
+import { locateWork, type WorkLocation } from '@/work-first/work-tab-memory'
+import type { SessionFocusRequest } from '@/work-first/work-navigation'
+import type { useState } from 'react'
+import { useCallback, useLayoutEffect, useEffectEvent, useReducer } from 'react'
 import { useAppStore } from '@/store'
 import {
   registerWorkBoardNavigation,
@@ -11,7 +14,7 @@ import {
 import { updateDismissedSessions, useSelectedWorkSession } from './work-board-dismissed-sessions'
 import type { Item } from './work-board-rpc'
 
-export type SessionFocusRequest = { workId: string; key: string; target?: WorkBoardSession }
+export type { SessionFocusRequest }
 
 type Keys = Record<string, string | undefined>
 
@@ -19,19 +22,22 @@ export function useCockpitSession(
   active: boolean,
   items: Item[],
   selected: Item | undefined,
+  [request, setRequest]: ReturnType<typeof useState<SessionFocusRequest | undefined>>,
   open: (id: string) => void
 ) {
-  const [request, setRequest] = useState<SessionFocusRequest>()
   const selectedId = selected?.id
   const coordinator = selected?.orcaCoordinator
   useLayoutEffect(() => {
     if (request && (!active || request.workId !== selectedId)) {
       setRequest(undefined)
     }
-  }, [active, request, selectedId])
-  const consumeFocus = useCallback((handled: SessionFocusRequest) => {
-    setRequest((pending) => (pending === handled ? undefined : pending))
-  }, [])
+  }, [active, request, selectedId, setRequest])
+  const consumeFocus = useCallback(
+    (handled: SessionFocusRequest) => {
+      setRequest((pending) => (pending === handled ? undefined : pending))
+    },
+    [setRequest]
+  )
   const [keys, selectKey] = useReducer(
     (previous: Keys, change: Keys) => ({ ...previous, ...change }),
     {}
@@ -42,9 +48,22 @@ export function useCockpitSession(
       selectKey({ [selectedId]: coordinator })
     }
   }, [selectedId, selection.selectedDismissed, coordinator])
-  function focusSession(workId: string, key: string, target?: WorkBoardSession) {
+  function focusSession(
+    workId: string,
+    key: string,
+    target?: WorkBoardSession,
+    location?: WorkLocation
+  ) {
+    const linked =
+      target ??
+      items.find((row) => row.id === workId)?.orcaSessions?.find((s) => workSessionKey(s) === key)
     updateDismissedSessions(workId, { [key]: null })
-    setRequest({ workId, key, target })
+    setRequest({
+      workId,
+      key,
+      target: linked,
+      location: location ?? (linked && locateWork(workId, linked.worktreeId))
+    })
     open(workId)
     selectKey({ [workId]: key })
   }
@@ -63,7 +82,7 @@ export function useCockpitSession(
     if (!owner) {
       return false
     }
-    focusSession(owner.id, workSessionKey(target))
+    focusSession(owner.id, workSessionKey(target), { ...target, title: owner.title })
     return true
   })
   useLayoutEffect(
@@ -74,7 +93,17 @@ export function useCockpitSession(
     if (!selected) {
       return
     }
-    setRequest(key ? { workId: selected.id, key } : undefined)
+    const target = selected.orcaSessions?.find((s) => workSessionKey(s) === key)
+    setRequest(
+      key
+        ? {
+            workId: selected.id,
+            key,
+            target,
+            location: target && locateWork(selected.id, target.worktreeId)
+          }
+        : undefined
+    )
     selection.restore(key)
     if (focusChat) {
       open(selected.id)
@@ -85,8 +114,15 @@ export function useCockpitSession(
   const focusRequest =
     active &&
     request?.workId === selectedId &&
-    (request?.target || (session && request?.key === workSessionKey(session)))
+    (request?.location || request?.target || (session && request?.key === workSessionKey(session)))
       ? request
       : undefined
-  return { focusRequest, consumeFocus, session, selectSession, focusSession }
+  return {
+    focusLocation: (location: WorkLocation) => setRequest({ workId: location.workId, location }),
+    focusRequest,
+    consumeFocus,
+    session,
+    selectSession,
+    focusSession
+  }
 }

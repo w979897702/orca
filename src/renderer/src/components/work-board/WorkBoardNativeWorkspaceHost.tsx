@@ -1,138 +1,90 @@
+import { useLayoutEffect, useMemo, useEffectEvent } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { useTranslate } from '@/i18n/use-translate'
 import { useWorktreeGitCopyHostId } from '@/lib/workspace/ownership/worktree-git-copy'
-import type { SessionFocusRequest } from './use-cockpit-session'
 import {
   isWorkspaceOwnedByThisWindow,
   useWindowOwnershipSnapshot
 } from '@/lib/workspace/ownership/window-ownership-client'
-import { holdEmptyWorkspaceDefaultSurfaceForLaunch } from '@/lib/workspace/activation/initial-surface/empty-workspace-default-surface-claims'
-import { workBoardHostsWorkspace } from '@/lib/workspace/activation/work-board-host'
-import { useLayoutEffect } from 'react'
-import { useTranslate } from '@/i18n/use-translate'
+import { useWorktreeById } from '@/store/workspaces/selection/use-selected-worktree'
 import { useDisplayedWorkspace } from '@/work-first/workspace-presentation'
-import { translate } from '@/i18n/i18n'
-import { toast } from 'sonner'
-import { useAppStore } from '@/store'
-import { refreshLocalStructuredSessionWorktreeTabs } from '@/runtime/local-structured-session-tabs-sync/inventory-refresh'
+import { WorkSessionMenu, type MenuProps } from '@/work-first/WorkSessionMenu'
+import { createWorkNavigation, type SessionFocusRequest } from '@/work-first/work-navigation'
+import type { WorkLocation } from '@/work-first/work-tab-memory'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
-import {
-  openWorkBoardSession,
-  prepareWorkChatAfterRefresh,
-  workSessionTab
-} from './work-board-session'
-
-function hasActiveTab(worktreeId: string) {
-  const { groupsByWorktree, unifiedTabsByWorktree } = useAppStore.getState()
-  return groupsByWorktree[worktreeId]?.some((group) =>
-    unifiedTabsByWorktree[worktreeId]?.some(
-      (tab) => tab.id === group.activeTabId && tab.groupId === group.id
-    )
-  )
-}
 
 export function WorkBoardNativeWorkspaceHost({
   worktreeId,
   session,
   focusRequest,
-  consumeFocus
-}: {
+  consumeFocus,
+  focusLocation,
+  ...props
+}: MenuProps & {
   worktreeId: string
   session?: WorkBoardSession
   focusRequest?: SessionFocusRequest
   consumeFocus: (request: SessionFocusRequest) => void
+  focusLocation: (location: WorkLocation) => void
 }) {
+  const workId = props.item.id
   const host = useWorktreeGitCopyHostId(worktreeId)
   const ownership = useWindowOwnershipSnapshot()
   const localOwner = host && isWorkspaceOwnedByThisWindow(worktreeId, host, ownership)
-  useLayoutEffect(() => {
-    const state = useAppStore.getState()
-    if (!localOwner || state.activeView !== 'work-board') {
-      return
-    }
-    if (!state.setActiveWorktree(worktreeId, host)) {
-      return
-    }
-    state.ensureWorktreeRootGroup(worktreeId)
-    const remembered = state.rightSidebarTabByWorktree[worktreeId]
-    useAppStore.setState({
-      workBoardHostedWorktreeId: worktreeId,
-      ...(remembered ? { rightSidebarTab: remembered } : {})
-    })
-    return () => {
-      if (useAppStore.getState().workBoardHostedWorktreeId === worktreeId) {
-        useAppStore.setState({ workBoardHostedWorktreeId: null })
-      }
-    }
-  }, [worktreeId, host, localOwner])
-  const focused = focusRequest?.target ?? session
-  const kind = focused?.kind
-  const sessionId = focused?.worktreeId === worktreeId ? focused.sessionId : undefined
-  useLayoutEffect(() => {
-    if (!workBoardHostsWorkspace(useAppStore.getState(), worktreeId)) {
-      return
-    }
-    const abort = new AbortController()
-    // 空工作区恢复聊天期间，避免启动流程抢先创建默认终端。
-    const release =
-      kind === 'chat' && sessionId && !hasActiveTab(worktreeId)
-        ? holdEmptyWorkspaceDefaultSurfaceForLaunch(worktreeId)
-        : undefined
-    async function restore() {
-      if (focusRequest?.target && focusRequest.target.worktreeId !== worktreeId) {
-        await openWorkBoardSession(focusRequest.target)
-        return
-      }
-      const target = kind && sessionId ? { kind, sessionId, worktreeId } : null
-      if (host === 'local') {
-        await refreshLocalStructuredSessionWorktreeTabs(worktreeId)
-      }
-      if (!target || abort.signal.aborted || (!focusRequest && hasActiveTab(worktreeId))) {
-        return
-      }
-      if (target.kind === 'chat') {
-        await prepareWorkChatAfterRefresh(target, abort.signal)
-        if (abort.signal.aborted || (!focusRequest && hasActiveTab(worktreeId))) {
-          return
-        }
-      }
-      const state = useAppStore.getState()
-      const tab = workSessionTab(state, target)
-      if (tab) {
-        state.focusGroup(worktreeId, tab.groupId)
-        state.activateTab(tab.id, { worktreeId, preservePreview: true })
-      } else if (focusRequest?.target) {
-        throw new Error(
-          translate(
-            'workBoard.reply.unavailable',
-            'Could not open the original session. Try the coordinator instead.'
-          )
-        )
-      }
-    }
-    void restore()
-      .catch((error) => {
-        if (!abort.signal.aborted) {
-          toast.error(String(error))
-        }
-      })
-      .finally(() => {
-        release?.()
-        if (focusRequest && !abort.signal.aborted) {
-          consumeFocus(focusRequest)
-        }
-      })
-    return () => {
-      abort.abort()
-      release?.()
-    }
-  }, [worktreeId, kind, sessionId, focusRequest, consumeFocus, host, localOwner])
-
-  const t = useTranslate()
   const displayed = useDisplayedWorkspace()
-  return displayed === worktreeId ? null : (
-    <p role="status" className="m-auto text-sm text-muted-foreground">
-      {localOwner
-        ? t('workBoard.native.loadingTaskCenter', 'Loading Task Center…')
-        : t('workFirst.unavailable', 'Workspace unavailable in this window')}
-    </p>
+  const owner = useWorktreeGitCopyHostId(displayed)
+  const visible = displayed && owner && isWorkspaceOwnedByThisWindow(displayed, owner, ownership)
+  const primary = useMemo(() => ({ workId, worktreeId, host }), [workId, worktreeId, host])
+  const navigation = useMemo(() => createWorkNavigation(primary), [primary])
+  const selected = useEffectEvent(() => session)
+  const allowed = useEffectEvent(
+    () =>
+      new Set([
+        worktreeId,
+        ...(props.item.orcaWorktreeIds ?? []),
+        ...(props.item.orcaSessions ?? []).map((s) => s.worktreeId),
+        ...(props.item.waitingPrompts ?? []).map((s) => s.worktreeId)
+      ])
+  )
+  useLayoutEffect(() => navigation.release, [navigation])
+  useLayoutEffect(() => {
+    if (localOwner || focusRequest) {
+      navigation.navigate(focusRequest, selected(), consumeFocus, allowed())
+    }
+  }, [navigation, localOwner, focusRequest, consumeFocus])
+  useLayoutEffect(() => {
+    if (displayed && !visible) {
+      navigation.release()
+    }
+  }, [navigation, displayed, visible])
+  const tree = useWorktreeById(displayed)
+  const t = useTranslate()
+  if (!visible || !displayed) {
+    return (
+      <p role="status" className="m-auto text-sm text-muted-foreground">
+        {localOwner
+          ? t('workBoard.native.loadingTaskCenter', 'Loading Task Center…')
+          : t('workFirst.unavailable', 'Workspace unavailable in this window')}
+      </p>
+    )
+  }
+  return (
+    <>
+      <WorkSessionMenu workspace={displayed} {...props} />
+      {displayed !== worktreeId && (
+        <div className="flex min-w-0 items-center gap-2 border-b bg-muted/40 px-3 py-1 text-xs text-muted-foreground">
+          <span className="min-w-0 truncate">
+            {t('workFirst.viewing', 'Viewing child workspace {{name}}', {
+              name: tree?.displayName || tree?.branch || displayed.split('/').at(-1) || displayed
+            })}
+          </span>
+          <Button variant="ghost" size="xs" onClick={() => focusLocation(primary)}>
+            <ArrowLeft />
+            {t('workFirst.primary', 'Back to primary workspace')}
+          </Button>
+        </div>
+      )}
+    </>
   )
 }

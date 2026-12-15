@@ -1,3 +1,4 @@
+import { useClearWorkProjection } from '../work-first/use-clear-work-projection'
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useLocalSearchParams, usePathname } from 'expo-router'
@@ -65,6 +66,7 @@ export function useHostScreenController({
   const insets = useSafeAreaInsets()
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
   const { client, state: connState } = useHostClient(hostId)
+  useClearWorkProjection(hostId, connState === 'auth-failed')
   const reconnectAttempts = useReconnectAttempt(hostId)
   const lastConnectedAt = useLastConnectedAt(hostId)
   const relayRecovery = useRelayRecoveryStatus(hostId)

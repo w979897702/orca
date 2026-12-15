@@ -42,6 +42,7 @@ import { useBoardLabels } from '@/components/work-board/work-board-labels'
 import { switchShell } from './shell-preferences'
 
 export function WorkHeader({
+  primaryWorktreeId,
   item,
   prs,
   session,
@@ -60,6 +61,7 @@ export function WorkHeader({
   nextDecision,
   otherDecisions
 }: {
+  primaryWorktreeId: string | null
   item: Item
   prs: WorkPrStatuses
   session?: WorkBoardSession
@@ -105,6 +107,10 @@ export function WorkHeader({
   const workspace = useDisplayedWorkspace()
   const tree = useWorktreeById(workspace)
   const repo = useRepoById(tree?.repoId ?? null)
+  const child =
+    workspace && workspace !== primaryWorktreeId && tree
+      ? [repo?.displayName, tree.branch.replace(/^refs\/heads\//, '')].filter(Boolean).join(' / ')
+      : ''
   const displayed = repo && !isFolderRepo(repo) ? workspace : null
   const entries = useAppStoreEntry('gitStatusByWorktree', displayed)
   const huge = useAppStoreEntry('gitStatusHugeByWorktree', displayed)
@@ -168,10 +174,17 @@ export function WorkHeader({
         </TooltipTrigger>
         <TooltipContent className="max-w-sm break-words">{title}</TooltipContent>
       </Tooltip>
-      {normal && groupName && (
-        <Badge variant="compactOutline" title={groupName} className="max-w-24 shrink-0">
-          <span className="truncate">{groupName}</span>
+      {child ? (
+        <Badge variant="compactOutline" title={child} className="max-w-1/4 shrink-0">
+          <span className="truncate">{child}</span>
         </Badge>
+      ) : (
+        normal &&
+        groupName && (
+          <Badge variant="compactOutline" title={groupName} className="max-w-24 shrink-0">
+            <span className="truncate">{groupName}</span>
+          </Badge>
+        )
       )}
       <Button
         size="pill"

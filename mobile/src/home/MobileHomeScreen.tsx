@@ -1,5 +1,8 @@
+import { EntryPending } from '../work-first/EntryPending'
+import { useHomeEntry } from '../work-first/use-home-entry'
+import { stayHome } from '../work-first/entry-decision'
 import { useFocusEffect } from 'expo-router'
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Alert, BackHandler, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -10,10 +13,9 @@ import { ActionSheetModal } from '../components/sheets/ActionSheetModal'
 import { ConfirmModal } from '../components/sheets/ConfirmModal'
 import { getHostListActionSheetActions } from '../host-list-action-sheet-actions'
 import { triggerError, triggerMediumImpact } from '../platform/haptics/haptics'
-import { useSoftKeyboard } from '../platform/keyboard/keyboard-occlusion'
 import { useMobileDictationClearance } from '../dictation/mobile-dictation-host-context'
 import { useAgentListRowActions } from '../agents/use-agent-list-row-actions'
-import { AgentSpinnerActiveContext } from '../agents/presentation/agent-spinner-visibility'
+import { HomeTabPane, HomeTabBarUnderKeyboard } from './HomeTabPane'
 import { useOpenMobileTasks } from '../tasks/use-open-mobile-tasks'
 import { useOpenMobileAutomations } from '../automations/use-open-mobile-automations'
 import { spacing } from '../theme/mobile-theme'
@@ -54,6 +56,7 @@ export function MobileHomeScreen() {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const data = useMobileHomeData()
+  const pendingEntry = useHomeEntry(data)
   useHomeSparePage(data.hostCatalogLoaded ? data.sortedHosts.map((host) => host.id) : [])
   const insets = useSafeAreaInsets()
   const openMobileHostEdit = useOpenMobileHostEdit()
@@ -119,6 +122,7 @@ export function MobileHomeScreen() {
 
   const openHost = useCallback(
     (host: HostCatalogEntry) => {
+      stayHome()
       if (host.credentialStatus === 'missing') {
         router.push('/pair-scan')
       } else if (host.credentialStatus === 'temporarily-unavailable') {
@@ -233,6 +237,10 @@ export function MobileHomeScreen() {
   // Per-tab FAB clearance keeps scrolled controls clear without re-rendering other tabs on switch.
   const feedBottomInset = spacing.xl + (feedHasFab ? FAB_CLEARANCE : 0)
   const automationsBottomInset = spacing.xl + (automationsHasFab ? FAB_CLEARANCE : 0)
+
+  if (pendingEntry) {
+    return <EntryPending data={data} />
+  }
 
   return (
     // Agent rows swipe; no gesture root sits above Home.
@@ -401,28 +409,8 @@ export function MobileHomeScreen() {
   )
 }
 
-function HomeTabPane(props: { visible: boolean; spinnerActive: boolean; children: ReactNode }) {
-  const styles = useThemedStyles(stylesSheet)
-  return (
-    <View style={props.visible ? styles.fill : styles.hidden}>
-      <AgentSpinnerActiveContext value={props.spinnerActive}>
-        {props.children}
-      </AgentSpinnerActiveContext>
-    </View>
-  )
-}
-
-// The keyboard covers the tab bar, so it steps out and a tab's bottom search bar sits right on the keyboard.
-function HomeTabBarUnderKeyboard(props: { focused: boolean; children: ReactNode }) {
-  const styles = useThemedStyles(stylesSheet)
-  const keyboardUp = useSoftKeyboard().visible
-  // Hidden, not unmounted, so its badges don't replay their entrance; a keyboard above Home leaves it be.
-  return <View style={props.focused && keyboardUp && styles.hidden}>{props.children}</View>
-}
-
 const stylesSheet = themedStyleSheet((colors) => ({
   // Settings' grouped grey, so Home's white groups read in light.
   container: { flex: 1, backgroundColor: colors.groupedPage },
-  fill: { flex: 1 },
-  hidden: { display: 'none' }
+  fill: { flex: 1 }
 }))

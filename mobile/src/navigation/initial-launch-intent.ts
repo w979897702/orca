@@ -1,3 +1,5 @@
+import { stayHome } from '../work-first/entry-decision'
+
 type LaunchSource = 'pairing-link' | 'notification'
 
 const launchIntent = { discarded: false, consumedSources: new Set<LaunchSource>() }
@@ -13,5 +15,6 @@ export function consumeInitialLaunchIntent(
 }
 
 export function discardInitialLaunchIntent(): void {
+  stayHome()
   launchIntent.discarded = true
 }

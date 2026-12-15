@@ -68,6 +68,20 @@ const workStatus = lazyZodSchema(() =>
   z.enum(['todo', 'in_progress', 'in_review', 'pending', 'done', 'canceled'])
 )
 
+export const mobileLinkedSession = lazyZodSchema(() =>
+  z.object({
+    kind: z.enum(['chat', 'terminal']),
+    sessionId: z.string().min(1),
+    worktreeId: z.string().min(1),
+    title: z.string().optional(),
+    agent: z.string().optional(),
+    updatedAt: z.string().optional(),
+    createdAt: z.string().optional(),
+    waiting: z.boolean().optional(),
+    running: z.boolean().optional()
+  })
+)
+
 export const mobileWorkBoardItem = lazyZodSchema(() =>
   z.object({
     id: z.string(),
@@ -125,6 +139,14 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
       .optional(),
     cleanRepos: z.array(z.string()).optional(),
     repos: z.array(z.string()),
+    sessions: z
+      .array(
+        mobileLinkedSession.omit({ createdAt: true }).extend({
+          isCoordinator: z.boolean(),
+          waiting: z.boolean()
+        })
+      )
+      .optional(),
     coordinator: z
       .object({
         kind: z.enum(['chat', 'terminal']),

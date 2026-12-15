@@ -26,7 +26,12 @@ export function BrowserSessionReturnBanner({
           source: origin.sourceLabel
         })}
       </span>
-      <Button size="xs" variant="outline" className="shrink-0" onClick={returnToBrowserSource}>
+      <Button
+        size="xs"
+        variant="outline"
+        className="shrink-0"
+        onClick={() => returnToBrowserSource(origin)}
+      >
         <ArrowLeft aria-hidden />
         {t('browser.sessionReturn.back', 'Return to previous session')}
       </Button>
@@ -34,7 +39,7 @@ export function BrowserSessionReturnBanner({
         size="icon-xs"
         variant="muted-field-icon"
         className="ml-auto shrink-0"
-        onClick={clearBrowserSessionReturnOrigin}
+        onClick={() => clearBrowserSessionReturnOrigin(origin)}
         aria-label={t('auto.components.browser.pane.BrowserPane.2fdca7df09', 'Dismiss')}
       >
         <X className="size-3.5" />

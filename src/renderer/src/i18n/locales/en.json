@@ -35555,13 +35555,23 @@
     "other": "Switch to native Orca view to open another workspace.",
     "calendar": "Release calendar",
     "directories": "Working directories",
-    "simulators": "Simulator console"
+    "simulators": "Simulator console",
+    "expired": "This session is no longer available. Refresh and retry.",
+    "coordinator": "Coordinator",
+    "terminal": "Terminal",
+    "chat": "Chat",
+    "waiting": "Waiting for you",
+    "running": "Running",
+    "worker": "Worker",
+    "sessions": "Linked and past sessions",
+    "viewing": "Viewing child workspace {{name}}",
+    "primary": "Back to primary workspace",
+    "tabClosed": "The original tab has closed. Returning to the task."
   },
   "workBoard": {
     "reply": {
       "outside": "Other versions: {{total}}",
-      "title": "Waiting for you ({{total}})",
-      "unavailable": "Could not open the original session. Try the coordinator instead."
+      "title": "Waiting for you ({{total}})"
     },
     "devices": {
       "title": "Device console",

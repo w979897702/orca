@@ -1,3 +1,4 @@
+import { useWorkInboxCache } from '../../work-first/work-inbox-cache'
 import { useMobileWorkTodos } from '../../work-board/use-mobile-work-todos'
 import {
   docWatchAction,
@@ -6,6 +7,7 @@ import {
 } from '../../work-board/doc-watch-actions'
 import { versionReviewActions } from '../../work-board/version-review-actions'
 import * as z from 'zod'
+import { coordinator, stageResult, mutationResult } from './work-board-results'
 import { mobileStructuredSessionOpenMessage } from '../../session/native-chat/agent-session/mobile-structured-session-open-message'
 import { structuredSessionOpenFailure } from '../../../../src/shared/agent-session/view/open-structured-agent-session'
 import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane-address'
@@ -21,7 +23,6 @@ import { useWorkBoardRefresh } from './use-work-board-refresh'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   mobileWorkBoardReviewResult,
-  mobileWorkBoardItem,
   mobileWorkBoardSnapshot
 } from '../../../../src/shared/work-items/mobile-work-board'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -29,17 +30,6 @@ import { isRpcDeliveryUnknown } from '../../transport/rpc/rpc-delivery-ambiguity
 import { isMobileMethodUnavailableError } from '../../transport/rpc/mobile-method-unavailable'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { MobileWorkBoard } from '../../work-board/MobileWorkBoard'
-
-const coordinator = mobileWorkBoardItem.shape.coordinator.unwrap()
-const mutationResult = z.object({
-  confirmation: z.array(z.string()).optional(),
-  contextSyncWarning: z.string().nullish()
-})
-const stageResult = z.discriminatedUnion('outcome', [
-  z.object({ outcome: z.literal('recorded'), session: coordinator }),
-  z.object({ outcome: z.enum(['chatRequired', 'coordinatorChanged', 'unconfirmed']) }),
-  z.object({ outcome: z.literal('sendFailed'), reason: z.string() })
-])
 
 export default function HostWorkBoard({
   hostId,
@@ -68,7 +58,7 @@ export default function HostWorkBoard({
     onOpen(worktreeId, paneKey)
   }
   // subscribed 由主机页的 useFocusEffect 驱动，嵌入式列表则跟随挂载状态。
-  const active = subscribed && connected && Boolean(client)
+  const active = subscribed && connected && !authFailed && Boolean(client)
   useTrackBoardVisit(subscribed, active, client)
   const manualRefresh = useRef(false)
   const board = useQuery({
@@ -108,6 +98,7 @@ export default function HostWorkBoard({
     retry: false,
     refetchInterval: 30_000
   })
+  const inbox = useWorkInboxCache(hostId, board.data, connected && !authFailed)
   const unreadScopeVersion = board.data?.unreadScopeVersion
   const unreadKey = ['work-board-unread', hostId, unreadScopeVersion] as const
   const unread = useQuery({
@@ -174,12 +165,15 @@ export default function HostWorkBoard({
   }
   const todoWorkId = active && !authFailed ? selectedItemId : null
   const todos = useMobileWorkTodos(hostId, todoWorkId, request, change)
+  const expired = () =>
+    t('workFirst.expired', 'This session is no longer available. Refresh and retry.')
   async function revealCoordinator(
     target: z.infer<typeof coordinator>,
     current: () => boolean,
-    reveal: (worktreeId: string, paneKey: string) => void | Promise<void> = open
+    reveal: (worktreeId: string, paneKey: string) => void | Promise<void> = open,
+    explicit = false
   ) {
-    if (!client) {
+    if (!client || (explicit && !active)) {
       throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
     }
     if (!current()) {
@@ -209,6 +203,12 @@ export default function HostWorkBoard({
           )
         )
       }
+      if (
+        explicit &&
+        (result.workspaceId !== target.worktreeId || result.sessionId !== target.sessionId)
+      ) {
+        throw new Error(expired())
+      }
       return reveal(result.workspaceId, chatPaneKey(result.sessionId))
     }
     const paneKey = await terminalCoordinatorPane(client, target, current)
@@ -217,7 +217,9 @@ export default function HostWorkBoard({
     }
     if (!paneKey) {
       throw new Error(
-        t('workBoard.detail.coordinatorClosed', 'The coordinator tab is no longer open.')
+        explicit
+          ? expired()
+          : t('workBoard.detail.coordinatorClosed', 'The coordinator tab is no longer open.')
       )
     }
     return reveal(target.worktreeId, paneKey)
@@ -264,11 +266,11 @@ export default function HostWorkBoard({
   return (
     <MobileBoardUsage.Provider value={client}>
       <MobileWorkBoard
-        {...(authFailed ? {} : board.data)}
+        {...(authFailed ? {} : inbox)}
         key={hostId}
         {...{ hostId, hostName, unreadIds, selectedItemId }}
         disconnected={!connected}
-        items={authFailed ? [] : (board.data?.items ?? [])}
+        items={authFailed ? [] : (inbox?.items ?? [])}
         loading={board.isFetching}
         error={
           !connected
@@ -313,7 +315,7 @@ export default function HostWorkBoard({
             }
           }
           if (options?.targetSession) {
-            return revealCoordinator(options.targetSession, current, enter)
+            return revealCoordinator(options.targetSession, current, enter, true)
           }
           let target = item.coordinator
           if (selected || !target) {

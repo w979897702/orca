@@ -4,7 +4,11 @@ import { createDocWatch } from './doc-watch-service.mjs'
 import { deviceConsole } from './simulator-console.mjs'
 import { workBoardReviewActions } from './work-board-data-review.mjs'
 import { agentFor, addSessionTimes, latestAgentSummary } from './work-board-session-activity.mjs'
-import { indexWorkspacePaths, workBoardRunning } from './work-board-running.mjs'
+import {
+  indexWorkspacePaths,
+  workBoardRunning,
+  projectLinkedSessions
+} from './work-board-running.mjs'
 import { byRecentSessionActivity } from '../../shared/work-items/work-board-session.ts'
 import { directPath, isDirectWorkspace } from './direct-workspace.mjs'
 import { isWorkspaceDirectory } from './workspace-directory.mjs'
@@ -234,7 +238,7 @@ export async function openWorkBoard(
           item.orcaSessions = [...(input.orcaSessions ?? []), session]
         }
       }
-      const { workspaceRunning, waitingPrompts } = running(
+      const { workspaceRunning, waitingPrompts, linkedWorkers } = running(
         matching,
         item.orcaSessions,
         !['done', 'canceled'].includes(item.status)
@@ -273,6 +277,7 @@ export async function openWorkBoard(
           ? matching.flatMap((row) => row.agents ?? [])
           : (item.orcaSessions ?? []).map((s) => agentFor(rows, s)).filter(Boolean)
       const liveSummary = latestAgentSummary(agent, relatedAgents)
+      item.orcaSessions = projectLinkedSessions(rows, item.orcaSessions, linkedWorkers)
       decorated.push({
         ...item,
         orcaWorktreeIds: primary

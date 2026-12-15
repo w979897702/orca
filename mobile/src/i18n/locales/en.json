@@ -10211,5 +10211,18 @@
     "summary": "Repos {{repos}} · Changes {{files}}",
     "unavailable": "No checkouts available",
     "clean": "Clean"
+  },
+  "workFirst": {
+    "workspaces": "Workspace list",
+    "back": "Return to Task Center",
+    "manage": "Manage hosts",
+    "repair": "Pair this phone again to view tasks.",
+    "linked": "Linked sessions",
+    "expired": "This session is no longer available. Refresh and retry.",
+    "coordinator": "Coordinator",
+    "terminal": "Terminal",
+    "chat": "Chat",
+    "waiting": "Waiting for you",
+    "running": "Running"
   }
 }

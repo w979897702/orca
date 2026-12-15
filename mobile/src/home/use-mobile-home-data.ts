@@ -1,10 +1,10 @@
+import { useHomeCatalog } from '../work-first/use-home-catalog'
 import { holdsRestoredHostQueryData } from '../query/host-query-persistence'
-import { useRouter, useFocusEffect } from 'expo-router'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter } from 'expo-router'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import {
   hashKey,
   notifyManager,
-  replaceEqualDeep,
   useQueries,
   useQueryClient,
   type QueryObserverResult
@@ -24,13 +24,10 @@ import {
   NO_HOST_LIST_INPUT
 } from '../host-screen/catalog/host-list-queries'
 import { useNow } from '../hooks/use-now'
-import * as onboarding from '../onboarding/mobile-onboarding-plan'
 import {
   selectConnectableHostProfiles,
   sortHostsByLastConnected
 } from '../host-catalog/host-catalog-selection'
-import { loadHostCatalog } from '../host-catalog/host-store'
-import type { HostCatalogEntry } from '../host-catalog/host-profile'
 import { hostObserverOptions, type HostQuery } from '../query/host-query'
 import { hostScopeKey } from '../query/host-query-key'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
@@ -58,20 +55,17 @@ const homeQueryOptions = <TData>(
   host: HomeHost
 ) => hostObserverOptions(query, host.client, host.hostId, HOST_LIST_TARGET, NO_HOST_LIST_INPUT)
 
-const EMPTY_HOST_CATALOG: HostCatalogEntry[] = []
-
 export function useMobileHomeData() {
   const router = useRouter()
   const queryClient = useQueryClient()
-  // Null until a catalog read succeeds so callers can tell an unauthoritative empty list from zero paired desktops.
-  const [loadedHostCatalog, setLoadedHostCatalog] = useState<HostCatalogEntry[] | null>(null)
-  const hostCatalog = loadedHostCatalog ?? EMPTY_HOST_CATALOG
-  const hostCatalogAuthoritative = loadedHostCatalog !== null
-  // Until the catalog read lands, an empty list says nothing; a paired user must not see first-run.
-  const [hostCatalogLoaded, setHostCatalogLoaded] = useState(false)
-  const onboardingCheckedRef = useRef(false)
-  // Drives the agent clock and Home's reads; Home stays mounted under other screens.
-  const [homeFocused, setHomeFocused] = useState(false)
+  const {
+    homeFocused,
+    hostCatalog,
+    hostCatalogAuthoritative,
+    hostCatalogLoaded,
+    setLoadedHostCatalog,
+    retryCatalog
+  } = useHomeCatalog(router)
   const hosts = useMemo(() => selectConnectableHostProfiles(hostCatalog), [hostCatalog])
   const connections = useMobileHomeHostConnections(hosts, hostCatalog)
   const { allClients, hostLastConnected, hostStates } = connections
@@ -158,41 +152,6 @@ export function useMobileHomeData() {
   useEffect(() => {
     void hydrateHomeTabHosts()
   }, [])
-
-  useFocusEffect(
-    useCallback(() => {
-      let stale = false
-      setHomeFocused(true)
-      void loadHostCatalog()
-        // A failed read proves nothing about the desktops; keep the ones already shown.
-        .catch((): HostCatalogEntry[] | null => null)
-        .then(async (catalog) => {
-          if (stale) {
-            return
-          }
-          setHostCatalogLoaded(true)
-          if (!catalog) {
-            return
-          }
-          // An unchanged list keeps its identity, so focusing Home again redraws nothing.
-          setLoadedHostCatalog((previous) =>
-            previous === null ? catalog : replaceEqualDeep(previous, catalog)
-          )
-          if (catalog.length === 0 || onboardingCheckedRef.current) {
-            return
-          }
-          onboardingCheckedRef.current = true
-          const steps = await onboarding.loadMobileOnboardingSteps()
-          if (!stale && steps.length > 0) {
-            router.replace(onboarding.mobileOnboardingDestination(steps))
-          }
-        })
-      return () => {
-        stale = true
-        setHomeFocused(false)
-      }
-    }, [router])
-  )
 
   const sortedHosts = useMemo(() => sortHostsByLastConnected(hosts), [hosts])
   const sortedHostCatalog = useMemo(() => sortHostsByLastConnected(hostCatalog), [hostCatalog])
@@ -311,6 +270,7 @@ export function useMobileHomeData() {
     connectedHosts,
     hostCatalog,
     hostCatalogAuthoritative,
+    retryCatalog,
     hostCatalogLoaded,
     // Feed's lists draw once every computer's counts are known (stored or live) or the store settles.
     homeListsReady:

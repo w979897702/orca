@@ -395,7 +395,7 @@ it('迁移旧主控，工作区改绑后看板、详情和租约回收立即认�
     ]
     for (const projected of [(await board.list()).items[0], (await board.get(item.id)).item]) {
       expect(projected).toMatchObject({ orcaCoordinator: 'orca:terminal:tab-new', waiting: true })
-      expect(projected.orcaSessions).toContainEqual(session)
+      expect(projected.orcaSessions).toContainEqual({ ...session, agent: 'codex', waiting: true })
     }
     const bound = board.environments.getContext(item.id).item
     expect(bound.orcaCoordinator).toBe(first.key)
