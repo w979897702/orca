@@ -114,7 +114,7 @@ function deviceInstructions(workspace, mobileSelected) {
           '',
           '- App UI 优先使用 Android 的 `mobile-android-ui` 或 iOS 的 `mobile-ios-ui`。同时修改双端时先明确共享文案、接口和埋点归属，分端验证后统一验收。',
           `- 绑定设备：Android ${inline(workspace.androidSimulator) || '未选择'}，iOS ${inline(workspace.iosSimulator) || '未选择'}。`,
-          '- 派工提供 Work 编号和平台。操作者按 manage-work-items Skill 以自己的身份领取租约，acquired 后只操作返回的 Android serial 或 iOS UDID。复用已开机设备，遇到登录拦截请用户在当前设备登录。',
+          '- 派工提供 Work 编号和平台。操作者按 manage-work-items Skill 以自己的身份领取租约，acquired 后只操作返回的 Android serial 或 iOS UDID。复用已开机设备，遇到登录拦截优先尝试用当前设备已有账号登录；仅无可用账号或需人工验证时再请用户在当前设备协助登录，不换机器。',
           '- 代码改动或验收任务在 push 成功后归还；等待确认或复验期间保留租约和设备。用户明确要求提前释放，或纯只读任务已确认结束时可提前归还。保持真机运行，只关闭自己启动的模拟器。',
           '- 断连或结果未知时按 manage-work-items Skill 查询 status。主控只有在确认原会话已停止后才可按 Skill 代还（reclaim）。'
         ]
