@@ -1,3 +1,4 @@
+import { ownerInputs } from '@/components/native-chat/session/status/structured-agent-session-tab-owner-cache'
 import { trackBoardUsage, boardRpc } from './work-board-rpc'
 import { createWorkspaceTabCloseCommands } from '@/lib/workspace/tabs/close/workspace-tab-close-commands'
 import { closeTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-actions'
@@ -58,19 +59,25 @@ export { workSessionKey } from '../../../../shared/work-items/work-board-session
 
 export const localChatTarget = { kind: 'local' } as const
 
+export { ownerInputs as workTabFields }
+
 export function workChatTab(
-  state: ReturnType<typeof useAppStore.getState>,
+  state: Pick<ReturnType<typeof useAppStore.getState>, (typeof ownerInputs)[number]>,
   session: Pick<WorkBoardSession, 'kind' | 'sessionId' | 'worktreeId'>
 ) {
-  return findStructuredAgentSessionTab(state.unifiedTabsByWorktree, {
-    workspaceId: session.worktreeId,
-    sessionId: session.sessionId,
-    target: localChatTarget
-  })
+  return findStructuredAgentSessionTab(
+    state.unifiedTabsByWorktree,
+    {
+      workspaceId: session.worktreeId,
+      sessionId: session.sessionId,
+      target: localChatTarget
+    },
+    state
+  )
 }
 
 export function workSessionTab(
-  state: ReturnType<typeof useAppStore.getState>,
+  state: Pick<ReturnType<typeof useAppStore.getState>, (typeof ownerInputs)[number]>,
   session: Pick<WorkBoardSession, 'kind' | 'sessionId' | 'worktreeId'>
 ) {
   if (session.kind === 'chat') {

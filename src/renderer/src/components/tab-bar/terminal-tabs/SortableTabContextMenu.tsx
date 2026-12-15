@@ -7,7 +7,7 @@ import {
   ContextMenuContent
 } from '@/components/ui/context-menu'
 import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
-import { useAppStore } from '../../../store/index'
+import { useAppStoreEntry, useAppStoreKey } from '@/store/use-app-store-keys'
 import { formatShortcutLabel, useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { useTranslate } from '@/i18n/use-translate'
 import { TerminalTabSplitMenuSection } from '../pane-actions/TerminalTabSplitMenuSection'
@@ -81,9 +81,9 @@ export function SortableTabContextMenu({
   nativeChat
 }: SortableTabContextMenuProps): React.JSX.Element {
   const t = useTranslate()
-  const keybindings = useAppStore((state) => state.keybindings)
-  const unified = useAppStore((state) =>
-    state.unifiedTabsByWorktree[tab.worktreeId]?.find((item) => item.id === unifiedTabId)
+  const keybindings = useAppStoreKey('keybindings')
+  const unified = useAppStoreEntry('unifiedTabsByWorktree', tab.worktreeId, (tabs) =>
+    tabs?.find((item) => item.id === unifiedTabId)
   )
   const splitRightShortcut = formatShortcutLabel('terminal.splitRight', keybindings)
   const splitDownShortcut = formatShortcutLabel('terminal.splitDown', keybindings)

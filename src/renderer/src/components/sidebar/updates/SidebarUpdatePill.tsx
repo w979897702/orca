@@ -7,6 +7,7 @@ import { appUpdateNotice } from '@/components/status-bar/attention/attention-upd
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { agentCliUpdateBusy } from '../../../../../shared/agent-launch/installation/agent-cli-update-runs'
 import * as model from './sidebar-update-pill-model'
 
@@ -18,13 +19,13 @@ const TRIG =
 
 export function SidebarUpdatePill() {
   const t = useTranslate()
-  const updateStatus = useAppStore((x) =>
-    officialAppUpdatesEnabled ? x.updateStatus : IDLE_UPDATE
+  const updateStatus = useAppStoreKey('updateStatus', (status) =>
+    officialAppUpdatesEnabled ? status : IDLE_UPDATE
   )
-  const dismissedUpdateVersion = useAppStore((x) => x.dismissedUpdateVersion)
-  const updateUserInitiatedCycle = useAppStore((x) => x.updateUserInitiatedCycle)
-  const localCliBusy = useAppStore((x) => {
-    const runs = x.agentCliUpdates.get('')?.runs
+  const dismissedUpdateVersion = useAppStoreKey('dismissedUpdateVersion')
+  const updateUserInitiatedCycle = useAppStoreKey('updateUserInitiatedCycle')
+  const localCliBusy = useAppStoreKey('agentCliUpdates', (agentCliUpdates) => {
+    const runs = agentCliUpdates.get('')?.runs
     return runs
       ? Object.values(runs).some((run) => agentCliUpdateBusy({ run: run ?? null }))
       : false

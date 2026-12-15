@@ -57,6 +57,8 @@ export function canSteerStructuredQueuedMessage(
   return Boolean(
     input.record &&
     input.work &&
+    (!card.steerIntoTurnItemId ||
+      card.steerIntoTurnItemId === input.work.activeTurn()?.item.itemId) &&
     input.child &&
     structuredAgentSessionChildAcceptsInput({ ...input, current: true }) &&
     (orchestrationMailNotice(card.body.from) ||

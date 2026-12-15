@@ -57,11 +57,14 @@ function subscribeBoardRefresh(refresh: () => Promise<void>) {
       schedule(250)
     }
   })
-  const stopUnread = useAppStore.subscribe((state, previous) => {
-    if (!shallow(state.unreadAgentCompletionPanes, previous.unreadAgentCompletionPanes)) {
-      schedule(250)
+  const stopUnread = useAppStore.subscribeKeys(
+    ['unreadAgentCompletionPanes'],
+    (state, previous) => {
+      if (!shallow(state.unreadAgentCompletionPanes, previous.unreadAgentCompletionPanes)) {
+        schedule(250)
+      }
     }
-  })
+  )
   let disposed = false
   let stopResources: (() => void) | undefined
   const onError = (error: unknown) => console.warn('[work-board] 资料刷新订阅失败', error)

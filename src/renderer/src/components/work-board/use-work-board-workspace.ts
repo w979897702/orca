@@ -1,3 +1,4 @@
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { useEffect, useRef, useLayoutEffect, useState } from 'react'
 import { registerBrowserWorkBoardContext } from '@/lib/browser/navigation/browser-session-return-origin'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
@@ -57,7 +58,7 @@ export function useCockpitSidebar(cockpit: boolean) {
       return
     }
     useAppStore.getState().setSidebarOpen(false)
-    return useAppStore.subscribe((state, previous) => {
+    return useAppStore.subscribeKeys(['sidebarOpen'], (state, previous) => {
       if (state.sidebarOpen && !previous.sidebarOpen) {
         sidebarExpandedByUser.current = true
       }
@@ -70,36 +71,39 @@ export function useCockpitSidebar(cockpit: boolean) {
 
 export function useWorkBoardWorkspace(cockpit: boolean, item?: Item, workspace?: Workspace) {
   const readOnly = item?.status === 'done' || item?.status === 'canceled' || !!workspace?.archivedAt
-  const primaryWorktreeId = useAppStore((s) => {
-    if (!cockpit || !item || readOnly) {
-      return null
-    }
-    if (item.orcaWorktreeIds?.[0]) {
-      return item.orcaWorktreeIds[0]
-    }
-    if (!workspace?.workspacePath) {
-      return null
-    }
-    const folder = selectFolderWorkspaces(s).find(
-      (f) =>
-        f.folderPath === workspace.workspacePath &&
-        getFolderWorkspaceHostId(f, s.projectGroups) === 'local'
-    )
-    if (folder) {
-      return folderWorkspaceKey(folder.id)
-    }
-    for (const repo of s.repos) {
-      if (getRepoExecutionHostId(repo) !== 'local') {
-        continue
+  const primaryWorktreeId = useAppStoreFields(
+    ['repos', 'projectGroups', 'folderWorkspaces', 'worktreesByRepo'],
+    (s) => {
+      if (!cockpit || !item || readOnly) {
+        return null
       }
-      const match = selectWorktreesByRepo(s)[repo.id]?.find(
-        (w) => w.path === workspace.workspacePath
+      if (item.orcaWorktreeIds?.[0]) {
+        return item.orcaWorktreeIds[0]
+      }
+      if (!workspace?.workspacePath) {
+        return null
+      }
+      const folder = selectFolderWorkspaces(s).find(
+        (f) =>
+          f.folderPath === workspace.workspacePath &&
+          getFolderWorkspaceHostId(f, s.projectGroups) === 'local'
       )
-      if (match) {
-        return match.id
+      if (folder) {
+        return folderWorkspaceKey(folder.id)
       }
+      for (const repo of s.repos) {
+        if (getRepoExecutionHostId(repo) !== 'local') {
+          continue
+        }
+        const match = selectWorktreesByRepo(s)[repo.id]?.find(
+          (w) => w.path === workspace.workspacePath
+        )
+        if (match) {
+          return match.id
+        }
+      }
+      return null
     }
-    return null
-  })
+  )
   return { readOnly, primaryWorktreeId }
 }

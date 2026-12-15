@@ -9,8 +9,8 @@ import {
   Search,
   Smartphone
 } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { cn } from '@/lib/class-names'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SetupGuideSidebarEntry } from '../../setup-guide/SetupGuideSidebarEntry'
 import { HideSidebarMenu, SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME } from './sidebar-nav-controls'
+import { WorktreeJumpPalette } from '@/components/worktree-jump/worktree-jump-palette-preload'
 import { useTranslate } from '@/i18n/use-translate'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
@@ -78,12 +79,9 @@ const SidebarNav = React.memo(function SidebarNav({
 }) {
   const t = useTranslate()
   const openWorkBoard = appStoreActions.openWorkBoard
-  const boardActive = useAppStore((s) => s.activeView === 'work-board')
   const botsEnabled = useBotsEnabled()
-  // Subscribe across this memo boundary; translate still handles pseudo-localization.
-  useTranslation()
   const projectClaim = useCurrentWindowProjectClaim()
-  const repos = useAppStore((s) => s.repos)
+  const repos = useAppStoreKey('repos')
   const projectName = React.useMemo(() => {
     if (!projectScoped || !projectClaim) {
       return null
@@ -97,12 +95,23 @@ const SidebarNav = React.memo(function SidebarNav({
   const openSkillsPage = appStoreActions.openSkillsPage
   const openModal = appStoreActions.openModal
   const updateSettings = appStoreActions.updateSettings
-  const activeView = useAppStore((s) => s.activeView)
-  const showAgentDashboardButton = useAppStore((s) => shouldShowAgentDashboardButton(s.settings))
-  const showAutomationsButton = useAppStore((s) => shouldShowAutomationsButton(s.settings))
-  const showMobileButton = useAppStore((s) => shouldShowMobileButton(s.settings))
-  const showArtifactsButton = useAppStore((s) => shouldShowArtifactsButton(s.settings))
-  const showSkillsButton = useAppStore((s) => shouldShowSkillsButton(s.settings))
+  const activeView = useAppStoreKey('activeView')
+  const showAgentDashboardButton = useAppStoreKey('settings', (settings) =>
+    shouldShowAgentDashboardButton(settings)
+  )
+  const showAutomationsButton = useAppStoreKey('settings', (settings) =>
+    shouldShowAutomationsButton(settings)
+  )
+  const showMobileButton = useAppStoreKey('settings', (settings) =>
+    shouldShowMobileButton(settings)
+  )
+  const showArtifactsButton = useAppStoreKey('settings', (settings) =>
+    shouldShowArtifactsButton(settings)
+  )
+  const showSkillsButton = useAppStoreKey('settings', (settings) =>
+    shouldShowSkillsButton(settings)
+  )
+  const boardActive = activeView === 'work-board'
   const automationsActive = activeView === 'automations'
   // With the experimental rail on, Tasks, Automations, Artifacts, Skills and Orca Mobile live on the rail instead.
   const appRailVisible = useAppStore(selectAppRailVisible)
@@ -134,6 +143,8 @@ const SidebarNav = React.memo(function SidebarNav({
       <button
         type="button"
         onClick={() => openModal('worktree-palette')}
+        onPointerEnter={WorktreeJumpPalette.preload}
+        onFocus={WorktreeJumpPalette.preload}
         aria-label={
           projectName
             ? t('sidebar.projectWindow.searchProject', 'Search {{project}}', {

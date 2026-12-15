@@ -1,3 +1,8 @@
+import {
+  knownWorktreeKeys,
+  selectKnownWorktreeById
+} from '@/store/workspaces/selection/known-worktree-selection'
+import { useAppStoreFields, useAppStoreEntry } from '@/store/use-app-store-keys'
 import type { SessionFocusRequest } from './use-cockpit-session'
 import {
   isWorkspaceOwnedByThisWindow,
@@ -45,13 +50,24 @@ export function WorkBoardNativeWorkspaceHost({
   consumeFocus: (request: SessionFocusRequest) => void
 }) {
   const path =
-    useAppStore((s) => s.getKnownWorktreeById(worktreeId, 'local')?.path) ?? workspacePath ?? ''
+    useAppStoreFields(
+      knownWorktreeKeys,
+      (s) => selectKnownWorktreeById(s, worktreeId, 'local')?.path
+    ) ??
+    workspacePath ??
+    ''
   const localOwner = isWorkspaceOwnedByThisWindow(worktreeId, 'local', useWindowOwnershipSnapshot())
-  const ownsHost = useAppStore((s) => workBoardHostsWorkspace(s, worktreeId))
-  const layout = useAppStore((s) => s.layoutByWorktree[worktreeId])
-  const focusedGroupId = useAppStore(
-    (s) => s.activeGroupIdByWorktree[worktreeId] ?? s.groupsByWorktree[worktreeId]?.[0]?.id
+  const ownsHost = useAppStoreFields(['activeView', 'workBoardHostedWorktreeId'], (s) =>
+    workBoardHostsWorkspace(s, worktreeId)
   )
+  const layout = useAppStoreEntry('layoutByWorktree', worktreeId)
+  const activeGroupId = useAppStoreEntry('activeGroupIdByWorktree', worktreeId)
+  const firstGroupId = useAppStoreEntry(
+    'groupsByWorktree',
+    activeGroupId ? null : worktreeId,
+    (groups) => groups?.[0]?.id
+  )
+  const focusedGroupId = activeGroupId ?? firstGroupId
   useLayoutEffect(() => {
     const state = useAppStore.getState()
     if (state.activeView !== 'work-board') {

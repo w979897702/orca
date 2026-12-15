@@ -1,7 +1,8 @@
+import { useAppStoreFields, useAppStoreEntry } from '@/store/use-app-store-keys'
 import { toast } from 'sonner'
 import { WorkBoardSessionMenu } from './WorkBoardSessionMenu'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useShallow } from 'zustand/react/shallow'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useWorkSessionActivity } from './use-work-session-activity'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/components/ui/context-menu'
 import {
@@ -16,13 +17,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem
 } from '@/components/ui/dropdown-menu'
-import { resolveTerminalTabActivityStatus } from '@/components/tab-bar/terminal-tabs/terminal-tab-activity-status'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
-import {
-  partitionWorkSessions,
-  sessionIsRunning,
-  type SessionActivity
-} from './work-board-session-visibility'
+import { partitionWorkSessions, sessionIsRunning } from './work-board-session-visibility'
 import { ChevronDown, MessageSquare, Plus } from 'lucide-react'
 import * as Tabs from 'radix-ui/tabs'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
@@ -46,7 +42,13 @@ import type { WorkBoardSession } from '../../../../shared/work-items/work-board-
 import type { WorkActivity } from './WorkBoardCoordinator'
 import { Action } from './work-board-actions'
 import type { Choice, Item } from './work-board-rpc'
-import { closeWorkSession, workChatTab, workSessionKey, workSessionTab } from './work-board-session'
+import {
+  workTabFields,
+  closeWorkSession,
+  workChatTab,
+  workSessionKey,
+  workSessionTab
+} from './work-board-session'
 
 const unboundCoordinator = 'coordinator'
 
@@ -112,11 +114,13 @@ function SessionTab({
 }) {
   const { sessionId, worktreeId, kind } = session
   const chat = kind === 'chat'
-  const chatTab = useAppStore((s) => (chat ? workChatTab(s, session) : undefined))
-  const terminal = useAppStore((s) =>
-    chat ? undefined : s.tabsByWorktree[worktreeId]?.find((tab) => tab.id === sessionId)
+  const chatTab = useAppStoreFields(workTabFields, (s) =>
+    chat ? workChatTab(s, session) : undefined
   )
-  const liveAgent = useAppStore((s) =>
+  const terminal = useAppStoreEntry('tabsByWorktree', chat ? null : worktreeId, (tabs) =>
+    tabs?.find((tab) => tab.id === sessionId)
+  )
+  const liveAgent = useAppStoreFields(['agentStatusByPaneKey', 'agentStatusEpoch'], (s) =>
     chat ? s.agentStatusByPaneKey.get(chatPaneKey(sessionId))?.agentType : undefined
   )
   const provider = agentTypeToIconAgent(
@@ -198,65 +202,8 @@ export function WorkBoardSessionTabBar({
   const coordinatorLabel = t('workBoard.native.coordinator', 'Coordinator')
   const selected = session ? workSessionKey(session) : unboundCoordinator
   const dismissed = useDismissedSessions(item.id)
-  const sessions = item.orcaSessions
-  const statuses = useAppStore(
-    useShallow((state) =>
-      sessions?.map((s) => {
-        const id = s.kind === 'chat' ? chatPaneAddressTabId(s.sessionId) : s.sessionId
-        const tab =
-          s.kind === 'terminal' && state.tabsByWorktree[s.worktreeId]?.find((t) => t.id === id)
-        return resolveTerminalTabActivityStatus({
-          tab: tab || { id, title: s.title },
-          agentStatusByPaneKey: state.agentStatusByPaneKey,
-          agentStatusEpoch: state.agentStatusEpoch,
-          runtimePaneTitlesByTabId: state.runtimePaneTitlesByTabId,
-          ptyIdsByTabId: state.ptyIdsByTabId,
-          paneForegroundAgentByPaneKey: state.paneForegroundAgentByPaneKey,
-          terminalLayout: state.terminalLayoutsByTabId[id]
-        })
-      })
-    )
-  )
-  const times = useAppStore(
-    useShallow((state) =>
-      sessions?.flatMap((s) => {
-        const id = s.kind === 'chat' ? chatPaneAddressTabId(s.sessionId) : s.sessionId
-        let at = 0
-        let startedAt = 0
-        for (const key of state.agentStatusByPaneKey.keysForTab(id)) {
-          const row = state.agentStatusByPaneKey.get(key)
-          if (row && !row.connectionId) {
-            startedAt = Math.max(startedAt, row.turnStartedAt ?? row.mainAgent?.stateStartedAt ?? 0)
-            const stamp =
-              s.kind === 'chat'
-                ? (row.turnEndedAt ?? row.turnStartedAt)
-                : (row.evidenceObservedAt ?? row.updatedAt)
-            at = Math.max(at, stamp ?? 0)
-          }
-        }
-        return [at, startedAt]
-      })
-    )
-  )
-  const workers = useMemo(
-    () => new Map(activity?.workers.map((w) => [`orca:${w.kind}:${w.sessionId}`, w])),
-    [activity?.workers]
-  )
   const providers = new Map(agents.map((a) => [a.key, a.agent]))
-  const live = useMemo(() => {
-    const entries = new Map<string, SessionActivity>()
-    sessions?.forEach((s, i) => {
-      const key = workSessionKey(s)
-      const worker = workers.get(key)
-      entries.set(key, {
-        status: statuses?.[i] ?? 'inactive',
-        workerState: worker?.state,
-        updatedAt: Math.max(times?.[i * 2] ?? 0, worker?.updatedAt ?? 0),
-        runningSince: Math.max(times?.[i * 2 + 1] ?? 0, worker ? Date.parse(worker.createdAt) : 0)
-      })
-    })
-    return entries
-  }, [sessions, statuses, times, workers])
+  const { live, workers } = useWorkSessionActivity(item.orcaSessions, activity)
   useRestoreRunningSessions(item.id, dismissed, live)
   const { visibleSessions, hiddenSessions, hasExpiringSession } = partitionWorkSessions(
     item.orcaSessions ?? [],

@@ -1,3 +1,4 @@
+import type { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
 import type { AppState } from '../../types'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import {
@@ -14,13 +15,25 @@ import {
 } from './workspace-live-markers'
 import { isExecutionHostForWorktree } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
 
+type MarkerState = Pick<
+  AppState,
+  | (typeof workspaceOwnerKeys)[number]
+  | 'tabsByWorktree'
+  | 'unifiedTabsByWorktree'
+  | 'terminalLayoutsByTabId'
+  | 'ptyIdsByTabId'
+  | 'agentStatusByPaneKey'
+  | 'unreadTerminalTabs'
+  | 'unreadAgentCompletionPanes'
+>
+
 type WorkspaceTabIndex = {
   terminalPtyById: ReadonlyMap<string, string | null | undefined>
   stampedHostByTerminalId: ReadonlyMap<string, ExecutionHostId | undefined>
 }
 
 /** Index the workspace's tab arrays once so resolving T marker tabs is O(T), not O(T²). */
-function indexWorkspaceTabs(state: AppState, workspaceId: string): WorkspaceTabIndex {
+function indexWorkspaceTabs(state: MarkerState, workspaceId: string): WorkspaceTabIndex {
   const terminalPtyById = new Map<string, string | null | undefined>()
   for (const terminal of state.tabsByWorktree[workspaceId] ?? []) {
     if (!terminalPtyById.has(terminal.id)) {
@@ -58,7 +71,7 @@ export function markerTabPaneKey(state: Pick<AppState, 'terminalLayoutsByTabId'>
 }
 
 function markerTabHost(
-  state: AppState,
+  state: MarkerState,
   index: WorkspaceTabIndex,
   tab: MarkerTab,
   paneKey = markerTabPaneKey(state, tab)
@@ -86,7 +99,7 @@ function markerTabHost(
 
 /** Filter before removing markers or resolving jumps: workspace IDs can name several hosts. */
 export function workspaceMarkerTabIdsForHost(
-  state: AppState,
+  state: MarkerState,
   workspaceId: string,
   executionHostId: ExecutionHostId | undefined
 ): Set<string> {
@@ -111,7 +124,7 @@ export function workspaceMarkerTabIdsForHost(
 
 /** Pane markers follow their own execution host, including inactive panes in mixed-host tabs. */
 export function workspaceMarkerPaneKeysForHost(
-  state: AppState,
+  state: MarkerState,
   workspaceId: string,
   executionHostId: ExecutionHostId | undefined,
   paneKeys: Iterable<string>
@@ -143,7 +156,7 @@ export function workspaceMarkerPaneKeysForHost(
 }
 
 export function workspaceHasLiveMarkerForHost(
-  state: AppState,
+  state: MarkerState,
   workspaceId: string,
   executionHostId?: ExecutionHostId | null
 ): boolean {

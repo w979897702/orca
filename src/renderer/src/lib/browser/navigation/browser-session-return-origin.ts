@@ -1,3 +1,7 @@
+import {
+  SEAM_BROWSER_TAB_FIELDS,
+  SEAM_TAB_MAP_FIELDS
+} from '@/store/workspace-layout/seam-record-fields'
 import { useSyncExternalStore } from 'react'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
@@ -92,16 +96,19 @@ export function setBrowserSessionReturnOrigin(
     }
   }
   stopWatching?.()
-  stopWatching = useAppStore.subscribe((next, previous) => {
-    if (
-      (next.browserTabsByWorktree[worktreeId] !== previous.browserTabsByWorktree[worktreeId] ||
-        next.browserPagesByWorkspace !== previous.browserPagesByWorkspace ||
-        next.unifiedTabsByWorktree[worktreeId] !== previous.unifiedTabsByWorktree[worktreeId]) &&
-      !isWorkspaceBrowserPageOpen(next, worktreeId, pageId)
-    ) {
-      clearBrowserSessionReturnOrigin()
+  stopWatching = useAppStore.subscribeKeys(
+    [...SEAM_BROWSER_TAB_FIELDS, 'browserPagesByWorkspace', SEAM_TAB_MAP_FIELDS[1]],
+    (next, previous) => {
+      if (
+        (next.browserTabsByWorktree[worktreeId] !== previous.browserTabsByWorktree[worktreeId] ||
+          next.browserPagesByWorkspace !== previous.browserPagesByWorkspace ||
+          next.unifiedTabsByWorktree[worktreeId] !== previous.unifiedTabsByWorktree[worktreeId]) &&
+        !isWorkspaceBrowserPageOpen(next, worktreeId, pageId)
+      ) {
+        clearBrowserSessionReturnOrigin()
+      }
     }
-  })
+  )
   listeners.forEach((notify) => notify())
 }
 

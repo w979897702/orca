@@ -1,3 +1,4 @@
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { cockpitShortcutTitle } from './use-cockpit-shortcuts'
 import { appStoreActions } from '@/store/actions'
 import {
@@ -28,7 +29,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
@@ -82,7 +82,7 @@ export function WorkBoardToolbar({
 }) {
   const [usage, setUsage] = useState(false)
   const t = useTranslate()
-  const sidebarOpen = useAppStore((s) => s.sidebarOpen)
+  const sidebarOpen = useAppStoreKey('sidebarOpen')
   const toggleSidebar = appStoreActions.toggleSidebar
   const sidebarLabel = sidebarOpen
     ? t('workBoard.inbox.collapseSidebar', 'Collapse sidebar')

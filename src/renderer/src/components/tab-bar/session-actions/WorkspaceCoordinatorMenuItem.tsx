@@ -1,3 +1,4 @@
+import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import { trackBoardUsage } from '@/components/work-board/work-board-rpc'
 import { MessageSquare } from 'lucide-react'
 import { toast } from 'sonner'
@@ -18,7 +19,7 @@ import {
 } from '../../../../../shared/work-items/work-coordinator-key'
 import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { selectCoordinatorTab } from '../model/work-coordinator-binding'
+import { isCoordinatorTab } from '../model/work-coordinator-binding'
 import { useWorkCoordinatorBinding } from '../model/use-work-coordinator-binding'
 
 async function bind(worktreeId: string, key: string | null, host?: ExecutionHostId) {
@@ -61,8 +62,10 @@ export function WorkspaceCoordinatorMenuItem({
 }) {
   const t = useTranslate()
   const binding = useWorkCoordinatorBinding(worktreeId, host)
-  const selected = useAppStore(
-    (state) => binding && selectCoordinatorTab(state, worktreeId, binding)
+  const selected = useAppStoreEntry(
+    'unifiedTabsByWorktree',
+    binding ? worktreeId : null,
+    (tabs) => binding && tabs?.find((tab) => isCoordinatorTab(tab, binding))
   )
   if (isFloatingWorkspaceId(worktreeId) || readHomeBotLookup(worktreeId)?.(host)) {
     return null

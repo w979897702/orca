@@ -3,6 +3,17 @@ import type { ExecutionHostId } from '../../../../../shared/execution-host/execu
 import { findKnownWorktreeById } from '../../slices/worktrees/listing/detected-worktree-meta'
 import { getSelectedFolderTwinHostId } from '../../../lib/workspace/ownership/folder-workspace-runtime-owner'
 
+export const knownWorktreeKeys = [
+  'worktreesByRepo',
+  'detectedWorktreesByRepo',
+  'folderWorkspaces',
+  'projectGroups',
+  'repos',
+  'activeWorktreeId',
+  'activeWorkspaceExecutionHostId',
+  'floatingWorkspacePath'
+] as const
+
 type WorktreeLookupHostState = Pick<AppState, 'activeWorktreeId' | 'activeWorkspaceExecutionHostId'>
 
 // Why: worktree ids repeat across hosts, so the active id must resolve on the host the user selected.

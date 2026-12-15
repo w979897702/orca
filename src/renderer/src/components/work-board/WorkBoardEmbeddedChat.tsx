@@ -1,3 +1,4 @@
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { Activity, Suspense, useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Loader2 } from 'lucide-react'
@@ -10,9 +11,8 @@ import { NativeChatWorkBoardContext } from '@/components/native-chat/links/actio
 import { ActivityPortalContainer } from '@/components/ui/activity-portal-container'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
-import { prepareWorkChat, workChatTab, localChatTarget } from './work-board-session'
+import { workTabFields, prepareWorkChat, workChatTab, localChatTarget } from './work-board-session'
 
 const WorkBoardHistoryChat = lazyWithRetry(() => import('./WorkBoardHistoryChat'))
 const NativeChatView = lazyWithRetry(() => import('@/components/native-chat/NativeChatView'))
@@ -39,7 +39,7 @@ function ChatSlot({
   container: HTMLElement
 }) {
   const t = useTranslate()
-  const tab = useAppStore((state) => workChatTab(state, session))
+  const tab = useAppStoreFields(workTabFields, (state) => workChatTab(state, session))
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const { worktreeId, sessionId } = session

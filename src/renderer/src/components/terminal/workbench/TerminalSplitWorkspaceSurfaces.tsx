@@ -1,4 +1,4 @@
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useAnyBrowserGuestNeedsPaint } from '../../browser-pane/host-guest/retention/browser-guest-paint-retention'
 import { NativeChatSurfaceHost } from '../../native-chat/pane/routing/NativeChatSurfaceHost'
 import { WorktreeSplitSurface } from './TerminalWorktreeSplitSurface'
@@ -11,7 +11,7 @@ export function TerminalSplitWorkspaceSurfaces({
 }: {
   controller: TerminalController
 }): React.JSX.Element | null {
-  const hosted = useAppStore((s) => s.workBoardHostedWorktreeId)
+  const hosted = useAppStoreKey('workBoardHostedWorktreeId')
   const {
     activationDeferredMountTabIdsByWorktreeRef,
     activeGroupIdByWorktree,

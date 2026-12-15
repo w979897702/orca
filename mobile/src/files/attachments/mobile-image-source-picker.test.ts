@@ -5,7 +5,7 @@ import type { PickedMobileMedia } from '../../platform/media-picking/media-picke
 import type { MobileImageFileFactory } from './mobile-image-source-picker'
 
 vi.mock('expo-document-picker', () => ({ getDocumentAsync: vi.fn() }))
-vi.mock('expo-file-system', () => ({ File: class {} }))
+vi.mock('expo-file-system', () => ({ File: class {}, FileMode: { ReadOnly: 'r' } }))
 vi.mock('expo-image-picker', () => ({
   requestMediaLibraryPermissionsAsync: vi.fn(),
   launchImageLibraryAsync: vi.fn(),
@@ -15,19 +15,11 @@ vi.mock('expo-image-picker', () => ({
 }))
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }))
 
-import { PermissionStatus } from 'expo-image-picker'
 import {
   CLIPBOARD_IMAGE_MAX_SOURCE_BYTES,
   CLIPBOARD_IMAGE_TOO_LARGE_ERROR
 } from '../../../../src/shared/clipboard/clipboard-image'
 import { pickMobileImages, pickMobileLibraryMedia } from './mobile-image-source-picker'
-
-const grantedPermission: ImagePicker.MediaLibraryPermissionResponse = {
-  granted: true,
-  status: PermissionStatus.GRANTED,
-  expires: 'never',
-  canAskAgain: true
-}
 
 function createFakeFileFactory(
   payloads: Readonly<Record<string, Uint8Array>>
@@ -43,7 +35,7 @@ function createFakeFileFactory(
         let read = false
         return {
           size: bytes.byteLength,
-          readBytesSync() {
+          async readBytes() {
             if (read) {
               return new Uint8Array(0)
             }
@@ -69,13 +61,8 @@ describe('pickMobileImages', () => {
       canceled: false,
       assets
     }))
-    const requestLibraryPermission = vi.fn<typeof ImagePicker.requestMediaLibraryPermissionsAsync>(
-      async () => grantedPermission
-    )
-
     const picked = []
     for await (const image of pickMobileImages('library', {
-      requestLibraryPermission,
       launchLibrary,
       createFile: createFakeFileFactory(payloads)
     })) {
@@ -128,7 +115,6 @@ describe('pickMobileImages', () => {
     const collect = async () => {
       for await (const media of pickMobileLibraryMedia({
         launchLibrary,
-        requestLibraryPermission: async () => grantedPermission,
         createFile: createFakeFileFactory({
           'file:///photo.png': new Uint8Array([1]),
           'file:///cache.mov': new Uint8Array([2])
@@ -201,13 +187,8 @@ describe('pickMobileImages', () => {
       canceled: true,
       assets: null
     }))
-    const requestLibraryPermission = vi.fn<typeof ImagePicker.requestMediaLibraryPermissionsAsync>(
-      async () => grantedPermission
-    )
-
     const libraryPicked = []
     for await (const image of pickMobileImages('library', {
-      requestLibraryPermission,
       launchLibrary
     })) {
       libraryPicked.push(image)

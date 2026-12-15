@@ -2,6 +2,7 @@ import { dismissVisibleSparsePresetEditor } from '@/components/sparse/sparse-pre
 import {
   composerRecoveryFields,
   hasComposerModalUnsavedDraft,
+  matchesWorkBoardTarget,
   type ComposerModalData
 } from './composer-modal-data'
 import { toast } from 'sonner'
@@ -21,6 +22,7 @@ import {
   useManageProjectsSettingsAction
 } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   AgentSettingsDialog,
   DirectWorkItemSetupDialog,
@@ -62,8 +64,8 @@ import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyb
 import { appStoreActions } from '@/store/actions'
 
 export default function NewWorkspaceComposerModal(): React.JSX.Element | null {
-  const visible = useAppStore((s) => s.activeModal === 'new-workspace-composer')
-  const modalData = useAppStore((s) => s.modalData as ComposerModalData | undefined)
+  const visible = useAppStoreKey('activeModal', (s) => s === 'new-workspace-composer')
+  const modalData: ComposerModalData | undefined = useAppStoreKey('modalData')
 
   if (!visible) {
     return null
@@ -131,7 +133,7 @@ function QuickTabBody({
   isSubmissionCancelled: () => boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const settings = useAppStore((s) => s.settings)
+  const settings = useAppStoreKey('settings')
   const {
     cardProps,
     composerRef,
@@ -238,12 +240,7 @@ function QuickTabBody({
     if (createDisabled) {
       return
     }
-    if (
-      modalData.workBoard &&
-      (cardProps.repoId !== modalData.workBoard.repoId ||
-        cardProps.selectedRepoExecutionHostId !== 'local' ||
-        cardProps.selectedProjectId?.startsWith('group:'))
-    ) {
+    if (modalData.workBoard && !matchesWorkBoardTarget(cardProps, modalData.workBoard)) {
       toast.error(t('workBoard.projectUnavailable', 'Work project is unavailable'))
       return
     }

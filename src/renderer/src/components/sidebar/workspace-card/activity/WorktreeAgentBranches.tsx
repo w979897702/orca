@@ -2,7 +2,7 @@ import React, { useCallback } from 'react'
 import { agentRowDisplayDotState } from '../../../../../../shared/agent-row-dot-state'
 import { coordinatorNeedsAttention } from '../../../../../../shared/work-items/work-coordinator-key'
 import type { BranchContext } from './worktree-agent-branch-context'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import { agentAttentionTurnAt } from '@/attention/agent-attention-acknowledgement'
 import DashboardAgentRow from '@/components/dashboard/DashboardAgentRow'
 import { useAgentPresentation, useWorktreeAgentRow } from './useWorktreeAgentRows'
@@ -81,7 +81,7 @@ const AgentBranch = React.memo(function AgentBranch({
       [context.focusedPaneKey, paneKey]
     )
   )
-  const acknowledgedAt = useAppStoreKey('acknowledgedAgentsByPaneKey', (map) => map[paneKey] ?? 0)
+  const acknowledgedAt = useAppStoreEntry('acknowledgedAgentsByPaneKey', paneKey) ?? 0
   const t = useTranslate()
   if (
     !row ||

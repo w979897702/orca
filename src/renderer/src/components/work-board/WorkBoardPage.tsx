@@ -1,3 +1,4 @@
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   useWorkBoardWorkspace,
   useCockpitSidebar,
@@ -100,7 +101,7 @@ export default function WorkBoardPage(props: {
     select(workId)
     setView('cockpit')
   }
-  const jumpId = useAppStore((state) => state.pendingWorkBoardId)
+  const jumpId = useAppStoreKey('pendingWorkBoardId')
   const jump = useEffectEvent((id: string) => {
     setBriefOpen(false)
     setReleaseOpen(false)

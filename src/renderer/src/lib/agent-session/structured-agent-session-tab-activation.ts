@@ -18,7 +18,8 @@ import {
 
 export function findStructuredAgentSessionTab(
   unifiedTabsByWorktree: Readonly<Record<string, readonly Tab[]>>,
-  args: { workspaceId: string; sessionId: string; target?: RuntimeClientTarget }
+  args: { workspaceId: string; sessionId: string; target?: RuntimeClientTarget },
+  ownerState: Parameters<typeof structuredAgentSessionOwnerForTab>[0] = useAppStore.getState()
 ): Tab | null {
   return (
     unifiedTabsByWorktree[args.workspaceId]?.find(
@@ -27,7 +28,7 @@ export function findStructuredAgentSessionTab(
         candidate.contentType === 'agent-session' &&
         candidate.entityId === args.sessionId &&
         (!args.target ||
-          structuredAgentSessionOwnerForTab(useAppStore.getState(), candidate) ===
+          structuredAgentSessionOwnerForTab(ownerState, candidate) ===
             executionHostIdForStructuredTarget(args.target))
     ) ?? null
   )

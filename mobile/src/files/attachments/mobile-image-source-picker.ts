@@ -1,5 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker'
-import { File as FsFile } from 'expo-file-system'
+import { File as FsFile, FileMode } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
 import { Platform } from 'react-native'
 import {
@@ -13,11 +13,7 @@ import {
   isPickedImageMime,
   pickedLibraryVideo
 } from '../../platform/media-picking/mobile-picked-file-name'
-// Import permission errors from the Expo-free contract so page-side catches cannot pull native picker code into the bundle.
-import {
-  ImageLibraryPermissionError,
-  assertMobilePickedFileSize
-} from '../../platform/media-picking/media-picker-contract'
+import { assertMobilePickedFileSize } from '../../platform/media-picking/media-picker-contract'
 import type {
   MobileImageSource,
   PickedMobileImage,
@@ -40,13 +36,13 @@ export function agentReadableLibraryImageOptions(): ImagePicker.ImagePickerOptio
 
 type MobileImageFileHandle = {
   readonly size: number | null
-  readBytesSync(length: number): Uint8Array
+  readBytes(length: number): Promise<Uint8Array>
   close(): void
 }
 
 type MobileImageFile = {
   readonly size: number
-  open(): MobileImageFileHandle
+  open(mode?: FileMode): MobileImageFileHandle
 }
 
 export type MobileImageFileFactory = (uri: string) => MobileImageFile
@@ -67,7 +63,7 @@ export async function readUriAsBase64(
 
   const file = createFile(uri)
   assertBytes(file.size)
-  const handle = file.open()
+  const handle = file.open(FileMode.ReadOnly)
   try {
     if (handle.size !== null) {
       assertBytes(handle.size)
@@ -79,7 +75,7 @@ export async function readUriAsBase64(
         MOBILE_IMAGE_READ_CHUNK_BYTES,
         CLIPBOARD_IMAGE_MAX_SOURCE_BYTES - bytesRead + 1
       )
-      const bytes = handle.readBytesSync(requested)
+      const bytes = await handle.readBytes(requested)
       if (bytes.byteLength === 0) {
         break
       }
@@ -128,15 +124,8 @@ async function* pickFromLibrary(
   includeVideos: boolean,
   deps?: MobileImagePickerDeps
 ): AsyncGenerator<PickedMobileMedia> {
-  const requestPermission =
-    deps?.requestLibraryPermission ?? ImagePicker.requestMediaLibraryPermissionsAsync
   const launch = deps?.launchLibrary ?? ImagePicker.launchImageLibraryAsync
   const createFile = deps?.createFile ?? defaultMobileImageFileFactory
-  const permission = await requestPermission()
-  // Why: `granted` covers full + limited iOS access; only a hard denial blocks us.
-  if (!permission.granted) {
-    throw new ImageLibraryPermissionError()
-  }
   const result = await launch(
     libraryPickerOptions(multiple, MOBILE_IMAGE_LIBRARY_SELECTION_LIMIT, includeVideos)
   )
@@ -229,7 +218,6 @@ async function* pickFromFiles(
 }
 
 type MobileImagePickerDeps = {
-  readonly requestLibraryPermission?: typeof ImagePicker.requestMediaLibraryPermissionsAsync
   readonly launchLibrary?: typeof ImagePicker.launchImageLibraryAsync
   readonly launchFiles?: typeof DocumentPicker.getDocumentAsync
   readonly createFile?: MobileImageFileFactory

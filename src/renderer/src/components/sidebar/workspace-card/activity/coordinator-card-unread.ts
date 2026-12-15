@@ -1,3 +1,4 @@
+import { agentRowFields } from './worktree-agent-host-ownership'
 import { coordinatorNeedsAttention } from '../../../../../../shared/work-items/work-coordinator-key'
 import { getSharedWorktreeAgentRowsSelector } from './worktree-agent-rows-projection'
 import { agentRowDisplayDotState } from '../../../../../../shared/agent-row-dot-state'
@@ -15,7 +16,19 @@ import { mainAgentState } from '../../../../../../shared/agent-status/lifecycle/
 import { composeWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 
-export function selectCoordinatorCardUnread(state: AppState, worktree: Worktree): boolean | null {
+export const coordinatorUnreadKeys = [
+  ...agentRowFields,
+  'agentStatusEpoch',
+  'workspacesMarkedUnreadByUser',
+  'unreadTerminalTabs',
+  'unreadAgentCompletionPanes',
+  'acknowledgedAgentsByPaneKey'
+] as const
+
+export function selectCoordinatorCardUnread(
+  state: Pick<AppState, (typeof coordinatorUnreadKeys)[number]>,
+  worktree: Worktree
+): boolean | null {
   const binding = getWorkCoordinatorBinding(worktree)
   if (!binding) {
     return null

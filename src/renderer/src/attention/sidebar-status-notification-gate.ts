@@ -1,3 +1,10 @@
+import {
+  SEAM_TAB_MAP_FIELDS,
+  SEAM_BROWSER_TAB_FIELDS,
+  SEAM_SCOPED_TAB_RECORD_FIELDS,
+  SEAM_WORKSPACE_RECORD_FIELDS
+} from '@/store/workspace-layout/seam-record-fields'
+import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
 import { ownWorkspaceKeys } from '@/lib/workspace/ownership/own-workspace-entries'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
@@ -179,7 +186,34 @@ function createSidebarNotificationGate() {
   }
 
   sync(useAppStore.getState())
-  const stop = useAppStore.subscribe(sync)
+  const stop = useAppStore.subscribeKeys(
+    [
+      ...workspaceOwnerKeys,
+      'agentStatusByPaneKey',
+      'agentStatusEpoch',
+      ...SEAM_TAB_MAP_FIELDS,
+      ...SEAM_BROWSER_TAB_FIELDS,
+      'paneForegroundAgentByPaneKey',
+      SEAM_SCOPED_TAB_RECORD_FIELDS[0],
+      SEAM_SCOPED_TAB_RECORD_FIELDS[1],
+      SEAM_SCOPED_TAB_RECORD_FIELDS[2],
+      'structuredChatSleptAtByPaneKey',
+      'wslHostStatuses',
+      'acknowledgedAgentsByPaneKey',
+      'unreadTerminalTabs',
+      'unreadAgentCompletionPanes',
+      'workspacesMarkedUnreadByUser',
+      'notificationsMutedByWorktree',
+      'activeView',
+      ...SEAM_WORKSPACE_RECORD_FIELDS,
+      'floatingWorkspacePath',
+      'floatingWorkspacePanelOpen',
+      'floatingWorkspaceEnabledForWindow',
+      'workspaceSessionReady',
+      'persistedUIReady'
+    ],
+    sync
+  )
   // BEL 可能复用已有标记；在响铃时记录来源，延迟请求不能借用恢复的未读或之后的一轮运行。
   const stopBells = useAppStore
     .getState()

@@ -71,6 +71,14 @@ export function hasComposerModalUnsavedDraft(
   )
 }
 
+export function matchesWorkBoardTarget(card: ComposerCardProps, target: WorkBoardTarget): boolean {
+  return (
+    card.repoId === target.repoId &&
+    card.selectedRepoExecutionHostId === 'local' &&
+    !card.selectedProjectId?.startsWith('group:')
+  )
+}
+
 export function composerRecoveryFields(
   card: Pick<
     ComposerCardProps,

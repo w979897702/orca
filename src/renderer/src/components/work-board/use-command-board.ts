@@ -27,14 +27,16 @@ export function useCommandBoard(
     [items, pinnedIds, data?.prs]
   )
   const today = releaseCalendarDay()
+  const dataReviewDispatches = data?.snapshot.dataReviewDispatches
+  const dataReviewAcks = data?.snapshot.dataReviewAcks
   const brief = useMemo(
     () =>
       buildDailyBrief({
         items,
         docWatch: data?.docWatch,
         calendar,
-        dataReviewDispatches: data?.snapshot.dataReviewDispatches,
-        dataReviewAcks: data?.snapshot.dataReviewAcks,
+        dataReviewDispatches,
+        dataReviewAcks,
         prStatuses: data?.prs ?? {},
         schedule,
         today
@@ -43,8 +45,8 @@ export function useCommandBoard(
       items,
       data?.docWatch,
       data?.prs,
-      data?.snapshot.dataReviewDispatches,
-      data?.snapshot.dataReviewAcks,
+      dataReviewDispatches,
+      dataReviewAcks,
       calendar,
       schedule,
       today

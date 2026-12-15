@@ -1,7 +1,9 @@
-import { useAppStore } from '@/store'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { Worktree } from '../../../../../../shared/worktree/types'
-import { selectCoordinatorCardUnread } from './coordinator-card-unread'
+import { coordinatorUnreadKeys, selectCoordinatorCardUnread } from './coordinator-card-unread'
 
 export function useCoordinatorCardUnread(worktree: Worktree) {
-  return useAppStore((state) => selectCoordinatorCardUnread(state, worktree))
+  return useAppStoreFields(coordinatorUnreadKeys, (state) =>
+    selectCoordinatorCardUnread(state, worktree)
+  )
 }

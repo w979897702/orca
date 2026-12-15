@@ -1,3 +1,8 @@
+import {
+  SEAM_TAB_MAP_FIELDS,
+  SEAM_SCOPED_TAB_RECORD_FIELDS
+} from '@/store/workspace-layout/seam-record-fields'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
 import { useEffect, useMemo } from 'react'
 import { isOrcaWindowForegroundFocused } from '@/attention/orca-window-foreground-focus'
@@ -22,7 +27,22 @@ import type {
 import type { Item } from './work-board-rpc'
 import { workSessionTab } from './work-board-session'
 
-function sameUnreadSources(a: AppState, b: AppState, exclusive: boolean) {
+const unreadKeys = [
+  ...workspaceOwnerKeys,
+  ...SEAM_TAB_MAP_FIELDS,
+  'unreadTerminalTabs',
+  'unreadAgentCompletionPanes',
+  'manuallyUnreadTurnsByPaneKey',
+  'floatingWorkspacePath',
+  'workspacesMarkedUnreadByUser',
+  SEAM_SCOPED_TAB_RECORD_FIELDS[0],
+  SEAM_SCOPED_TAB_RECORD_FIELDS[1],
+  'agentStatusByPaneKey',
+  'agentStatusEpoch'
+] as const
+type UnreadState = Pick<AppState, (typeof unreadKeys)[number]>
+
+function sameUnreadSources(a: UnreadState, b: UnreadState, exclusive: boolean) {
   return (
     a.unifiedTabsByWorktree === b.unifiedTabsByWorktree &&
     a.unreadTerminalTabs === b.unreadTerminalTabs &&
@@ -42,9 +62,9 @@ function sameUnreadSources(a: AppState, b: AppState, exclusive: boolean) {
 
 function createUnreadSelector(item: WorkUnreadTarget) {
   const exclusive = item.workspaceBinding === 'exclusive'
-  let previous: AppState | undefined
+  let previous: UnreadState | undefined
   let unread = false
-  return (state: AppState) => {
+  return (state: UnreadState) => {
     if (!previous || !sameUnreadSources(previous, state, exclusive)) {
       unread = hasWorkUnread(state, item)
     }
@@ -58,11 +78,11 @@ export function useWorkUnread(item: WorkUnreadTarget, enabled = true) {
     () => (enabled ? createUnreadSelector(item) : () => false),
     [item, enabled]
   )
-  return useAppStore(select)
+  return useAppStoreFields(unreadKeys, select)
 }
 
 const manualKeys = new WeakMap<AppState['manuallyUnreadTurnsByPaneKey'], string[]>()
-function manualPaneKeys(state: AppState) {
+function manualPaneKeys(state: UnreadState) {
   const turns = state.manuallyUnreadTurnsByPaneKey
   let keys = manualKeys.get(turns)
   if (!keys) {
@@ -80,7 +100,7 @@ function exclusiveWorktrees(item: WorkUnreadTarget) {
   )
 }
 
-function workspaceUnread(state: AppState, id: string) {
+function workspaceUnread(state: UnreadState, id: string) {
   return (
     state.workspacesMarkedUnreadByUser[composeWorktreeHostIdentity('local', id)] ||
     isWorkspaceFlagSet(state, id, 'local') ||
@@ -90,7 +110,7 @@ function workspaceUnread(state: AppState, id: string) {
 }
 
 function sessionMarkers(
-  state: AppState,
+  state: UnreadState,
   session: Pick<WorkBoardSession, 'kind' | 'sessionId' | 'worktreeId'>
 ) {
   const { sessionId, worktreeId, kind } = session
@@ -120,7 +140,7 @@ function sessionMarkers(
   }
 }
 
-export function hasWorkUnread(state: AppState, item: WorkUnreadTarget) {
+export function hasWorkUnread(state: UnreadState, item: WorkUnreadTarget) {
   return (
     (item.orcaSessions ?? []).some((session) => {
       const { panes, tabs } = sessionMarkers(state, session)
