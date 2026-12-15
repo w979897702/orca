@@ -3,6 +3,7 @@ import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import {
+  isClientRepository,
   normalizeDeliveryScope,
   defaultDeliveryScope,
   scopeRepositoryIds,
@@ -14,6 +15,24 @@ import { Action, withBoardActionCleanup } from './work-board-actions'
 export function useScopeRepositories(repos: Repository[]) {
   const [deliveryScope, setScope] = useState<DeliveryScope>(defaultDeliveryScope)
   const [selected, setSelected] = useState(() => scopeRepositoryIds(defaultDeliveryScope, repos))
+  function toggle(id: string) {
+    const next = selected.includes(id)
+      ? selected.filter((value) => value !== id)
+      : [...selected, id]
+    setSelected(next)
+    if (
+      deliveryScope !== 'custom' &&
+      next.length > 0 &&
+      !repos.some(
+        (repo) =>
+          next.includes(repo.id) &&
+          (isClientRepository(repo.name) || ['platform', 'idl'].includes(repo.name.toLowerCase()))
+      )
+    ) {
+      setScope('custom')
+    }
+  }
+
   function changeScope(scope: DeliveryScope) {
     setScope(scope)
     setSelected((ids) => {
@@ -29,13 +48,13 @@ export function useScopeRepositories(repos: Repository[]) {
   const repositories = repos
     .filter((repo) => selected.includes(repo.id))
     .map((repo) => ({ repositoryId: repo.id, baseBranch: repo.defaultBranch }))
-  return { deliveryScope, changeScope, repositories, picker: { repos, selected, setSelected } }
+  return { deliveryScope, changeScope, repositories, picker: { repos, selected, toggle } }
 }
 
 export function ScopeRepositories({
   repos,
   selected,
-  setSelected,
+  toggle,
   busy
 }: ReturnType<typeof useScopeRepositories>['picker'] & { busy?: boolean }) {
   const t = useTranslate()
@@ -49,11 +68,7 @@ export function ScopeRepositories({
             size="pill"
             variant={selected.includes(repo.id) ? 'secondary' : 'outline'}
             aria-pressed={selected.includes(repo.id)}
-            onClick={() =>
-              setSelected((ids) =>
-                ids.includes(repo.id) ? ids.filter((id) => id !== repo.id) : [...ids, repo.id]
-              )
-            }
+            onClick={() => toggle(repo.id)}
           >
             {selected.includes(repo.id) && <Check className="size-3" />}
             {repo.name}

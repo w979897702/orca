@@ -8,7 +8,7 @@ import {
 export { quickFixChecks, type WorkflowStageId } from './workflow-stage-actions'
 import { workStageResources } from './quick-intake'
 import {
-  normalizeDeliveryScope,
+  effectiveDeliveryScope,
   requiresTracking,
   scopeBoundary,
   type DeliveryScope
@@ -151,9 +151,16 @@ type AutoPilotItem = {
   autoPilotUntil?: WorkflowStageId | null
 }
 
-export function shouldUseMobileWorkflow(repositories?: { name: string }[], scope?: DeliveryScope) {
+export function shouldUseMobileWorkflow(
+  repositories?: { name: string }[],
+  scope?: DeliveryScope,
+  startedMobileWorkflow?: boolean
+) {
   if (scope === 'server') {
     return false
+  }
+  if (scope !== 'custom' && startedMobileWorkflow !== undefined) {
+    return startedMobileWorkflow
   }
   return repositories?.length
     ? repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
@@ -173,12 +180,14 @@ export function trackingSourceHint(sourcePath?: string, repos?: StageRepo[]) {
 export function autoPilotInstruction(
   item: AutoPilotItem,
   mediaPrep?: boolean,
-  mobileWorkflow = item.deliveryScope !== 'custom'
+  mobileWorkflow?: boolean,
+  repositories?: StageRepo[]
 ) {
   if (!item.autoPilotUntil) {
     return ''
   }
-  const scope = normalizeDeliveryScope(item.deliveryScope)
+  const scope = effectiveDeliveryScope(item.deliveryScope, repositories)
+  const mobile = shouldUseMobileWorkflow(repositories, scope, mobileWorkflow)
   return [
     `交付范围：${scopeBoundary[scope]}`,
     item.workflowPreset === 'standard' &&
@@ -188,10 +197,10 @@ export function autoPilotInstruction(
       ? `历史截止阶段 ${item.autoPilotUntil} 属于埋点子轨，请暂停并等待用户重新选择主轨截止阶段。`
       : `自动驾驶至 ${item.autoPilotUntil}（含该阶段）。仅对检查通过的主轨阶段运行 \`orca work stage set ${item.identifier} <stageId> done\`。`,
     `推进前读取 \`orca work get ${item.identifier} --json\` 核对最新目标、交付范围、预设和进度。范围变化时暂停，等用户确认后再调整指令。关闭自动驾驶、Work 已结束或已到达截止阶段时立即停止。按顺序跳过 done 和 skipped，在截止阶段以内将下一阶段标为 in_progress 并执行其指令。阶段顺序与要求如下：`,
-    quickFixChecks(item, mobileWorkflow),
+    quickFixChecks({ ...item, deliveryScope: scope }, mobile),
     ...mainTrackStages(item.workflowPreset, item.workflowStages).map(
       (id) =>
-        `- ${id}：${stageAction(scope, id, mediaPrep, mobileWorkflow).replace('<WORK-ID>', item.identifier)}`
+        `- ${id}：${stageAction(scope, id, mediaPrep, mobile).replace('<WORK-ID>', item.identifier)}`
     ),
     stageCollaboration,
     '强制刹车红线：功能测试、复核或验收未通过时不得自动推进到下一阶段。',
@@ -226,11 +235,12 @@ export function workflowStageInstruction(
   } | null,
   tracking?: { sourcePath?: string; error?: string; mobileWorkflow?: boolean }
 ): string {
-  const scope = normalizeDeliveryScope(item.deliveryScope)
-  const mobileWorkflow =
-    scope !== 'custom' && tracking?.mobileWorkflow !== undefined
-      ? tracking.mobileWorkflow
-      : shouldUseMobileWorkflow(workspace?.repositories, scope)
+  const scope = effectiveDeliveryScope(item.deliveryScope, workspace?.repositories)
+  const mobileWorkflow = shouldUseMobileWorkflow(
+    workspace?.repositories,
+    scope,
+    tracking?.mobileWorkflow
+  )
   const review = item.workflowStages?.tracking_review
   const checkTracking = requiresTracking(scope) && mobileWorkflow
   const needsTrackingRepo =
@@ -290,8 +300,9 @@ export function workflowStageInstruction(
       '<WORK-ID>',
       item.identifier
     ),
-    !item.autoPilotUntil && quickFixChecks(item, mobileWorkflow),
-    autoPilotInstruction(item, workspace?.hasMediaPrep, mobileWorkflow) || stageCollaboration,
+    !item.autoPilotUntil && quickFixChecks({ ...item, deliveryScope: scope }, mobileWorkflow),
+    autoPilotInstruction(item, workspace?.hasMediaPrep, mobileWorkflow, workspace?.repositories) ||
+      stageCollaboration,
     stage === 'tracking_review' && requiresTracking(scope)
       ? `注意：提 PR 不代表埋点评审完成（仍需 DA review 并合入 PR）。未经用户明确指示「完成」，禁止自动运行 \`orca work stage set ${item.identifier} tracking_review done\`；提完 PR 后保持 in_progress，向用户汇报 PR 链接并等待 review 与 merge。`
       : `本阶段实际完成且检查通过后可用 \`orca work stage set ${item.identifier} ${stage} done\` 更新进度。跳过的阶段保留 skipped。`

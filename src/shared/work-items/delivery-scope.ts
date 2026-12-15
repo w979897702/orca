@@ -6,6 +6,30 @@ export function normalizeDeliveryScope(value: unknown): DeliveryScope {
   return deliveryScopes.find((scope) => scope === value) ?? defaultDeliveryScope
 }
 
+const clientRepositories = new Set([
+  'mobile',
+  'mobile-android-ui',
+  'mobile-ios-ui',
+  'mobile-ios',
+  'mobile-web'
+])
+
+export function isClientRepository(name: string) {
+  return clientRepositories.has(name.toLowerCase())
+}
+
+export function effectiveDeliveryScope(
+  scope: unknown,
+  repositories?: readonly { name: string }[]
+): DeliveryScope {
+  const normalized = normalizeDeliveryScope(scope)
+  return normalized === 'client' &&
+    repositories?.length &&
+    !repositories.some((repo) => isClientRepository(repo.name))
+    ? 'custom'
+    : normalized
+}
+
 export function requiresTracking(scope?: DeliveryScope) {
   return scope !== 'server' && scope !== 'custom'
 }
@@ -39,5 +63,5 @@ export const scopeBoundary = {
   server:
     '仅服务端（server）。授权修改 platform 和 idl，不修改客户端。数据库变更须在编写代码或迁移脚本前单独取得用户确认。',
   custom:
-    '按所选仓库（custom）。仅修改当前 Work 关联仓库内的代码，不默认限定或强制 mobile / platform；按目标仓库自身规范实现、验证与交付。数据库变更须在编写代码或迁移脚本前单独取得用户确认。'
+    '按所选仓库（custom）。仅修改当前 Work 关联仓库内的代码，按目标仓库自身规范实现、验证与交付。数据库变更须在编写代码或迁移脚本前单独取得用户确认。'
 }

@@ -1,4 +1,4 @@
-import { normalizeDeliveryScope, scopeBoundary } from '../../shared/work-items/delivery-scope.ts'
+import { effectiveDeliveryScope, scopeBoundary } from '../../shared/work-items/delivery-scope.ts'
 import { defaultRoleRouting, isMobileWorkspace } from '../../shared/work-items/role-routing.ts'
 import {
   registerDesign,
@@ -123,7 +123,8 @@ function deviceInstructions(workspace, mobileSelected) {
   ]
 }
 function render(workspace, deliveryScope, trackingSourcePath) {
-  const mobile = shouldUseMobileWorkflow(workspace.repositories, deliveryScope)
+  const scope = effectiveDeliveryScope(deliveryScope, workspace.repositories)
+  const mobile = shouldUseMobileWorkflow(workspace.repositories, scope)
   const hint =
     trackingSourcePath && mobile
       ? trackingSourceHint(inline(trackingSourcePath), workspace.repositories)
@@ -155,7 +156,8 @@ function render(workspace, deliveryScope, trackingSourcePath) {
     ...(repositories.length ? repositories : ['- 当前没有仓库。']),
     '',
     ...(hint ? [`- ${hint}`, ''] : []),
-    ...(deliveryScope === 'server' || (deliveryScope === 'custom' && !mobile)
+    // 未提供交付范围的旧工作区仍按设备绑定和仓库路径生成设备指引。
+    ...(scope === 'server' || (deliveryScope != null && scope === 'custom' && !mobile)
       ? []
       : deviceInstructions(workspace, deliveryScope === 'custom')),
     '## 资料链接',
@@ -251,11 +253,11 @@ function customWorkflow(item, mobile) {
 }
 
 function renderWorkItem(item, routes, workspace) {
-  const scope = normalizeDeliveryScope(item.deliveryScope)
+  const scope = effectiveDeliveryScope(item.deliveryScope, workspace.repositories)
   const mobile = shouldUseMobileWorkflow(workspace.repositories, scope)
   const custom = scope === 'custom'
   const server = scope === 'server'
-  const checks = quickFixChecks(item, mobile)
+  const checks = quickFixChecks({ ...item, deliveryScope: scope }, mobile)
   const quickFix = item.workflowPreset === 'quick_fix'
   const review = crossReview[item.crossReviewMode]
   // 需求中的受管标记仅作正文，避免破坏后续区块定位。
@@ -305,7 +307,7 @@ function renderWorkItem(item, routes, workspace) {
       : ['- 独立复核派「代码复核｜任务名」只读对照需求和 diff。']),
     '',
     item.autoPilotUntil
-      ? autoPilotInstruction(item, hasMediaPrep(workspace), mobile)
+      ? autoPilotInstruction(item, hasMediaPrep(workspace), mobile, workspace.repositories)
       : stageCollaboration,
     '',
     '## 当前需求',

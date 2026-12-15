@@ -1,4 +1,4 @@
-import { requiresTracking } from '../../shared/work-items/delivery-scope.ts'
+import { effectiveDeliveryScope, requiresTracking } from '../../shared/work-items/delivery-scope.ts'
 import {
   shouldUseMobileWorkflow,
   workflowStageInstruction
@@ -24,10 +24,11 @@ export class WorkItemWorkspaceService {
     const started = workItems.setStage(id, input)
     const { stage } = input
     let { workspace } = this.getContext(id)
-    const mobileWorkflow = shouldUseMobileWorkflow(workspace?.repositories, started.deliveryScope)
+    const scope = effectiveDeliveryScope(started.deliveryScope, workspace?.repositories)
+    const mobileWorkflow = shouldUseMobileWorkflow(workspace?.repositories, scope)
     const tracking =
       mobileWorkflow &&
-      requiresTracking(started.deliveryScope) &&
+      requiresTracking(scope) &&
       (stage === 'tracking_review' || stage === 'tracking_implement')
         ? workspaces.trackingRepository()
         : undefined
@@ -158,12 +159,13 @@ export class WorkItemWorkspaceService {
       return item
     }
     const context = this.workspaces.getWorkspace(workspace.id)
+    const scope = effectiveDeliveryScope(item.deliveryScope, context.repositories)
     const result = syncWorkspaceWorkItemAgents(
       context,
       item,
       this.workspaces.config.roleRouting,
       ['implement', 'feature_test'].includes(stage) ||
-        !shouldUseMobileWorkflow(context.repositories, item.deliveryScope)
+        !shouldUseMobileWorkflow(context.repositories, scope)
         ? undefined
         : this.workspaces.trackingRepository()?.sourcePath
     )
