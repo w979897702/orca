@@ -35988,6 +35988,7 @@
       "trackingReview": "埋点评审",
       "trackingSkipped": "埋点：已跳过（无埋点）",
       "trackingVerify": "埋点验收",
+      "featureTest": "功能测试",
       "uiAcceptance": "UI 验收",
       "unconfirmed": "尚未确认指令是否送达，请先查看主控对话再重试。",
       "verify": "验证验收"
@@ -36003,6 +36004,7 @@
       "overview": "查看概览",
       "noCodex": "尚未关联 Codex 子会话",
       "noDevices": "尚未绑定模拟器",
+      "featureTestHint": "在真实 PPE 验证核心流程、边界异常和受影响的已有功能，记录构建版本和测试结果。",
       "uiHint": "对照设计稿检查布局、文案和交互。",
       "verifyHint": "运行项目检查，并从实际入口验证改动后的流程。",
       "openDelivery": "打开交付单",

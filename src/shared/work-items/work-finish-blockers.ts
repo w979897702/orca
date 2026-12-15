@@ -65,7 +65,7 @@ export function workFinishBlockers(item: FinishWork, prs: WorkPrStatuses): WorkF
 
   const preset = item.workflowPreset ?? 'standard'
   const records = item.workflowStages ?? {}
-  const stages = mainTrackStages(preset).filter(
+  const stages = mainTrackStages(preset, records).filter(
     (id) => !['done', 'skipped'].includes(records[id]?.status)
   )
   if (stages.length) {

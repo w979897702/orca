@@ -1,6 +1,7 @@
 import { WORK_BOARD_USAGE_CALENDAR_METHODS } from './work-board-usage-calendar-methods'
 import { recordUsage } from '../work-board/record-usage'
 
+import { WORK_BOARD_RESOURCE_METHODS } from './work-board-resource-methods'
 import { WORK_BOARD_DOC_WATCH_METHODS } from './work-board-doc-watch-methods'
 import { WORK_BOARD_REVIEW_METHODS } from '../work-board/work-board-review-methods'
 import { WORK_BOARD_DELIVERY_METHODS } from './work-board-delivery-methods'
@@ -31,6 +32,7 @@ export const WORK_BOARD_METHODS = [
 
   ...WORK_BOARD_WORKSPACE_METHODS,
   ...WORK_BOARD_SCHEDULE_METHODS,
+  ...WORK_BOARD_RESOURCE_METHODS,
   ...WORK_BOARD_DOC_WATCH_METHODS,
   ...WORK_BOARD_PR_METHODS,
   ...WORK_BOARD_DELIVERY_METHODS,

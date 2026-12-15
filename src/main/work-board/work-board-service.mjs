@@ -1,3 +1,4 @@
+import { workResources } from './work-resources.mjs'
 import { createFeatureUsageService } from './feature-usage-service.mjs'
 import { createDocWatch } from './doc-watch-service.mjs'
 import { deviceConsole } from './simulator-console.mjs'
@@ -394,6 +395,7 @@ export async function openWorkBoard(
       )
     },
     usage,
+    resource: workResources(workItems, workspaces),
     docWatch: createDocWatch(userData, workItems, store),
     pr,
     readDeliveryImage(id, filePath) {

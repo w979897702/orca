@@ -11,6 +11,7 @@ const READY_STREAM_RELEASE_METHODS: ReadonlyMap<string, string> = new Map([
   ['browser.screencast', 'browser.screencast.unsubscribe'],
   ['runtime.clientEvents.subscribe', 'runtime.clientEvents.unsubscribe'],
   ['notifications.subscribe', 'notifications.unsubscribe'],
+  ['workBoard.resource.subscribe', 'workBoard.resource.unsubscribe'],
   ['accounts.subscribe', 'accounts.unsubscribe']
 ])
 

@@ -36421,6 +36421,7 @@
       "trackingReview": "Revue du suivi analytique",
       "trackingSkipped": "Suivi ignoré",
       "trackingVerify": "Vérification du suivi",
+      "featureTest": "Tests fonctionnels",
       "uiAcceptance": "Recette UI",
       "unconfirmed": "La réception reste à confirmer. Consultez le chat du coordinateur avant de réessayer.",
       "verify": "Vérification"
@@ -36472,6 +36473,7 @@
       "overview": "Voir la synthèse",
       "noCodex": "Aucune session Codex associée.",
       "noDevices": "Aucun simulateur associé.",
+      "featureTestHint": "Vérifiez les parcours principaux, les cas limites et les régressions dans PPE. Notez la version testée et les résultats.",
       "uiHint": "Comparez la mise en page, les textes et les interactions avec la maquette.",
       "verifyHint": "Lancez les contrôles du projet et vérifiez le parcours modifié depuis son point d’entrée.",
       "openDelivery": "Ouvrir la fiche de livraison",

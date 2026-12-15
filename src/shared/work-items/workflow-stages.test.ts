@@ -6,6 +6,7 @@ it('两种预设按约定顺序生成带资料、仓库、技能和阶段回写�
     'prd_design_review',
     'tech_design',
     'implement',
+    'feature_test',
     'ui_acceptance',
     'review_deliver',
     'tracking_review',

@@ -1335,6 +1335,7 @@ import {
   WorkWorkspaceRoot,
   WorkWorkspaceUpdate
 } from '../work-items/work-board-params'
+import { WorkResourceAdd, WorkResourceUnsubscribe } from '../work-items/work-resource-params'
 import { NetworkPortForwardAttachParams } from '../workspace/ports/port-forward-loopback-host'
 
 // Why: the host parses params with these schemas, so a client that matches this map
@@ -2716,6 +2717,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'workBoard.repositories.list': null,
   'workBoard.repositories.remove': WorkId,
   'workBoard.repositories.update': WorkRepositoryUpdate,
+  'workBoard.resource.add': WorkResourceAdd,
+  'workBoard.resource.list': WorkId,
+  'workBoard.resource.subscribe': null,
+  'workBoard.resource.unsubscribe': WorkResourceUnsubscribe,
   'workBoard.runDataReview': DataReviewRun,
   'workBoard.runFactAudit': ReleaseCalendarVersion,
   'workBoard.schedule.ackDiff': null,

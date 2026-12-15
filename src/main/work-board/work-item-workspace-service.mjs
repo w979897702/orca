@@ -161,7 +161,8 @@ export class WorkItemWorkspaceService {
       this.workspaces.getWorkspace(workspace.id),
       item,
       this.workspaces.config.roleRouting,
-      stage === 'implement' || normalizeDeliveryScope(item.deliveryScope) === 'server'
+      ['implement', 'feature_test'].includes(stage) ||
+        normalizeDeliveryScope(item.deliveryScope) === 'server'
         ? undefined
         : this.workspaces.trackingRepository()?.sourcePath
     )

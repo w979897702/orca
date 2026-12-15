@@ -35785,6 +35785,7 @@
       "trackingReview": "埋點審查",
       "trackingSkipped": "埋點：已略過（無埋點）",
       "trackingVerify": "埋點驗收",
+      "featureTest": "功能測試",
       "uiAcceptance": "UI 驗收",
       "unconfirmed": "尚未確認指令是否送達，請先查看主控對話再重試。",
       "verify": "驗證驗收"
@@ -35838,6 +35839,7 @@
       "overview": "查看概覽",
       "noCodex": "尚未關聯 Codex 子工作階段",
       "noDevices": "尚未綁定模擬器",
+      "featureTestHint": "在真實 PPE 驗證核心流程、邊界與例外情況及受影響的既有功能，記錄建置版本和測試結果。",
       "uiHint": "對照設計稿檢查版面、文案與互動。",
       "verifyHint": "執行專案檢查，並從實際入口驗證修改後的流程。",
       "openDelivery": "開啟交付單",

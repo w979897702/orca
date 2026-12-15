@@ -38,6 +38,8 @@ export const PAIRED_DESKTOP_METHODS = [
   // The sidebar's Project grouping inputs, as the desktop window last published them.
   'mobileRelay.projectSections',
   'mobileRelay.workBoard',
+  'workBoard.resource.subscribe',
+  'workBoard.resource.unsubscribe',
   'mobileRelay.workBoard.create',
   'mobileRelay.workBoard.pins.set',
   'mobileRelay.workBoard.usage.get',

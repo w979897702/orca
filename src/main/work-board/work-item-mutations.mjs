@@ -1,4 +1,8 @@
-import { workflowStageIds, workflowStageStatuses } from '../../shared/work-items/workflow-stages.ts'
+import {
+  hasLegacyMainTrackWithoutFeatureTest,
+  workflowStageIds,
+  workflowStageStatuses
+} from '../../shared/work-items/workflow-stages.ts'
 import { randomUUID } from 'node:crypto'
 const WORK_ITEM_UNDO_WINDOW_MS = 10000
 const now = () => new Date().toISOString()
@@ -345,6 +349,15 @@ export function setStage(store, id, { stage, status, incrementRunCount, ifStageU
     // 首次记录验收时保留开发的待办，避免日报把新流程识别为旧七阶段。
     if (stage === 'tracking_verify' && !['done', 'skipped'].includes(previous?.status)) {
       stages.tracking_implement ??= { status: 'idle' }
+    }
+    // 用写入前的进度识别旧单，避免新单跳到验收或交付后漏掉功能测试。
+    if (
+      item.workflow_preset === 'standard' &&
+      (stage === 'ui_acceptance' || stage === 'review_deliver') &&
+      !stages.feature_test &&
+      !hasLegacyMainTrackWithoutFeatureTest(stages)
+    ) {
+      stages.feature_test = { status: 'idle' }
     }
     stages[stage] = {
       status,

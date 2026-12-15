@@ -35782,6 +35782,7 @@
       "trackingReview": "Tracking-Prüfung",
       "trackingSkipped": "Tracking übersprungen",
       "trackingVerify": "Tracking-Abnahme",
+      "featureTest": "Funktionstest",
       "uiAcceptance": "UI-Abnahme",
       "unconfirmed": "Die Zustellung ist unbestätigt. Prüfe vor einem neuen Versuch den Koordinator-Chat.",
       "verify": "Verifizierung"
@@ -35833,6 +35834,7 @@
       "overview": "Übersicht öffnen",
       "noCodex": "Noch keine verknüpften Codex-Sitzungen.",
       "noDevices": "Noch kein Simulator verknüpft.",
+      "featureTestHint": "Kernabläufe, Grenzfälle und Regressionen in PPE prüfen. Build und Ergebnisse festhalten.",
       "uiHint": "Layout, Texte und Interaktionen mit dem Entwurf abgleichen.",
       "verifyHint": "Die Projektprüfungen ausführen und den geänderten Ablauf ab seinem Einstieg prüfen.",
       "openDelivery": "Übergabebogen öffnen",

@@ -19,6 +19,14 @@ function linkName(url: URL) {
   return host
 }
 
+function parseUrl(value: string) {
+  try {
+    return new URL(value)
+  } catch {
+    return null
+  }
+}
+
 function replaceLinks(rawText: string, replace: (url: string, parsed: URL) => string) {
   return rawText.replace(
     /https?:\/\/(?:(?![,;]https?:\/\/)[^\s<>"'`【】《》，、。；！？（）])+/gi,
@@ -29,10 +37,8 @@ function replaceLinks(rawText: string, replace: (url: string, parsed: URL) => st
         const unmatched = Math.max(0, url.split(')').length - url.split('(').length)
         url = url.slice(0, url.length - Math.min(trailing, unmatched))
       }
-      let parsed: URL
-      try {
-        parsed = new URL(url)
-      } catch {
+      const parsed = parseUrl(url)
+      if (!parsed) {
         return match
       }
       return replace(url, parsed) + match.slice(url.length)
@@ -65,13 +71,35 @@ export function parseQuickIntakeInput(rawText: string) {
 // 环境中手工命名的资料优先于正文里提取的同一链接。
 export function workStageResources(description: string, attached: { name: string; url: string }[]) {
   const byUrl = new Map<string, { name: string; url: string; primary: boolean }>()
-  for (const resource of [...parseQuickIntakeInput(description).resources, ...attached]) {
-    const url = new URL(resource.url)
+  function add(raw: string, url: URL, title?: string) {
     const kind = linkName(url)
+    const name = title && title !== kind ? title : (byUrl.get(url.href)?.name ?? kind)
     byUrl.set(url.href, {
-      ...resource,
-      primary: kind === '飞书文档' || kind === 'Figma 设计稿'
+      name,
+      url: raw,
+      primary:
+        kind === '飞书文档' ||
+        kind === 'Figma 设计稿' ||
+        /技术方案|tech design|设计方案|架构方案/i.test(name)
     })
+  }
+  for (const line of description.split(/\r?\n/)) {
+    // 未绑定工作区时，保留 resource add 单行写入的标题和完整链接。
+    const match = /^(.+?)[:：]\s*(https?:\/\/\S+)$/iu.exec(line.trim())
+    if (match && !/https?:\/\//i.test(match[1]) && !/[,，;；]https?:\/\//i.test(match[2])) {
+      const url = parseUrl(match[2])
+      if (url) {
+        add(match[2], url, match[1].trim())
+        continue
+      }
+    }
+    replaceLinks(line, (url, parsed) => {
+      add(url, parsed)
+      return ''
+    })
+  }
+  for (const { name, url } of attached) {
+    add(url, new URL(url), name)
   }
   return [...byUrl.values()].sort((a, b) => Number(b.primary) - Number(a.primary))
 }

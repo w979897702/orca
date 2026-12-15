@@ -118,7 +118,7 @@ export function WorkBoardDeliveryTab({
   const groups = [
     {
       label: standard ? t('workBoard.stages.feature', 'Feature') : '',
-      ids: mainTrackStages(item.workflowPreset)
+      ids: mainTrackStages(item.workflowPreset, item.workflowStages)
     },
     {
       label: t('workBoard.stages.tracking', 'Tracking'),

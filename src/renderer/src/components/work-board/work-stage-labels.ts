@@ -14,6 +14,7 @@ export function workStageLabels(t: Translate, preset: WorkflowPreset) {
     tech_design: t('workBoard.stages.techDesign', 'Technical design'),
     implement: t('workBoard.stages.implement', 'Feature implementation'),
     tracking_implement: t('workBoard.stages.trackingImplement', 'Tracking implementation'),
+    feature_test: t('workBoard.stages.featureTest', 'Feature testing'),
     ui_acceptance: t('workBoard.stages.uiAcceptance', 'UI acceptance'),
     tracking_verify: t('workBoard.stages.trackingVerify', 'Tracking verification'),
     review_deliver:

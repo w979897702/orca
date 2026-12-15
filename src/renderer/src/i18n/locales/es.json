@@ -36421,6 +36421,7 @@
       "trackingReview": "Revisión de analítica",
       "trackingSkipped": "Seguimiento omitido",
       "trackingVerify": "Verificación de analítica",
+      "featureTest": "Pruebas funcionales",
       "uiAcceptance": "Aceptación de UI",
       "unconfirmed": "La entrega no está confirmada. Revisa el chat del coordinador antes de reintentar.",
       "verify": "Verificación"
@@ -36472,6 +36473,7 @@
       "overview": "Ver resumen",
       "noCodex": "Aún no hay sesiones de Codex vinculadas.",
       "noDevices": "Aún no hay simuladores vinculados.",
+      "featureTestHint": "Verifica los flujos principales, los casos límite y las regresiones en PPE. Registra la compilación y los resultados.",
       "uiHint": "Compara la disposición, los textos y las interacciones con el diseño.",
       "verifyHint": "Ejecuta las comprobaciones del proyecto y verifica el flujo modificado desde su punto de entrada.",
       "openDelivery": "Abrir ficha de entrega",

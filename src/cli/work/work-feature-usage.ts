@@ -3,6 +3,8 @@ import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 const commandFeatures: Record<string, UsageFeatureId> = {
   'work list': 'list',
   'work get': 'get',
+  'work resource list': 'get',
+  'work resource add': 'edit',
   'work context': 'context',
   'work create': 'create',
   'work update': 'edit',

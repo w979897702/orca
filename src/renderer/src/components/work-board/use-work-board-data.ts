@@ -1,3 +1,4 @@
+import { subscribeRuntimeRpc } from '@/runtime/rpc/subscriptions/runtime-rpc-subscribe'
 import { useDocWatchSentinel } from './work-board-sentinels'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
@@ -61,6 +62,20 @@ function subscribeBoardRefresh(refresh: () => Promise<void>) {
       schedule(250)
     }
   })
+  let disposed = false
+  let stopResources: (() => void) | undefined
+  const onError = (error: unknown) => console.warn('[work-board] 资料刷新订阅失败', error)
+  void subscribeRuntimeRpc({ kind: 'local' }, 'workBoard.resource.subscribe', null, {
+    onEvent: immediately,
+    onError,
+    onClose: immediately
+  }).then((subscription) => {
+    if (disposed) {
+      subscription.unsubscribe()
+    } else {
+      stopResources = subscription.unsubscribe
+    }
+  }, onError)
   immediately()
   window.addEventListener('focus', immediately)
   const stopPolling = installWindowVisibilityInterval({
@@ -69,6 +84,8 @@ function subscribeBoardRefresh(refresh: () => Promise<void>) {
     slowWhileUnfocused: true
   })
   return () => {
+    disposed = true
+    stopResources?.()
     stopPolling()
     stopStatuses()
     stopUnread()

@@ -35,6 +35,13 @@ export function useWorkBoardRefresh(hostId: string, client: RpcClient | null) {
     }
     const boardKey = ['work-board', hostId]
     let timer: ReturnType<typeof setTimeout> | undefined
+    const refresh = () => {
+      const query = cache.getQueryCache().find({ queryKey: boardKey, exact: true })
+      if (query) {
+        refetchHostQueryAfterInFlight(cache, query)
+      }
+    }
+    const stopResources = client.subscribe('workBoard.resource.subscribe', {}, refresh)
     const unsubscribe = subscribeSharedClientEvents(client, (event) => {
       if (
         timer === undefined &&
@@ -44,10 +51,7 @@ export function useWorkBoardRefresh(hostId: string, client: RpcClient | null) {
       ) {
         timer = setTimeout(() => {
           timer = undefined
-          const query = cache.getQueryCache().find({ queryKey: boardKey, exact: true })
-          if (query) {
-            refetchHostQueryAfterInFlight(cache, query)
-          }
+          refresh()
         }, 250)
       }
     })
@@ -60,6 +64,7 @@ export function useWorkBoardRefresh(hostId: string, client: RpcClient | null) {
     })
     return () => {
       clearTimeout(timer)
+      stopResources()
       unsubscribe()
       appState.remove()
     }

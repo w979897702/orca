@@ -59,7 +59,7 @@ export function MobileWorkBoardWorkflow({
     []
   )
   const preset = item.workflowPreset ?? 'standard'
-  const stages = mainTrackStages(preset)
+  const stages = mainTrackStages(preset, item.workflowStages)
   const tracking = trackingTrackStages(preset)
   const skipped = isTrackingTrackSkipped(item.workflowStages)
   const [expanded, setExpanded] = useState(false)

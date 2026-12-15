@@ -35785,6 +35785,7 @@
       "trackingReview": "計測設計レビュー",
       "trackingSkipped": "トラッキングをスキップ済み",
       "trackingVerify": "計測検証",
+      "featureTest": "機能テスト",
       "uiAcceptance": "UI 受け入れ",
       "unconfirmed": "送達を確認できません。再試行する前にコーディネーターのチャットを確認してください。",
       "verify": "検証"
@@ -35836,6 +35837,7 @@
       "overview": "概要を表示",
       "noCodex": "関連する Codex セッションはまだありません。",
       "noDevices": "シミュレーターはまだ関連付けられていません。",
+      "featureTestHint": "PPE で主要なフローと境界条件を確認し、回帰テストを実施します。ビルドと結果を記録してください。",
       "uiHint": "レイアウト、文言、操作をデザインと照合します。",
       "verifyHint": "プロジェクトのチェックを実行し、変更したフローを入口から確認します。",
       "openDelivery": "納品シートを開く",

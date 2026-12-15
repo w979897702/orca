@@ -2,6 +2,7 @@ export const WORK_BOARD_SESSION_METHODS = [
   'workBoard.context',
   'workBoard.create',
   'workBoard.update',
+  'workBoard.resource.add',
   'workBoard.stage.set',
   'workBoard.autoPilot.set',
   'workBoard.delivery.set',

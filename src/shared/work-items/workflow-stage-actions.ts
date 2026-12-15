@@ -1,16 +1,21 @@
 import type { DeliveryScope } from './delivery-scope'
 
 export const stageCollaboration = [
-  '- 派工写明工作树路径、可改目录、共享文件和契约归属、所需验证证据及是否允许提交或推进阶段。',
-  '- 独立只读调研和排查默认可并行。同一工作树不按平台默认并行写入。只有契约已定、目录严格互斥且指定唯一一人负责共享文件、暂存和提交时才可并行写入。',
-  '- worker_done succeeded 只表示任务已执行。主控须阅读本阶段要求的复核和验收结论，确认通过才放行。验收和复验证据注明 commit、工作树状态或实际构建版本。代码或需求变化后按最新版复验受影响部分，不得复用过期构建证据。',
-  '- 独立交叉复核未通过、UI 或埋点验收发现差异或检查失败时，须有本阶段写入授权、明确依据（PRD、Figma、埋点 YAML、契约或既有检查）且不扩大范围，才可带复现条件、期望值、证据和版本交原实现者修复，由原评审或验收方复验。仅验收时只报告。',
-  '- 每阶段最多返工 2 轮（每轮含修改和复验），任务记录写明轮次、版本、复验结论和未解决项。两轮仍未通过或同一问题复发且无新证据时，暂停等用户决定。',
-  '- 遇到方案歧义、关键方案取舍、范围变化、需协助登录时，以及数据库变更、git merge 或 PR 合入前，必须暂停等用户决定。'
+  '- 派工注明工作树路径、可改目录、共享文件和契约归属、验证证据、提交和推进权限。',
+  '- 独立只读任务可并行。同一工作树不按平台默认并行写入，仅当契约已定、目录互斥且指定一人管理共享文件、暂存和提交时可并行写入。',
+  '- worker_done succeeded 仅表示已执行，主控读完复核、验收结论且通过才放行。验收和复验证据注明 commit、工作树状态或构建版本。代码或需求变化时用最新版复验受影响部分。',
+  '- 独立交叉复核未通过、功能测试失败、UI 或埋点验收发现差异或检查失败时，须有本阶段写权限和依据（PRD、Figma、埋点 YAML、契约或既有检查），才可在范围内带复现条件、期望、证据和版本交原实现者修复，原评审或验收方复验。仅验收时只报告。',
+  '- 每阶段最多返工 2 轮，记录轮次、版本、复验结论和遗留项。两轮未过或同一问题复发无新证据时等用户决定。',
+  '- 方案歧义、关键方案取舍、范围变化、需协助登录时，以及数据库变更、git merge 或 PR 合入前暂停等用户决定。'
 ].join('\n')
 
 export const trackingReviewCompletion =
   '提 PR 后保持 in_progress，禁止自动完成。DA review、PR 合入且用户明确确认（含手动完成）后才能标为 done。'
+
+export const registerDesign =
+  '创建或更新飞书技术方案后必须立即运行 `orca work resource add <WORK-ID> --name "<文档标题>" --url "<飞书链接>"`。全栈分别登记客户端和服务端方案。'
+export const featureChecklist =
+  '测试前用 `orca work resource list <WORK-ID>` 查阅关联的 PRD 和技术方案，逐条执行方案中已确认的「验收与走查清单」。用真实构建在真实 PPE 验证核心流程、边界异常和回归影响面，不新增单测。记录构建版本或 commit、逐条通过证据（截图、录屏、抓包或服务端日志）和未通过项。'
 
 export const instructions = {
   prd_design_review: [
@@ -23,12 +28,13 @@ export const instructions = {
   ],
   tech_design: [
     '技术方案',
-    '使用 technical-design 编写方案，核对接口、影响范围和验证路径。遇到关键取舍用 grilling 确认。'
+    `使用 technical-design 编写方案，核对接口、影响范围和验证路径，列出「验收与走查清单」。遇到关键取舍用 grilling 确认。${registerDesign}`
   ],
   implement: [
     '功能开发',
     '按工作区 AGENTS.md 的 code 路由派工，提供已确认的实现范围和验收要点，由实现会话修改代码并完成项目检查。'
   ],
+  feature_test: ['功能测试', featureChecklist],
   ui_acceptance: [
     'UI 验收',
     '按工作区 AGENTS.md 的 ui_acceptance 路由使用 ui-acceptance，对照 PRD 和设计稿验证实际界面的布局、文案与交互，记录截图和结论。'
@@ -68,6 +74,8 @@ const scopedActions: Record<DeliveryScope, Partial<Record<WorkflowStageId, strin
     tracking_review: '一并评审客户端和服务端埋点、服务端下发字段，约定 PPE 路由和双通道联调时点。',
     implement:
       '先在 idl / platform 实现服务端，通过 deploy-man 部署 PPE，冻结 IDL 后再由 Android 和 iOS 接入真实 PPE 联调。必要时先用 orbit-mock 并行开发，验收前必须切回真实 PPE。数据库变更须单独先获用户确认。',
+    feature_test:
+      '确认服务端已通过 deploy-man 部署到真实 PPE 且路由生效。用 Android 和 iOS 双端走通端到端业务流程，对照接口响应和服务端日志核实结果。',
     ui_acceptance: '验收前必须切回真实 PPE，验证 Android 和 iOS 的界面与交互。',
     tracking_verify:
       '确认 PPE 路由后联调两端埋点和服务端下发字段，校验 Firebase 和 Self-Hosted ODS 双通道。',
@@ -90,6 +98,9 @@ export function stageAction(
 ) {
   const action = scopedActions[scope][stage]
   if (scope === 'server') {
+    if (stage === 'feature_test') {
+      return `${featureChecklist}在 PPE 核对接口/RPC 请求与响应、业务状态流转、幂等性、服务端日志、指标和事件，验证 DB 与配置生效情况及回滚预案。`
+    }
     if (stage === 'verify') {
       return serverChecks
     }
@@ -103,6 +114,9 @@ export function stageAction(
     }
   }
   const base = baseAction(stage, mediaPrep, scope !== 'server' && (mobile || scope === 'fullstack'))
+  if (scope === 'client' && stage === 'feature_test') {
+    return `${base}从 orbit-mock 切回真实 PPE，在目标设备或模拟器上验证核心流程、空态、失败重试、状态持久化、权限和受影响的已有功能。${mobile ? 'Android 和 iOS 双端均须走通完整业务流程。' : ''}`
+  }
   if (scope === 'client' && stage === 'tracking_review' && !mobile) {
     return `${base}后端或数仓未就绪的部分标记 [PENDING_SERVER]，冻结客户端串联 ID 与端侧字段。`
   }

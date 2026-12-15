@@ -6,6 +6,7 @@ import {
   type WorkflowStageId
 } from './workflow-stage-actions'
 export type { WorkflowStageId } from './workflow-stage-actions'
+import { workStageResources } from './quick-intake'
 import { normalizeDeliveryScope, scopeBoundary, type DeliveryScope } from './delivery-scope'
 import type { CrossReviewMode, WorkflowPreset } from './workflow-preset'
 
@@ -22,6 +23,7 @@ export const standardMainTrackStages = [
   'prd_design_review',
   'tech_design',
   'implement',
+  'feature_test',
   'ui_acceptance',
   'review_deliver'
 ] as const
@@ -39,7 +41,24 @@ export const autoPilotStageIds = {
   quick_fix: workflowStageIds.quick_fix
 }
 
-export function mainTrackStages(preset: WorkflowPreset): readonly WorkflowStageId[] {
+export function hasLegacyMainTrackWithoutFeatureTest(records?: WorkflowStages): boolean {
+  if (!records || records.feature_test) {
+    return false
+  }
+  return (
+    ['in_progress', 'done', 'skipped'].includes(records.ui_acceptance?.status ?? '') ||
+    ['in_progress', 'done', 'skipped'].includes(records.review_deliver?.status ?? '')
+  )
+}
+
+export function mainTrackStages(
+  preset: WorkflowPreset,
+  records?: WorkflowStages
+): readonly WorkflowStageId[] {
+  if (preset === 'standard' && hasLegacyMainTrackWithoutFeatureTest(records)) {
+    return standardMainTrackStages.filter((id) => id !== 'feature_test')
+  }
+
   return autoPilotStageIds[preset]
 }
 export function trackingTrackStages(preset: WorkflowPreset) {
@@ -72,7 +91,7 @@ export function standardProgress(
 ) {
   const progress = (ids: readonly WorkflowStageId[]) =>
     `${ids.filter((id) => ['done', 'skipped'].includes(records?.[id]?.status ?? 'idle')).length}/${ids.length}`
-  const main = `${feature} ${progress(standardMainTrackStages)}`
+  const main = `${feature} ${progress(mainTrackStages('standard', records))}`
   return scope === 'server' || isTrackingTrackSkipped(records)
     ? main
     : `${main} · ${tracking} ${progress(standardTrackingTrackStages)}`
@@ -92,7 +111,11 @@ export function nextWorkStage(
   if (stages.some((id) => item.workflowStages[id]?.status === 'in_progress')) {
     return undefined
   }
-  const next = stages.find((id) => (item.workflowStages[id]?.status ?? 'idle') === 'idle')
+  const next = stages.find(
+    (id) =>
+      (id !== 'feature_test' || !hasLegacyMainTrackWithoutFeatureTest(item.workflowStages)) &&
+      (item.workflowStages[id]?.status ?? 'idle') === 'idle'
+  )
   return next ? { next } : undefined
 }
 
@@ -117,6 +140,7 @@ type AutoPilotItem = {
   identifier: string
   workflowPreset: WorkflowPreset
   deliveryScope?: DeliveryScope
+  workflowStages?: WorkflowStages
   autoPilotUntil?: WorkflowStageId | null
 }
 
@@ -177,11 +201,12 @@ export function autoPilotInstruction(
       : `自动驾驶至 ${item.autoPilotUntil}（含该阶段）。仅对检查通过的主轨阶段运行 \`orca work stage set ${item.identifier} <stageId> done\`。`,
     `推进前读取 \`orca work get ${item.identifier} --json\` 核对最新目标、交付范围、预设和进度。范围变化时暂停，等用户确认后再调整指令。关闭自动驾驶、Work 已结束或已到达截止阶段时立即停止。按顺序跳过 done 和 skipped，在截止阶段以内将下一阶段标为 in_progress 并执行其指令。阶段顺序与要求如下：`,
     quickFixChecks(item, mobileWorkflow),
-    ...mainTrackStages(item.workflowPreset).map(
-      (id) => `- ${id}：${stageAction(scope, id, mediaPrep, mobileWorkflow)}`
+    ...mainTrackStages(item.workflowPreset, item.workflowStages).map(
+      (id) =>
+        `- ${id}：${stageAction(scope, id, mediaPrep, mobileWorkflow).replace('<WORK-ID>', item.identifier)}`
     ),
     stageCollaboration,
-    '强制刹车红线：复核或验收未通过时不得自动推进到下一阶段。',
+    '强制刹车红线：功能测试、复核或验收未通过时不得自动推进到下一阶段。',
     item.workflowPreset === 'standard' &&
       scope !== 'server' &&
       '进入 review_deliver（复核与交付）前，若埋点子轨既未全部 done，也未标记无埋点（全部 skipped），必须立即暂停等待用户决定。',
@@ -199,7 +224,6 @@ export function workflowStageInstruction(
     description: string
     crossReviewMode: CrossReviewMode
     workspaceId?: string | null
-    workflowStages?: WorkflowStages
   },
   stage: WorkflowStageId,
   workspace?: {
@@ -232,6 +256,7 @@ export function workflowStageInstruction(
         )
       : []
   const body = item.description.trim()
+  const resources = workStageResources(body, workspace?.resources ?? [])
   const managed =
     workspace?.branchName &&
     !item.directDirectory &&
@@ -262,15 +287,17 @@ export function workflowStageInstruction(
     managed && body.length > 1200
       ? `需求摘要：${body.slice(0, 240)}…\n开始前用 orca work get ${item.identifier} --json 或工作区 AGENTS.md 读取最新完整正文。若均不可读，请暂停并请用户提供全文。`
       : body && `需求正文\n${body}`,
-    workspace?.resources?.length &&
-      `资料链接\n${workspace.resources.map((r) => `${r.name} ${r.url}`).join('\n')}`,
+    resources.length && `资料链接\n${resources.map((r) => `${r.name} ${r.url}`).join('\n')}`,
     workspace?.repositories.length &&
       `工作区仓库：${workspace.repositories.map((r) => r.name).join('、')}`,
     `交叉复核：${reviewModeNames[item.crossReviewMode]}（${item.crossReviewMode}）。`,
     !item.autoPilotUntil && `交付范围：${scopeBoundary[scope]}`,
     missing.length &&
       `当前工作区缺少 ${missing.join('、')} 仓库，请先按 manage-work-items 补加并等待 ready 后再修改。`,
-    stageAction(scope, stage, workspace?.hasMediaPrep, mobileWorkflow),
+    stageAction(scope, stage, workspace?.hasMediaPrep, mobileWorkflow).replace(
+      '<WORK-ID>',
+      item.identifier
+    ),
     !item.autoPilotUntil && quickFixChecks(item, mobileWorkflow),
     autoPilotInstruction(item, workspace?.hasMediaPrep, mobileWorkflow) || stageCollaboration,
     stage === 'tracking_review' && scope !== 'server'

@@ -35785,6 +35785,7 @@
       "trackingReview": "Olay izleme incelemesi",
       "trackingSkipped": "İzleme atlandı",
       "trackingVerify": "Olay izleme doğrulaması",
+      "featureTest": "İşlev testi",
       "uiAcceptance": "Arayüz kabulü",
       "unconfirmed": "Teslimat doğrulanmadı. Yeniden denemeden önce koordinatör sohbetini kontrol edin.",
       "verify": "Doğrulama"
@@ -35836,6 +35837,7 @@
       "overview": "Genel bakışı aç",
       "noCodex": "Henüz bağlı bir Codex oturumu yok.",
       "noDevices": "Henüz bağlı bir simülatör yok.",
+      "featureTestHint": "PPE ortamında temel akışları, sınır durumlarını ve regresyonları kontrol edin. Derlemeyi ve sonuçları kaydedin.",
       "uiHint": "Yerleşimi, metinleri ve etkileşimleri tasarımla karşılaştırın.",
       "verifyHint": "Proje kontrollerini çalıştırın ve değişen akışı giriş noktasından başlayarak doğrulayın.",
       "openDelivery": "Teslim formunu aç",

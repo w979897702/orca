@@ -38,7 +38,7 @@ export function WorkWorkflowOptions({
   const t = useMobileTranslation()
   const styles = useUiStyles(workBoardStylesSheet)
   const preset = item.workflowPreset ?? 'standard'
-  const stages = mainTrackStages(preset)
+  const stages = mainTrackStages(preset, item.workflowStages)
   const all: readonly WorkflowStageId[] = workflowStageIds[preset]
   const names = workStageLabels(t, preset)
   const presets = workPresetLabels(t)

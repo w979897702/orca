@@ -35785,6 +35785,7 @@
       "trackingReview": "Tracking review",
       "trackingSkipped": "Tracking skipped",
       "trackingVerify": "Tracking verification",
+      "featureTest": "Feature testing",
       "uiAcceptance": "UI acceptance",
       "unconfirmed": "Delivery is unconfirmed. Check the coordinator chat before retrying.",
       "verify": "Verification"
@@ -36003,6 +36004,7 @@
       "overview": "View overview",
       "noCodex": "No linked Codex sessions yet.",
       "noDevices": "No simulator linked yet.",
+      "featureTestHint": "Verify core flows, edge cases and regressions in PPE. Record the build and results.",
       "uiHint": "Check layout, copy and interactions against the design.",
       "verifyHint": "Run project checks and verify the changed flow from its entry point.",
       "openDelivery": "Open delivery sheet",

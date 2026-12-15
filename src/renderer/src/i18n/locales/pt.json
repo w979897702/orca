@@ -36426,6 +36426,7 @@
       "trackingReview": "Revisão de rastreamento",
       "trackingSkipped": "Rastreamento ignorado",
       "trackingVerify": "Verificação de rastreamento",
+      "featureTest": "Testes funcionais",
       "uiAcceptance": "Aceitação da UI",
       "unconfirmed": "A entrega não foi confirmada. Confira o chat do coordenador antes de tentar novamente.",
       "verify": "Verificação"
@@ -36477,6 +36478,7 @@
       "overview": "Ver visão geral",
       "noCodex": "Nenhuma sessão do Codex vinculada.",
       "noDevices": "Nenhum simulador vinculado.",
+      "featureTestHint": "Verifique os fluxos principais, os casos limite e as regressões no PPE. Registre a versão testada e os resultados.",
       "uiHint": "Compare o layout, os textos e as interações com o design.",
       "verifyHint": "Execute as verificações do projeto e valide o fluxo alterado a partir do ponto de entrada.",
       "openDelivery": "Abrir ficha de entrega",

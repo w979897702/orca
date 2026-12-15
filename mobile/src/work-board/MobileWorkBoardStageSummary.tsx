@@ -26,6 +26,8 @@ export function MobileWorkBoardStageSummary({
     stage === 'review_deliver'
       ? summary?.prUrls?.map((url) => ({ name: url, url }))
       : stage === 'prd_design_review' ||
+          stage === 'tech_design' ||
+          stage === 'feature_test' ||
           stage === 'tracking_review' ||
           stage === 'tracking_implement'
         ? context?.resources
@@ -45,6 +47,24 @@ export function MobileWorkBoardStageSummary({
     'workBoard.panel.trackingHint',
     'Check event names, fields, timing, duplicates and missing events.'
   )
+  function simulators() {
+    return [
+      context?.androidSimulator &&
+        t('workBoard.panel.simulator', '{{platform}} simulator · {{name}}', {
+          platform: 'Android',
+          name: context.androidSimulator
+        }),
+      context?.iosSimulator &&
+        t('workBoard.panel.simulator', '{{platform}} simulator · {{name}}', {
+          platform: 'iOS',
+          name: context.iosSimulator
+        }),
+      context &&
+        !context.androidSimulator &&
+        !context.iosSimulator &&
+        t('workBoard.panel.noDevices', 'No simulator linked yet.')
+    ]
+  }
   function lines() {
     switch (stage) {
       case 'prd_design_review':
@@ -71,22 +91,18 @@ export function MobileWorkBoardStageSummary({
       case 'tracking_implement':
       case 'implement':
         return [repos]
+      case 'feature_test':
+        return [
+          ...(item.deliveryScope === 'server' ? [] : simulators()),
+          repos,
+          t(
+            'workBoard.panel.featureTestHint',
+            'Verify core flows, edge cases and regressions in PPE. Record the build and results.'
+          )
+        ]
       case 'ui_acceptance':
         return [
-          context?.androidSimulator &&
-            t('workBoard.panel.simulator', '{{platform}} simulator · {{name}}', {
-              platform: 'Android',
-              name: context.androidSimulator
-            }),
-          context?.iosSimulator &&
-            t('workBoard.panel.simulator', '{{platform}} simulator · {{name}}', {
-              platform: 'iOS',
-              name: context.iosSimulator
-            }),
-          context &&
-            !context.androidSimulator &&
-            !context.iosSimulator &&
-            t('workBoard.panel.noDevices', 'No simulator linked yet.'),
+          ...simulators(),
           summary?.uiSummary ||
             t('workBoard.panel.uiHint', 'Check layout, copy and interactions against the design.')
         ]

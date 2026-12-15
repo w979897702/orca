@@ -130,7 +130,7 @@ export function WorkBoardStageStrip({
   const [savingPilot, setSavingPilot] = useState(false)
   const readOnly = !!workspace?.archivedAt || item.status === 'done' || item.status === 'canceled'
   const disabled = readOnly || !!pending
-  const stages = mainTrackStages(item.workflowPreset)
+  const stages = mainTrackStages(item.workflowPreset, item.workflowStages)
   const tracking = trackingTrackStages(item.workflowPreset)
   const standard = item.workflowPreset === 'standard'
   const skipped = isTrackingTrackSkipped(item.workflowStages)

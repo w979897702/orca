@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { WorkItemProperties, type WorkPatch } from './WorkItemProperties'
+import { AttachedWorkResources } from './WorkResourceLinks'
 import { WorkDescriptionView, type WorkDescriptionDraft } from './WorkDescriptionView'
 import { WorkBoardDeleteDialog } from './WorkBoardDeleteDialog'
 import { Action, updateBoardItem } from './work-board-actions'
@@ -317,6 +318,10 @@ export function WorkBoardWorkbench({
                       )
                     )}
                   </header>
+                  <AttachedWorkResources
+                    description={item.description}
+                    resources={workspace?.resources}
+                  />
                   {draft && !readOnly ? (
                     <Textarea
                       aria-label={t('workBoard.native.description', 'Description')}

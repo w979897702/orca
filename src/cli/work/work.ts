@@ -89,6 +89,23 @@ async function write(ctx: HandlerContext, create: boolean) {
   )
 }
 
+async function resources(ctx: HandlerContext, action: 'list' | 'add') {
+  const id = required(ctx, 'id')
+  const params =
+    action === 'add' ? { id, name: required(ctx, 'name'), url: required(ctx, 'url') } : { id }
+  const response = await ctx.client.call<{
+    location: 'workspace' | 'description'
+    resources: { name: string; url: string }[]
+  }>(`workBoard.resource.${action}`, params)
+  printResult(response, ctx.json, ({ location, resources }) => {
+    const lines = resources.map(({ name, url }) => `${name}\t${url}`)
+    if (action === 'add') {
+      lines.unshift(location === 'workspace' ? '已保存到工作区' : '已保存到需求正文')
+    }
+    return lines.join('\n') || '暂无资料链接'
+  })
+}
+
 async function addTodo(ctx: HandlerContext) {
   const id = required(ctx, 'id')
   const title = required(ctx, 'title')
@@ -235,6 +252,8 @@ export const WORK_HANDLERS = withWorkUsage({
   'work list': list,
   'work get': (ctx) => read(ctx, 'get'),
   'work context': (ctx) => read(ctx, 'context'),
+  'work resource add': (ctx) => resources(ctx, 'add'),
+  'work resource list': (ctx) => resources(ctx, 'list'),
   'work create': (ctx) => write(ctx, true),
   'work update': (ctx) => write(ctx, false),
   'work autopilot set': setAutoPilot,

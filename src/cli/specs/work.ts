@@ -18,6 +18,20 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['id']
   },
   {
+    path: ['work', 'resource', 'add'],
+    summary: '登记 Work 资料链接，工作区已有同一链接时更新名称',
+    usage: 'orca work resource add <WORK-ID> --name "<文档标题>" --url "<URL>" [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'name', 'url'],
+    positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'resource', 'list'],
+    summary: '列出 Work 正文和工作区中的资料链接',
+    usage: 'orca work resource list <WORK-ID> [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id'],
+    positionalArgs: ['id']
+  },
+  {
     path: ['work', 'create'],
     summary: '创建 Work',
     usage:

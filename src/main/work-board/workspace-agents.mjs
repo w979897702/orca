@@ -1,6 +1,8 @@
 import { normalizeDeliveryScope, scopeBoundary } from '../../shared/work-items/delivery-scope.ts'
 import { defaultRoleRouting, isMobileWorkspace } from '../../shared/work-items/role-routing.ts'
 import {
+  registerDesign,
+  featureChecklist,
   stageCollaboration,
   trackingReviewCompletion
 } from '../../shared/work-items/workflow-stage-actions.ts'
@@ -160,11 +162,11 @@ function render(workspace, deliveryScope, trackingSourcePath) {
     '',
     '## 使用边界',
     '',
-    '- 修改前完整读取适用 `AGENTS.md`（更深目录优先），按任务定位 README 和事实源相关章节；已读且未变内容复用。',
-    '- 派工和首次写入前核对仓库归属及路径。缺仓按 manage-work-items Skill 添加并等待就绪，仅修改当前 Work 返回的 `ready` 工作树。源仓库和其他 Work 只读。',
-    '- 复用已提供的需求、环境和授权；仅信息缺失、明确变化或写入冲突时补读。',
-    '- 合并独立查询，依赖步骤顺序执行；长输出落盘后只读必要片段，截断后缩小查询。长任务有界等待完成再读取结果与失败部分，避免频繁轮询，保留项目强制验证。',
-    '- Workspace 只提供本地上下文，不声明任务角色、文件范围、版本门禁或 Git 交付状态。',
+    '- 修改前读完适用的 AGENTS.md，深层优先。按需查 README 和事实源，复用未变内容。',
+    '- 派工及首次写入前核实仓库和路径。仅改当前 Work 的 ready 工作树，源仓和其他 Work 只读。缺仓按 manage-work-items 添加并等待就绪。',
+    '- 需求、环境和授权仅在缺失、变化或写入冲突时补读。',
+    '- 合并独立查询，依赖步骤串行。长输出落盘，只读必要片段，截断时缩小范围。长任务有界等待，避免频繁轮询，保留强制验证。',
+    '- Workspace 仅提供上下文，不定义角色、文件范围、版本门禁或 Git 交付状态。',
     '',
     repositoryDeliveryPolicy(),
     AGENTS_END_MARKER
@@ -173,9 +175,9 @@ function render(workspace, deliveryScope, trackingSourcePath) {
 
 const crossReview = {
   auto: {
-    label: '按需（有效改动 ≥ 500 行或高风险触发）',
+    label: '按需',
     instruction:
-      '提 PR 或合入前主控核对 diff 和验证结果。业务代码增删合计达到 500 行（排除测试和文档），或涉及数据库变更、鉴权/权限边界、跨端协议契约、核心状态流转，须独立复核。'
+      '提 PR 或合入前主控查 diff 和验证结果。业务代码增删达到 500 行（不计测试和文档），或涉及数据库变更、鉴权和权限边界、跨端协议、核心状态流转，须独立复核。'
   },
   required: {
     label: '必做（提 PR/合入前须独立复核）',
@@ -204,7 +206,7 @@ function roleTable(routes) {
   return [
     '## 角色派工速查',
     '',
-    '主控按 orchestration 用 `worker-start --worktree current --keep-open` 加下表参数派工，`--task-title` 用「前缀｜任务名」。路由相同时主控可直接做设计和 UI 验收，独立复核另开只读会话。',
+    '子会话仅在派工范围内工作。主控用 orchestration 的 `worker-start --worktree current --keep-open` 和下表参数派工，`--task-title` 为「前缀｜任务名」。同路由可自做设计和 UI 验收，独立复核另开只读会话。',
     '',
     '| 角色 | 派工参数 | 标题前缀 |',
     '| --- | --- | --- |',
@@ -223,13 +225,13 @@ function roleTable(routes) {
 }
 
 const standardWorkflow = [
-  '- 功能主轨从 PRD / 设计评审、技术方案、开发、UI 验收到复核与交付。',
+  '- 功能主轨从 PRD / 设计评审、技术方案、功能开发、功能测试、UI 验收到复核与交付。',
   `- 埋点子轨含评审（tracking_review）、开发、验收。${trackingReviewCompletion}`,
-  '- 定稿 YAML 和页面或入口就绪即可派 code 接线，无需等功能完成。review_deliver 前埋点须全部 done 或无埋点全部 skipped，否则先补齐或由用户明确确认后补。',
-  '- 主控先明确目标、范围、取舍、业务规则、接口、状态与验收条件。UI 先由设计角色说明页面、状态、操作结果与验收点，可引用定稿，小改一句话即可。能独立实施才拆分，派工写明平台、入口、设计依据和验收标准。',
-  '- 默认每仓一个功能分支和 PR，主控用完整构建端到端验收，全通过才报交付。分批合入前列明已交付和未完成范围，请用户确认。',
-  '- UI 验收按方案审代码，按仓库规范和 ui-acceptance 核对实际布局、文案与交互。派工给 Skill 路径，回传设备、构建、截图、差异和未覆盖项。',
-  '- 埋点验收单独核对事件、字段、顺序、漏报和重复，按需用 Orbit 抓包。与 UI 验收分派，回传证据和复现步骤。主控汇总，用户确认最终验收。'
+  '- 定稿 YAML 和页面或入口就绪即可派 code 接线。review_deliver 前埋点须全部 done，无埋点全部 skipped，否则先补齐或请用户明确同意后补。',
+  '- 主控明确目标、范围、取舍、规则、接口、状态和验收条件。UI 设计先说明页面、状态、操作结果和验收点，可引用定稿或一句话说明小改。只拆可独立实施的任务，注明平台、入口、设计依据和验收标准。',
+  '- 每仓默认一个功能分支和 PR。主控用完整构建做端到端验收，通过后交付。分批合入前列明已交付和剩余范围，请用户确认。',
+  '- UI 验收按方案审代码，按仓库规范和 ui-acceptance 查布局、文案与交互。派工给 Skill 路径，回传设备、构建、截图、差异和未测项。',
+  '- 埋点单独派工核对事件、字段、顺序、漏报和重复，按需用 Orbit 抓包，回传证据和复现步骤。主控汇总，用户确认验收。'
 ]
 
 function renderWorkItem(item, routes, workspace) {
@@ -252,33 +254,36 @@ function renderWorkItem(item, routes, workspace) {
     `- 标题：${inline(item.title)}`,
     `- 场景预设：${quickFix ? '日常小改（quick_fix）' : '标准需求（standard）'}`,
     `- 交叉复核：${review.label}`,
-    '- 按用户要求管理工作项，遵循 manage-work-items Skill。',
+    '- 按用户要求和 manage-work-items 管理工作项。',
     '',
     '## 交付范围与修改边界',
     '',
     scopeBoundary[scope],
     '',
-    '## 工作项协作',
-    '',
-    '工作区主控负责派工和验收，子会话限于派工范围。',
-    '',
     ...roleTable(routes),
     '',
-    '所有业务和 UI 代码改动都派给代码实现角色，模型不可用时回报阻塞。',
+    '业务与 UI 代码均派 code，模型不可用时报阻塞。',
     ...(quickFix
       ? [
           '- 本 Work 为**日常小改直跑模式**。跳过前置方案拍板和逐轮访谈，直接派工实现并验证。范围扩大、影响共享契约或遇到关键取舍时暂停并请用户确认。'
         ]
       : server
-        ? ['- 用服务端日志、指标和事件核对 PPE 联调结果，无端侧改动时可跳过 UI 与客户端埋点验收。']
+        ? [
+            '- 功能测试（feature_test）须在 PPE 验证接口、日志、指标、事件和回滚预案。无端侧改动时仅可跳过 UI 验收与客户端埋点。'
+          ]
         : standardWorkflow),
+    ...(!quickFix && !item.autoPilotUntil
+      ? [`- ${registerDesign}`, `- 功能测试：${featureChecklist}`].map((line) =>
+          line.replace('<WORK-ID>', item.identifier)
+        )
+      : []),
     ...(!item.autoPilotUntil && checks ? [checks] : []),
     ...(server ? [] : ['- Web（含 Paramia 官网、分享 H5）优先用 `mobile-web`。']),
     '- 用户指定仓库优先。',
     `- 交叉复核：${review.instruction}`,
     ...(item.crossReviewMode === 'off'
       ? []
-      : ['- 需要独立复核时，使用「代码复核｜任务名」派独立复核角色对照需求与 diff 检查。']),
+      : ['- 独立复核派「代码复核｜任务名」只读对照需求和 diff。']),
     '',
     item.autoPilotUntil
       ? autoPilotInstruction(item, hasMediaPrep(workspace), mobile)

@@ -4,6 +4,8 @@ import { openWorkBoard } from './work-board-service.mjs'
 import { answerWorkBoardPort, callWorkBoardPort } from './work-board-worker-port.mjs'
 
 const operations = new Set([
+  'resource.add',
+  'resource.list',
   'docWatch.get',
   'docWatch.ack',
   'docWatch.setMuted',

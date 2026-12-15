@@ -14,7 +14,8 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   ...LAZY_HOST_RPC_METHOD_GROUPS,
   group(
     ['workBoard.'],
-    async () => (await import('./work-board/work-board-methods')).WORK_BOARD_METHODS
+    async () => (await import('./work-board/work-board-methods')).WORK_BOARD_METHODS,
+    { streamingNames: ['workBoard.resource.subscribe'] }
   ),
   group(['ssh.'], async () => (await import('./ssh/ssh')).SSH_METHODS),
   group(['plugins.'], async () => {

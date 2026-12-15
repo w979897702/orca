@@ -2,11 +2,11 @@ import type { WorkFinishBlocker } from '../../../../shared/work-items/work-finis
 import { WorkBoardFinishCheck } from './WorkBoardFinishCheck'
 import { WorkBoardStageActions } from './WorkBoardStageActions'
 import { CheckDocumentUpdates } from './WorkBoardDocWatchBanner'
-import { ExternalLink, MessageSquare, X } from 'lucide-react'
+import { MessageSquare, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
+import { ResourceLink, WorkResourceLinks } from './WorkResourceLinks'
 import { workStageResources } from '../../../../shared/work-items/quick-intake'
 import type {
   WorkflowStageId,
@@ -30,24 +30,6 @@ export type StagePanelContext = {
   ) => void
 }
 
-function ResourceLink({ url, label, primary }: { url: string; label: string; primary?: boolean }) {
-  return (
-    <a
-      href={url}
-      title={url}
-      className="inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-1 text-xs hover:bg-accent hover:underline data-[primary=true]:bg-secondary data-[primary=true]:font-medium"
-      data-primary={primary}
-      onClick={(event) => {
-        event.preventDefault()
-        void openSystemHttpLink(url)
-      }}
-    >
-      <span className="truncate">{label}</span>
-      <ExternalLink aria-hidden className="size-3 shrink-0" />
-    </a>
-  )
-}
-
 function StageContent({
   blockers,
   item,
@@ -64,6 +46,40 @@ function StageContent({
   const preview = (
     <p className="line-clamp-2 whitespace-pre-line">{item.description.trim() || item.title}</p>
   )
+  function simulators() {
+    return workspace?.androidSimulator || workspace?.iosSimulator ? (
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ['Android', workspace.androidSimulator],
+            ['iOS', workspace.iosSimulator]
+          ] as const
+        ).map(
+          ([platform, name]) =>
+            name && (
+              <Badge key={platform} variant="compactOutline">
+                {t('workBoard.panel.simulator', '{{platform}} simulator · {{name}}', {
+                  platform,
+                  name
+                })}
+              </Badge>
+            )
+        )}
+      </div>
+    ) : (
+      <div className="flex flex-wrap items-center gap-2">
+        <span>{t('workBoard.panel.noDevices', 'No simulator linked yet.')}</span>
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={readOnly}
+          onClick={() => openDetails('overview', 'simulators')}
+        >
+          {t('workBoard.native.bindSimulator', 'Bind simulator')}
+        </Button>
+      </div>
+    )
+  }
   switch (stage) {
     case 'prd_design_review':
     case 'tracking_implement':
@@ -73,20 +89,7 @@ function StageContent({
         <>
           <div className="flex flex-wrap items-center gap-1.5">
             {resources.length ? (
-              resources.map(({ name, url, primary }) => (
-                <ResourceLink
-                  key={url}
-                  url={url}
-                  primary={primary}
-                  label={
-                    name === '飞书文档'
-                      ? t('workBoard.intake.feishu', 'Feishu document')
-                      : name === 'Figma 设计稿'
-                        ? t('workBoard.intake.figma', 'Figma design')
-                        : name
-                  }
-                />
-              ))
+              <WorkResourceLinks resources={resources} />
             ) : (
               <>
                 <span>{t('workBoard.panel.noLinks', 'No PRD or Figma links yet.')}</span>
@@ -177,41 +180,23 @@ function StageContent({
           </div>
         </>
       )
+    case 'feature_test':
+      return (
+        <>
+          {item.deliveryScope !== 'server' && simulators()}
+          <WorkRepositoryStatusList item={item} workspace={workspace} showPaths />
+          <p>
+            {t(
+              'workBoard.panel.featureTestHint',
+              'Verify core flows, edge cases and regressions in PPE. Record the build and results.'
+            )}
+          </p>
+        </>
+      )
     case 'ui_acceptance':
       return (
         <>
-          {workspace?.androidSimulator || workspace?.iosSimulator ? (
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  ['Android', workspace.androidSimulator],
-                  ['iOS', workspace.iosSimulator]
-                ] as const
-              ).map(
-                ([platform, name]) =>
-                  name && (
-                    <Badge key={platform} variant="compactOutline">
-                      {t('workBoard.panel.simulator', '{{platform}} simulator · {{name}}', {
-                        platform,
-                        name
-                      })}
-                    </Badge>
-                  )
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <span>{t('workBoard.panel.noDevices', 'No simulator linked yet.')}</span>
-              <Button
-                size="xs"
-                variant="outline"
-                disabled={readOnly}
-                onClick={() => openDetails('overview', 'simulators')}
-              >
-                {t('workBoard.native.bindSimulator', 'Bind simulator')}
-              </Button>
-            </div>
-          )}
+          {simulators()}
           <p>
             {summary?.uiSummary ||
               t(
@@ -322,14 +307,13 @@ export function WorkBoardStagePanel({
         </Button>
       </header>
       <div className="scrollbar-sleek grid min-h-0 gap-1.5 overflow-y-auto [overflow-wrap:anywhere]">
-        {['ui_acceptance', 'tech_design'].includes(stage) && (
-          <div className="flex flex-wrap gap-1">
-            {workStageResources(item.description, context.workspace?.resources ?? [])
-              .filter((r) => r.primary)
-              .map((r) => (
-                <ResourceLink key={r.url} url={r.url} label={r.name} />
-              ))}
-          </div>
+        {['ui_acceptance', 'tech_design', 'feature_test'].includes(stage) && (
+          <WorkResourceLinks
+            resources={workStageResources(
+              item.description,
+              context.workspace?.resources ?? []
+            ).filter((r) => stage !== 'ui_acceptance' || r.primary)}
+          />
         )}
         <StageContent readOnly={readOnly} item={item} stage={stage} {...context} />
       </div>
