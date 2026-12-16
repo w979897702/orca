@@ -17,6 +17,8 @@ export const deviceHandoff =
 export const trackingReviewCompletion =
   '提 PR 后保持 in_progress，禁止自动完成。DA review、PR 合入且用户明确确认（含手动完成）后才能标为 done。'
 
+const designWikiCheck =
+  '设计前按 work-wiki Skill 只读查阅相关历史主题页和跨仓契约，避免与既有约束冲突（未命中跳过，以最新代码和事实源为准）。'
 export const registerDesign =
   '创建或更新飞书技术方案后必须立即运行 `orca work resource add <WORK-ID> --name "<文档标题>" --url "<飞书链接>"`。全栈分别登记客户端和服务端方案。'
 export const featureChecklist =
@@ -25,7 +27,7 @@ export const featureChecklist =
 export const instructions = {
   prd_design_review: [
     'PRD / 设计评审',
-    '使用 review-prd 核对 PRD、设计稿、已有实现和验收条件。需要产品决定的取舍用 grilling 逐项确认。'
+    '评审前按 work-wiki Skill 只读检索 `chenhai-work-wiki/wiki/index.md`，核对相关历史业务决策、跨仓边界和避坑点（未命中跳过，冲突时以最新代码和本次 PRD 为准）。使用 review-prd 核对 PRD、设计稿、已有实现和验收条件。需要产品决定的取舍用 grilling 逐项确认。'
   ],
   tracking_review: [
     '埋点评审',
@@ -33,7 +35,7 @@ export const instructions = {
   ],
   tech_design: [
     '技术方案',
-    `使用 technical-design 编写方案，核对接口、影响范围和验证路径，列出「验收与走查清单」。遇到关键取舍用 grilling 确认。${registerDesign}`
+    `${designWikiCheck}使用 technical-design 编写方案，核对接口、影响范围和验证路径，列出「验收与走查清单」。遇到关键取舍用 grilling 确认。${registerDesign}`
   ],
   implement: [
     '功能开发',
@@ -91,8 +93,7 @@ const scopedActions: Record<DeliveryScope, Partial<Record<WorkflowStageId, strin
       '客户端和服务端 PR 均须齐备，写明服务端先上线、兼容旧版客户端、再发布新版客户端的顺序。'
   },
   custom: {
-    tech_design:
-      '按当前 Work 关联仓库的架构与规范编写技术方案，明确改动范围、接口或配置影响与验收走查清单，完成后登记飞书方案链接。',
+    tech_design: `${designWikiCheck}按当前 Work 关联仓库的架构与规范编写技术方案，明确改动范围、接口或配置影响与验收走查清单，完成后登记飞书方案链接。`,
     implement: '仅修改当前 Work 关联仓库内的代码并完成对应项目的检查与构建，不跨仓修改未关联仓库。',
     feature_test:
       '基于当前 Work 关联仓库的真实运行环境，逐条执行《技术方案》已确认的验收与走查清单，覆盖核心功能、边界异常与回归影响面，记录版本与验证结果。',

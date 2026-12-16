@@ -11,6 +11,8 @@ description: 使用 Orca 读取工作项、准备专属仓库和领取设备。�
 
 复用当前会话已提供的需求、环境和授权。缺少工作项或 Workspace 信息时运行 `ORCA work get WORK-12 --json`。需要补读需求或执行状态时运行 `ORCA work context WORK-12 --json`。
 
+评审 PRD 或设计技术方案前，按需用 `work-wiki` 只读核对历史决策和避坑点。
+
 ## 登记和查询资料
 
 - 创建或更新飞书技术方案后，立即运行 `ORCA work resource add WORK-12 --name "<文档标题>" --url "<飞书链接>" --json`。全栈需求的客户端、服务端方案分别登记。
