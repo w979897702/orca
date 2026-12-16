@@ -104,15 +104,29 @@ export function workStageResources(description: string, attached: { name: string
   return [...byUrl.values()].sort((a, b) => Number(b.primary) - Number(a.primary))
 }
 
+export function isTechSpecTitle(name: string) {
+  return (
+    !/\bPRD\b/i.test(name) &&
+    /技术方案|技术设计|\btech(?:nical)?[\s_-]+(?:spec(?:ification)?s?|design)\b/i.test(name)
+  )
+}
+
 export function extractWatchableWorkDocs(
   description: string,
-  resources: { name: string; url: string }[] = []
+  resources: { name: string; url: string; kind?: string }[] = []
 ) {
+  const kinds = new Map(resources.map(({ url, kind }) => [new URL(url).href, kind]))
+  const excluded = new Set<string>()
   const docs = new Map<
     string,
     Pick<DocWatchEntry, 'url' | 'name' | 'kind' | 'fileKey' | 'nodeId'>
   >()
-  for (const { url, name } of workStageResources(description, resources)) {
+  // 仅监听时识别正文的 Markdown 标签，保留展示用的原始资料。
+  const labelled = description.replace(
+    /\[([^\]\n]+)\]\(<?(https?:\/\/[^\s)>]+)>?\)/gi,
+    '\n$1：$2\n'
+  )
+  for (const { url, name } of workStageResources(labelled, resources)) {
     const parsed = new URL(url)
     if (!/^https?:$/.test(parsed.protocol) || parsed.username || parsed.password || parsed.port) {
       continue
@@ -124,6 +138,10 @@ export function extractWatchableWorkDocs(
         continue
       }
       const canonical = `https://${parsed.hostname}/${token[1]}/${token[2]}`
+      const kind = kinds.get(parsed.href)
+      if (kind === 'tech_spec' || (!kind && isTechSpecTitle(name))) {
+        excluded.add(canonical)
+      }
       docs.set(canonical, { name, url: canonical, kind: 'feishu' })
     } else if (/(^|\.)figma\.com$/.test(parsed.hostname)) {
       const fileKey = path.match(
@@ -140,5 +158,5 @@ export function extractWatchableWorkDocs(
       docs.set(canonical, { name, url: canonical, kind: 'figma', fileKey, nodeId })
     }
   }
-  return [...docs.values()]
+  return [...docs.values()].filter((doc) => !excluded.has(doc.url))
 }

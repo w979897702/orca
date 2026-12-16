@@ -1,4 +1,4 @@
-import { extractWatchableWorkDocs } from '../../shared/work-items/quick-intake.ts'
+import { extractWatchableWorkDocs, isTechSpecTitle } from '../../shared/work-items/quick-intake.ts'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -95,6 +95,10 @@ function reasons(entry, latest) {
   ]
 }
 
+function resolvedTechSpec(target, title) {
+  return target.kind === 'feishu' && target.name === '飞书文档' && isTechSpecTitle(title)
+}
+
 export class DocWatchService {
   queue = Promise.resolve()
   backoffUntil = 0
@@ -108,8 +112,23 @@ export class DocWatchService {
       ? docWatchSnapshot.parse(JSON.parse(readFileSync(this.file, 'utf8')))
       : { entries: [] })
   }
-  get() {
-    return structuredClone(this.state)
+  currentEntries(docs, { keepTitleCache = false } = {}) {
+    const key = (e) => JSON.stringify([e.workId, e.url])
+    const targets = new Map(docs.map((doc) => [key(doc), doc]))
+    return this.state.entries.flatMap((entry) => {
+      const target = targets.get(key(entry))
+      if (!target) {
+        return []
+      }
+      if (resolvedTechSpec(target, entry.name)) {
+        // 保留裸链的标题，避免下次轮询重新请求已排除的文档。
+        return keepTitleCache ? [{ ...entry, hasUpdate: false, reasons: [] }] : []
+      }
+      return [entry]
+    })
+  }
+  get(items, getWorkspace) {
+    return structuredClone({ entries: this.currentEntries(this.targets(items, getWorkspace)) })
   }
   save(entries) {
     const state = { entries }
@@ -160,9 +179,7 @@ export class DocWatchService {
   }
   async scan({ targets, force }) {
     const docs = this.targets()
-    const key = (e) => JSON.stringify([e.workId, e.url])
-    const keys = new Set(docs.map(key))
-    this.save(this.state.entries.filter((e) => keys.has(key(e))))
+    this.save(this.currentEntries(docs, { keepTitleCache: true }))
     const metadata = new Map(),
       nodes = new Map()
     let lark, figmaCli
@@ -174,6 +191,7 @@ export class DocWatchService {
       const old = this.state.entries.find(match)
       if (
         old?.muted ||
+        (old && resolvedTechSpec(target, old.name)) ||
         (!force && old?.unsupported) ||
         (!force && Date.now() - Date.parse(old?.checkedAt) < cooldown)
       ) {
@@ -244,6 +262,10 @@ export class DocWatchService {
         }
         patch = { error: message }
       }
+      if (resolvedTechSpec(target, patch.name ?? entry.name)) {
+        patch.hasUpdate = false
+        patch.reasons = []
+      }
       const current = this.state.entries.find(match)
       this.save([
         ...this.state.entries.filter((e) => !match(e)),
@@ -264,15 +286,16 @@ export class DocWatchService {
 }
 
 export function createDocWatch(userData, workItems, store) {
-  return new DocWatchService(path.join(userData, 'work-board'), () =>
-    workItems
-      .getSnapshot()
-      .items.filter((item) => !['done', 'canceled'].includes(item.status))
-      .flatMap((item) =>
-        extractWatchableWorkDocs(
-          item.description,
-          item.workspaceId ? store.getWorkspace(item.workspaceId)?.resources : []
-        ).map((doc) => ({ ...doc, workId: item.id }))
-      )
+  return new DocWatchService(
+    path.join(userData, 'work-board'),
+    (items = workItems.getSnapshot().items, getWorkspace = (id) => store.getWorkspace(id)) =>
+      items
+        .filter((item) => !['done', 'canceled'].includes(item.status))
+        .flatMap((item) =>
+          extractWatchableWorkDocs(
+            item.description,
+            item.workspaceId ? getWorkspace(item.workspaceId)?.resources : []
+          ).map((doc) => ({ ...doc, workId: item.id }))
+        )
   )
 }

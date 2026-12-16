@@ -230,7 +230,7 @@ export async function openWorkBoard(
   ) {
     const directories = boundDirectories()
     const matchingRows = await indexWorkspacePaths(rows, directories)
-    const running = workBoardRunning(rows, new Set(directories.flatMap(matchingRows)))
+    const running = await workBoardRunning(rows, new Set(directories.flatMap(matchingRows)), host)
     const states = new Map()
     const decorated = []
     for (const entry of git.decorate(inputItems, spaces)) {
@@ -254,7 +254,7 @@ export async function openWorkBoard(
       const { workspaceRunning, waitingPrompts, linkedWorkers } = running(
         matching,
         item.orcaSessions,
-        !['done', 'canceled'].includes(item.status)
+        !workspace?.archivedAt && !['done', 'canceled'].includes(item.status)
       )
       if (matching.length || workspaceRunning) {
         states.set(item.workspaceId, workspaceRunning)

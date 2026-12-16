@@ -135,7 +135,7 @@ function render(workspace, deliveryScope, trackingSourcePath) {
     const agentsPath = path.join(repository.worktreePath, 'AGENTS.md')
     const agents = existsSync(agentsPath)
       ? `[${relative}/AGENTS.md](./${relative}/AGENTS.md)`
-      : '未找到仓库根 `AGENTS.md`'
+      : '仓库根无 `AGENTS.md`'
     return `- **${inline(repository.name)}**：目录 \`${relative}\`，基准分支 \`${inline(repository.baseBranch)}\`，工作分支 \`${inline(repository.branchName || workspace.branchName)}\`，状态 \`${inline(repository.status)}\`，规则 ${agents}。`
   })
   const resources = workspace.resources.map(
@@ -143,12 +143,10 @@ function render(workspace, deliveryScope, trackingSourcePath) {
   )
   return [
     AGENTS_START_MARKER,
-    '# Codex Task Center Workspace',
+    `# 工作区 ${inline(workspace.name)}（\`${inline(workspace.id)}\`）`,
     '',
-    `- 名称：${inline(workspace.name)}`,
-    `- ID：\`${inline(workspace.id)}\``,
     `- 路径：\`${inline(workspace.workspacePath)}\``,
-    `- 默认工作分支：\`${inline(workspace.branchName)}\``,
+    `- 默认分支：\`${inline(workspace.branchName)}\``,
     '',
     '## 仓库规则',
     '',
@@ -163,10 +161,11 @@ function render(workspace, deliveryScope, trackingSourcePath) {
     '## 使用边界',
     '',
     '- AGENTS.md 深层优先，按需查 README 和事实源，复用未变内容。',
-    '- 派工和首次写入前核对路径。仅改本 Work 的 ready 工作树，源仓和其他 Work 只读。缺仓先补齐并等就绪。',
-    '- 需求、环境和授权仅在缺失、变化或写入冲突时补读。',
+    '- 派工和首次写入前核对路径。源仓库（如 `~/Desktop/code/<repo>`）和其他 Work 只读，严禁切分支或改代码。',
+    '- 缺仓先用 `orca work repo list <WORK> --full --json` 查 ID，用 `orca work repo add <WORK> --repository-id <ID> --json` 领取专属工作树。`ready` 后仅在本 Work 返回的 `worktreePath` 内修改。',
+    '- 仅缺失、变化或写冲突时补读需求、环境和授权。',
     '- 合并独立查询，依赖串行。长输出落盘，截断则缩小范围。限时等待，避免频繁轮询，保留强制验证。',
-    '- Workspace 仅供参考，不定义角色、文件范围、版本门禁或 Git 交付状态。',
+    '- 工作区信息不决定角色、文件范围、版本门禁或 Git 交付状态。',
     '',
     repositoryDeliveryPolicy(),
     AGENTS_END_MARKER
@@ -177,7 +176,7 @@ const crossReview = {
   auto: {
     label: '按需',
     instruction:
-      '提 PR 或合入前核对 diff 摘要和验证结果。业务增删达到 500 行（不计测试和文档）或涉及数据库变更、鉴权、权限边界、跨端协议、核心状态流转，须独立复核。'
+      '提 PR 或合入前核对 diff 摘要及验证结果。业务增删达到 500 行（不计测试、文档）或涉及数据库变更、鉴权、权限边界、跨端协议、核心状态流转须独立复核。'
   },
   required: {
     label: '必做（提 PR/合入前须独立复核）',
@@ -189,13 +188,13 @@ const crossReview = {
   }
 }
 
-const roleLabels = {
-  coordinator: ['主控协调', '主控协调'],
-  code: ['代码实现', '代码改动 / UI 改动'],
-  ui_design: ['UI 方案与设计评审', '设计评审'],
-  ui_acceptance: ['UI 验收与评审', 'UI 验收 / UI 评审'],
-  tracking_verify: ['埋点核对与验收', '埋点验收'],
-  code_review: ['独立交叉复核', '代码复核']
+const roleTitles = {
+  coordinator: '主控协调',
+  code: '代码改动 / UI 改动',
+  ui_design: '设计评审',
+  ui_acceptance: 'UI 验收 / UI 评审',
+  tracking_verify: '埋点验收',
+  code_review: '代码复核'
 }
 
 function cliValue(value) {
@@ -206,13 +205,13 @@ function roleTable(routes) {
   return [
     '## 按 manage-work-items 派工',
     '',
-    '主控理解目标后，几秒内用 5–15 行要点派工，立即交还对话。最多用 1–2 步核查单文件或状态，收到结论再决策汇总。长篇 Spec 或方案、批量审文件或截图、超过 10 秒的命令（含 commit、push、构建、打包、排查）一律派子会话或子代理后台执行。',
+    '主控几秒内用 5–15 行派工即交还对话，仅用 1–2 步查单文件或状态，收到结论再决策汇总。长方案、批量审文件或截图、超 10 秒命令（含 commit、push、构建、打包、排查）均派后台执行。',
     '',
-    '子会话限派工范围。用 orchestration 的 `worker-start --worktree current --keep-open` 加下表参数，`--task-title` 用「前缀｜任务名」。',
+    '子会话限派工范围。用 orchestration `worker-start --worktree current --keep-open` 加下表参数及 `--task-title "前缀｜任务名"`。',
     '',
-    '| 角色 | 派工参数 | 标题前缀 |',
-    '| --- | --- | --- |',
-    ...Object.entries(roleLabels).map(([role, [label, title]]) => {
+    '| 标题前缀（角色） | 派工参数 |',
+    '| --- | --- |',
+    ...Object.entries(roleTitles).map(([role, title]) => {
       const { agent, model, effort } = routes[role]
       const flags = [`--agent ${cliValue(agent)}`]
       if (model || effort) {
@@ -221,7 +220,7 @@ function roleTable(routes) {
       if (effort) {
         flags.push(`--effort ${cliValue(effort)}`)
       }
-      return `| ${label}（${role}） | \`${flags.join(' ').replaceAll('|', '\\|')}\` | ${title} |`
+      return `| ${title}（${role}） | \`${flags.join(' ').replaceAll('|', '\\|')}\` |`
     })
   ]
 }
@@ -229,11 +228,11 @@ function roleTable(routes) {
 const standardWorkflow = [
   '- 主轨依次为 PRD/设计评审、技术方案、开发、功能测试、UI 验收、复核交付。',
   `- 埋点子轨含评审（tracking_review）、开发、验收。${trackingReviewCompletion}`,
-  '- YAML 定稿且页面或入口就绪即派 code 接线。review_deliver 前埋点须全 done，无埋点全 skipped，否则补齐或请用户明确同意后补。',
-  '- 只拆独立任务，注明平台、入口、范围、取舍、规则、接口和验收标准。UI 先给设计依据、页面状态、操作结果和验收点，可引用定稿，小改一句话。',
-  '- 每仓默认一个功能分支和 PR。派工用完整构建做端到端验收，通过才交付。分批合入前请用户确认已交付和剩余范围。',
-  '- UI 派工附 ui-acceptance 路径。对照方案审代码，按仓库规范和 Skill 查布局、文案、交互，回传设备、构建、截图、差异和未测项。',
-  '- 埋点单独派工，核对事件、字段、顺序、漏报和重复，按需用 Orbit 抓包。回传证据和复现步骤，用户确认验收。'
+  '- YAML 定稿且页面或入口就绪即派 code 接线。review_deliver 前埋点全 done，无埋点全 skipped，否则补齐或经用户明确同意后补。',
+  '- 只拆独立任务，写清平台、入口、范围、取舍、规则、接口和验收标准。UI 先给依据、页面状态、操作结果和验收点，可引定稿，小改一句话。',
+  '- 默认每仓一分支一 PR。完整构建端到端验收通过才交付。分批合入前请用户确认已交付及剩余范围。',
+  '- UI 附 ui-acceptance 路径。按方案审代码，按仓库规范和 Skill 查布局、文案、交互，报设备、构建、截图、差异和未测项。',
+  '- 埋点单独派工，查事件、字段、顺序、漏报和重复，按需用 Orbit 抓包，交证据和复现步骤供用户验收。'
 ]
 
 function customWorkflow(item, mobile) {
@@ -265,10 +264,8 @@ function renderWorkItem(item, routes, workspace) {
   )
   return [
     WORK_ITEM_START_MARKER,
-    '# 当前 Work Item',
+    `# ${inline(item.identifier)} ${inline(item.title)}`,
     '',
-    `- 编号：${inline(item.identifier)}`,
-    `- 标题：${inline(item.title)}`,
     `- 场景预设：${quickFix ? '日常小改（quick_fix）' : '标准需求（standard）'}`,
     `- 交叉复核：${review.label}`,
     '',
@@ -299,9 +296,7 @@ function renderWorkItem(item, routes, workspace) {
     ...(!item.autoPilotUntil && checks ? [checks] : []),
     ...(server || custom ? [] : ['- Web（含 Paramia 官网、分享 H5）优先用 `mobile-web`。']),
     `- 交叉复核：${review.instruction}`,
-    ...(item.crossReviewMode === 'off'
-      ? []
-      : ['- 独立复核另派「代码复核｜任务名」只读对照需求和 diff。']),
+    ...(item.crossReviewMode === 'off' ? [] : ['- 另派「代码复核｜任务名」只读对照需求和 diff。']),
     '',
     item.autoPilotUntil
       ? autoPilotInstruction(item, hasMediaPrep(workspace), mobile, workspace.repositories)

@@ -89,6 +89,7 @@ const host = {
   focusSimulatorWindow: (key, devices) => hostCall('focusSimulatorWindow', key, devices),
   getWorktreePs: (...args) => hostCall('getWorktreePs', ...args),
   getChatActivityTimes: (sessions) => hostCall('getChatActivityTimes', sessions),
+  listRestartPrompts: () => hostCall('listRestartPrompts'),
   listWorkspaceSessions: (id) => hostCall('listWorkspaceSessions', id),
   listVisibleRepos: () => hostCall('listVisibleRepos'),
   deleteProjectHostSetup: (...args) => hostCall('deleteProjectHostSetup', ...args),

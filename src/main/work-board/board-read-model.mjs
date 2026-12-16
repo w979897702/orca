@@ -32,8 +32,7 @@ export function createBoardReader({
       .get()
     return `${generation}:${writes}:${external}`
   }
-  async function hydrate(selected, hostRows) {
-    const spaces = boardSpaces(items.db, selected)
+  async function hydrate(selected, hostRows, spaces = boardSpaces(items.db, selected)) {
     const [projected, checked] = await Promise.all([
       display(selected, hostRows, true, spaces),
       inspectBoardSpaces(spaces)
@@ -52,7 +51,8 @@ export function createBoardReader({
       .map((i) => i.id)
     const selected = boardItems(items, ids)
     const hostRows = await rows()
-    const result = await hydrate(selected, hostRows)
+    const spaces = boardSpaces(items.db, selected)
+    const result = await hydrate(selected, hostRows, spaces)
     return {
       ...result,
       snapshot: { ...snapshot, ...preferences },
@@ -61,7 +61,7 @@ export function createBoardReader({
       settings: workspaces.getSettings(),
       sources: {
         pr: source(() => pr.get()),
-        docWatch: source(() => docWatch.get()),
+        docWatch: source(() => docWatch.get(selected, (id) => spaces.get(id))),
         calendar: source(() => calendar.get()),
         schedule: source(() => schedule.get(snapshot.items))
       }

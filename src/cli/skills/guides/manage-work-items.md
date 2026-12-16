@@ -19,8 +19,10 @@ description: 使用 Orca 读取工作项、准备专属仓库和领取设备。�
 
 ## 准备仓库
 
+源仓库原目录（如 `~/Desktop/code/<repo>`）和其他 Work 只读，严禁在这些目录切分支或改代码。需要修改未领取的仓库时，先用 `ORCA work repo add` 在当前 Work 领取专属工作树。
+
 1. 首次写入前，用 `ORCA work repo list WORK-12 --json` 核对专属 Workspace 中的仓库、状态和路径。
-2. 缺少目标仓库时，加 `--full` 查询全局目录。尚未登记时运行 `ORCA work repo register --local-path <源仓库绝对路径> --json`，从回执读取仓库 ID。需要时加 `--name` 或 `--default-branch`。
+2. 缺少目标仓库时，用 `ORCA work repo list WORK-12 --full --json` 查询全局目录。尚未登记时运行 `ORCA work repo register --local-path <源仓库绝对路径> --json`，从回执读取仓库 ID。需要时加 `--name` 或 `--default-branch`。
 3. 运行 `ORCA work repo add WORK-12 --repository-id <ID> --json`。可用 `--base-branch` 指定基准，用 `--branch-name` 指定工作分支。首次添加会创建专属 Workspace。用同一条 repo list 查询准备结果。仓库为 `ready` 且 Workspace 可用时，仅在返回的 `worktreePath` 修改，并遵循该目录的规则。准备失败时查看仓库的错误信息。
 4. 用户要求更改后续新分支的基准时，运行 `ORCA work repo base WORK-12 --repository-id <ID> --base-branch <分支> --json`。
 

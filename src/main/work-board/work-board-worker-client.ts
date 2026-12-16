@@ -1,4 +1,5 @@
 import type { ConsoleDevice } from '../../shared/work-items/device-console'
+import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { simulatorWindowState } from './simulator-window-state'
 import type { MessagePort, Worker } from 'node:worker_threads'
@@ -28,6 +29,7 @@ type HostRequest = { reply: MessagePort } & (
   | { operation: 'focusSimulatorWindow'; args: [string, ConsoleDevice[]] }
   | { operation: 'listWorkspaceSessions'; args: [string] }
   | { operation: 'getChatActivityTimes'; args: [WorkBoardSession[]] }
+  | { operation: 'listRestartPrompts'; args: [] }
   | { operation: 'getSessionRecord'; args: [string] }
 )
 
@@ -67,6 +69,22 @@ async function runHostRequest(runtime: Runtime, request: HostRequest) {
         })
       }
       return [...sessions.values()]
+    }
+    case 'listRestartPrompts': {
+      // 由恢复服务核对关闭状态、会话身份和新消息，避免看板重读过期的退出快照。
+      const offers = await getStructuredAgentSessionHost()?.restartResume.list()
+      return (offers ?? []).flatMap(
+        ({ executionHostId, workspaceId, sessionId, recordedAt, activity }) => {
+          if (
+            executionHostId !== 'local' ||
+            (activity?.state !== 'waiting' && activity?.state !== 'blocked')
+          ) {
+            return []
+          }
+          const label = activity.prompts.find((prompt) => prompt.label.trim())?.label
+          return label ? [{ workspaceId, sessionId, recordedAt, state: activity.state, label }] : []
+        }
+      )
     }
     case 'getChatActivityTimes': {
       const store = await runtime.openAgentSessionRecordStore()

@@ -1,4 +1,5 @@
 import { redactString } from '../../shared/observability/redactor.ts'
+import { agentMainAgentVerdict } from '../../shared/agent-status/lifecycle/agent-main-agent-verdict.ts'
 import { compareWaitingPrompts } from '../../shared/work-items/work-board-session.ts'
 
 function safeLine(value) {
@@ -17,8 +18,47 @@ function safeLine(value) {
   return line.length > 100 ? `${line.slice(0, 99)}…` : line
 }
 
-export function waitingPrompt(agent, worktreeId) {
-  const state = agent.mainAgent?.state ?? agent.state
+export async function restartPromptsByAgent(host, owners) {
+  const interrupted = new Map()
+  for (const [agent, row] of owners) {
+    const tab = agent.paneKey?.split(':')[0]
+    if (
+      agent.restoredUnconfirmed ||
+      agent.state !== 'done' ||
+      !tab?.startsWith('structured-agent-session-')
+    ) {
+      continue
+    }
+    // 只有单会话旧快照可用工作区汇总状态代替会话自身的中断标记。
+    if (
+      ['cancellation', 'interruption', 'superseded'].includes(agentMainAgentVerdict(agent)) ||
+      (!agent.mainAgent &&
+        agent.interrupted == null &&
+        row.agents.length === 1 &&
+        row.sidebarStatus === 'interrupted')
+    ) {
+      interrupted.set(tab, { agent, worktreeId: row.worktreeId })
+    }
+  }
+  const prompts = new Map()
+  if (!interrupted.size) {
+    return prompts
+  }
+  try {
+    for (const prompt of (await host?.listRestartPrompts?.()) ?? []) {
+      const match = interrupted.get(`structured-agent-session-${prompt.sessionId}`)
+      if (match?.worktreeId === prompt.workspaceId) {
+        prompts.set(match.agent, prompt)
+      }
+    }
+  } catch (error) {
+    console.warn('任务中心无法读取重启前的待回复问题', error)
+  }
+  return prompts
+}
+
+export function waitingPrompt(agent, worktreeId, restart) {
+  const state = restart?.state ?? agent.mainAgent?.state ?? agent.state
   if (agent.restoredUnconfirmed || (state !== 'waiting' && state !== 'blocked') || !agent.paneKey) {
     return
   }
@@ -29,7 +69,8 @@ export function waitingPrompt(agent, worktreeId) {
   if (!sessionId) {
     return
   }
-  const toolName = safeLine(agent.toolName)
+  const toolName = restart ? undefined : safeLine(agent.toolName)
+  const updatedAt = restart?.recordedAt ?? agent.updatedAt
   return {
     worktreeId,
     kind: chat ? 'chat' : 'terminal',
@@ -38,11 +79,11 @@ export function waitingPrompt(agent, worktreeId) {
     state,
     title:
       safeLine(agent.conversationName) || safeLine(agent.displayName) || safeLine(agent.taskTitle),
-    summary: safeLine(agent.lastAssistantMessage) || safeLine(agent.prompt) || toolName,
+    summary: restart
+      ? safeLine(restart.label)
+      : safeLine(agent.lastAssistantMessage) || safeLine(agent.prompt) || toolName,
     toolName,
-    updatedAt: Number.isFinite(agent.updatedAt)
-      ? new Date(agent.updatedAt).toISOString()
-      : undefined
+    updatedAt: Number.isFinite(updatedAt) ? new Date(updatedAt).toISOString() : undefined
   }
 }
 

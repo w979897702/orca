@@ -1,7 +1,12 @@
 import { realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { workspaceKeyOfRow } from '../../shared/workspace/identity/workspace-scope.ts'
-import { agentFor, waitingPrompt, sortedWaitingPrompts } from './work-board-session-activity.mjs'
+import {
+  agentFor,
+  waitingPrompt,
+  sortedWaitingPrompts,
+  restartPromptsByAgent
+} from './work-board-session-activity.mjs'
 
 function running(state) {
   return state === 'working' || state === 'monitoring'
@@ -72,7 +77,7 @@ export async function indexWorkspacePaths(rows, directories) {
   return (directory) => (directory ? (byPath.get(path.resolve(directory)) ?? []) : [])
 }
 
-export function workBoardRunning(rows, boundRows) {
+export async function workBoardRunning(rows, boundRows, host) {
   const byId = new Map(rows.map((row) => [row.worktreeId, row]))
   const children = new Map()
   const workers = new Map()
@@ -94,6 +99,7 @@ export function workBoardRunning(rows, boundRows) {
     }
   }
 
+  const restartPrompts = await restartPromptsByAgent(host, owners)
   return (matching, sessions, collectPrompts) => {
     const scope = new Set(matching)
     const agents = new Set()
@@ -166,7 +172,7 @@ export function workBoardRunning(rows, boundRows) {
         ) {
           continue
         }
-        const prompt = waitingPrompt(agent, owners.get(agent).worktreeId)
+        const prompt = waitingPrompt(agent, owners.get(agent).worktreeId, restartPrompts.get(agent))
         if (prompt) {
           prompts.push(prompt)
         }
