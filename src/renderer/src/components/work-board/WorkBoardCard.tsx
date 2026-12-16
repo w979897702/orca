@@ -6,11 +6,7 @@ import { useBoardLabels } from './work-board-labels'
 import type { BoardData } from './WorkBoardPage'
 import type { Item } from './work-board-rpc'
 
-import {
-  workflowStageIds,
-  type WorkflowStageId
-} from '../../../../shared/work-items/workflow-stages'
-import { stageSubtitle, currentWorkStage, workStageLabels } from './work-stage-labels'
+import { stageSubtitle, currentWorkStage, workStageIds, workStageLabels } from './work-stage-labels'
 
 export function WorkBoardCard({
   item,
@@ -25,14 +21,14 @@ export function WorkBoardCard({
 }) {
   const t = useTranslate(),
     { priorities, presets } = useBoardLabels()
-  const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
+  const stages = workStageIds(item)
   const labels = workStageLabels(t, item.workflowPreset)
-  const activeStage = currentWorkStage(item)
+  const activeStage = stages.length ? currentWorkStage(item) : undefined
   const completed = stages.filter((id) =>
     ['done', 'skipped'].includes(item.workflowStages[id]?.status)
   ).length
   const showProgress =
-    (!item.directDirectory && item.workflowPreset === 'standard') ||
+    (stages.length > 0 && !item.directDirectory && item.workflowPreset === 'standard') ||
     stages.some((id) => item.workflowStages[id] && item.workflowStages[id].status !== 'idle')
   const progress =
     item.workflowPreset === 'standard'

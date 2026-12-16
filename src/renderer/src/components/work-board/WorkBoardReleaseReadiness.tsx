@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import {
   workPrUrls,
@@ -5,7 +6,12 @@ import {
   type WorkPrStatus,
   type WorkPrStatuses
 } from '../../../../shared/work-items/pr-status'
-import { gateLabel, reviewGateLabel } from '../../../../shared/work-items/release-readiness'
+import {
+  boardVersions,
+  gateLabel,
+  reviewGateLabel,
+  type BoardVersion
+} from '../../../../shared/work-items/release-readiness'
 import type { ReviewWindow } from '../../../../shared/work-items/data-review'
 import type { DailyBrief } from '../../../../shared/work-items/daily-brief'
 import { daysSinceRelease } from '../../../../shared/work-items/data-review'
@@ -15,17 +21,59 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { releaseCalendarDay } from '../../../../shared/work-items/release-calendar'
-import type { BoardVersion } from '../../../../shared/work-items/release-readiness'
-import { workflowStageIds } from '../../../../shared/work-items/workflow-stages'
 import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
 import { Action } from './work-board-actions'
 import { reviewStatuses } from './WorkBoardDeliveryTab'
 import { useBoardLabels } from './work-board-labels'
-import type { Item } from './work-board-rpc'
-import { trackProgress, activeStageNames } from './work-stage-labels'
+import { boardRpc, type Item } from './work-board-rpc'
+import { trackProgress, activeStageNames, workStageIds } from './work-stage-labels'
+
+function useReleaseDetails(summary: BoardVersion<Item>) {
+  const [details, setDetails] = useState<Map<string, Item>>()
+  const [failure, setFailure] = useState<{ row: BoardVersion<Item>; message: string }>()
+  const needsDetails = summary.requirements.some(
+    (item) => item.summaryOnly && details?.get(item.id)?.version !== item.version
+  )
+  useEffect(() => {
+    if (!needsDetails) {
+      return
+    }
+    let disposed = false
+    // 按版本补齐历史项，不受左栏历史分页和筛选影响。
+    const ids = new Set(summary.requirements.filter((i) => i.summaryOnly).map((i) => i.id))
+    void boardRpc('list', {
+      mode: 'summary',
+      version: summary.version,
+      historyLimit: summary.items.length
+    }).then(
+      ({ items }) => {
+        if (!disposed) {
+          setDetails(
+            new Map(items.filter((i) => ids.has(i.id) && !i.summaryOnly).map((i) => [i.id, i]))
+          )
+          setFailure(undefined)
+        }
+      },
+      (error) => {
+        if (!disposed) {
+          setFailure({ row: summary, message: String(error) })
+        }
+      }
+    )
+    return () => {
+      disposed = true
+    }
+  }, [summary, needsDetails])
+  if (needsDetails || !details || !summary.requirements.some((i) => i.summaryOnly)) {
+    return { row: summary, error: failure?.row === summary ? failure.message : undefined }
+  }
+  const hydrated = summary.items.map((i) => (i.summaryOnly ? (details.get(i.id) ?? i) : i))
+  const [row] = boardVersions(hydrated, summary.entry ? [summary.entry] : [])
+  return { row }
+}
 
 export function WorkBoardReleaseReadiness({
-  row,
+  row: summary,
   openWork,
   viewVersion,
   editing,
@@ -54,6 +102,7 @@ export function WorkBoardReleaseReadiness({
   openWork: (id: string) => void
 }) {
   const t = useTranslate()
+  const { row, error } = useReleaseDetails(summary)
   const { statuses } = useBoardLabels()
   const isPostRelease = daysSinceRelease(row.entry?.releaseDate, releaseCalendarDay()) >= 1
   const review =
@@ -147,6 +196,11 @@ export function WorkBoardReleaseReadiness({
         </div>
       </header>
       {editor}
+      {error && (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
       <div className="flex flex-wrap gap-1.5">
         {counts.map(([label, count]) => (
           <Badge
@@ -186,7 +240,7 @@ export function WorkBoardReleaseReadiness({
             </thead>
             <tbody className="divide-y">
               {row.requirements.map((item) => {
-                const stages = workflowStageIds[item.workflowPreset]
+                const stages = workStageIds(item)
                 const progressed = stages.filter((id) =>
                   ['done', 'skipped'].includes(item.workflowStages[id]?.status)
                 ).length
@@ -221,9 +275,11 @@ export function WorkBoardReleaseReadiness({
                     <td className="pr-3 whitespace-nowrap">
                       {active && <span className="block max-w-60 whitespace-normal">{active}</span>}
                       <span className="tabular-nums text-muted-foreground">
-                        {item.workflowPreset === 'standard'
-                          ? trackProgress(item, t)
-                          : `${progressed}/${stages.length}`}
+                        {!stages.length
+                          ? '—'
+                          : item.workflowPreset === 'standard'
+                            ? trackProgress(item, t)
+                            : `${progressed}/${stages.length}`}
                       </span>
                     </td>
                     <td className="pr-3 whitespace-nowrap">

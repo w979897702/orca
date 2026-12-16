@@ -76,8 +76,10 @@ export function WorkInbox({
 }) {
   const [usage, setUsage] = useState(false)
   const t = useTranslate()
+  const calendarOpen = view === 'calendar' || view === 'releases'
+  const boardTarget = view === 'board' ? 'cockpit' : 'board'
   const boardLabel =
-    view === 'board'
+    boardTarget === 'cockpit'
       ? t('workBoard.cockpit.title', 'Cockpit')
       : t('workBoard.native.board', 'Board')
   return (
@@ -168,14 +170,15 @@ export function WorkInbox({
               {focusCount || null}
             </InboxButton>
             <InboxButton
-              label={boardLabel}
-              pressed={view === 'board'}
-              onClick={() => {
-                trackBoardUsage(view === 'board' ? 'cockpit' : 'board')
-                setView(view === 'board' ? 'cockpit' : 'board')
-              }}
+              label={`${t('workFirst.calendar', 'Release calendar')} (${scheduleCount})`}
+              pressed={calendarOpen}
+              onClick={
+                calendarOpen
+                  ? withBoardUsage('cockpit', () => setView('cockpit'))
+                  : withBoardUsage('releases', openReleases)
+              }
             >
-              <Kanban />
+              <Calendar />
             </InboxButton>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -188,9 +191,11 @@ export function WorkInbox({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={withBoardUsage('releases', openReleases)}>
-                  <Calendar />
-                  {t('workFirst.calendar', 'Release calendar')} {scheduleCount || null}
+                <DropdownMenuItem
+                  onSelect={withBoardUsage(boardTarget, () => setView(boardTarget))}
+                >
+                  <Kanban />
+                  {boardLabel}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={() => {

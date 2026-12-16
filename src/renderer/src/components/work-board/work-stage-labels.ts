@@ -3,6 +3,7 @@ import type { Translate } from '@/i18n/use-translate'
 import type { WorkflowPreset } from '../../../../shared/work-items/workflow-preset'
 import {
   activeWorkStages,
+  workflowStageIds,
   standardProgress,
   type WorkflowStageId
 } from '../../../../shared/work-items/workflow-stages'
@@ -27,7 +28,16 @@ export function workStageLabels(t: Translate, preset: WorkflowPreset) {
 
 export { currentWorkStage, nextWorkStage } from '../../../../shared/work-items/workflow-stages'
 
+export function workStageIds(item: Item): readonly WorkflowStageId[] {
+  return item.summaryOnly || !item.workflowStages
+    ? []
+    : (workflowStageIds[item.workflowPreset] ?? [])
+}
+
 export function activeStageNames(item: Item, t: Translate) {
+  if (!workStageIds(item).length) {
+    return ''
+  }
   const labels = workStageLabels(t, item.workflowPreset)
   return activeWorkStages(item)
     .map((id) => labels[id])
@@ -39,6 +49,9 @@ export function stageSubtitle(item: Item, t: Translate) {
 }
 
 export function trackProgress(item: Item, t: Translate) {
+  if (!workStageIds(item).length) {
+    return ''
+  }
   return standardProgress(
     item.workflowStages,
     item.deliveryScope,

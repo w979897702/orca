@@ -20,11 +20,7 @@ import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import { useBoardLabels } from './work-board-labels'
 import type { CommandStatus } from './work-board-drop'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import {
-  workflowStageIds,
-  type WorkflowStageId
-} from '../../../../shared/work-items/workflow-stages'
-import { stageSubtitle, currentWorkStage, workStageLabels } from './work-stage-labels'
+import { stageSubtitle, currentWorkStage, workStageIds, workStageLabels } from './work-stage-labels'
 import { Badge } from '@/components/ui/badge'
 
 const sectionTint = {
@@ -49,10 +45,10 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
   const { presets, statuses } = useBoardLabels()
   const groupName = useWorkVersionLabel(item.groupName)
   const status = item.display?.status ?? item.status
-  const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
+  const stages = workStageIds(item)
   const kinds = [...new Set(workDocUpdates(item, item.docWatch).map((e) => e.kind))]
   const attention = attentionPrs(item, prs)
-  const activeStage = currentWorkStage(item)
+  const activeStage = stages.length ? currentWorkStage(item) : undefined
   const label = item.directDirectory
     ? t('workBoard.direct.label', 'Original directory')
     : status === 'done' || status === 'canceled'
