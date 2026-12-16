@@ -35564,10 +35564,6 @@
     "code": "代码",
     "settings": "设置与账号",
     "pair": "手机配对",
-    "changes": "变更文件",
-    "merged": "已合入",
-    "closed": "已关闭",
-    "open": "待合入",
     "unavailable": "当前窗口无法打开此工作区",
     "noWorkspace": "请选择已关联工作区的任务来浏览代码。",
     "other": "请切换到 Orca 原生视图后再打开其他工作区。",
@@ -35808,7 +35804,6 @@
       "collapse": "收起指挥流",
       "expand": "展开指挥流",
       "autoPilot": "自动推进",
-      "nextDecision": "下一条待拍板 ({{count}})",
       "empty": "创建第一项 Work，开始工作。",
       "historyOnly": "展开历史任务，查看已完成或已取消的 Work。",
       "run": "运行：{{stage}}"

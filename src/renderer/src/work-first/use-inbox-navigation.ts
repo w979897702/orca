@@ -2,7 +2,6 @@ import { useLayoutEffect, useEffectEvent } from 'react'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useCockpitShortcuts } from '@/components/work-board/use-cockpit-shortcuts'
-import { trackBoardUsage } from '@/components/work-board/work-board-rpc'
 import { adjacentCommandItem } from '@/components/work-board/work-board-command-items'
 import type { useCommandBoard } from '@/components/work-board/use-command-board'
 import type { useBoardNavigation } from '@/components/work-board/use-work-board-workspace'
@@ -84,21 +83,10 @@ export function useInboxNavigation(
     select(target.id)
     return target.id
   }
-  const { otherDecisions, next } = command
-  function nextDecision() {
-    openFromBoard(next.id)
-  }
   useCockpitShortcuts(cockpit && loaded, move, {
     Slash: search,
-    KeyJ:
-      otherDecisions > 0
-        ? () => {
-            trackBoardUsage('next', 'hotkey')
-            nextDecision()
-          }
-        : undefined,
     KeyD: item ? () => detailsRef.current?.click() : undefined,
     KeyN: openCreate
   })
-  return { move, nextDecision, otherDecisions, openFromBoard }
+  return { move, openFromBoard }
 }

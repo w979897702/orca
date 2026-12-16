@@ -61,8 +61,6 @@ export function WorkBoardWorkbench({
   consumeFocus,
   readOnly,
   detailsRef,
-  nextDecision,
-  otherDecisions,
   draftCache,
   refresh
 }: {
@@ -81,8 +79,6 @@ export function WorkBoardWorkbench({
   mountChat: RefCallback<HTMLDivElement>
   openSimulatorSettings: () => void
   detailsRef: React.RefObject<HTMLButtonElement | null>
-  nextDecision: () => void
-  otherDecisions: number
   draftCache: React.RefObject<Map<string, WorkDescriptionDraft>>
   refresh: () => Promise<void>
 }) {
@@ -160,10 +156,8 @@ export function WorkBoardWorkbench({
         openStage={() =>
           item.directDirectory ? showDetails('environment') : showStage(drawer.stage)
         }
-        blockerCount={blockers.length}
         openDelivery={() => showDetails('delivery')}
         {...{ item, session, details, readOnly, openWorkspace, detailsRef, focusLocation }}
-        {...{ nextDecision, otherDecisions }}
         prs={data.prs}
         toggleDetails={drawer.toggleDetails}
         onStartCoordinator={primaryWorktreeId && !item.orcaCoordinator ? onStarted : undefined}

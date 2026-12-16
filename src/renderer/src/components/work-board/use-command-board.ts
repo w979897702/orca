@@ -67,12 +67,7 @@ export function useCommandBoard(
     visible.find((row) => row.id === selectedId) ??
     visible[0]
   const item = selected?.summaryOnly ? undefined : selected
-  const decisionIndex = decisions.findIndex((row) => row.id === item?.id)
-  const otherDecisions = decisions.length - Number(decisionIndex !== -1)
-  const next = decisions[(decisionIndex + 1) % decisions.length]
   return {
-    otherDecisions,
-    next,
     items,
     waitingRows,
     decisionCount,

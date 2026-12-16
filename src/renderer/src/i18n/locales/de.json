@@ -35561,10 +35561,6 @@
     "code": "Quellcode",
     "settings": "Einstellungen und Konten",
     "pair": "Smartphone koppeln",
-    "changes": "Geänderte Dateien",
-    "merged": "Zusammengeführt",
-    "closed": "Geschlossen",
-    "open": "Offen",
     "unavailable": "Arbeitsbereich in diesem Fenster nicht verfügbar",
     "noWorkspace": "Wähle eine Aufgabe mit Arbeitsbereich, um den Code anzusehen.",
     "other": "Wechsle zur nativen Orca-Ansicht, um einen anderen Arbeitsbereich zu öffnen.",
@@ -35805,7 +35801,6 @@
       "collapse": "Aufgabenliste einklappen",
       "expand": "Aufgabenliste ausklappen",
       "autoPilot": "Autopilot",
-      "nextDecision": "Nächste Entscheidung ({{count}})",
       "empty": "Erstelle deine erste Aufgabe, um loszulegen.",
       "historyOnly": "Klappe den Verlauf aus, um beendete Aufgaben anzusehen.",
       "run": "Starten: {{stage}}"

@@ -36206,10 +36206,6 @@
     "code": "Código",
     "settings": "Configurações e contas",
     "pair": "Parear celular",
-    "changes": "Arquivos alterados",
-    "merged": "Mesclada",
-    "closed": "Fechada",
-    "open": "Aberta",
     "unavailable": "Espaço de trabalho indisponível nesta janela",
     "noWorkspace": "Selecione uma tarefa com espaço de trabalho para ver o código.",
     "other": "Mude para a visualização nativa do Orca para abrir outro espaço de trabalho.",
@@ -36450,7 +36446,6 @@
       "collapse": "Recolher lista de tarefas",
       "expand": "Expandir lista de tarefas",
       "autoPilot": "Piloto automático",
-      "nextDecision": "Próxima decisão ({{count}})",
       "empty": "Crie sua primeira tarefa para começar.",
       "historyOnly": "Expanda o histórico para ver as tarefas encerradas.",
       "run": "Executar: {{stage}}"

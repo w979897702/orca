@@ -1,6 +1,5 @@
 import { WorkDeliveryActions } from './WorkDeliveryActions'
 import type { WorkLocation } from './work-tab-memory'
-import { summarizeAllChanges } from '@/components/right-sidebar/source-control/panel/change-scope'
 import { cockpitShortcutTitle } from '@/components/work-board/use-cockpit-shortcuts'
 import { useWorkVersionLabel } from '@/components/work-board/work-board-release-calendar'
 import {
@@ -9,14 +8,7 @@ import {
   boardRpc,
   type Item
 } from '@/components/work-board/work-board-rpc'
-import {
-  ArrowRight,
-  ArrowUpRight,
-  MoreHorizontal,
-  PanelRight,
-  Files,
-  ListChecks
-} from 'lucide-react'
+import { ArrowUpRight, MoreHorizontal, PanelRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -29,13 +21,9 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorkBoardSession } from '../../../shared/work-items/work-board-session'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import { useWorktreeById } from '@/store/workspaces/selection/use-selected-worktree'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
-import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import { useDisplayedWorkspace } from './workspace-presentation'
-import { openChanges } from './code-sidebar-adapter'
-import { workPrStatus, workPrUrls } from '../../../shared/work-items/pr-status'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { WorkStagePopover } from './WorkStagePopover'
 import type { WorkStageActions } from '@/components/work-board/use-work-stage-actions'
@@ -60,12 +48,9 @@ export function WorkHeader({
   openWorkspace,
   onStartCoordinator,
   confirmDone,
-  blockerCount,
   openDelivery,
   onDelete,
-  detailsRef,
-  nextDecision,
-  otherDecisions
+  detailsRef
 }: {
   primaryWorktreeId: string | null
   focusLocation: (location: WorkLocation) => void
@@ -80,21 +65,15 @@ export function WorkHeader({
   toggleDetails: () => void
   onStartCoordinator?: (key: string) => Promise<void>
   openWorkspace: () => Promise<void>
-  blockerCount: number
   openDelivery: () => void
   confirmDone: () => Promise<void>
   onDelete: () => void
   detailsRef: React.RefObject<HTMLButtonElement | null>
-  nextDecision: () => void
-  otherDecisions: number
 }) {
   const t = useTranslate()
   const { statuses } = useBoardLabels()
   const groupName = useWorkVersionLabel(item.groupName)
   const status = item.display?.status ?? item.status
-  const nextLabel = t('workBoard.cockpit.nextDecision', 'Next decision ({{count}})', {
-    count: otherDecisions
-  })
   const detailsLabel = t('workBoard.native.details', 'Details')
   const workspaceLabel = t('workBoard.native.openInWorkspace', 'Open in workspace')
   const ref = useRef<HTMLElement>(null)
@@ -110,8 +89,7 @@ export function WorkHeader({
     return () => observer.disconnect()
   }, [])
   const normal = width >= 704,
-    full = width >= 900,
-    narrow = width < 552
+    full = width >= 900
   const workspace = useDisplayedWorkspace()
   const tree = useWorktreeById(workspace)
   const repo = useRepoById(tree?.repoId ?? null)
@@ -119,19 +97,6 @@ export function WorkHeader({
     workspace && workspace !== primaryWorktreeId && tree
       ? [repo?.displayName, tree.branch.replace(/^refs\/heads\//, '')].filter(Boolean).join(' / ')
       : ''
-  const displayed = repo && !isFolderRepo(repo) ? workspace : null
-  const entries = useAppStoreEntry('gitStatusByWorktree', displayed)
-  const huge = useAppStoreEntry('gitStatusHugeByWorktree', displayed)
-  const error = useAppStoreEntry('gitStatusReadErrorByWorktree', displayed)
-  const branch = useAppStoreEntry('gitBranchChangesByWorktree', displayed)
-  const comparison = useAppStoreEntry('gitBranchCompareSummaryByWorktree', displayed)
-  const total = useAppStoreEntry('gitBranchLineTotalByWorktree', displayed)
-  const changesSummary =
-    entries && !huge && !error
-      ? summarizeAllChanges(entries, branch ?? [], comparison, total)
-      : null
-  const count = changesSummary?.files ?? '…'
-  const stats = full && changesSummary?.files ? changesSummary.lines : null
   const labels = workStageLabels(t, item.workflowPreset)
   const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
   const progress =
@@ -142,18 +107,6 @@ export function WorkHeader({
     ? t('workBoard.direct.label', 'Original directory')
     : labels[stage]
   const title = [item.identifier, item.title, groupName].filter(Boolean).join(' · ')
-  const delivery = t('workBoard.delivery.title', 'Delivery sheet')
-  const changes = t('workFirst.changes', 'Changed files')
-  const urls = workPrUrls(item)
-  const pr = urls.length === 1 ? workPrStatus(urls[0], prs) : undefined
-  const prLabel =
-    pr?.state === 'MERGED'
-      ? t('workFirst.merged', 'Merged')
-      : pr?.state === 'CLOSED'
-        ? t('workFirst.closed', 'Closed')
-        : pr?.state === 'OPEN'
-          ? t('workFirst.open', 'Open')
-          : null
   const start = async () => {
     const { key } = await boardRpc('openCoordinator', { id: item.id, presentation: 'background' })
     trackBoardUsage('coordinator')
@@ -215,59 +168,6 @@ export function WorkHeader({
           primary={primaryWorktreeId}
         />
       )}
-      {!narrow && (
-        <>
-          {displayed && (
-            <Button
-              variant="ghost"
-              size="sm"
-              title={error || changes}
-              aria-label={changes}
-              className="shrink-0"
-              onClick={() => openChanges(displayed)}
-            >
-              <Files />
-              {count}
-              {stats && (
-                <>
-                  <span className="text-status-success">+{stats.added}</span>
-                  <span className="text-destructive">−{stats.removed}</span>
-                </>
-              )}
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="shrink-0"
-            onClick={withBoardUsage('detail', openDelivery)}
-            aria-label={delivery}
-            title={delivery}
-          >
-            <ListChecks />
-            {blockerCount || '✓'}
-            {full && urls.length > 0 && (
-              <span className="max-w-28 truncate">
-                {t('worktreeJumpPalette.matchLabel.pr', 'PR')} {prLabel ?? urls.length}
-              </span>
-            )}
-          </Button>
-          {normal && otherDecisions > 0 && (
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={nextLabel}
-              title={cockpitShortcutTitle(nextLabel, 'KeyJ')}
-              onClick={() => {
-                trackBoardUsage('next')
-                nextDecision()
-              }}
-            >
-              <ArrowRight />
-            </Button>
-          )}
-        </>
-      )}
       <Button
         size="icon-sm"
         variant={details ? 'secondary' : 'ghost'}
@@ -290,13 +190,6 @@ export function WorkHeader({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {narrow && displayed && (
-            <DropdownMenuItem onSelect={() => openChanges(displayed)}>{changes}</DropdownMenuItem>
-          )}
-          {narrow && <DropdownMenuItem onSelect={openDelivery}>{delivery}</DropdownMenuItem>}
-          {!normal && otherDecisions > 0 && (
-            <DropdownMenuItem onSelect={nextDecision}>{nextLabel}</DropdownMenuItem>
-          )}
           {onStartCoordinator && (
             <DropdownMenuItem onSelect={() => run(start)}>
               {t('workBoard.native.startCoordinator', 'Start coordinator')}

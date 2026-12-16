@@ -100,23 +100,19 @@ export default function WorkBoardPage(props: {
   const { needle, matching, groups, decisions, item } = command
   const openIntake = withBoardUsage('intake', () => setIntake(true))
   const openCreate = () => setCreate({ group: null, status: 'todo' })
-  const { move, nextDecision, otherDecisions, openFromBoard } = useInboxNavigation(
-    command,
-    navigation,
-    {
-      active,
-      cockpit,
-      loaded: !!data,
-      setBriefOpen,
-      setReleaseOpen,
-      setListCollapsed,
-      showList,
-      setFocusedChatWorkId,
-      search,
-      detailsRef,
-      openCreate
-    }
-  )
+  const { move, openFromBoard } = useInboxNavigation(command, navigation, {
+    active,
+    cockpit,
+    loaded: !!data,
+    setBriefOpen,
+    setReleaseOpen,
+    setListCollapsed,
+    showList,
+    setFocusedChatWorkId,
+    search,
+    detailsRef,
+    openCreate
+  })
   const workspaceHost = useWorkBoardWorkspace(
     cockpit,
     item,
@@ -274,8 +270,7 @@ export default function WorkBoardPage(props: {
                   <WorkBoardWorkbench
                     key={item.id}
                     startFirst={item.id === startWorkId}
-                    {...{ data, item, otherDecisions }}
-                    {...{ nextDecision, draftCache, detailsRef }}
+                    {...{ data, item, draftCache, detailsRef }}
                     takeFirstStageRequest={() => {
                       if (firstStageRequest.current !== item.id) {
                         return false

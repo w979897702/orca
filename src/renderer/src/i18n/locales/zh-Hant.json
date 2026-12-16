@@ -35564,10 +35564,6 @@
     "code": "程式碼",
     "settings": "設定與帳號",
     "pair": "手機配對",
-    "changes": "變更的檔案",
-    "merged": "已合併",
-    "closed": "已關閉",
-    "open": "待合併",
     "unavailable": "目前視窗無法開啟此工作區",
     "noWorkspace": "請選擇已連結工作區的任務來瀏覽程式碼。",
     "other": "請切換到 Orca 原生檢視後再開啟其他工作區。",
@@ -35808,7 +35804,6 @@
       "collapse": "收合指揮清單",
       "expand": "展開指揮清單",
       "autoPilot": "自動推進",
-      "nextDecision": "下一項待決定 ({{count}})",
       "empty": "建立第一項 Work，開始工作。",
       "historyOnly": "展開歷史任務，查看已完成或已取消的 Work。",
       "run": "執行：{{stage}}"

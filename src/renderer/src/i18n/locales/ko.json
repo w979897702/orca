@@ -35564,10 +35564,6 @@
     "code": "코드",
     "settings": "설정 및 계정",
     "pair": "휴대폰 페어링",
-    "changes": "변경된 파일",
-    "merged": "병합됨",
-    "closed": "닫힘",
-    "open": "열림",
     "unavailable": "이 창에서 작업 공간을 열 수 없습니다",
     "noWorkspace": "코드를 보려면 작업 공간에 연결된 작업을 선택하세요.",
     "other": "다른 작업 공간을 열려면 Orca 기본 보기로 전환하세요.",
@@ -35808,7 +35804,6 @@
       "collapse": "작업 목록 접기",
       "expand": "작업 목록 펼치기",
       "autoPilot": "자동 진행",
-      "nextDecision": "다음 결정 대기 작업 ({{count}})",
       "empty": "첫 작업을 만들어 시작하세요.",
       "historyOnly": "기록을 펼쳐 종료된 작업을 확인하세요.",
       "run": "실행: {{stage}}"

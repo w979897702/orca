@@ -3,7 +3,7 @@ import { isEditableTarget, INPUT_PROXY_SELECTOR } from '@/lib/text-input/focus/e
 import { useEffect, useEffectEvent } from 'react'
 import { trackBoardUsage } from './work-board-rpc'
 
-type CockpitKey = 'Slash' | 'KeyJ' | 'KeyD' | 'KeyN'
+type CockpitKey = 'Slash' | 'KeyD' | 'KeyN'
 
 export function cockpitShortcutTitle(label: string, code: CockpitKey) {
   const key = code === 'Slash' ? '/' : code.slice(3)

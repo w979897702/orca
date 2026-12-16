@@ -35573,10 +35573,6 @@
     "code": "Code",
     "settings": "Settings and accounts",
     "pair": "Pair a phone",
-    "changes": "Changed files",
-    "merged": "Merged",
-    "closed": "Closed",
-    "open": "Open",
     "unavailable": "Workspace unavailable in this window",
     "noWorkspace": "Select a Work with a workspace to browse code.",
     "other": "Switch to native Orca view to open another workspace.",
@@ -35817,7 +35813,6 @@
       "collapse": "Collapse command list",
       "expand": "Expand command list",
       "autoPilot": "Auto-pilot",
-      "nextDecision": "Next decision ({{count}})",
       "empty": "Create your first Work to get started.",
       "historyOnly": "Expand History to view finished work.",
       "run": "Run: {{stage}}"

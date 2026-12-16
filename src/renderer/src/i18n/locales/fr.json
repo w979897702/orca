@@ -36201,10 +36201,6 @@
     "code": "Code",
     "settings": "Paramètres et comptes",
     "pair": "Associer un téléphone",
-    "changes": "Fichiers modifiés",
-    "merged": "Fusionnée",
-    "closed": "Fermée",
-    "open": "Ouverte",
     "unavailable": "Espace de travail indisponible dans cette fenêtre",
     "noWorkspace": "Sélectionnez une tâche associée à un espace de travail pour voir le code.",
     "other": "Passez à la vue native d’Orca pour ouvrir un autre espace de travail.",
@@ -36445,7 +36441,6 @@
       "collapse": "Réduire la liste des tâches",
       "expand": "Développer la liste des tâches",
       "autoPilot": "Pilotage automatique",
-      "nextDecision": "Décision suivante ({{count}})",
       "empty": "Créez votre première tâche pour commencer.",
       "historyOnly": "Développez l’historique pour consulter les tâches terminées.",
       "run": "Lancer : {{stage}}"

@@ -35564,10 +35564,6 @@
     "code": "Kod",
     "settings": "Ayarlar ve hesaplar",
     "pair": "Telefon eşleştir",
-    "changes": "Değişen dosyalar",
-    "merged": "Birleştirildi",
-    "closed": "Kapatıldı",
-    "open": "Açık",
     "unavailable": "Çalışma alanı bu pencerede kullanılamıyor",
     "noWorkspace": "Kodu görmek için çalışma alanı olan bir görev seçin.",
     "other": "Başka bir çalışma alanı açmak için Orca’nın yerel görünümüne geçin.",
@@ -35808,7 +35804,6 @@
       "collapse": "Görev listesini daralt",
       "expand": "Görev listesini genişlet",
       "autoPilot": "Otomatik ilerleme",
-      "nextDecision": "Sıradaki karar ({{count}})",
       "empty": "Başlamak için ilk görevinizi oluşturun.",
       "historyOnly": "Tamamlanan görevleri görmek için geçmişi genişletin.",
       "run": "Çalıştır: {{stage}}"
