@@ -146,6 +146,7 @@ export function WorkBoardCommandList({
     .filter(Boolean)
     .join(' · ')
   const decisionLabel = t('workBoard.inbox.title', 'Decision inbox')
+  const historyRows = history && !decisionsOnly ? groups.history.filter((i) => !i.summaryOnly) : []
   const [dragId, setDragId] = useState<string | null>(null)
   const dragged = dragId ? snapshot.items.find((item) => item.id === dragId) : undefined
   const sensors = useSensors(
@@ -333,18 +334,15 @@ export function WorkBoardCommandList({
                 </Button>
                 <Cleanup compact refresh={refresh} />
               </div>
-              {history &&
-                groups.history
-                  .filter((i) => !i.summaryOnly)
-                  .map((item) => (
-                    <CommandRow
-                      key={item.id}
-                      onPin={(id) => placePin(id, null, false)}
-                      {...{ item, prs, select }}
-                      selected={item.id === selected}
-                    />
-                  ))}
-              {history && groups.history.some((i) => i.summaryOnly) && (
+              {historyRows.map((item) => (
+                <CommandRow
+                  key={item.id}
+                  onPin={(id) => placePin(id, null, false)}
+                  {...{ item, prs, select }}
+                  selected={item.id === selected}
+                />
+              ))}
+              {historyRows.length > 0 && historyRows.length < groups.history.length && (
                 <Button size="xs" variant="ghost-inset" onClick={more}>
                   {t('gitGraph.loadMore', 'Load more')}
                 </Button>

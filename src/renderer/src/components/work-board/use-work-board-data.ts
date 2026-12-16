@@ -1,6 +1,7 @@
 import { subscribeRuntimeRpc } from '@/runtime/rpc/subscriptions/runtime-rpc-subscribe'
 import { useDocWatchSentinel } from './work-board-sentinels'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLatestHandler } from '@/lib/use-latest-handler'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { shallow } from '@/store/shallow'
 import { useAppStore } from '@/store'
@@ -24,16 +25,23 @@ export function useWorkBoardData(
   const [data, setData] = useState<BoardData>(),
     [error, setError] = useState('')
   const revision = useRef(0)
-  const version = history ? versionFilter : null
   const [page, setPage] = useState<{ version: string | null; limit: number }>()
-  const limit = page?.version === version ? page.limit : 50
+  // 收起只隐藏列表，后续刷新仍保留已加载的历史页。
+  useEffect(() => {
+    if (history) {
+      setPage((current) =>
+        current?.version === versionFilter ? current : { version: versionFilter, limit: 50 }
+      )
+    }
+  }, [history, versionFilter])
+  const version = page?.version ?? null
+  const historyLimit = page?.limit ?? 0
   const search = !!query.trim() || full
   const target = data?.snapshot.items.some(
     (i) => i.id === selectedId && ['done', 'canceled'].includes(i.status)
   )
     ? selectedId
     : undefined
-  const historyLimit = history ? limit : 0
   const read = useCallback(
     async (fresh = false) => {
       const seq = ++revision.current
@@ -56,12 +64,20 @@ export function useWorkBoardData(
     },
     [receivePins, pinRevision, historyLimit, version, search, target, directory]
   )
-  const refresh = useCallback(() => read(true), [read])
-  useEffect(() => (active ? subscribeBoardRefresh(read) : undefined), [active, read])
+  const readLatest = useLatestHandler(read)
+  const refresh = useCallback(() => readLatest(true), [readLatest])
+  useEffect(() => (active ? subscribeBoardRefresh(readLatest) : undefined), [active, readLatest])
+  const previousRead = useRef(read)
+  useEffect(() => {
+    if (active && previousRead.current !== read) {
+      void read()
+    }
+    previousRead.current = read
+  }, [active, read])
   const docError = useDocWatchSentinel(active, refresh)
   return {
     data,
-    more: () => setPage({ version, limit: limit + 50 }),
+    more: () => setPage({ version, limit: historyLimit + 50 }),
     error: error || docError,
     refresh
   }

@@ -412,6 +412,7 @@
 }
 .scrollbar-sleek[data-work-viewport],
 .scrollbar-sleek[data-work-viewport]:hover {
+  scrollbar-gutter: stable;
   scrollbar-width: auto;
   scrollbar-color: auto;
 }
