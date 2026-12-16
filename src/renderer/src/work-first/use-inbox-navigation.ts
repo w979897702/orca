@@ -20,7 +20,7 @@ export function useInboxNavigation(
     setFocusedChatWorkId,
     search,
     detailsRef,
-    setIntake
+    openCreate
   }: {
     active: boolean
     cockpit: boolean
@@ -32,7 +32,7 @@ export function useInboxNavigation(
     setFocusedChatWorkId: (id?: string) => void
     search: () => void
     detailsRef: React.RefObject<HTMLButtonElement | null>
-    setIntake: (v: boolean) => void
+    openCreate: () => void
   }
 ) {
   const { items, item, visible } = command
@@ -98,10 +98,7 @@ export function useInboxNavigation(
           }
         : undefined,
     KeyD: item ? () => detailsRef.current?.click() : undefined,
-    KeyN: () => {
-      trackBoardUsage('intake', 'hotkey')
-      setIntake(true)
-    }
+    KeyN: openCreate
   })
   return { move, nextDecision, otherDecisions, openFromBoard }
 }

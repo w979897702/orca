@@ -46,6 +46,16 @@ export function useReleaseNavigation({
     setOrigin(undefined)
   }
 
+  function viewVersion(key: string | null, workId?: string) {
+    setOrigin(releaseOpen && key && workId ? { version: key, workId } : undefined)
+    showList()
+    setBriefOpen(false)
+    select((current) => workId ?? current)
+    navigation.resetFilters(key)
+    setHistory(true)
+    setListCollapsed(false)
+  }
+
   function openPr(version: string, work: Item, url: string, external: boolean) {
     const space = spaces?.find((s) => s.id === work.workspaceId)
     const tree =
@@ -63,15 +73,6 @@ export function useReleaseNavigation({
       location: locateWork(work.id, tree),
       link: { url, label: `${work.identifier} · ${work.title}` }
     })
-  }
-  function viewVersion(key: string | null, workId?: string) {
-    setOrigin(releaseOpen && key && workId ? { version: key, workId } : undefined)
-    showList()
-    setBriefOpen(false)
-    select((current) => workId ?? current)
-    navigation.resetFilters(key)
-    setHistory(true)
-    setListCollapsed(false)
   }
 
   function openReadiness(key?: string) {

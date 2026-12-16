@@ -99,6 +99,7 @@ export default function WorkBoardPage(props: {
   const { items, waitingRows, brief, versions, version } = command
   const { needle, matching, groups, decisions, item } = command
   const openIntake = withBoardUsage('intake', () => setIntake(true))
+  const openCreate = () => setCreate({ group: null, status: 'todo' })
   const { move, nextDecision, otherDecisions, openFromBoard } = useInboxNavigation(
     command,
     navigation,
@@ -113,7 +114,7 @@ export default function WorkBoardPage(props: {
       setFocusedChatWorkId,
       search,
       detailsRef,
-      setIntake
+      openCreate
     }
   )
   const workspaceHost = useWorkBoardWorkspace(
@@ -207,7 +208,7 @@ export default function WorkBoardPage(props: {
           openSettings={devices.open}
           openIntake={openIntake}
           openImport={() => setImportOpen(true)}
-          openCreate={() => setCreate({ group: null, status: 'todo' })}
+          openCreate={openCreate}
         >
           {(actions) =>
             data ? (
@@ -293,7 +294,7 @@ export default function WorkBoardPage(props: {
                     empty={!items.length}
                     {...{ decisionsOnly, needle, openIntake }}
                     history={!!groups.history.length}
-                    create={() => setCreate({ group: null, status: 'todo' })}
+                    create={openCreate}
                   />
                 )}
               </>

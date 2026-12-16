@@ -118,12 +118,12 @@ export function WorkInbox({
             size="toolbar"
             title={
               view === 'cockpit'
-                ? cockpitShortcutTitle(t('workBoard.intake.title', 'Quick intake'), 'KeyN')
+                ? cockpitShortcutTitle(t('workBoard.native.newWork', 'New Work'), 'KeyN')
                 : undefined
             }
             disabled={!loaded}
             variant="menu-launch"
-            onClick={openIntake}
+            onClick={openCreate}
           >
             <Plus />
             {t('workBoard.toolbar.new', 'New')}
@@ -140,13 +140,13 @@ export function WorkInbox({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={openIntake}>
-                <Zap />
-                {t('workBoard.intake.title', 'Quick intake')}
-              </DropdownMenuItem>
               <DropdownMenuItem onSelect={openCreate}>
                 <Plus />
                 {t('workBoard.native.newWork', 'New Work')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={openIntake}>
+                <Zap />
+                {t('workBoard.intake.title', 'Quick intake')}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={bindDirectory}>
                 <Folder />
