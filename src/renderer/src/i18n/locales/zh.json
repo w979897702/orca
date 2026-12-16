@@ -35529,6 +35529,8 @@
     "updateHost": "请更新宿主上的 Orca 后再管理主对话。"
   },
   "workFirst": {
+    "clientSpec": "客户端方案",
+    "serverSpec": "服务端方案",
     "summaryLabel": "任务概览",
     "progressLabel": "阶段进度",
     "factsLabel": "关键属性",

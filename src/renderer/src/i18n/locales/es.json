@@ -36166,6 +36166,8 @@
     "updateHost": "Actualiza el host para gestionar la conversación principal."
   },
   "workFirst": {
+    "clientSpec": "Diseño cliente",
+    "serverSpec": "Diseño servidor",
     "summaryLabel": "Resumen de la tarea",
     "progressLabel": "Progreso de las etapas",
     "factsLabel": "Propiedades clave",

@@ -35538,6 +35538,8 @@
     "updateHost": "Update the host to manage the main conversation."
   },
   "workFirst": {
+    "clientSpec": "Client design",
+    "serverSpec": "Server design",
     "summaryLabel": "Task summary",
     "progressLabel": "Stage progress",
     "factsLabel": "Key properties",

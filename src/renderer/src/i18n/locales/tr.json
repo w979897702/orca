@@ -35529,6 +35529,8 @@
     "updateHost": "Ana sohbeti yönetmek için ana makineyi güncelleyin."
   },
   "workFirst": {
+    "clientSpec": "İstemci tasarımı",
+    "serverSpec": "Sunucu tasarımı",
     "summaryLabel": "Görev özeti",
     "progressLabel": "Aşama ilerlemesi",
     "factsLabel": "Temel özellikler",

@@ -36166,6 +36166,8 @@
     "updateHost": "Mettez à jour l’hôte pour gérer la conversation principale."
   },
   "workFirst": {
+    "clientSpec": "Côté client",
+    "serverSpec": "Côté serveur",
     "summaryLabel": "Résumé de la tâche",
     "progressLabel": "Avancement",
     "factsLabel": "Propriétés clés",

@@ -35529,6 +35529,8 @@
     "updateHost": "メイン会話を管理するにはホストを更新してください。"
   },
   "workFirst": {
+    "clientSpec": "クライアント設計",
+    "serverSpec": "サーバー設計",
     "summaryLabel": "タスク概要",
     "progressLabel": "ステージの進捗",
     "factsLabel": "主な属性",

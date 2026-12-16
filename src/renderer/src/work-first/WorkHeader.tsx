@@ -8,7 +8,7 @@ import {
   boardRpc,
   type Item
 } from '@/components/work-board/work-board-rpc'
-import { ArrowUpRight, MoreHorizontal, PanelRight } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, FileText, MoreHorizontal, PanelRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,11 +16,16 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  useDropdownMenuClose
 } from '@/components/ui/dropdown-menu'
+import { useWorkLink } from '@/components/work-board/WorkResourceLinks'
+import { workTechSpecs, type WorkResource } from '../../../shared/work-items/quick-intake'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorkBoardSession } from '../../../shared/work-items/work-board-session'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useWorktreeById } from '@/store/workspaces/selection/use-selected-worktree'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { useDisplayedWorkspace } from './workspace-presentation'
@@ -39,8 +44,82 @@ import type { WorkPrStatuses } from '../../../shared/work-items/pr-status'
 import { useBoardLabels } from '@/components/work-board/work-board-labels'
 import { switchShell } from './shell-preferences'
 
+type Specs = ReturnType<typeof workTechSpecs>
+
+function SpecMenuItems({ specs }: { specs: Specs }) {
+  const openLink = useWorkLink()
+  const close = useDropdownMenuClose()
+  return specs.map(({ name, url }) => (
+    <DropdownMenuItem
+      key={url}
+      title={`${name}\n${url}`}
+      onClick={(event) => {
+        // useWorkLink 会取消默认点击，需主动关闭菜单。
+        openLink(event, url)
+        close()
+      }}
+    >
+      <FileText />
+      <span className="min-w-0 wrap-anywhere">{name}</span>
+    </DropdownMenuItem>
+  ))
+}
+
+function SpecButtons({ specs, label, pair }: { specs: Specs; label: string; pair: boolean }) {
+  const t = useTranslate()
+  const openLink = useWorkLink()
+  if (specs.length > (pair ? 2 : 1)) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button data-work-spec="" variant="ghost-muted-disclosure" size="xs">
+            <FileText />
+            <span className="max-w-24 truncate">{label}</span> ({specs.length})
+            <ChevronDown />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent data-work-popup="" align="end" className="max-w-sm">
+          <SpecMenuItems specs={specs} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
+  }
+  const labels = specs.map(({ name }) => {
+    if (/客户端|前端|Android|iOS|Web/i.test(name)) {
+      return t('workFirst.clientSpec', 'Client design')
+    }
+    if (/服务端|后端|Server/i.test(name)) {
+      return t('workFirst.serverSpec', 'Server design')
+    }
+    return label
+  })
+  if (labels.length === 2 && labels[0] === labels[1]) {
+    const names = specs.map(({ name }) =>
+      name.replace(/\s*(技术方案|技术设计)\s*/gu, ' ').replace(/^[\s·:：-]+|[\s·:：-]+$/gu, '')
+    )
+    const samePrefix = names[0].slice(0, 6) === names[1].slice(0, 6)
+    names.forEach((name, index) => {
+      labels[index] = samePrefix ? `${index + 1} · ${name || labels[index]}` : name || labels[index]
+    })
+  }
+  return specs.map(({ name, url }, index) => (
+    <Button
+      key={url}
+      data-work-spec=""
+      variant="ghost-muted"
+      size="xs"
+      title={`${name}\n${url}`}
+      onClick={(event) => openLink(event, url)}
+    >
+      <FileText />
+      <span className="max-w-24 truncate">{labels[index]}</span>
+    </Button>
+  ))
+}
+
 export function WorkHeader({
   primaryWorktreeId,
+  workspaceResources,
   focusLocation,
   item,
   prs,
@@ -59,6 +138,7 @@ export function WorkHeader({
   detailsRef
 }: {
   primaryWorktreeId: string | null
+  workspaceResources?: WorkResource[]
   focusLocation: (location: WorkLocation) => void
   item: Item
   prs: WorkPrStatuses
@@ -96,6 +176,11 @@ export function WorkHeader({
   }, [])
   const normal = width >= 704,
     full = width >= 900
+  const specs = useMemo(
+    () => workTechSpecs(item.description, workspaceResources),
+    [item.description, workspaceResources]
+  )
+  const specLabel = t('workBoard.stages.techDesign', 'Technical design')
   const workspace = useDisplayedWorkspace()
   const tree = useWorktreeById(workspace)
   const repo = useRepoById(tree?.repoId ?? null)
@@ -147,8 +232,15 @@ export function WorkHeader({
         </TooltipTrigger>
         <TooltipContent className="max-w-sm break-words">{title}</TooltipContent>
       </Tooltip>
+      {normal && specs.length > 0 && (
+        <SpecButtons specs={specs} label={specLabel} pair={full && (!child || width >= 1100)} />
+      )}
       {child ? (
-        <Badge variant="compactOutline" title={child} className="max-w-1/4 shrink-0">
+        <Badge
+          variant="compactOutline"
+          title={child}
+          className={normal && !full && specs.length ? 'max-w-28' : 'max-w-1/4'}
+        >
           <span className="truncate">{child}</span>
         </Badge>
       ) : (
@@ -204,7 +296,14 @@ export function WorkHeader({
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent data-work-popup="" align="end">
+        <DropdownMenuContent data-work-popup="" align="end" className="max-w-sm">
+          {!normal && specs.length > 0 && (
+            <>
+              <DropdownMenuLabel>{specLabel}</DropdownMenuLabel>
+              <SpecMenuItems specs={specs} />
+              <DropdownMenuSeparator />
+            </>
+          )}
           {onStartCoordinator && (
             <DropdownMenuItem onSelect={() => run(start)}>
               {t('workBoard.native.startCoordinator', 'Start coordinator')}

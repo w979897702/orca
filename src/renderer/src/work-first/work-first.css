@@ -452,6 +452,10 @@
   font-size: 14.5px;
   letter-spacing: -0.015em;
 }
+[data-work-header] [data-work-spec] {
+  --accent: var(--wf-bg-control-hover);
+  --accent-foreground: var(--wf-text-primary);
+}
 [data-work-header] [data-stage-trigger] {
   border-radius: 999px;
   height: 27px;

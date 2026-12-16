@@ -36803,6 +36803,8 @@
     "updateHost": "Обновите хост для управления основным диалогом."
   },
   "workFirst": {
+    "clientSpec": "Проект клиента",
+    "serverSpec": "Проект сервера",
     "summaryLabel": "Сводка задачи",
     "progressLabel": "Ход этапов",
     "factsLabel": "Основные свойства",

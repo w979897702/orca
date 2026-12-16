@@ -153,6 +153,7 @@ export function WorkBoardWorkbench({
     >
       <WorkHeader
         primaryWorktreeId={primaryWorktreeId}
+        workspaceResources={workspace?.resources}
         stage={drawer.stage}
         stageActions={stageActions}
         openStage={() => showStage(drawer.stage)}

@@ -111,40 +111,63 @@ export function isTechSpecTitle(name: string) {
   )
 }
 
-export function extractWatchableWorkDocs(
-  description: string,
-  resources: { name: string; url: string; kind?: string }[] = []
-) {
+export type WorkResource = { name: string; url: string; kind?: string }
+
+// 飞书分享参数和段落锚点不区分文档，点击时仍保留原链接。
+function canonicalWorkDoc(parsed: URL) {
+  if (!/(^|\.)(feishu\.cn|larksuite\.com|doubao\.com)$/.test(parsed.hostname)) {
+    return null
+  }
+  const token = parsed.pathname.match(/^\/(docx|wiki)\/([a-zA-Z0-9]+)\/?$/)
+  return token ? `https://${parsed.hostname}/${token[1]}/${token[2]}` : null
+}
+
+function labelledResources(description: string, resources: WorkResource[]) {
   const kinds = new Map(resources.map(({ url, kind }) => [new URL(url).href, kind]))
+  const labelled = description.replace(
+    /\[([^\]\n]+)\]\(<?(https?:\/\/[^\s)>]+)>?\)/gi,
+    '\n$1：$2\n'
+  )
+  return workStageResources(labelled, resources).map(({ name, url }) => {
+    const parsed = new URL(url)
+    const kind = kinds.get(parsed.href)
+    return { name, url, parsed, techSpec: kind === 'tech_spec' || (!kind && isTechSpecTitle(name)) }
+  })
+}
+
+export function workTechSpecs(description: string, resources: WorkResource[] = []) {
+  const specs = new Map<string, { name: string; url: string }>()
+  for (const { name, url, parsed, techSpec } of labelledResources(description, resources)) {
+    if (
+      !techSpec ||
+      /(?:^|[^a-z])PRD(?:$|[^a-z])|Figma/i.test(name) ||
+      /(^|\.)figma\.com$/.test(parsed.hostname)
+    ) {
+      continue
+    }
+    specs.set(canonicalWorkDoc(parsed) ?? parsed.href, { name, url })
+  }
+  return [...specs.values()]
+}
+
+export function extractWatchableWorkDocs(description: string, resources: WorkResource[] = []) {
   const excluded = new Set<string>()
   const docs = new Map<
     string,
     Pick<DocWatchEntry, 'url' | 'name' | 'kind' | 'fileKey' | 'nodeId'>
   >()
-  // 仅监听时识别正文的 Markdown 标签，保留展示用的原始资料。
-  const labelled = description.replace(
-    /\[([^\]\n]+)\]\(<?(https?:\/\/[^\s)>]+)>?\)/gi,
-    '\n$1：$2\n'
-  )
-  for (const { url, name } of workStageResources(labelled, resources)) {
-    const parsed = new URL(url)
+  for (const { name, parsed, techSpec } of labelledResources(description, resources)) {
     if (!/^https?:$/.test(parsed.protocol) || parsed.username || parsed.password || parsed.port) {
       continue
     }
-    const path = parsed.pathname
-    if (/(^|\.)(feishu\.cn|larksuite\.com|doubao\.com)$/.test(parsed.hostname)) {
-      const token = path.match(/^\/(docx|wiki)\/([a-zA-Z0-9]+)\/?$/)
-      if (!token) {
-        continue
-      }
-      const canonical = `https://${parsed.hostname}/${token[1]}/${token[2]}`
-      const kind = kinds.get(parsed.href)
-      if (kind === 'tech_spec' || (!kind && isTechSpecTitle(name))) {
+    const canonical = canonicalWorkDoc(parsed)
+    if (canonical) {
+      if (techSpec) {
         excluded.add(canonical)
       }
       docs.set(canonical, { name, url: canonical, kind: 'feishu' })
     } else if (/(^|\.)figma\.com$/.test(parsed.hostname)) {
-      const fileKey = path.match(
+      const fileKey = parsed.pathname.match(
         /^\/(?:design|file|proto|board|slides)\/([a-zA-Z0-9]+)(?:\/|$)/
       )?.[1]
       if (!fileKey) {

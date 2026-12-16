@@ -35529,6 +35529,8 @@
     "updateHost": "請更新主機上的 Orca 後再管理主對話。"
   },
   "workFirst": {
+    "clientSpec": "用戶端方案",
+    "serverSpec": "伺服器端方案",
     "summaryLabel": "任務概覽",
     "progressLabel": "階段進度",
     "factsLabel": "關鍵屬性",

@@ -36171,6 +36171,8 @@
     "updateHost": "Atualize o host para gerenciar a conversa principal."
   },
   "workFirst": {
+    "clientSpec": "Projeto cliente",
+    "serverSpec": "Projeto servidor",
     "summaryLabel": "Resumo da tarefa",
     "progressLabel": "Progresso das etapas",
     "factsLabel": "Propriedades",

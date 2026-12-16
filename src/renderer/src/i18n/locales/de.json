@@ -35526,6 +35526,8 @@
     "updateHost": "Aktualisiere den Host, um das Hauptgespräch zu verwalten."
   },
   "workFirst": {
+    "clientSpec": "Clientkonzept",
+    "serverSpec": "Serverkonzept",
     "summaryLabel": "Aufgabenübersicht",
     "progressLabel": "Fortschritt",
     "factsLabel": "Eigenschaften",
