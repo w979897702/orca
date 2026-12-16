@@ -3,6 +3,7 @@ import { rememberWorkFocus } from './shell-preferences'
 import { cockpitShortcutTitle } from '@/components/work-board/use-cockpit-shortcuts'
 import { appStoreActions } from '@/store/actions'
 import {
+  CheckCheck,
   ChartBar,
   Calendar,
   FolderInput,
@@ -37,6 +38,7 @@ export function WorkInbox({
   setView,
   query,
   running,
+  markAllRead,
   searchRef,
   setQuery,
   children,
@@ -57,6 +59,7 @@ export function WorkInbox({
   view: string
   setView: (view: string) => void
   running: React.ReactNode
+  markAllRead: () => void
   searchRef: React.RefObject<HTMLInputElement | null>
   query: string
   setQuery: (query: string) => void
@@ -112,7 +115,6 @@ export function WorkInbox({
             setQuery(e.target.value)
           }}
         />
-        {running}
         <div className="flex shrink-0 items-stretch rounded-md border border-border bg-background shadow-xs">
           <Button
             size="toolbar"
@@ -208,6 +210,10 @@ export function WorkInbox({
                   <RefreshCw />
                   {t('workBoard.native.refresh', 'Refresh')}
                 </DropdownMenuItem>
+                <DropdownMenuItem disabled={!loaded} onSelect={markAllRead}>
+                  <CheckCheck />
+                  {t('workFirst.markAllRead', 'Mark all as read')}
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setUsage(true)}>
                   <ChartBar />
                   {t('workBoard.usage.title', 'Usage statistics')}
@@ -218,6 +224,7 @@ export function WorkInbox({
         )}
       </div>
       <footer className="flex shrink-0 items-center justify-around border-t p-2">
+        {running}
         <InboxButton
           label={t('workFirst.settings', 'Settings and accounts')}
           onClick={() => {

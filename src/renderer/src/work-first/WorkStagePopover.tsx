@@ -23,9 +23,6 @@ export function WorkStagePopover({
 }) {
   const [open, setOpen] = useState(false)
   const t = useTranslate()
-  if (item.directDirectory) {
-    return children
-  }
   const { readOnly, disabled, change, setPilot, pilotLabel } = stageActions
   const label = workStageLabels(t, item.workflowPreset)[stage]
   const status = item.workflowStages[stage]?.status

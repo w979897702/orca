@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { trackBoardUsage, boardRpc, type Item, type Workspace } from './work-board-rpc'
 import { useTranslate } from '@/i18n/use-translate'
 import { Action } from './work-board-actions'
@@ -8,6 +9,44 @@ import {
 } from '../../../../shared/work-items/doc-watch-instruction'
 import { docWatchStatus, docReasonLabel } from '../../../../shared/work-items/doc-watch-labels'
 import { docWatchControls, workDocUpdates } from '../../../../shared/work-items/doc-watch'
+
+export async function reviewDocumentUpdates(item: Item, workspace?: Workspace) {
+  const instruction = buildDocWatchReviewInstruction(
+    item,
+    workspace?.repositories.map((r) => r.name) ?? [],
+    workDocUpdates(item, item.docWatch)
+  )
+  await sendWorkCoordinatorInstruction(item.id, instruction)
+  trackBoardUsage('impact')
+}
+
+export async function acknowledgeUpdates(
+  updates: ReturnType<typeof workDocUpdates>,
+  refresh: () => Promise<void>
+) {
+  let stale = false
+  try {
+    for (const entry of updates) {
+      const result = await boardRpc('docWatch.ack', {
+        workId: entry.workId,
+        url: entry.url,
+        expectedVersion: entry.latest?.version ?? null,
+        expectedComments: entry.latest?.comments ?? null
+      })
+      stale ||= result.stale
+    }
+  } finally {
+    await refresh()
+  }
+  if (stale) {
+    throw new Error(
+      translate(
+        'workFirst.docsChanged',
+        'Some documents changed again. Review the remaining updates.'
+      )
+    )
+  }
+}
 
 export function CheckDocumentUpdates({
   workId,
@@ -101,23 +140,16 @@ export function WorkBoardDocWatchBanner({
   }
   return (
     <section className="max-h-44 shrink-0 overflow-auto scrollbar-sleek border-b bg-card px-4 py-2 text-xs">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <strong>{t('workBoard.docWatch.title', 'PRD / Figma updates')}</strong>
-        <Action
-          size="xs"
-          run={() =>
-            sendWorkCoordinatorInstruction(
-              workId,
-              buildDocWatchReviewInstruction(
-                item,
-                workspace?.repositories.map((r) => r.name) ?? [],
-                updates
-              )
-            ).then(() => trackBoardUsage('impact'))
-          }
-        >
-          {t('workBoard.docWatch.review', 'Ask coordinator to assess impact')}
-        </Action>
+        <div className="flex flex-wrap gap-1">
+          <Action size="xs" run={() => reviewDocumentUpdates(item, workspace)}>
+            {t('workBoard.docWatch.review', 'Ask coordinator to assess impact')}
+          </Action>
+          <Action size="xs" run={() => acknowledgeUpdates(updates, refresh)}>
+            {t('workFirst.allSynced', 'All synced')}
+          </Action>
+        </div>
       </div>
       {updates.map((e) => (
         <div key={e.url} className="mt-1 flex flex-wrap items-center gap-2">
@@ -125,18 +157,7 @@ export function WorkBoardDocWatchBanner({
             {e.name} · {e.reasons.map((r) => docReasonLabel(r, t)).join(' · ')}
             {e.updatedAt && ` · ${formatBeijingDateTime(e.updatedAt, true)}`}
           </span>
-          <Action
-            size="xs"
-            run={async () => {
-              await boardRpc('docWatch.ack', {
-                workId,
-                url: e.url,
-                expectedVersion: e.latest?.version ?? null,
-                expectedComments: e.latest?.comments ?? null
-              })
-              await refresh()
-            }}
-          >
+          <Action size="xs" run={() => acknowledgeUpdates([e], refresh)}>
             {t('workBoard.docWatch.ack', 'Mark as synced')}
           </Action>
           <Action

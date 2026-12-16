@@ -13,7 +13,11 @@ import type { Item } from '@/components/work-board/work-board-rpc'
 export function useWorkDrawer(item: Item, startFirst: boolean) {
   const details = useAppStoreKey('workDrawerOpen')
   const { taskView, setTaskView } = useWorkShell()
-  const tab = startFirst ? 'stages' : taskView?.workId === item.id ? taskView.tab : 'overview'
+  const requested = startFirst ? 'stages' : taskView?.workId === item.id ? taskView.tab : 'overview'
+  const tab =
+    item.directDirectory && (requested === 'stages' || requested === 'delivery')
+      ? 'overview'
+      : requested
   function setTab(next: string) {
     setTaskView({ workId: item.id, tab: next })
   }

@@ -1,4 +1,18 @@
-import { History } from 'lucide-react'
+import {
+  collectTabPtyIds,
+  RUNNING_CLOSE_PROBE_TIMEOUT_MS
+} from '@/components/terminal/tab-lifecycle/terminal-close-ptys'
+import { probePtyRunningWork } from '@/components/terminal/tab-lifecycle/pty-running-work-probe'
+import { toast } from 'sonner'
+import { isTabOwnedByThisWindow } from '@/lib/workspace/ownership/window-ownership-client'
+import {
+  closeWorkSession,
+  workSessionTab,
+  openWorkBoardSession
+} from '@/components/work-board/work-board-session'
+import { readWorkBoardActivity } from '@/components/work-board/work-board-activity'
+import { workSessionStatus } from '@/components/work-board/use-work-session-activity'
+import { History, ListX } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -7,6 +21,7 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
+  DropdownMenuSeparator,
   DropdownMenuItem
 } from '@/components/ui/dropdown-menu'
 import { useAppStore } from '@/store'
@@ -77,6 +92,48 @@ function collect(item: Item, workspace: string) {
     (a, b) => byRecentSessionActivity(a.session, b.session) || a.id.localeCompare(b.id)
   )
 }
+function canClear(row: Row, workspace: string, item: Item, activity?: WorkActivity) {
+  const { session, location } = row
+  const key = workSessionKey(session)
+  if (
+    !session.dispatchId ||
+    session.worktreeId !== workspace ||
+    location.host !== 'local' ||
+    !location.tabId ||
+    key === item.orcaCoordinator ||
+    session.running ||
+    session.waiting ||
+    item.waitingPrompts?.some((p) => workSessionKey(p) === key)
+  ) {
+    return false
+  }
+  const workers = activity?.workers.filter(
+    (w) =>
+      w.worktreeId === workspace && w.kind === session.kind && w.sessionId === session.sessionId
+  )
+  if (
+    !workers?.some((w) => w.dispatchId === session.dispatchId) ||
+    workers.some((w) => w.state !== 'completed' || w.running || w.waiting || w.pending)
+  ) {
+    return false
+  }
+  const state = useAppStore.getState()
+  const tab = workSessionTab(state, session)
+  if (
+    !tab ||
+    tab.id !== location.tabId ||
+    tab.isPinned ||
+    !isTabOwnedByThisWindow(workspace, tab.id, location.host)
+  ) {
+    return false
+  }
+  if (session.kind === 'terminal' && collectTabPtyIds(state, session.sessionId).length > 1) {
+    return false
+  }
+  const status = workSessionStatus(state, session)
+  return status === 'inactive' || status === 'done' || status === 'active'
+}
+
 function SessionEntry({ row, item, focusSession, activity }: MenuProps & { row: Row }) {
   const { location, session: s, worker } = row
   const tree = useWorktreeById(s.worktreeId, location.host ?? undefined)
@@ -108,7 +165,15 @@ function SessionEntry({ row, item, focusSession, activity }: MenuProps & { row: 
     .filter(Boolean)
     .join(' · ')
   return (
-    <DropdownMenuItem onSelect={() => focusSession(item.id, key, s, location)}>
+    <DropdownMenuItem
+      onSelect={() => {
+        if (s.kind === 'terminal' && s.dispatchId && !location.tabId) {
+          void openWorkBoardSession(s).catch((error) => toast.error(String(error)))
+        } else {
+          focusSession(item.id, key, s, location)
+        }
+      }}
+    >
       <span className="flex min-w-0 flex-col">
         <span className="truncate" title={s.title}>
           {s.title || kind}
@@ -124,6 +189,32 @@ export function WorkSessionMenu({ workspace, ...props }: MenuProps & { workspace
   const t = useTranslate()
   const { menu } = useWorkShell()
   const [rows, setRows] = useState<Row[]>([])
+  const { item, activity } = props
+  const candidates = rows.filter((row) => canClear(row, workspace, item, activity))
+  async function clearCompleted() {
+    if (!item.orcaCoordinator) {
+      return
+    }
+    // Worker 已回报后，原终端可能已被复用。仅清理确认没有子进程的终端。
+    const ptys = candidates.flatMap(({ session }) =>
+      session.kind === 'terminal' ? collectTabPtyIds(useAppStore.getState(), session.sessionId) : []
+    )
+    const probes = await probePtyRunningWork(ptys, { timeoutMs: RUNNING_CLOSE_PROBE_TIMEOUT_MS })
+    const idle = new Set(probes.filter((p) => p.verdict === 'exited').map((p) => p.ptyId))
+    const latest = await readWorkBoardActivity(item.orcaCoordinator)
+    for (const row of candidates) {
+      const canClose = () =>
+        useAppStore.getState().workBoardHostedWorktreeId === workspace &&
+        canClear(row, workspace, item, latest) &&
+        (row.session.kind !== 'terminal' ||
+          collectTabPtyIds(useAppStore.getState(), row.session.sessionId).every((id) =>
+            idle.has(id)
+          ))
+      if (canClose()) {
+        await closeWorkSession(item, row.session, undefined, canClose)
+      }
+    }
+  }
   const label = t('workFirst.sessions', 'Linked and past sessions')
   return (
     menu &&
@@ -132,6 +223,8 @@ export function WorkSessionMenu({ workspace, ...props }: MenuProps & { workspace
         onOpenChange={(open) => {
           if (open) {
             setRows(collect(props.item, workspace))
+          } else {
+            setRows([])
           }
         }}
       >
@@ -141,6 +234,14 @@ export function WorkSessionMenu({ workspace, ...props }: MenuProps & { workspace
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-72">
+          <DropdownMenuItem
+            disabled={!candidates.length}
+            onSelect={() => void clearCompleted().catch((error) => toast.error(String(error)))}
+          >
+            <ListX />
+            {t('workFirst.clearWorkers', 'Close completed worker tabs')}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           {rows.length ? (
             rows.map((row) => <SessionEntry key={row.id} row={row} {...props} />)
           ) : (

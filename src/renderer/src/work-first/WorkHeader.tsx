@@ -72,7 +72,7 @@ export function WorkHeader({
 }) {
   const t = useTranslate()
   const { statuses } = useBoardLabels()
-  const groupName = useWorkVersionLabel(item.groupName)
+  const groupName = useWorkVersionLabel(item.directDirectory ? null : item.groupName)
   const status = item.display?.status ?? item.status
   const detailsLabel = t('workBoard.native.details', 'Details')
   const workspaceLabel = t('workBoard.native.openInWorkspace', 'Open in workspace')
@@ -103,9 +103,7 @@ export function WorkHeader({
     item.workflowPreset === 'standard'
       ? trackProgress(item, t)
       : `${stages.indexOf(stage) + 1}/${stages.length}`
-  const stageName = item.directDirectory
-    ? t('workBoard.direct.label', 'Original directory')
-    : labels[stage]
+  const stageName = labels[stage]
   const title = [item.identifier, item.title, groupName].filter(Boolean).join(' · ')
   const start = async () => {
     const { key } = await boardRpc('openCoordinator', { id: item.id, presentation: 'background' })
@@ -147,21 +145,22 @@ export function WorkHeader({
           </Badge>
         )
       )}
-      <WorkStagePopover {...{ item, stage, stageActions, openStage }}>
-        <Button
-          size="pill"
-          variant="outline"
-          className="shrink-0"
-          title={`${stageName} · ${progress}`}
-          onClick={item.directDirectory ? openStage : undefined}
-          data-stage-trigger=""
-        >
-          <span className={full ? 'max-w-48 truncate' : 'max-w-24 truncate'}>{stageName}</span>
-          {normal && !item.directDirectory && (
-            <span className="max-w-32 truncate text-2xs text-muted-foreground">{progress}</span>
-          )}
-        </Button>
-      </WorkStagePopover>
+      {!item.directDirectory && (
+        <WorkStagePopover {...{ item, stage, stageActions, openStage }}>
+          <Button
+            size="pill"
+            variant="outline"
+            className="shrink-0"
+            title={`${stageName} · ${progress}`}
+            data-stage-trigger=""
+          >
+            <span className={full ? 'max-w-48 truncate' : 'max-w-24 truncate'}>{stageName}</span>
+            {normal && (
+              <span className="max-w-32 truncate text-2xs text-muted-foreground">{progress}</span>
+            )}
+          </Button>
+        </WorkStagePopover>
+      )}
       {!readOnly && (
         <WorkDeliveryActions
           {...{ item, workspace, focusLocation, prs, openDelivery }}

@@ -35529,6 +35529,12 @@
     "updateHost": "주 대화를 관리하려면 호스트를 업데이트하세요."
   },
   "workFirst": {
+    "clearWorkers": "완료된 워커 탭 닫기",
+    "markAllRead": "모두 읽음으로 표시",
+    "reviewUpdates": "코디네이터에게 업데이트 검토 요청",
+    "syncAll": "모두 동기화됨으로 표시",
+    "allSynced": "모두 동기화됨",
+    "docsChanged": "일부 문서가 다시 변경되었습니다. 남은 업데이트를 확인하세요.",
     "changeStatus": "상태 변경",
     "changeVersion": "버전 변경",
     "copyId": "Work ID 복사",

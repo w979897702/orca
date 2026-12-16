@@ -14,6 +14,7 @@ const keepVisible = new Set([
   'unverifiable'
 ])
 const recentWindow = 30 * 60 * 1000
+const completedWorkerWindow = 2 * 60 * 1000
 
 export type SessionActivity = {
   status: string
@@ -45,16 +46,19 @@ export function partitionWorkSessions(
     const key = workSessionKey(session)
     const live = activity.get(key)
     const updatedAt = Math.max(Date.parse(session.updatedAt ?? '') || 0, live?.updatedAt ?? 0)
+    const windowMs = live?.workerState === 'completed' ? completedWorkerWindow : recentWindow
     if (key === coordinator) {
       visibleSessions.unshift(session)
     } else if (key in dismissed) {
       hiddenSessions.push({ session, updatedAt })
     } else if (
       key === selected ||
+      session.running ||
+      session.waiting ||
       (live && (keepVisible.has(live.status) || keepVisible.has(live.workerState ?? '')))
     ) {
       visibleSessions.push(session)
-    } else if (updatedAt && updatedAt >= now - recentWindow) {
+    } else if (updatedAt && updatedAt >= now - windowMs) {
       visibleSessions.push(session)
       hasExpiringSession = true
     } else {

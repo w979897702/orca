@@ -83,7 +83,16 @@ export function useInboxNavigation(
     select(target.id)
     return target.id
   }
-  useCockpitShortcuts(cockpit && loaded, move, {
+  function selectPinned(index: number) {
+    const target = groups.pinned[index]
+    if (!target) {
+      return false
+    }
+    setFocusedChatWorkId(undefined)
+    openFromBoard(target.id)
+    return true
+  }
+  useCockpitShortcuts(active && loaded, cockpit, selectPinned, move, {
     Slash: search,
     KeyD: item ? () => detailsRef.current?.click() : undefined,
     KeyN: openCreate

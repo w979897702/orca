@@ -35538,6 +35538,12 @@
     "updateHost": "Update the host to manage the main conversation."
   },
   "workFirst": {
+    "clearWorkers": "Close completed worker tabs",
+    "markAllRead": "Mark all as read",
+    "reviewUpdates": "Ask coordinator to review updates",
+    "syncAll": "Mark all as synced",
+    "allSynced": "All synced",
+    "docsChanged": "Some documents changed again. Review the remaining updates.",
     "changeStatus": "Change status",
     "changeVersion": "Change version",
     "copyId": "Copy Work ID",

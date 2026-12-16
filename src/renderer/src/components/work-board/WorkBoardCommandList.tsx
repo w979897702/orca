@@ -36,7 +36,12 @@ import { resolveCommandListMove, type CommandStatus } from './work-board-drop'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import { Action } from './work-board-actions'
 import { Cleanup } from './WorkBoardCleanup'
-import { CommandSection, CommandRow, CommandRowContent } from './WorkBoardCommandRows'
+import {
+  CommandSection,
+  CommandRow,
+  CommandRowContent,
+  PinnedContent
+} from './WorkBoardCommandRows'
 
 const commandCollisions: CollisionDetection = (args) => {
   const rect = args.collisionRect
@@ -58,9 +63,14 @@ const commandCollisions: CollisionDetection = (args) => {
     return []
   }
   const target = args.droppableRects.get(hit.id)
-  return target
-    ? [{ ...hit, data: { ...hit.data, after: pointer.y > target.top + target.height / 2 } }]
-    : []
+  if (!target) {
+    return []
+  }
+  const after =
+    hit.data?.droppableContainer.data.current?.target.status === 'pinned'
+      ? pointer.x > target.left + target.width / 2
+      : pointer.y > target.top + target.height / 2
+  return [{ ...hit, data: { ...hit.data, after } }]
 }
 
 export function WorkBoardCommandList({
@@ -346,7 +356,13 @@ export function WorkBoardCommandList({
                 data-work-drag-overlay="item"
                 className="cursor-grabbing rounded-md border bg-popover px-2 py-1 text-popover-foreground shadow-floating"
               >
-                <CommandRowContent item={dragged} prs={prs} />
+                {groups.pinned.includes(dragged) ? (
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <PinnedContent item={dragged} prs={prs} />
+                  </span>
+                ) : (
+                  <CommandRowContent item={dragged} prs={prs} />
+                )}
               </div>
             )}
           </DragOverlay>,

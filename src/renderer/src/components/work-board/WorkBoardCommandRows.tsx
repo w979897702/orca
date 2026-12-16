@@ -1,3 +1,5 @@
+import { pinnedShortcut } from './use-cockpit-shortcuts'
+import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { WorkRowActions } from './WorkRowActions'
 import { useWorkVersionLabel } from './work-board-release-calendar'
 import { trackBoardUsage, type Item } from './work-board-rpc'
@@ -20,7 +22,12 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import { useBoardLabels } from './work-board-labels'
 import type { CommandStatus } from './work-board-drop'
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import {
+  SortableContext,
+  useSortable,
+  rectSortingStrategy,
+  verticalListSortingStrategy
+} from '@dnd-kit/sortable'
 import { stageSubtitle, currentWorkStage, workStageIds, workStageLabels } from './work-stage-labels'
 import { Badge } from '@/components/ui/badge'
 
@@ -35,10 +42,19 @@ const sectionTint = {
 type RowProps = {
   item: Item
   prs: WorkPrStatuses
-  pinned?: boolean
+  pinnedIndex?: number
   onPin: (id: string) => void
   selected: boolean
   select: (id: string) => void
+}
+
+export function PinnedContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>) {
+  return (
+    <>
+      <WorkBoardCommandStatus item={item} prs={prs} />
+      <span className="min-w-0 truncate text-xs font-medium">{item.title}</span>
+    </>
+  )
 }
 
 export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>) {
@@ -94,7 +110,7 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
         </span>
       )}
       <span className="flex min-w-0 items-center gap-1.5 pl-4.5">
-        {groupName && (
+        {!item.directDirectory && groupName && (
           <Badge variant="referenceLabel" title={groupName} className="max-w-24">
             <span className="truncate">{groupName}</span>
           </Badge>
@@ -115,53 +131,78 @@ export function CommandRow({
   prs,
   selected,
   select,
-  pinned,
+  pinnedIndex,
   onPin,
   dragProps
 }: RowProps & { dragProps?: ComponentProps<'button'> }) {
   const t = useTranslate()
+  const pinned = pinnedIndex !== undefined
+  const shortcut = pinned ? pinnedShortcut(pinnedIndex) : undefined
   const label = pinned
     ? t('workBoard.cockpit.unpin', 'Unpin')
     : t('workBoard.cockpit.pin', 'Pin to top')
   const Icon = pinned ? PinOff : Pin
+  const row = (
+    <Button
+      {...dragProps}
+      size="menu"
+      variant={selected ? 'ghost-on-accent-inset' : pinned ? 'outline' : 'ghost-inset'}
+      data-work-row={item.id}
+      data-current={selected}
+      aria-current={selected || undefined}
+      onClick={() => select(item.id)}
+      className={`min-w-0 flex-1 text-left ${pinned ? 'justify-start' : 'h-auto'} ${dragProps ? 'touch-none cursor-grab' : ''}`}
+    >
+      {pinned ? (
+        <PinnedContent item={item} prs={prs} />
+      ) : (
+        <CommandRowContent item={item} prs={prs} />
+      )}
+    </Button>
+  )
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
         <div
           data-current={selected}
           data-command-row={item.id}
-          className="group/row flex items-center rounded-md data-[current=true]:bg-accent"
+          className="group/row flex min-w-0 items-center rounded-md data-[current=true]:bg-accent"
         >
-          <Button
-            {...dragProps}
-            size="menu"
-            variant={selected ? 'ghost-on-accent-inset' : 'ghost-inset'}
-            data-work-row={item.id}
-            data-current={selected}
-            aria-current={selected || undefined}
-            onClick={() => select(item.id)}
-            className={`h-auto min-w-0 flex-1 text-left ${dragProps ? 'touch-none cursor-grab' : ''}`}
-          >
-            <CommandRowContent item={item} prs={prs} />
-          </Button>
-          <span className="shrink-0 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100">
+          {pinned ? (
             <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="icon-xs"
-                  variant="ghost-inset"
-                  aria-label={label}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    onPin(item.id)
-                  }}
-                >
-                  <Icon className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{label}</TooltipContent>
+              <TooltipTrigger asChild>{row}</TooltipTrigger>
+              <TooltipContent side="top" sideOffset={4} className="max-w-sm">
+                <span className="flex items-center gap-2">
+                  <span className="min-w-0 break-words">{item.title}</span>
+                  {shortcut && (
+                    <ShortcutKeyCombo size="compact" keys={shortcut} className="shrink-0" />
+                  )}
+                </span>
+              </TooltipContent>
             </Tooltip>
-          </span>
+          ) : (
+            <>
+              {row}
+              <span className="shrink-0 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      size="icon-xs"
+                      variant="ghost-inset"
+                      aria-label={label}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        onPin(item.id)
+                      }}
+                    >
+                      <Icon className="size-3.5" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{label}</TooltipContent>
+                </Tooltip>
+              </span>
+            </>
+          )}
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent>
@@ -255,15 +296,20 @@ export function CommandSection({
           <Badge variant={status === 'pending' ? 'secondary' : 'simulator'}>{label}</Badge>
         )}
       </h2>
-      <SortableContext items={visibleItems} strategy={verticalListSortingStrategy}>
-        {visibleItems.map((item) => (
-          <SortableCommandRow
-            key={item.id}
-            pinned={status === 'pinned'}
-            {...{ item, status, select, prs, onPin }}
-            selected={item.id === selected}
-          />
-        ))}
+      <SortableContext
+        items={visibleItems}
+        strategy={status === 'pinned' ? rectSortingStrategy : verticalListSortingStrategy}
+      >
+        <div className={status === 'pinned' ? 'grid grid-cols-2 gap-1' : undefined}>
+          {visibleItems.map((item, index) => (
+            <SortableCommandRow
+              key={item.id}
+              pinnedIndex={status === 'pinned' ? index : undefined}
+              {...{ item, status, select, prs, onPin }}
+              selected={item.id === selected}
+            />
+          ))}
+        </div>
       </SortableContext>
       {(collapsed ? dragging : !items.length) && (
         <div className="mx-1 rounded-md border border-dashed px-2 py-2 text-center text-2xs text-muted-foreground">

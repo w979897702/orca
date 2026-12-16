@@ -35526,6 +35526,12 @@
     "updateHost": "Aktualisiere den Host, um das Hauptgespräch zu verwalten."
   },
   "workFirst": {
+    "clearWorkers": "Abgeschlossene Worker-Tabs schließen",
+    "markAllRead": "Alle als gelesen markieren",
+    "reviewUpdates": "Koordinator um Prüfung der Änderungen bitten",
+    "syncAll": "Alle als synchronisiert markieren",
+    "allSynced": "Alle synchronisiert",
+    "docsChanged": "Einige Dokumente wurden erneut geändert. Prüfe die übrigen Änderungen.",
     "changeStatus": "Status ändern",
     "changeVersion": "Version ändern",
     "copyId": "Work-ID kopieren",

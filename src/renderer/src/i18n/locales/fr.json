@@ -36166,6 +36166,12 @@
     "updateHost": "Mettez à jour l’hôte pour gérer la conversation principale."
   },
   "workFirst": {
+    "clearWorkers": "Fermer les onglets des agents terminés",
+    "markAllRead": "Tout marquer comme lu",
+    "reviewUpdates": "Demander au coordinateur de vérifier les mises à jour",
+    "syncAll": "Tout marquer comme synchronisé",
+    "allSynced": "Tout est synchronisé",
+    "docsChanged": "Certains documents ont encore changé. Vérifiez les mises à jour restantes.",
     "changeStatus": "Changer le statut",
     "changeVersion": "Changer de version",
     "copyId": "Copier l’ID du Work",

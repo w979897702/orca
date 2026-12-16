@@ -108,10 +108,12 @@ export function WorkBoardCreateDialog({
                 options={{ user: t('workBoard.native.user', 'User'), agent: 'Agent' }}
                 change={setAssignee}
               />
-              <div className="grid gap-1 text-sm">
-                {t('workBoard.calendar.version', 'Version')}
-                <WorkBoardVersionPicker value={group} change={setGroup} />
-              </div>
+              {!directory.trim() && (
+                <div className="grid gap-1 text-sm">
+                  {t('workBoard.calendar.version', 'Version')}
+                  <WorkBoardVersionPicker value={group} change={setGroup} />
+                </div>
+              )}
             </div>
             <div className="grid gap-1 text-sm">
               <label htmlFor={directoryId}>
@@ -142,18 +144,10 @@ export function WorkBoardCreateDialog({
               </div>
             </div>
             {directory.trim() ? (
-              <>
-                <FieldSelect
-                  label={t('workBoard.native.deliveryScope', 'Delivery scope')}
-                  value={deliveryScope}
-                  change={changeScope}
-                  options={scopes}
-                />
-                <label className="flex items-center gap-2 text-sm">
-                  <Checkbox checked={pin} onCheckedChange={(v) => setPin(v === true)} />
-                  {t('workBoard.direct.pinCreate', 'Pin to the top after creation')}
-                </label>
-              </>
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox checked={pin} onCheckedChange={(v) => setPin(v === true)} />
+                {t('workBoard.direct.pinCreate', 'Pin to the top after creation')}
+              </label>
             ) : (
               <div className="grid grid-cols-3 gap-3">
                 <FieldSelect
@@ -209,14 +203,17 @@ export function WorkBoardCreateDialog({
                 (await boardRpc('create', {
                   title,
                   description,
-                  group: workVersionLabel(group, versionOptions),
                   assignee,
                   status,
                   priority,
-                  deliveryScope,
                   ...(directory.trim()
                     ? { directDirectory: directory.trim() }
-                    : { workflowPreset, crossReviewMode })
+                    : {
+                        group: workVersionLabel(group, versionOptions),
+                        deliveryScope,
+                        workflowPreset,
+                        crossReviewMode
+                      })
                 }))
               if (!directory.trim() && (repositories.length || parsed.resources.length)) {
                 setCreated(item)

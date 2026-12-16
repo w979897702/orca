@@ -153,9 +153,7 @@ export function WorkBoardWorkbench({
         primaryWorktreeId={primaryWorktreeId}
         stage={drawer.stage}
         stageActions={stageActions}
-        openStage={() =>
-          item.directDirectory ? showDetails('environment') : showStage(drawer.stage)
-        }
+        openStage={() => showStage(drawer.stage)}
         openDelivery={() => showDetails('delivery')}
         {...{ item, session, details, readOnly, openWorkspace, detailsRef, focusLocation }}
         prs={data.prs}
@@ -226,7 +224,7 @@ export function WorkBoardWorkbench({
                 size="header"
                 variant="line"
                 className={
-                  item.directDirectory ? 'grid w-full grid-cols-4' : 'grid w-full grid-cols-5'
+                  item.directDirectory ? 'grid w-full grid-cols-3' : 'grid w-full grid-cols-5'
                 }
               >
                 {[
@@ -234,7 +232,9 @@ export function WorkBoardWorkbench({
                   ['overview', t('workBoard.native.overview', 'Overview')],
                   ['sessions', t('workBoard.native.sessions', 'Sessions')],
                   ['environment', t('workBoard.native.environment', 'Environment')],
-                  ['delivery', t('workBoard.delivery.title', 'Delivery sheet')]
+                  ...(!item.directDirectory
+                    ? [['delivery', t('workBoard.delivery.title', 'Delivery sheet')]]
+                    : [])
                 ].map(([key, label]) => (
                   <TabsTrigger
                     key={key}
@@ -355,19 +355,21 @@ export function WorkBoardWorkbench({
                 }
               />
             </TabsContent>
-            <TabsContent value="delivery">
-              <WorkBoardDeliveryTab
-                {...{ finishCheck, summaryRef, item, workspace, refresh }}
-                updateStatus={(status) => save({ status })}
-                runDataReview={async () => {
-                  const { session } = await boardRpc('runDataReview', { workId: item.id })
-                  await refresh()
-                  setDetails(false)
-                  focusSession(item.id, workSessionKey(session), session)
-                }}
-                prs={data.prs}
-              />
-            </TabsContent>
+            {!item.directDirectory && (
+              <TabsContent value="delivery">
+                <WorkBoardDeliveryTab
+                  {...{ finishCheck, summaryRef, item, workspace, refresh }}
+                  updateStatus={(status) => save({ status })}
+                  runDataReview={async () => {
+                    const { session } = await boardRpc('runDataReview', { workId: item.id })
+                    await refresh()
+                    setDetails(false)
+                    focusSession(item.id, workSessionKey(session), session)
+                  }}
+                  prs={data.prs}
+                />
+              </TabsContent>
+            )}
             <TabsContent value="environment">
               <fieldset disabled={readOnly} className="min-w-0">
                 <WorkEnvironment item={item} workspace={workspace} data={data} refresh={refresh} />

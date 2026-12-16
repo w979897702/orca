@@ -1,3 +1,4 @@
+import { hasWorkUnread, readWorkUnread } from './work-board-unread'
 import { useReleaseNavigation } from './use-release-navigation'
 import { useWorkBoardWorkspace, useBoardNavigation } from './use-work-board-workspace'
 import { versionReviewActions } from './version-review-actions'
@@ -181,6 +182,13 @@ export default function WorkBoardPage(props: {
       <WorkFirstShell>
         <WorkInbox
           {...{ query, setQuery, searchRef, refresh }}
+          markAllRead={() => {
+            for (const row of items) {
+              if (hasWorkUnread(useAppStore.getState(), row)) {
+                readWorkUnread(row)
+              }
+            }
+          }}
           running={<WorkRunningPopover {...{ items, focusSession }} select={openFromBoard} />}
           scheduleCount={scheduleDiffCount(schedule.state?.unreadDiff)}
           view={releaseOpen ? 'calendar' : view}
@@ -208,7 +216,7 @@ export default function WorkBoardPage(props: {
         >
           {(actions) =>
             data ? (
-              <WorkRowActionsProvider {...{ refresh, focusSession }}>
+              <WorkRowActionsProvider {...{ refresh, focusSession }} spaces={data.spaces}>
                 <WorkBoardCommandList
                   snapshot={data.snapshot}
                   {...{ refresh, versions, version, waitingList }}

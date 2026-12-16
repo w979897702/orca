@@ -35529,6 +35529,12 @@
     "updateHost": "Ana sohbeti yönetmek için ana makineyi güncelleyin."
   },
   "workFirst": {
+    "clearWorkers": "Tamamlanan çalışan sekmelerini kapat",
+    "markAllRead": "Tümünü okundu olarak işaretle",
+    "reviewUpdates": "Koordinatörden güncellemeleri incelemesini iste",
+    "syncAll": "Tümünü eşitlendi olarak işaretle",
+    "allSynced": "Tümü eşitlendi",
+    "docsChanged": "Bazı belgeler tekrar değişti. Kalan güncellemeleri inceleyin.",
     "changeStatus": "Durumu değiştir",
     "changeVersion": "Sürümü değiştir",
     "copyId": "Work kimliğini kopyala",

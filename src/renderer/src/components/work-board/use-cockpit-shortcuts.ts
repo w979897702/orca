@@ -10,8 +10,19 @@ export function cockpitShortcutTitle(label: string, code: CockpitKey) {
   return `${label} (${key})`
 }
 
+export function pinnedShortcut(index: number) {
+  if (index >= 5) {
+    return undefined
+  }
+  return getShortcutPlatform() === 'darwin'
+    ? ['⌘', '⌥', String(index + 1)]
+    : ['Ctrl', 'Alt', String(index + 1)]
+}
+
 export function useCockpitShortcuts(
+  active: boolean,
   cockpit: boolean,
+  selectPinned: (index: number) => boolean,
   move: (step: number) => string | undefined,
   actions: Record<CockpitKey, (() => void) | undefined>
 ) {
@@ -21,15 +32,30 @@ export function useCockpitShortcuts(
         ? event.metaKey && !event.ctrlKey
         : event.ctrlKey && !event.metaKey
     if (
-      event.altKey ||
       event.shiftKey ||
       event.isComposing ||
       event.defaultPrevented ||
-      isEditableTarget(event.target) ||
       document.body.hasAttribute('data-modal-overlay-open') ||
       (event.target instanceof Element &&
+        event.target.closest('[role="dialog"], [role="menu"], [role="listbox"]'))
+    ) {
+      return
+    }
+    if (modifier && event.altKey && /^Digit[1-5]$/.test(event.code)) {
+      if (!event.repeat && selectPinned(Number(event.code.slice(-1)) - 1)) {
+        event.preventDefault()
+        event.stopPropagation()
+        trackBoardUsage('switchWork', 'hotkey')
+      }
+      return
+    }
+    if (
+      !cockpit ||
+      event.altKey ||
+      isEditableTarget(event.target) ||
+      (event.target instanceof Element &&
         event.target.closest(
-          `${INPUT_PROXY_SELECTOR}, .xterm, [role="dialog"], [role="menu"], [role="listbox"], [data-workspace-composer-root], [data-native-chat-root], [data-work-board-workspace]`
+          `${INPUT_PROXY_SELECTOR}, .xterm, [data-workspace-composer-root], [data-native-chat-root], [data-work-board-workspace]`
         ))
     ) {
       return
@@ -54,10 +80,10 @@ export function useCockpitShortcuts(
     }
   })
   useEffect(() => {
-    if (!cockpit) {
+    if (!active) {
       return
     }
     window.addEventListener('keydown', handleShortcut, true)
     return () => window.removeEventListener('keydown', handleShortcut, true)
-  }, [cockpit])
+  }, [active])
 }

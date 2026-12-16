@@ -100,12 +100,13 @@ export function workSessionTab(
 export async function closeWorkSession(
   item: { id: string; directDirectory?: boolean },
   session: WorkBoardSession,
-  onClosed: () => void
+  onClosed?: () => void,
+  canClose?: () => boolean
 ) {
   const { worktreeId, kind, sessionId, title } = session
   const tab = workSessionTab(useAppStore.getState(), session)
   if (!tab) {
-    onClosed()
+    onClosed?.()
     return
   }
   if (tab.isPinned) {
@@ -117,10 +118,10 @@ export async function closeWorkSession(
   }
   const current = workSessionTab(useAppStore.getState(), session)
   if (!current) {
-    onClosed()
+    onClosed?.()
     return
   }
-  if (current.id !== tab.id || current.isPinned) {
+  if (current.id !== tab.id || current.isPinned || (canClose && !canClose())) {
     return
   }
   if (kind === 'terminal') {

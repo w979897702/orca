@@ -48,6 +48,11 @@ export async function readWorkBoardActivity(key: string) {
         title: worker.title,
         agent: worker.agent,
         state: worker.state,
+        pending: !!(
+          worker.pendingQuestion ||
+          worker.backgroundWait ||
+          worker.liveness === 'unverifiable'
+        ),
         running: worker.liveness === 'live' && worker.activity === 'working',
         waiting:
           worker.liveness === 'live' &&

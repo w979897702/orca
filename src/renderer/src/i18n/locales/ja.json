@@ -35529,6 +35529,12 @@
     "updateHost": "メイン会話を管理するにはホストを更新してください。"
   },
   "workFirst": {
+    "clearWorkers": "完了したワーカーのタブを閉じる",
+    "markAllRead": "すべて既読にする",
+    "reviewUpdates": "コーディネーターに更新の確認を依頼",
+    "syncAll": "すべて同期済みにする",
+    "allSynced": "すべて同期済み",
+    "docsChanged": "一部の資料が再度変更されました。残りの更新を確認してください。",
     "changeStatus": "ステータスを変更",
     "changeVersion": "バージョンを変更",
     "copyId": "Work ID をコピー",

@@ -103,9 +103,9 @@ export function WorkItemProperties({
   const open = expanded || forceOpen
   const version =
     useWorkVersionLabel(item.groupName) || t('workBoard.versionPicker.none', 'No version')
-  const summary = [statuses[status], version, scopes[scope], presets[item.workflowPreset]].join(
-    ' · '
-  )
+  const summary = item.directDirectory
+    ? statuses[status]
+    : [statuses[status], version, scopes[scope], presets[item.workflowPreset]].join(' · ')
   return (
     <>
       <Button
@@ -129,11 +129,13 @@ export function WorkItemProperties({
           >
             {statuses[status]}
           </PropertySelect>
-          <WorkBoardVersionPicker
-            value={item.groupName}
-            change={(groupName) => save({ groupName })}
-            pill
-          />
+          {!item.directDirectory && (
+            <WorkBoardVersionPicker
+              value={item.groupName}
+              change={(groupName) => save({ groupName })}
+              pill
+            />
+          )}
           <PropertySelect
             label={t('workBoard.native.assignee', 'Assignee')}
             value={item.assignee}
@@ -153,30 +155,34 @@ export function WorkItemProperties({
               ? `＋ ${t('workBoard.native.priority', 'Priority')}`
               : priorities[item.priority]}
           </PropertySelect>
-          <PropertySelect
-            label={presetLabel}
-            value={item.workflowPreset}
-            options={presets}
-            change={(workflowPreset) => save({ workflowPreset })}
-          >
-            {presetLabel} · {presets[item.workflowPreset]}
-          </PropertySelect>
-          <PropertySelect
-            label={scopeLabel}
-            value={scope}
-            options={scopes}
-            change={(deliveryScope) => save({ deliveryScope })}
-          >
-            {scopeLabel} · {scopes[scope]}
-          </PropertySelect>
-          <PropertySelect
-            label={reviewLabel}
-            value={item.crossReviewMode}
-            options={reviews}
-            change={(crossReviewMode) => save({ crossReviewMode })}
-          >
-            {reviewLabel} · {reviews[item.crossReviewMode]}
-          </PropertySelect>
+          {!item.directDirectory && (
+            <>
+              <PropertySelect
+                label={presetLabel}
+                value={item.workflowPreset}
+                options={presets}
+                change={(workflowPreset) => save({ workflowPreset })}
+              >
+                {presetLabel} · {presets[item.workflowPreset]}
+              </PropertySelect>
+              <PropertySelect
+                label={scopeLabel}
+                value={scope}
+                options={scopes}
+                change={(deliveryScope) => save({ deliveryScope })}
+              >
+                {scopeLabel} · {scopes[scope]}
+              </PropertySelect>
+              <PropertySelect
+                label={reviewLabel}
+                value={item.crossReviewMode}
+                options={reviews}
+                change={(crossReviewMode) => save({ crossReviewMode })}
+              >
+                {reviewLabel} · {reviews[item.crossReviewMode]}
+              </PropertySelect>
+            </>
+          )}
           {children}
         </fieldset>
       )}

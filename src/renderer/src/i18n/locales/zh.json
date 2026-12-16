@@ -35529,6 +35529,12 @@
     "updateHost": "请更新宿主上的 Orca 后再管理主对话。"
   },
   "workFirst": {
+    "clearWorkers": "清理已结束子会话",
+    "markAllRead": "全部标为已读",
+    "reviewUpdates": "让主控核对更新",
+    "syncAll": "全部标为已同步",
+    "allSynced": "全部已同步",
+    "docsChanged": "部分资料又有更新，请核对剩余更新。",
     "changeStatus": "改状态",
     "changeVersion": "改版本",
     "copyId": "复制 Work 编号",

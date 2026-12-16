@@ -1,5 +1,5 @@
 import { createContext, useMemo, useContext, useState, type ReactNode } from 'react'
-import { Copy, Link2, ListFilter, MessagesSquare, Tag, Trash2 } from 'lucide-react'
+import { CheckCheck, Copy, Link2, ListFilter, MessagesSquare, Tag, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import {
@@ -14,7 +14,10 @@ import { workPrUrls, type WorkPrStatuses } from '../../../../shared/work-items/p
 import { workVersionLabel } from '../../../../shared/work-items/release-calendar'
 import { workSessionKey } from './work-board-session'
 import { WorkVersions } from './work-board-release-calendar'
-import { boardRpc, trackBoardUsage, type Item } from './work-board-rpc'
+import { workDocUpdates } from '../../../../shared/work-items/doc-watch'
+import { acknowledgeUpdates, reviewDocumentUpdates } from './WorkBoardDocWatchBanner'
+import { readWorkUnread, useWorkUnread } from './work-board-unread'
+import { boardRpc, trackBoardUsage, type Item, type Workspace } from './work-board-rpc'
 import { useBoardLabels } from './work-board-labels'
 import { WorkBoardDeleteDialog } from './WorkBoardDeleteDialog'
 import { updateBoardItem } from './work-board-actions'
@@ -22,6 +25,7 @@ import type { useCockpitSession } from './use-cockpit-session'
 
 const statusOrder = ['todo', 'in_progress', 'in_review', 'pending', 'done', 'canceled'] as const
 type Actions = {
+  spaces: Workspace[]
   refresh: () => Promise<void>
   focusSession: ReturnType<typeof useCockpitSession>['focusSession']
 }
@@ -29,11 +33,15 @@ const RowActions = createContext<(Actions & { remove: (item: Item) => void }) | 
 
 export function WorkRowActionsProvider({
   children,
+  spaces,
   refresh,
   focusSession
 }: Actions & { children: ReactNode }) {
   const [deleting, remove] = useState<Item>()
-  const actions = useMemo(() => ({ refresh, focusSession, remove }), [refresh, focusSession])
+  const actions = useMemo(
+    () => ({ refresh, focusSession, remove, spaces }),
+    [refresh, focusSession, spaces]
+  )
   return (
     <RowActions.Provider value={actions}>
       {children}
@@ -59,6 +67,8 @@ export function WorkRowActions({ item, prs }: { item: Item; prs: WorkPrStatuses 
   const selected = workVersionLabel(item.groupName, versions)
   const { statuses } = useBoardLabels()
   const confirm = useConfirmationDialog()
+  const unread = useWorkUnread(item)
+  const updates = workDocUpdates(item, item.docWatch)
   const urls = workPrUrls(item)
   const coordinator = item.orcaSessions?.find((s) => workSessionKey(s) === item.orcaCoordinator)
   const report = (error: unknown) => toast.error(String(error))
@@ -84,6 +94,34 @@ export function WorkRowActions({ item, prs }: { item: Item; prs: WorkPrStatuses 
   }
   return (
     <>
+      {unread && (
+        <ContextMenuItem onSelect={() => readWorkUnread(item)}>
+          <CheckCheck />
+          {t('activityInbox.markRead', 'Mark as read')}
+        </ContextMenuItem>
+      )}
+      {updates.length > 0 && (
+        <>
+          <ContextMenuItem
+            onSelect={() =>
+              void reviewDocumentUpdates(
+                item,
+                actions.spaces.find((s) => s.id === item.workspaceId)
+              ).catch(report)
+            }
+          >
+            <MessagesSquare />
+            {t('workFirst.reviewUpdates', 'Ask coordinator to review updates')}
+          </ContextMenuItem>
+          <ContextMenuItem
+            onSelect={() => void acknowledgeUpdates(updates, actions.refresh).catch(report)}
+          >
+            <CheckCheck />
+            {t('workFirst.syncAll', 'Mark all as synced')}
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+        </>
+      )}
       <ContextMenuSub>
         <ContextMenuSubTrigger>
           <ListFilter />
@@ -101,28 +139,33 @@ export function WorkRowActions({ item, prs }: { item: Item; prs: WorkPrStatuses 
           ))}
         </ContextMenuSubContent>
       </ContextMenuSub>
-      <ContextMenuSub>
-        <ContextMenuSubTrigger>
-          <Tag />
-          {t('workFirst.changeVersion', 'Change version')}
-        </ContextMenuSubTrigger>
-        <ContextMenuSubContent>
-          <div className="scrollbar-sleek max-h-72 overflow-y-auto">
-            <ContextMenuItem disabled={!item.groupName} onSelect={() => save({ groupName: null })}>
-              {t('workBoard.versionPicker.none', 'No version')}
-            </ContextMenuItem>
-            {versions.map(({ label, version }) => (
+      {!item.directDirectory && (
+        <ContextMenuSub>
+          <ContextMenuSubTrigger>
+            <Tag />
+            {t('workFirst.changeVersion', 'Change version')}
+          </ContextMenuSubTrigger>
+          <ContextMenuSubContent>
+            <div className="scrollbar-sleek max-h-72 overflow-y-auto">
               <ContextMenuItem
-                key={version}
-                disabled={label === selected}
-                onSelect={() => save({ groupName: label })}
+                disabled={!item.groupName}
+                onSelect={() => save({ groupName: null })}
               >
-                {label}
+                {t('workBoard.versionPicker.none', 'No version')}
               </ContextMenuItem>
-            ))}
-          </div>
-        </ContextMenuSubContent>
-      </ContextMenuSub>
+              {versions.map(({ label, version }) => (
+                <ContextMenuItem
+                  key={version}
+                  disabled={label === selected}
+                  onSelect={() => save({ groupName: label })}
+                >
+                  {label}
+                </ContextMenuItem>
+              ))}
+            </div>
+          </ContextMenuSubContent>
+        </ContextMenuSub>
+      )}
       <ContextMenuItem
         disabled={!coordinator && ['done', 'canceled'].includes(item.status)}
         onSelect={() => void start().catch(report)}
