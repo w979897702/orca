@@ -10159,6 +10159,11 @@
     "piDialogTooLarge": "Pi hat einen Dialog angefordert, der zu groß war oder das Limit für offene Dialoge überschritten hat, daher hat Orca ihn abgebrochen."
   },
   "workFirst": {
+    "changeStatus": "Status ändern",
+    "changeVersion": "Version ändern",
+    "copyId": "Work-ID kopieren",
+    "syncing": "Synchronisierung…",
+    "viewChanges": "Änderungen anzeigen",
     "workspaces": "Arbeitsbereiche",
     "back": "Zurück zum Aufgabencenter",
     "manage": "Hosts verwalten",

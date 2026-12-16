@@ -11,7 +11,7 @@ import {
   simctl,
   emulatorPath
 } from './device-inventory.mjs'
-import { androidClipboard, androidDebug, adbFor } from './device-android.mjs'
+import { androidClipboard, androidDebug } from './device-android.mjs'
 import { readParamiaIdentity } from './paramia-identity.mjs'
 import { saveDeviceConfig } from './local-config.mjs'
 import { androidSdkPaths, unlockAndroidPhysicalDevice } from './simulator-pool.mjs'
@@ -100,7 +100,10 @@ async function control(d, action, config) {
       return
     }
     if (action === 'stop') {
-      return adbFor(d)(['emu', 'kill'])
+      if (!d.online || !d.serial || !d.transport) {
+        throw new Error('设备未连接，请刷新')
+      }
+      return command(androidSdkPaths().adb, ['-s', d.serial, 'emu', 'kill'])
     }
     if (action === 'focus') {
       return focusAndroid(d)

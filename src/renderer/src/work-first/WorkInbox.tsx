@@ -8,7 +8,6 @@ import {
   FolderInput,
   ChevronDown,
   Folder,
-  Layers,
   Settings,
   Sparkles,
   MoreHorizontal,
@@ -37,6 +36,7 @@ export function WorkInbox({
   view,
   setView,
   query,
+  running,
   searchRef,
   setQuery,
   children,
@@ -56,6 +56,7 @@ export function WorkInbox({
 }: {
   view: string
   setView: (view: string) => void
+  running: React.ReactNode
   searchRef: React.RefObject<HTMLInputElement | null>
   query: string
   setQuery: (query: string) => void
@@ -111,6 +112,7 @@ export function WorkInbox({
             setQuery(e.target.value)
           }}
         />
+        {running}
         <div className="flex shrink-0 items-stretch rounded-md border border-border bg-background shadow-xs">
           <Button
             size="toolbar"
@@ -205,15 +207,6 @@ export function WorkInbox({
                 >
                   <RefreshCw />
                   {t('workBoard.native.refresh', 'Refresh')}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => {
-                    trackBoardUsage('repos')
-                    openDirectory('repositories')
-                  }}
-                >
-                  <Layers />
-                  {t('workBoard.native.repoDirectory', 'Repository directory')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setUsage(true)}>
                   <ChartBar />

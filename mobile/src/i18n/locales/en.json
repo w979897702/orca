@@ -10213,6 +10213,11 @@
     "clean": "Clean"
   },
   "workFirst": {
+    "changeStatus": "Change status",
+    "changeVersion": "Change version",
+    "copyId": "Copy Work ID",
+    "syncing": "Syncing…",
+    "viewChanges": "View changes",
     "workspaces": "Workspace list",
     "back": "Return to Task Center",
     "manage": "Manage hosts",

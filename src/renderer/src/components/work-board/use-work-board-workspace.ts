@@ -1,3 +1,4 @@
+import type { AppState } from '@/store/types'
 import type { SessionFocusRequest } from '@/work-first/work-navigation'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { useLayoutEffect, useState } from 'react'
@@ -64,33 +65,38 @@ export function useWorkBoardWorkspace(cockpit: boolean, item?: Item, workspace?:
       if (!cockpit || !item || readOnly) {
         return null
       }
-      if (item.orcaWorktreeIds?.[0]) {
-        return item.orcaWorktreeIds[0]
-      }
-      if (!workspace?.workspacePath) {
-        return null
-      }
-      const folder = selectFolderWorkspaces(s).find(
-        (f) =>
-          f.folderPath === workspace.workspacePath &&
-          getFolderWorkspaceHostId(f, s.projectGroups) === 'local'
-      )
-      if (folder) {
-        return folderWorkspaceKey(folder.id)
-      }
-      for (const repo of s.repos) {
-        if (getRepoExecutionHostId(repo) !== 'local') {
-          continue
-        }
-        const match = selectWorktreesByRepo(s)[repo.id]?.find(
-          (w) => w.path === workspace.workspacePath
-        )
-        if (match) {
-          return match.id
-        }
-      }
-      return null
+      return primaryWorktree(s, item, workspace)
     }
   )
   return { readOnly, primaryWorktreeId }
+}
+export function primaryWorktree(
+  s: Pick<AppState, 'repos' | 'projectGroups' | 'folderWorkspaces' | 'worktreesByRepo'>,
+  item: Item,
+  workspace?: Workspace
+) {
+  if (item.orcaWorktreeIds?.[0]) {
+    return item.orcaWorktreeIds[0]
+  }
+  if (!workspace?.workspacePath) {
+    return null
+  }
+  const folder = selectFolderWorkspaces(s).find(
+    (f) =>
+      f.folderPath === workspace.workspacePath &&
+      getFolderWorkspaceHostId(f, s.projectGroups) === 'local'
+  )
+  if (folder) {
+    return folderWorkspaceKey(folder.id)
+  }
+  for (const repo of s.repos) {
+    if (getRepoExecutionHostId(repo) !== 'local') {
+      continue
+    }
+    const match = selectWorktreesByRepo(s)[repo.id]?.find((w) => w.path === workspace.workspacePath)
+    if (match) {
+      return match.id
+    }
+  }
+  return null
 }

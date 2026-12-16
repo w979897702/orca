@@ -30,18 +30,18 @@ export function useDeviceText() {
 
 export function useDeviceInventory(active = true) {
   const [inventory, setInventory] = useState<DeviceInventory>({ devices: [], warnings: [] })
+  const [refreshing, setRefreshing] = useState(false)
   const seq = useRef(0)
   const refresh = useCallback(async () => {
     const request = ++seq.current
-    try {
-      const next = await boardRpc('devices.list')
-      if (seq.current === request) {
-        setInventory(next)
-      }
-    } catch (err) {
-      if (seq.current === request) {
-        setInventory({ devices: [], warnings: [String(err)] })
-      }
+    setRefreshing(true)
+    const next = await boardRpc('devices.list').catch((error) => ({
+      devices: [],
+      warnings: [String(error)]
+    }))
+    if (seq.current === request) {
+      setInventory(next)
+      setRefreshing(false)
     }
   }, [])
   useEffect(() => {
@@ -49,7 +49,7 @@ export function useDeviceInventory(active = true) {
       void refresh()
     }
   }, [active, refresh])
-  return { ...inventory, refresh }
+  return { ...inventory, refresh, refreshing }
 }
 
 export function deviceTarget(d: ConsoleDevice) {

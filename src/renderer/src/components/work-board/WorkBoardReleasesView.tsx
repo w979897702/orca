@@ -43,6 +43,7 @@ type Props = {
   runDataReview: (version: string, window?: ReviewWindow) => Promise<void>
   runFactAudit: (version: string) => Promise<void>
   runPreReviewRegression: (version: string) => Promise<void>
+  openPr: (version: string, item: Item, url: string, external: boolean) => void
   viewVersion: (version: string | null, workId?: string) => void
 }
 export function WorkBoardReleasesView({
@@ -63,6 +64,7 @@ export function WorkBoardReleasesView({
   runDataReview,
   runFactAudit,
   runPreReviewRegression,
+  openPr,
   viewVersion
 }: Props) {
   const t = useTranslate(),
@@ -269,6 +271,8 @@ export function WorkBoardReleasesView({
               <div className="scrollbar-sleek min-w-0 overflow-auto p-4">
                 {row ? (
                   <WorkBoardReleaseReadiness
+                    key={row.version}
+                    openPr={(item, url, external) => openPr(row.version, item, url, external)}
                     row={row}
                     {...{
                       runFactAudit,

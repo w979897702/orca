@@ -1,3 +1,5 @@
+import { openWorkspaceHttpLink } from '@/lib/browser/navigation/open-workspace-http-link'
+import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { SEAM_WORKSPACE_RECORD_FIELDS } from '@/store/workspace-layout/seam-record-fields'
@@ -26,6 +28,7 @@ import {
 
 export type SessionFocusRequest = {
   workId: string
+  link?: { url: string; label: string }
   key?: string
   target?: WorkBoardSession
   location?: WorkLocation
@@ -162,6 +165,20 @@ export function createWorkNavigation(primary: WorkLocation) {
       }
       if (!explicit && !commit()) {
         throw new Error(unavailable())
+      }
+      if (request?.link) {
+        // 工作台和来源上下文挂载后再记录浏览器返回位置。
+        await Promise.resolve()
+        if (
+          current() &&
+          !openWorkspaceHttpLink(
+            { worktreeId, work: { id: request.workId, label: request.link.label } },
+            request.link.url
+          )
+        ) {
+          void openSystemHttpLink(request.link.url)
+        }
+        return
       }
       const active = selectActiveTabForWorktree(useAppStore.getState(), worktreeId)
       if (!explicit && !tab && active) {

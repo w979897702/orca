@@ -36,6 +36,7 @@ export default function HostWorkBoard({
   subscribed,
   authFailed,
   reconnect,
+  onOpenChanges,
   onOpen
 }: {
   hostId: string
@@ -45,6 +46,7 @@ export default function HostWorkBoard({
   subscribed: boolean
   authFailed: boolean
   reconnect: (() => void) | null
+  onOpenChanges?: (worktreeId: string) => void
   onOpen: (worktreeId: string, paneKey?: string) => void
 }) {
   const t = useMobileTranslation()
@@ -55,10 +57,16 @@ export default function HostWorkBoard({
     onOpen(worktreeId, paneKey)
   }
   // subscribed 由主机页的 useFocusEffect 驱动，嵌入式列表则跟随挂载状态。
-  const active = subscribed && connected && !authFailed && Boolean(client)
+  const connectedToHost = subscribed && connected && !authFailed && Boolean(client)
+  const { board, denied, awaitingSnapshot, manualRefresh, setPage } = useBoardSnapshot(
+    client,
+    hostId,
+    connectedToHost
+  )
+  const blocked = authFailed || denied
+  const active = connectedToHost && !blocked
   useTrackBoardVisit(subscribed, active, client)
-  const { board, manualRefresh, setPage } = useBoardSnapshot(client, hostId, active)
-  const inbox = useWorkInboxCache(hostId, board.data, connected && !authFailed)
+  const inbox = useWorkInboxCache(hostId, blocked ? undefined : board.data, connected && !blocked)
   const unreadScopeVersion = board.data?.unreadScopeVersion
   const unreadKey = ['work-board-unread', hostId, unreadScopeVersion] as const
   const unread = useQuery({
@@ -83,7 +91,8 @@ export default function HostWorkBoard({
     refetchOnWindowFocus: true,
     refetchInterval: 3000
   })
-  useWorkBoardRefresh(hostId, active ? client : null)
+  // 先等首包，避免文档刷新在读失败后立刻触发第二轮重试。
+  useWorkBoardRefresh(hostId, active && board.data ? client : null)
   const unreadIds = useMemo(() => new Set(unread.data), [unread.data])
 
   async function request(method: BoardRequestMethod, input: unknown) {
@@ -215,7 +224,7 @@ export default function HostWorkBoard({
         )
     }
   }
-  const canReview = !authFailed && client
+  const canReview = active && client
   async function showReview(response: unknown, current: () => boolean, close: () => void) {
     const { session } = mobileWorkBoardReviewResult.parse(response)
     await revealCoordinator(session, current, (id, pane) => {
@@ -226,21 +235,32 @@ export default function HostWorkBoard({
   return (
     <MobileBoardUsage.Provider value={client}>
       <MobileWorkBoard
-        {...(authFailed ? {} : inbox)}
+        {...(blocked ? {} : inbox)}
+        syncing={active && awaitingSnapshot && !!inbox && board.isFetching}
+        onOpenChanges={
+          active && board.data && onOpenChanges
+            ? (id) => {
+                setSelectedItemId(null)
+                onOpenChanges(id)
+              }
+            : undefined
+        }
         onPage={setPage}
         key={hostId}
         {...{ hostId, hostName, unreadIds, selectedItemId }}
-        disconnected={!connected}
-        items={authFailed ? [] : (inbox?.items ?? [])}
+        disconnected={!connected || blocked}
+        items={blocked ? [] : (inbox?.items ?? [])}
         loading={board.isFetching}
         error={
-          !connected
-            ? t('session.routeHelpers.disconnected', 'Disconnected')
-            : (board.error?.message ?? null)
+          blocked
+            ? t('workFirst.repair', 'Pair this phone again to view tasks.')
+            : !connected
+              ? t('session.routeHelpers.disconnected', 'Disconnected')
+              : (board.error?.message ?? null)
         }
         onRefresh={() => {
           trackMobileUsage(client, 'refresh')
-          if (connected) {
+          if (connected && !blocked) {
             manualRefresh.current = true
             void board.refetch()
           } else {

@@ -10155,6 +10155,11 @@
     "piDialogTooLarge": "Pi가 너무 크거나 열 수 있는 대화상자 제한을 초과하는 대화상자를 요청해 Orca가 취소했습니다."
   },
   "workFirst": {
+    "changeStatus": "상태 변경",
+    "changeVersion": "버전 변경",
+    "copyId": "Work ID 복사",
+    "syncing": "동기화 중…",
+    "viewChanges": "변경 사항 보기",
     "workspaces": "작업 공간 목록",
     "back": "작업 센터로 돌아가기",
     "manage": "호스트 관리",

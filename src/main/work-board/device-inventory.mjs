@@ -60,7 +60,7 @@ async function avds() {
     .map((name) => ({ platform: 'android', kind: 'avd', id: name, name, online: false }))
 }
 const phoneInfo = new Map()
-async function attached() {
+async function attached(warnings) {
   const { adb } = androidSdkPaths()
   const rows = (await textCommand(adb, ['devices', '-l'])).split(/\r?\n/).slice(1)
   return (
@@ -72,16 +72,27 @@ async function attached() {
         if (!serial || !/^\d+$/.test(transport ?? '')) {
           return []
         }
-        const run = (...args) => textCommand(adb, ['-t', transport, ...args])
+        // 型号和版本仅供展示，避免无响应的设备拖慢刷新。
+        const property = (key) =>
+          textCommand(adb, ['-t', transport, 'shell', 'getprop', key], undefined, 3000)
+        const warn = (error) => warnings.push(`ADB · ${serial} · ${error.message}`)
+        const fallback = fields.model?.replaceAll('_', ' ')
         if (serial.startsWith('emulator-')) {
           if (state !== 'device') {
             return []
           }
-          const [avd, version] = await Promise.all([
-            run('emu', 'avd', 'name'),
-            run('shell', 'getprop', 'ro.build.version.release')
+          const [avd, version] = await Promise.allSettled([
+            textCommand(adb, ['-s', serial, 'emu', 'avd', 'name']),
+            property('ro.build.version.release')
           ])
-          const name = avd.split(/\r?\n/)[0]
+          if (avd.status === 'rejected') {
+            warn(avd.reason)
+            return []
+          }
+          if (version.status === 'rejected') {
+            warn(version.reason)
+          }
+          const name = avd.value.split(/\r?\n/)[0]
           return [
             {
               platform: 'android',
@@ -91,8 +102,8 @@ async function attached() {
               serial,
               transport,
               online: true,
-              version,
-              model: fields.model?.replaceAll('_', ' ')
+              version: version.status === 'fulfilled' ? version.value : undefined,
+              model: fallback
             }
           ]
         }
@@ -100,18 +111,20 @@ async function attached() {
           return []
         }
         const online = state === 'device'
-        if (online && phoneInfo.get(serial)?.transport !== transport) {
-          const [version, model] = await Promise.all([
-            run('shell', 'getprop', 'ro.build.version.release'),
-            run('shell', 'getprop', 'ro.product.model')
-          ])
-          phoneInfo.set(serial, {
-            transport,
-            version,
-            model: model || fields.model?.replaceAll('_', ' ')
-          })
+        let info = phoneInfo.get(serial)
+        if (online && info?.transport !== transport) {
+          try {
+            const [version, model] = await Promise.all([
+              property('ro.build.version.release'),
+              property('ro.product.model')
+            ])
+            info = { transport, version, model: model || fallback }
+            phoneInfo.set(serial, info)
+          } catch (error) {
+            warn(error)
+            info = { model: fallback }
+          }
         }
-        const info = phoneInfo.get(serial)
         return [
           {
             platform: 'android',
@@ -130,11 +143,14 @@ async function attached() {
 }
 
 export async function scanDevices() {
-  const result = await Promise.allSettled([iosDevices(), avds(), attached()])
+  const warnings = []
+  const result = await Promise.allSettled([iosDevices(), avds(), attached(warnings)])
   return {
     rows: result.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])),
-    warnings: result.flatMap((r, i) =>
-      r.status === 'rejected' ? [`${['iOS', 'AVD', 'ADB'][i]} · ${r.reason.message}`] : []
+    warnings: warnings.concat(
+      result.flatMap((r, i) =>
+        r.status === 'rejected' ? [`${['iOS', 'AVD', 'ADB'][i]} · ${r.reason.message}`] : []
+      )
     )
   }
 }

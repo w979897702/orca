@@ -4,7 +4,10 @@ import {
   workPriorityRank
 } from '../../../src/shared/work-items/work-board-decisions'
 import type { RpcParams } from '../../../src/shared/rpc-contract/rpc-params-catalog.generated'
-import type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
+import type {
+  MobileWorkBoardSnapshot,
+  MobileWorkBoardItem
+} from '../../../src/shared/work-items/mobile-work-board'
 export type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
 import type { Translate } from '../i18n/mobile-i18n'
 import type { MobilePalette } from '../theme/mobile-theme'
@@ -34,13 +37,10 @@ export type CreateWork = (input: RpcParams<'mobileRelay.workBoard.create'>) => P
 
 export type MobileWorkBoardProps = import('./doc-watch-actions').MobileSentinelActions &
   VersionReviewActions &
-  Partial<
-    Omit<
-      import('../../../src/shared/work-items/mobile-work-board').MobileWorkBoardSnapshot,
-      'items'
-    >
-  > & {
+  Partial<Omit<MobileWorkBoardSnapshot, 'items'>> & {
     items: readonly MobileWorkBoardItem[]
+    syncing?: boolean
+    onOpenChanges?: (id: string) => void
     loading: boolean
     error: string | null
     onPage?: (page: import('../../../src/shared/work-items/mobile-work-board').BoardPage) => void

@@ -85,7 +85,7 @@ export function workStageProgress(item: MobileWorkBoardItem, t: Translate, tile 
 
 export type WorkBoardPatch = {
   groupName?: string | null
-  status?: 'in_progress' | 'done'
+  status?: MobileWorkBoardItem['status']
   deliveryScope?: DeliveryScope
   workflowPreset?: WorkflowPreset
   crossReviewMode?: CrossReviewMode

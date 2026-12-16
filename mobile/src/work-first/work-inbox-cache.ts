@@ -48,5 +48,5 @@ export function useWorkInboxCache(
       client.setQueryData(key(hostId), inboxSchema.parse(snapshot))
     }
   }, [client, hostId, snapshot, connected])
-  return snapshot ?? (!connected ? stored.data : undefined)
+  return snapshot ?? stored.data
 }

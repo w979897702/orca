@@ -1,3 +1,6 @@
+import { Button } from '@/components/ui/button'
+import { ChevronDown } from 'lucide-react'
+import { useWorkVersionLabel } from './work-board-release-calendar'
 import { WorkBoardVersionPicker } from './WorkBoardVersionPicker'
 import { normalizeDeliveryScope } from '../../../../shared/work-items/delivery-scope'
 import { useState, type ReactNode } from 'react'
@@ -77,9 +80,13 @@ function PropertySelect<T extends string>({
 }
 export function WorkItemProperties({
   item,
+  readOnly,
+  forceOpen,
   save,
   children
 }: {
+  readOnly: boolean
+  forceOpen: boolean
   item: Item
   save: (p: WorkPatch) => Promise<void>
   children: ReactNode
@@ -92,65 +99,87 @@ export function WorkItemProperties({
   const scopeLabel = t('workBoard.native.deliveryScope', 'Delivery scope')
   const scope = normalizeDeliveryScope(item.deliveryScope)
   const reviewLabel = t('workBoard.native.crossReviewMode', 'Cross-review')
+  const [expanded, toggle] = useState(false)
+  const open = expanded || forceOpen
+  const version =
+    useWorkVersionLabel(item.groupName) || t('workBoard.versionPicker.none', 'No version')
+  const summary = [statuses[status], version, scopes[scope], presets[item.workflowPreset]].join(
+    ' · '
+  )
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-      <PropertySelect
-        label={t('workBoard.native.status', 'Status')}
-        value={status}
-        options={statuses}
-        change={(status) => save({ status })}
+    <>
+      <Button
+        variant="ghost-muted"
+        size="xs"
+        className="w-full min-w-0 justify-between"
+        title={summary}
+        aria-expanded={open}
+        onClick={() => toggle(!open)}
       >
-        {statuses[status]}
-      </PropertySelect>
-      <WorkBoardVersionPicker
-        value={item.groupName}
-        change={(groupName) => save({ groupName })}
-        pill
-      />
-      <PropertySelect
-        label={t('workBoard.native.assignee', 'Assignee')}
-        value={item.assignee}
-        options={assignees}
-        change={(assignee) => save({ assignee })}
-      >
-        {t('workBoard.native.assignee', 'Assignee')} · {assignees[item.assignee]}
-      </PropertySelect>
-      <PropertySelect
-        label={t('workBoard.native.priority', 'Priority')}
-        empty={item.priority === 'none'}
-        value={item.priority}
-        options={priorities}
-        change={(priority) => save({ priority })}
-      >
-        {item.priority === 'none'
-          ? `＋ ${t('workBoard.native.priority', 'Priority')}`
-          : priorities[item.priority]}
-      </PropertySelect>
-      <PropertySelect
-        label={presetLabel}
-        value={item.workflowPreset}
-        options={presets}
-        change={(workflowPreset) => save({ workflowPreset })}
-      >
-        {presetLabel} · {presets[item.workflowPreset]}
-      </PropertySelect>
-      <PropertySelect
-        label={scopeLabel}
-        value={scope}
-        options={scopes}
-        change={(deliveryScope) => save({ deliveryScope })}
-      >
-        {scopeLabel} · {scopes[scope]}
-      </PropertySelect>
-      <PropertySelect
-        label={reviewLabel}
-        value={item.crossReviewMode}
-        options={reviews}
-        change={(crossReviewMode) => save({ crossReviewMode })}
-      >
-        {reviewLabel} · {reviews[item.crossReviewMode]}
-      </PropertySelect>
-      {children}
-    </div>
+        <span className="truncate">{summary}</span>
+        <ChevronDown className={open ? 'rotate-180' : undefined} />
+      </Button>
+      {open && (
+        <fieldset disabled={readOnly} className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <PropertySelect
+            label={t('workBoard.native.status', 'Status')}
+            value={status}
+            options={statuses}
+            change={(status) => save({ status })}
+          >
+            {statuses[status]}
+          </PropertySelect>
+          <WorkBoardVersionPicker
+            value={item.groupName}
+            change={(groupName) => save({ groupName })}
+            pill
+          />
+          <PropertySelect
+            label={t('workBoard.native.assignee', 'Assignee')}
+            value={item.assignee}
+            options={assignees}
+            change={(assignee) => save({ assignee })}
+          >
+            {t('workBoard.native.assignee', 'Assignee')} · {assignees[item.assignee]}
+          </PropertySelect>
+          <PropertySelect
+            label={t('workBoard.native.priority', 'Priority')}
+            empty={item.priority === 'none'}
+            value={item.priority}
+            options={priorities}
+            change={(priority) => save({ priority })}
+          >
+            {item.priority === 'none'
+              ? `＋ ${t('workBoard.native.priority', 'Priority')}`
+              : priorities[item.priority]}
+          </PropertySelect>
+          <PropertySelect
+            label={presetLabel}
+            value={item.workflowPreset}
+            options={presets}
+            change={(workflowPreset) => save({ workflowPreset })}
+          >
+            {presetLabel} · {presets[item.workflowPreset]}
+          </PropertySelect>
+          <PropertySelect
+            label={scopeLabel}
+            value={scope}
+            options={scopes}
+            change={(deliveryScope) => save({ deliveryScope })}
+          >
+            {scopeLabel} · {scopes[scope]}
+          </PropertySelect>
+          <PropertySelect
+            label={reviewLabel}
+            value={item.crossReviewMode}
+            options={reviews}
+            change={(crossReviewMode) => save({ crossReviewMode })}
+          >
+            {reviewLabel} · {reviews[item.crossReviewMode]}
+          </PropertySelect>
+          {children}
+        </fieldset>
+      )}
+    </>
   )
 }

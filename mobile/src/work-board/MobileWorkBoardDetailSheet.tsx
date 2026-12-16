@@ -2,6 +2,7 @@ import {
   workVersionLabel,
   type ReleaseVersionEntry
 } from '../../../src/shared/work-items/release-calendar'
+import MobileWorkQuickActions from './MobileWorkQuickActions'
 import { WorkSessionList } from '../work-first/WorkSessionList'
 import { MobileWorkVersionEditor } from './MobileWorkVersionPicker'
 import { MobileWorkBoardTodos } from './MobileWorkBoardTodos'
@@ -33,6 +34,7 @@ import {
 } from './work-board-model'
 
 export function MobileWorkBoardDetailSheet({
+  menu,
   item,
   versionOptions,
   pinned,
@@ -44,8 +46,11 @@ export function MobileWorkBoardDetailSheet({
   workflowActions,
   onOpenCoordinator,
   onChoices,
+  onOpenChanges,
   onClose
 }: {
+  menu?: React.ComponentProps<typeof MobileWorkQuickActions>
+  onOpenChanges?: MobileWorkBoardProps['onOpenChanges']
   versionOptions: ReleaseVersionEntry[]
   pinned: boolean
   togglePin?: (id: string) => void
@@ -64,11 +69,15 @@ export function MobileWorkBoardDetailSheet({
   const styles = useUiStyles(workBoardStylesSheet)
 
   const [expandedItem, setExpandedItem] = useState<string | null>(null)
+  if (menu) {
+    return <MobileWorkQuickActions key={menu.item.id} {...menu} />
+  }
   const expanded = !!item && (item.version === undefined || expandedItem === item.id)
   const repos = item ? normalizeRepos(item.repos) : []
   const statusLabel = item ? workBoardStatusLabel(item.status, t) : ''
   const versionLabel = item && workVersionLabel(item.group, versionOptions)
   const properties = t('workBoard.detail.properties', 'Details')
+  const tree = item?.primaryWorktreeId ?? item?.coordinator?.worktreeId
   const details = item && (
     <>
       {itemPrs(item, prStatuses ?? {})
@@ -94,6 +103,17 @@ export function MobileWorkBoardDetailSheet({
         watch={docWatch}
         action={onDocAction}
       />
+      {tree && !item.stageContext?.archived && (
+        <ListSection variant="insetGrouped">
+          <ListRow
+            title={t('workFirst.viewChanges', 'View changes')}
+            detail={repos.join(' · ')}
+            variant="navigation"
+            disabled={!onOpenChanges}
+            onPress={() => onOpenChanges?.(tree)}
+          />
+        </ListSection>
+      )}
       <DetailActions
         key={item.id}
         item={item}

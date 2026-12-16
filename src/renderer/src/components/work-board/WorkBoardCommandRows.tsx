@@ -1,3 +1,4 @@
+import { WorkRowActions } from './WorkRowActions'
 import { useWorkVersionLabel } from './work-board-release-calendar'
 import { trackBoardUsage, type Item } from './work-board-rpc'
 import { workDocUpdates } from '../../../../shared/work-items/doc-watch'
@@ -168,6 +169,7 @@ export function CommandRow({
           <Icon />
           {label}
         </ContextMenuItem>
+        <WorkRowActions item={item} prs={prs} />
       </ContextMenuContent>
     </ContextMenu>
   )

@@ -1,3 +1,4 @@
+import { useReleaseNavigation } from './use-release-navigation'
 import { useWorkBoardWorkspace, useBoardNavigation } from './use-work-board-workspace'
 import { versionReviewActions } from './version-review-actions'
 import { WorkWaitingList } from './WorkWaitingList'
@@ -8,6 +9,8 @@ import { workSessionKey } from './work-board-session'
 import { useCommandBoard } from './use-command-board'
 import { useInboxNavigation } from '@/work-first/use-inbox-navigation'
 import { VersionScope, useReleaseCalendar } from './work-board-release-calendar'
+import { WorkRunningPopover } from '@/work-first/WorkRunningPopover'
+import { WorkRowActionsProvider } from './WorkRowActions'
 import { WorkInbox } from '@/work-first/WorkInbox'
 import { WorkFirstShell, useWorkShell } from '@/work-first/WorkFirstShell'
 import { restoreWorkFocus } from '@/work-first/shell-preferences'
@@ -51,12 +54,10 @@ export default function WorkBoardPage(props: {
   const calendar = useReleaseCalendar(active)
   const schedule = useScheduleSentinel(active)
   const [releaseOpen, setReleaseOpen] = useState(false)
-  const [calendarTab, setCalendarTab] = useState<'timeline' | 'schedule'>('timeline')
-  const [selectedVersion, setSelectedVersion] = useState<string>()
   const [directory, setDirectory] = useState<'repositories' | 'workspaces'>()
   const [briefOpen, setBriefOpen] = useState(false)
   const navigation = useBoardNavigation(setView)
-  const { query, setQuery, select, decisionsOnly, history, setHistory } = navigation
+  const { query, setQuery, decisionsOnly, history, setHistory } = navigation
   const { pinnedIds, pinError, receivePins, pinRevision, placePin, removePin } = usePinnedWork()
   const { pinnedCollapsed, togglePinned } = usePinnedCollapse()
   const searchRef = useRef<HTMLInputElement>(null)
@@ -144,15 +145,19 @@ export default function WorkBoardPage(props: {
     openFromBoard(created[0].id)
     setHistory(['done', 'canceled'].includes(created[0].status))
   }
-  function viewVersion(key: string | null, workId?: string) {
-    setReleaseOpen(false)
-    setBriefOpen(false)
-    select((current) => workId ?? current)
-    navigation.resetFilters(key)
-    setHistory(true)
-    setListCollapsed(false)
-    setView('cockpit')
-  }
+  const { returnBar, openReadiness, viewVersion, openSchedule, releaseProps } =
+    useReleaseNavigation({
+      cockpit,
+      releaseOpen,
+      item,
+      spaces: data?.spaces,
+      versions,
+      navigation,
+      showList,
+      setReleaseOpen,
+      setBriefOpen,
+      setListCollapsed
+    })
   const reviewActions = versionReviewActions(refresh, (workId, session) => {
     viewVersion(null, workId)
     focusSession(workId, workSessionKey(session), session)
@@ -179,6 +184,7 @@ export default function WorkBoardPage(props: {
       <WorkFirstShell>
         <WorkInbox
           {...{ query, setQuery, searchRef, refresh }}
+          running={<WorkRunningPopover {...{ items, focusSession }} select={openFromBoard} />}
           scheduleCount={scheduleDiffCount(schedule.state?.unreadDiff)}
           view={releaseOpen ? 'calendar' : view}
           setView={(v) => {
@@ -194,10 +200,7 @@ export default function WorkBoardPage(props: {
           }}
           loaded={!!data}
           focusCount={brief.totalFocusCount}
-          openReleases={() => {
-            setCalendarTab('timeline')
-            setReleaseOpen(true)
-          }}
+          openReleases={() => openReadiness()}
           openBrief={() => setBriefOpen(true)}
           openDirectory={setDirectory}
           deviceCount={devices.onlineCount}
@@ -208,33 +211,31 @@ export default function WorkBoardPage(props: {
         >
           {(actions) =>
             data ? (
-              <WorkBoardCommandList
-                snapshot={data.snapshot}
-                {...{ refresh, versions, version, waitingList }}
-                {...reviewActions}
-                openReadiness={(key) => {
-                  setSelectedVersion(key)
-                  setCalendarTab('timeline')
-                  setReleaseOpen(true)
-                }}
-                setVersion={(key) => {
-                  showList()
-                  navigation.setVersionFilter(key)
-                }}
-                decisionCount={decisions.length}
-                {...{ placePin, removePin, pinnedCollapsed, togglePinned }}
-                prs={data.prs}
-                toggleDecisions={() => {
-                  showList()
-                  navigation.setDecisionsOnly(!decisionsOnly)
-                }}
-                more={more}
-                toggleHistory={() => setHistory(!history)}
-                selected={item?.id}
-                {...{ move, groups, decisionsOnly, history }}
-                select={openFromBoard}
-                actions={actions}
-              />
+              <WorkRowActionsProvider {...{ refresh, focusSession }}>
+                <WorkBoardCommandList
+                  snapshot={data.snapshot}
+                  {...{ refresh, versions, version, waitingList }}
+                  {...reviewActions}
+                  openReadiness={openReadiness}
+                  setVersion={(key) => {
+                    showList()
+                    navigation.setVersionFilter(key)
+                  }}
+                  decisionCount={decisions.length}
+                  {...{ placePin, removePin, pinnedCollapsed, togglePinned }}
+                  prs={data.prs}
+                  toggleDecisions={() => {
+                    showList()
+                    navigation.setDecisionsOnly(!decisionsOnly)
+                  }}
+                  more={more}
+                  toggleHistory={() => setHistory(!history)}
+                  selected={item?.id}
+                  {...{ move, groups, decisionsOnly, history }}
+                  select={openFromBoard}
+                  actions={actions}
+                />
+              </WorkRowActionsProvider>
             ) : null
           }
         </WorkInbox>
@@ -253,7 +254,7 @@ export default function WorkBoardPage(props: {
             view === 'cockpit'
               ? workspaceHost.primaryWorktreeId
                 ? 'flex min-w-0 flex-col'
-                : 'flex min-h-0 min-w-0 flex-1 overflow-hidden'
+                : 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
               : 'flex min-h-0 flex-1 flex-col overflow-hidden px-5 py-4'
           }
         >
@@ -267,6 +268,7 @@ export default function WorkBoardPage(props: {
               />
             ) : (
               <>
+                {returnBar}
                 {item ? (
                   <WorkBoardWorkbench
                     key={item.id}
@@ -315,11 +317,9 @@ export default function WorkBoardPage(props: {
           state={calendar.state}
           error={calendar.error}
           updated={calendar.updated}
-          {...{ versions, schedule, refresh, viewVersion, selectedVersion, brief }}
+          {...{ versions, schedule, refresh, brief }}
+          {...releaseProps}
           {...reviewActions}
-          tab={calendarTab}
-          setTab={setCalendarTab}
-          selectVersion={setSelectedVersion}
         />
       )}
       {briefOpen && data && (
@@ -332,16 +332,12 @@ export default function WorkBoardPage(props: {
             setListCollapsed(false)
             openFromBoard(id)
           }}
-          openSchedule={() => {
-            setBriefOpen(false)
-            setCalendarTab('schedule')
-            setReleaseOpen(true)
-          }}
+          openSchedule={openSchedule}
         />
       )}
       {directory && data && (
         <WorkBoardDirectoryDialog
-          {...{ directory, data, refresh }}
+          {...{ directory, setDirectory, data, refresh }}
           close={() => setDirectory(undefined)}
         />
       )}

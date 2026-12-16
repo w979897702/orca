@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 
@@ -9,8 +10,9 @@ async function output(binary, ...args) {
 
 export function androidSdkPaths() {
   const sdk =
-    process.env.ANDROID_HOME ||
-    process.env.ANDROID_SDK_ROOT ||
+    [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT].find(
+      (dir) => dir && existsSync(dir)
+    ) ??
     (process.platform === 'darwin'
       ? path.join(homedir(), 'Library/Android/sdk')
       : process.platform === 'win32'

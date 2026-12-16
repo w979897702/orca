@@ -10159,6 +10159,11 @@
     "piDialogTooLarge": "Pi çok büyük veya açık iletişim kutusu sınırını aşan bir iletişim kutusu istedi, bu nedenle Orca bunu iptal etti."
   },
   "workFirst": {
+    "changeStatus": "Durumu değiştir",
+    "changeVersion": "Sürümü değiştir",
+    "copyId": "Work kimliğini kopyala",
+    "syncing": "Eşitleniyor…",
+    "viewChanges": "Değişiklikleri görüntüle",
     "workspaces": "Çalışma alanları",
     "back": "Görev merkezine dön",
     "manage": "Ana makineleri yönet",

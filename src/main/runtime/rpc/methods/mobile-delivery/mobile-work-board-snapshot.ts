@@ -248,7 +248,15 @@ export async function readBoard(params: BoardPage | undefined, context: RpcConte
     scheduleChanges,
     scheduleUnreadCount: scheduleChanges.length,
     items: board.items.map(
-      ({ groupName, display, workspaceGitStatus, orcaCoordinator, orcaSessions, ...item }) => {
+      ({
+        groupName,
+        display,
+        workspaceGitStatus,
+        orcaCoordinator,
+        orcaSessions,
+        orcaWorktreeIds,
+        ...item
+      }) => {
         const repositories = workspaceGitStatus?.repositories ?? []
         return {
           ...item,
@@ -260,6 +268,7 @@ export async function readBoard(params: BoardPage | undefined, context: RpcConte
               (session) => `orca:${session.kind}:${session.sessionId}` === orcaCoordinator
             )
           ),
+          primaryWorktreeId: orcaWorktreeIds?.[0],
           group: groupName,
           status: display?.status ?? item.status,
           originalStatus: item.status,

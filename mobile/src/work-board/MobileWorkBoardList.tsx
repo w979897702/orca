@@ -4,7 +4,14 @@ import {
 } from '../../../src/shared/work-items/release-calendar'
 import { workDocUpdates, type DocWatchSnapshot } from '../../../src/shared/work-items/doc-watch'
 import { docKindLabel } from '../../../src/shared/work-items/doc-watch-labels'
-import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native'
+import {
+  type GestureResponderEvent,
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  Text,
+  View
+} from 'react-native'
 import { ChevronDown, ChevronRight, Pin, Info } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useUiColors, useUiStyles } from '../ui/theme/ui-theme'
@@ -21,8 +28,32 @@ type CardActions = {
   prs: WorkPrStatuses
   unreadIds?: ReadonlySet<string>
   open: (item: MobileWorkBoardItem) => void
+  quickActions?: (item: MobileWorkBoardItem) => void
   details: (item: MobileWorkBoardItem) => void
   disabled: boolean
+}
+
+function suppressTouchClick(event: GestureResponderEvent) {
+  // Web 触摸松手时的合成点击会落在刚打开的菜单遮罩上。
+  const target: unknown = event.nativeEvent.target
+  if (
+    event.nativeEvent.touches?.length &&
+    typeof Element !== 'undefined' &&
+    target instanceof Element
+  ) {
+    const stop = new AbortController()
+    target.addEventListener(
+      'touchend',
+      (e) => {
+        e.preventDefault()
+        stop.abort()
+      },
+      { signal: stop.signal, passive: false }
+    )
+    target.addEventListener('touchcancel', () => stop.abort(), {
+      signal: stop.signal
+    })
+  }
 }
 
 function TaskCard({
@@ -33,6 +64,7 @@ function TaskCard({
   docWatch,
   unreadIds,
   open,
+  quickActions,
   details,
   disabled
 }: CardActions & { item: MobileWorkBoardItem; tile?: boolean }) {
@@ -70,6 +102,14 @@ function TaskCard({
           ...(summary === status ? [] : [summary])
         ].join(' · ')}
         disabled={disabled && !historical}
+        onLongPress={
+          quickActions
+            ? (event) => {
+                suppressTouchClick(event)
+                quickActions(item)
+              }
+            : undefined
+        }
         onPress={() => (historical ? details(item) : open(item))}
         testID={'work-board-card-' + item.id}
         style={[s.cardMain, tile && s.tileMain]}

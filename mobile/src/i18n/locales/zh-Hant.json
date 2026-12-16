@@ -10155,6 +10155,11 @@
     "piDialogTooLarge": "Pi 要求的對話方塊過大，或超過可同時開啟的對話方塊上限，因此 Orca 已將其取消。"
   },
   "workFirst": {
+    "changeStatus": "變更狀態",
+    "changeVersion": "變更版本",
+    "copyId": "複製 Work 編號",
+    "syncing": "同步中…",
+    "viewChanges": "查看變更",
     "workspaces": "工作區列表",
     "back": "返回任務中心",
     "manage": "主機管理",

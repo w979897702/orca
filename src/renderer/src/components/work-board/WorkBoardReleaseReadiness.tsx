@@ -19,7 +19,7 @@ import { BarChart3, ListChecks, ExternalLink, Pencil, ShieldCheck } from 'lucide
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
+import { ReleaseFilters, useReleaseFilters } from './ReleaseFilters'
 import { releaseCalendarDay } from '../../../../shared/work-items/release-calendar'
 import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
 import { Action } from './work-board-actions'
@@ -75,6 +75,7 @@ function useReleaseDetails(summary: BoardVersion<Item>) {
 export function WorkBoardReleaseReadiness({
   row: summary,
   openWork,
+  openPr,
   viewVersion,
   editing,
   toggleEdit,
@@ -99,6 +100,7 @@ export function WorkBoardReleaseReadiness({
   editing: boolean
   toggleEdit: () => void
   editor: React.ReactNode
+  openPr: (item: Item, url: string, external: boolean) => void
   openWork: (id: string) => void
 }) {
   const t = useTranslate()
@@ -131,15 +133,7 @@ export function WorkBoardReleaseReadiness({
   const verdicts = reviewStatuses(t)
   const decision = t('workBoard.calendar.awaitingDecision', 'Awaiting decision')
   const pullRequests = t('workBoard.delivery.pr', 'Pull requests')
-  const riskLabel = t('workBoard.calendar.withRisk', 'With risks')
-  const counts = [
-    [t('workBoard.calendar.total', 'Total'), row.total],
-    [statuses.done, row.done],
-    [decision, row.decisions],
-    [t('workBoard.calendar.reviewPassed', 'Review passed'), row.reviewed],
-    [t('workBoard.calendar.withPr', 'With PRs'), row.withPr],
-    [riskLabel, row.withRisks]
-  ] as const
+  const { visible, filters, filter, setFilter } = useReleaseFilters(row)
   return (
     <section id={`release-readiness-${row.version}`} className="grid gap-3">
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -201,19 +195,12 @@ export function WorkBoardReleaseReadiness({
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-1.5">
-        {counts.map(([label, count]) => (
-          <Badge
-            key={label}
-            variant={label === riskLabel && count > 0 ? 'warning' : 'compactOutline'}
-          >
-            {label} <strong className="tabular-nums">{count}</strong>
-          </Badge>
-        ))}
-      </div>
-      {!row.requirements.length ? (
+      <ReleaseFilters {...{ row, filters, filter, setFilter }} />
+      {!visible.length ? (
         <p className="text-xs text-muted-foreground">
-          {t('workBoard.calendar.noWork', 'No work items in this version.')}
+          {row.requirements.length
+            ? t('workFirst.noMatch', 'No matching work items.')
+            : t('workBoard.calendar.noWork', 'No work items in this version.')}
         </p>
       ) : (
         <div className="scrollbar-sleek overflow-x-auto">
@@ -231,7 +218,7 @@ export function WorkBoardReleaseReadiness({
                   <th
                     key={label}
                     scope="col"
-                    className="py-1.5 pr-3 font-medium whitespace-nowrap last:pr-0"
+                    className="py-1.5 pr-1.5 font-medium whitespace-nowrap last:pr-0"
                   >
                     {label}
                   </th>
@@ -239,7 +226,7 @@ export function WorkBoardReleaseReadiness({
               </tr>
             </thead>
             <tbody className="divide-y">
-              {row.requirements.map((item) => {
+              {visible.map((item) => {
                 const stages = workStageIds(item)
                 const progressed = stages.filter((id) =>
                   ['done', 'skipped'].includes(item.workflowStages[id]?.status)
@@ -254,14 +241,14 @@ export function WorkBoardReleaseReadiness({
                     key={item.id}
                     className="relative hover:bg-accent hover:text-accent-foreground focus-within:bg-accent"
                   >
-                    <td className="min-w-32 py-1 pr-3">
+                    <td className="min-w-28 py-1 pr-1.5">
                       <Button
                         size="xs"
                         variant="ghost"
                         onClick={() => openWork(item.id)}
                         className="h-auto max-w-full justify-start text-left whitespace-normal after:absolute after:inset-0"
                       >
-                        <span className="grid gap-0.5">
+                        <span className="grid min-w-0 gap-0.5 [overflow-wrap:anywhere]">
                           <span className="font-mono text-2xs text-muted-foreground">
                             {item.identifier}
                           </span>
@@ -269,10 +256,10 @@ export function WorkBoardReleaseReadiness({
                         </span>
                       </Button>
                     </td>
-                    <td className="pr-3 whitespace-nowrap">
+                    <td className="pr-1.5 whitespace-nowrap">
                       {needsWorkDecision(item) ? decision : statuses[status]}
                     </td>
-                    <td className="pr-3 whitespace-nowrap">
+                    <td className="min-w-16 pr-1.5">
                       {active && <span className="block max-w-60 whitespace-normal">{active}</span>}
                       <span className="tabular-nums text-muted-foreground">
                         {!stages.length
@@ -282,7 +269,7 @@ export function WorkBoardReleaseReadiness({
                             : `${progressed}/${stages.length}`}
                       </span>
                     </td>
-                    <td className="pr-3 whitespace-nowrap">
+                    <td className="pr-1.5 whitespace-nowrap">
                       {urls.length
                         ? urls.map((url) => {
                             const pr = workPrStatus(url, prs)
@@ -293,10 +280,10 @@ export function WorkBoardReleaseReadiness({
                                 key={url}
                                 href={url}
                                 title={pr?.error ?? url}
-                                className="relative z-10 flex w-fit items-center gap-0.5 whitespace-nowrap underline underline-offset-2"
+                                className="relative z-10 flex w-fit flex-wrap items-center gap-0.5 whitespace-nowrap underline underline-offset-2"
                                 onClick={(event) => {
                                   event.preventDefault()
-                                  void openSystemHttpLink(url)
+                                  openPr(item, url, event.altKey)
                                 }}
                               >
                                 {number ? `#${number}` : pullRequests}
@@ -317,7 +304,7 @@ export function WorkBoardReleaseReadiness({
                           })
                         : '—'}
                     </td>
-                    <td className="max-w-48 py-1 pr-3">
+                    <td className="max-w-48 py-1 pr-1.5">
                       {delivery?.reviewStatus ? verdicts[delivery.reviewStatus] : '—'}
                       {delivery?.reviewSummary && (
                         <span className="block break-words text-2xs text-muted-foreground">

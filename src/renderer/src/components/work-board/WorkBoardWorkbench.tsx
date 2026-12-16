@@ -42,6 +42,7 @@ import { WorkBoardConversationEmpty } from './WorkBoardConversationEmpty'
 
 import { WorkBoardDeliveryTab } from './WorkBoardDeliveryTab'
 import { WorkBoardSessionTabBar } from './WorkBoardSessionTabBar'
+import { useWorkStageActions } from './use-work-stage-actions'
 import { WorkBoardStageStrip } from './WorkBoardStageStrip'
 
 export function WorkBoardWorkbench({
@@ -92,6 +93,11 @@ export function WorkBoardWorkbench({
   const { agents, readError } = useSessionAgents(item)
   const drawer = useWorkDrawer(item, startFirst)
   const { details, setDetails, showDetails, showStage, tab, setTab } = drawer
+  function selectChat(key: string) {
+    selectSession(key, true)
+    setDetails(false)
+  }
+  const stageActions = useWorkStageActions(item, readOnly, refresh, selectChat)
   const [deleting, setDeleting] = useState(false)
   const [simulatorsOpen, setSimulatorsOpen] = useState(false)
   const confirm = useConfirmationDialog()
@@ -107,8 +113,7 @@ export function WorkBoardWorkbench({
   }
   async function onStarted(key: string) {
     await refresh()
-    selectSession(key, true)
-    setDetails(false)
+    selectChat(key)
   }
   const current = {
     ...item,
@@ -151,7 +156,10 @@ export function WorkBoardWorkbench({
       <WorkHeader
         primaryWorktreeId={primaryWorktreeId}
         stage={drawer.stage}
-        toggleStage={drawer.toggleStage}
+        stageActions={stageActions}
+        openStage={() =>
+          item.directDirectory ? showDetails('environment') : showStage(drawer.stage)
+        }
         blockerCount={blockers.length}
         openDelivery={() => showDetails('delivery')}
         {...{ item, session, details, readOnly, openWorkspace, detailsRef, focusLocation }}
@@ -206,19 +214,17 @@ export function WorkBoardWorkbench({
             ) : (
               <h2 className="text-sm font-semibold">{item.title}</h2>
             )}
-            <fieldset disabled={readOnly} className="min-w-0">
-              <WorkItemProperties {...{ item, save }}>
-                <WorkItemSimulators
-                  item={item}
-                  space={workspace}
-                  open={simulatorsOpen}
-                  setOpen={setSimulatorsOpen}
-                  settings={data.settings}
-                  openSettings={openSimulatorSettings}
-                  refresh={refresh}
-                />
-              </WorkItemProperties>
-            </fieldset>
+            <WorkItemProperties {...{ item, save, readOnly }} forceOpen={simulatorsOpen}>
+              <WorkItemSimulators
+                item={item}
+                space={workspace}
+                open={simulatorsOpen}
+                setOpen={setSimulatorsOpen}
+                settings={data.settings}
+                openSettings={openSimulatorSettings}
+                refresh={refresh}
+              />
+            </WorkItemProperties>
           </header>
           <Tabs value={tab} onValueChange={withBoardUsage('tab', setTab)} className="mt-5">
             <div className="mb-3 h-9 border-b">
@@ -279,10 +285,7 @@ export function WorkBoardWorkbench({
 
                     showDetails(nextTab)
                   }}
-                  selectChat={(key) => {
-                    selectSession(key, true)
-                    setDetails(false)
-                  }}
+                  {...{ stageActions, selectChat }}
                 />
               )}
             </TabsContent>

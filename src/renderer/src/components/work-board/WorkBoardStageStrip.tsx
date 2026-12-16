@@ -1,4 +1,4 @@
-import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import type { WorkStageActions } from './use-work-stage-actions'
 import { WorkBoardTrackingMenu } from './WorkBoardTrackingMenu'
 import { trackBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
@@ -18,13 +18,9 @@ import {
   ContextMenuItem,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
-import { runWorkStage } from './run-work-stage'
 import { useTranslate } from '@/i18n/use-translate'
 import { WorkBoardStagePanel, type StagePanelContext } from './WorkBoardStagePanel'
-import { useAppStore } from '@/store'
-import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
-import { workChatTab } from './work-board-session'
-import { workStageLabels, nextWorkStage, stageConfirmation } from './work-stage-labels'
+import { workStageLabels, nextWorkStage } from './work-stage-labels'
 import {
   mainTrackStages,
   trackingTrackStages,
@@ -37,21 +33,22 @@ import {
 
 export function WorkBoardStageStrip({
   item,
+  stageActions,
   target,
   consumeStage,
   takeFirstStageRequest,
   refresh,
   ...context
 }: StagePanelContext & {
+  stageActions: WorkStageActions
   item: Item
   target?: { workId: string; stage: WorkflowStageId }
   consumeStage: () => void
   takeFirstStageRequest: () => boolean
   refresh: () => Promise<void>
 }) {
-  const { workspace, selectChat } = context
+  const { readOnly, disabled, pending, setPending, setPilot, pilotLabel } = stageActions
   const t = useTranslate()
-  const confirm = useConfirmationDialog()
   const labels = workStageLabels(t, item.workflowPreset)
   const statuses = {
     idle: t('workBoard.stages.idle', 'Not started'),
@@ -60,10 +57,6 @@ export function WorkBoardStageStrip({
     skipped: t('workBoard.stages.skipped', 'Skipped')
   }
   const [selectedStage, setSelectedStage] = useState<WorkflowStageId | null>(null)
-  const [pending, setPending] = useState<WorkflowStageId | null>(null)
-  const [savingPilot, setSavingPilot] = useState(false)
-  const readOnly = !!workspace?.archivedAt || item.status === 'done' || item.status === 'canceled'
-  const disabled = readOnly || !!pending
   const stages = mainTrackStages(item.workflowPreset, item.workflowStages)
   const tracking = trackingTrackStages(item.workflowPreset)
   const standard = item.workflowPreset === 'standard'
@@ -110,41 +103,8 @@ export function WorkBoardStageStrip({
     await refresh().catch((error) => toast.error(String(error)))
     setPending(null)
   }
-  async function change(stage: WorkflowStageId, status?: WorkflowStageStatus) {
-    if (disabled) {
-      return
-    }
-    const previous = item.workflowStages[stage]?.status
-    const reset = status === 'idle'
-    if (reset || (!status && (previous === 'done' || previous === 'in_progress'))) {
-      if (!(await confirm(stageConfirmation(t, labels[stage], reset)))) {
-        return
-      }
-    }
-    setPending(stage)
-    const operation = status
-      ? boardRpc('stage.set', {
-          id: item.id,
-          stage,
-          status,
-          ifStageUpdatedAt: item.workflowStages[stage]?.updatedAt ?? null
-        })
-      : runWorkStage(item, stage, t, selectChat, refresh).then((session) => {
-          setSelectedStage(null)
-          const tab = workChatTab(useAppStore.getState(), session)
-          if (tab) {
-            requestNativeChatComposerFocus(tab.id)
-          }
-        })
-    await operation
-      .then(() => trackBoardUsage(status ? 'state' : 'run'))
-      .catch((error) => {
-        toast.error(error instanceof Error ? error.message : String(error))
-      })
-      .finally(async () => {
-        await refresh()
-        setPending(null)
-      })
+  function change(stage: WorkflowStageId, status?: WorkflowStageStatus) {
+    return stageActions.change(stage, status, () => setSelectedStage(null))
   }
   const start = useEffectEvent(() => {
     if (takeFirstStageRequest()) {
@@ -154,24 +114,6 @@ export function WorkBoardStageStrip({
   useEffect(() => {
     start()
   }, [])
-  const pilotLabel = item.autoPilotUntil
-    ? t('workBoard.pilot.until', 'Auto to {{stage}}', { stage: labels[item.autoPilotUntil] })
-    : t('workBoard.pilot.off', 'Auto-pilot · Off')
-  async function setPilot(value: string) {
-    setSavingPilot(true)
-    await boardRpc('autoPilot.set', {
-      id: item.id,
-      untilStage: value === 'off' ? null : value
-    })
-      .then(async (result) => {
-        if (result.contextSyncWarning) {
-          toast.warning(result.contextSyncWarning)
-        }
-        await refresh()
-      })
-      .catch((error) => toast.error(String(error)))
-      .finally(() => setSavingPilot(false))
-  }
   function renderTrack(ids: readonly WorkflowStageId[], isTracking = false) {
     const suggested = nextWorkStage(item, ids)
     return (
@@ -268,7 +210,7 @@ export function WorkBoardStageStrip({
             )
           ) : (
             <Select
-              disabled={disabled || savingPilot}
+              disabled={disabled}
               value={item.autoPilotUntil ?? 'off'}
               onValueChange={(value) => void setPilot(value)}
             >

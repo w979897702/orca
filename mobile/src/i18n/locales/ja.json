@@ -10155,6 +10155,11 @@
     "piDialogTooLarge": "Pi が大きすぎるダイアログ、または同時に開けるダイアログの上限を超える要求を行ったため、Orca がキャンセルしました。"
   },
   "workFirst": {
+    "changeStatus": "ステータスを変更",
+    "changeVersion": "バージョンを変更",
+    "copyId": "Work ID をコピー",
+    "syncing": "同期中…",
+    "viewChanges": "変更を表示",
     "workspaces": "ワークスペース一覧",
     "back": "タスクセンターに戻る",
     "manage": "ホストを管理",

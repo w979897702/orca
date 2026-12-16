@@ -10367,6 +10367,11 @@
     "piDialogTooLarge": "Pi a demandé une boîte de dialogue trop grande ou dépassant la limite de boîtes de dialogue ouvertes ; Orca l’a donc annulée."
   },
   "workFirst": {
+    "changeStatus": "Changer le statut",
+    "changeVersion": "Changer de version",
+    "copyId": "Copier l’ID du Work",
+    "syncing": "Synchronisation…",
+    "viewChanges": "Voir les modifications",
     "workspaces": "Espaces de travail",
     "back": "Retour au centre des tâches",
     "manage": "Gérer les hôtes",

@@ -10192,6 +10192,11 @@
     }
   },
   "workFirst": {
+    "changeStatus": "改状态",
+    "changeVersion": "改版本",
+    "copyId": "复制 Work 编号",
+    "syncing": "同步中…",
+    "viewChanges": "查看变更",
     "workspaces": "工作区列表",
     "back": "返回任务中心",
     "manage": "主机管理",

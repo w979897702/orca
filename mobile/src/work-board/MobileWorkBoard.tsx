@@ -9,6 +9,7 @@ import { normalizeVersionKey } from '../../../src/shared/work-items/release-cale
 import { MobileWorkBoardCreateSheet } from './MobileWorkBoardCreateSheet'
 import { workWaitingRows } from '../../../src/shared/work-items/work-board-session'
 import { MobileWaitingList, useOpenWorkSession } from './MobileWaitingList'
+import { MobileBoardSyncStatus } from './MobileBoardSyncStatus'
 import { useBoardPage } from './use-board-page'
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
@@ -70,6 +71,8 @@ export function MobileWorkBoard({
   sourceHealth,
   onDocAction,
   loading,
+  syncing,
+  onOpenChanges,
   error,
   onPage,
   onRefresh,
@@ -94,6 +97,8 @@ export function MobileWorkBoard({
   const styles = useUiStyles(workBoardStylesSheet)
   const insets = useSafeAreaInsets()
 
+  const [menuId, setMenuId] = useState<string>()
+  const menuItem = menuId && allItems.find((i) => i.id === menuId)
   const [creating, setCreating] = useState(false)
   const [history, setHistory] = useState(false)
   const [decisionsOnly, setDecisionsOnly] = useState(false)
@@ -111,7 +116,7 @@ export function MobileWorkBoard({
   )
   const { open, disabled, fallback } = useOpenWorkSession(
     onOpenCoordinator,
-    disconnected,
+    disconnected || syncing,
     setOpenError
   )
 
@@ -180,31 +185,9 @@ export function MobileWorkBoard({
     errorKind = classifyWorkBoardError(error, disconnected)
   return (
     <View style={styles.screen} testID="mobile-work-board">
-      {allItems.length > 0 && errorKind !== null ? (
-        <View style={styles.controls} testID="work-board-status-banner">
-          <Banner
-            tone={errorKind === 'disconnected' ? 'warning' : 'danger'}
-            title={
-              errorKind === 'disconnected'
-                ? t('workBoard.offlineTitle', 'Host disconnected')
-                : t('workBoard.refreshFailed', 'Refresh failed')
-            }
-            message={error?.trim() || t('workBoard.cachedNotice', 'Showing cached data.')}
-            action={
-              loading
-                ? undefined
-                : {
-                    label:
-                      errorKind === 'disconnected'
-                        ? t('common.offline.reconnect', 'Reconnect')
-                        : t('common.retry', 'Retry'),
-                    onPress: onRefresh
-                  }
-            }
-          />
-        </View>
-      ) : null}
-
+      {!!allItems.length && (
+        <MobileBoardSyncStatus {...{ syncing, loading, error, errorKind, onRefresh }} />
+      )}
       <View style={styles.controls}>
         <MobileWorkBoardFilters
           tools={
@@ -340,9 +323,8 @@ export function MobileWorkBoard({
             {...{ entries, pinnedCollapsed, togglePinned, unreadIds, docWatch, versionOptions }}
             prs={prStatuses}
             open={(item) => void open(item)}
-            details={details}
-            loading={loading}
-            onRefresh={onRefresh}
+            quickActions={disconnected || syncing ? undefined : (i) => setMenuId(i.id)}
+            {...{ details, loading, onRefresh }}
             bottomInset={insets.bottom}
             disabled={disabled}
           />
@@ -392,6 +374,22 @@ export function MobileWorkBoard({
         />
       )}
       <MobileWorkBoardDetailSheet
+        menu={
+          menuItem && !disconnected && !syncing
+            ? {
+                item: menuItem,
+                pinned: pins.includes(menuItem.id),
+                pin: pinnedWorkIds && !pendingPins ? togglePin : undefined,
+                versions: versionOptions,
+                actions: workflowActions,
+                prs: prStatuses,
+                close: () => setMenuId(undefined),
+                report: setOpenError,
+                start: () => void open(menuItem, { focusCoordinator: true })
+              }
+            : undefined
+        }
+        onOpenChanges={onOpenChanges}
         pinned={!!selectedItem && pins.includes(selectedItem.id)}
         togglePin={pendingPins || disconnected || !pinnedWorkIds ? undefined : togglePin}
         {...{ prStatuses, docWatch, versionOptions }}

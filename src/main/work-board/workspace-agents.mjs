@@ -145,14 +145,12 @@ function render(workspace, deliveryScope, trackingSourcePath) {
     AGENTS_START_MARKER,
     '# Codex Task Center Workspace',
     '',
-    '## Workspace',
-    '',
     `- 名称：${inline(workspace.name)}`,
     `- ID：\`${inline(workspace.id)}\``,
     `- 路径：\`${inline(workspace.workspacePath)}\``,
     `- 默认工作分支：\`${inline(workspace.branchName)}\``,
     '',
-    '## 仓库与规则索引',
+    '## 仓库规则',
     '',
     ...(repositories.length ? repositories : ['- 当前没有仓库。']),
     '',
@@ -161,16 +159,13 @@ function render(workspace, deliveryScope, trackingSourcePath) {
     ...(scope === 'server' || (deliveryScope != null && scope === 'custom' && !mobile)
       ? []
       : deviceInstructions(workspace, deliveryScope === 'custom')),
-    '## 资料链接',
-    '',
-    ...(resources.length ? resources : ['- 当前没有资料链接。']),
-    '',
+    ...(resources.length ? ['## 资料链接', '', ...resources, ''] : []),
     '## 使用边界',
     '',
-    '- 先读适用 AGENTS.md，深层优先。按需查 README 和事实源，复用未变内容。',
-    '- 派工和首次写入前核对仓库路径。仅改本 Work 的 ready 工作树，源仓和其他 Work 只读。缺仓按 manage-work-items 补齐并等就绪。',
+    '- AGENTS.md 深层优先，按需查 README 和事实源，复用未变内容。',
+    '- 派工和首次写入前核对路径。仅改本 Work 的 ready 工作树，源仓和其他 Work 只读。缺仓先补齐并等就绪。',
     '- 需求、环境和授权仅在缺失、变化或写入冲突时补读。',
-    '- 独立查询合并，依赖串行。长输出落盘按需读，截断就缩小范围。长任务限时等，不频繁轮询，保留强制验证。',
+    '- 合并独立查询，依赖串行。长输出落盘，截断则缩小范围。限时等待，避免频繁轮询，保留强制验证。',
     '- Workspace 仅供参考，不定义角色、文件范围、版本门禁或 Git 交付状态。',
     '',
     repositoryDeliveryPolicy(),
@@ -182,11 +177,11 @@ const crossReview = {
   auto: {
     label: '按需',
     instruction:
-      '提 PR 或合入前主控查 diff 和验证结果。业务代码增删达到 500 行（不计测试和文档），或涉及数据库变更、鉴权和权限边界、跨端协议、核心状态流转，须独立复核。'
+      '提 PR 或合入前核对 diff 摘要和验证结果。业务增删达到 500 行（不计测试和文档）或涉及数据库变更、鉴权、权限边界、跨端协议、核心状态流转，须独立复核。'
   },
   required: {
     label: '必做（提 PR/合入前须独立复核）',
-    instruction: '提 PR 或合入前，无论改动行数，主控都须完成独立复核。'
+    instruction: '提 PR 或合入前，无论改动行数，主控都须安排独立复核。'
   },
   off: {
     label: '关闭（本次豁免）',
@@ -209,9 +204,11 @@ function cliValue(value) {
 
 function roleTable(routes) {
   return [
-    '## 角色派工速查',
+    '## 按 manage-work-items 派工',
     '',
-    '子会话仅在派工范围内工作。主控用 orchestration 的 `worker-start --worktree current --keep-open` 和下表参数派工，`--task-title` 为「前缀｜任务名」。同路由可自做设计和 UI 验收，独立复核另开只读会话。',
+    '主控理解目标后，几秒内用 5–15 行要点派工，立即交还对话。最多用 1–2 步核查单文件或状态，收到结论再决策汇总。长篇 Spec 或方案、批量审文件或截图、超过 10 秒的命令（含 commit、push、构建、打包、排查）一律派子会话或子代理后台执行。',
+    '',
+    '子会话限派工范围。用 orchestration 的 `worker-start --worktree current --keep-open` 加下表参数，`--task-title` 用「前缀｜任务名」。',
     '',
     '| 角色 | 派工参数 | 标题前缀 |',
     '| --- | --- | --- |',
@@ -230,13 +227,13 @@ function roleTable(routes) {
 }
 
 const standardWorkflow = [
-  '- 功能主轨含 PRD / 设计评审、技术方案、开发、功能测试、UI 验收、复核与交付。',
+  '- 主轨依次为 PRD/设计评审、技术方案、开发、功能测试、UI 验收、复核交付。',
   `- 埋点子轨含评审（tracking_review）、开发、验收。${trackingReviewCompletion}`,
-  '- 定稿 YAML 和页面或入口就绪即可派 code 接线。review_deliver 前埋点须全部 done，无埋点全部 skipped，否则先补齐或请用户明确同意后补。',
-  '- 主控明确目标、范围、取舍、规则、接口、状态和验收条件。UI 先说明页面、状态、操作结果和验收点，可引用定稿，小改一句话。只拆独立任务，注明平台、入口、设计依据和验收标准。',
-  '- 每仓默认一个功能分支和 PR。主控用完整构建做端到端验收，通过才交付。分批合入前请用户确认已交付和剩余范围。',
-  '- UI 验收按方案审代码，按仓库规范和 ui-acceptance 查布局、文案与交互。派工给 Skill 路径，回传设备、构建、截图、差异和未测项。',
-  '- 埋点单独派工核对事件、字段、顺序、漏报和重复，按需用 Orbit 抓包，回传证据和复现步骤。主控汇总，用户确认验收。'
+  '- YAML 定稿且页面或入口就绪即派 code 接线。review_deliver 前埋点须全 done，无埋点全 skipped，否则补齐或请用户明确同意后补。',
+  '- 只拆独立任务，注明平台、入口、范围、取舍、规则、接口和验收标准。UI 先给设计依据、页面状态、操作结果和验收点，可引用定稿，小改一句话。',
+  '- 每仓默认一个功能分支和 PR。派工用完整构建做端到端验收，通过才交付。分批合入前请用户确认已交付和剩余范围。',
+  '- UI 派工附 ui-acceptance 路径。对照方案审代码，按仓库规范和 Skill 查布局、文案、交互，回传设备、构建、截图、差异和未测项。',
+  '- 埋点单独派工，核对事件、字段、顺序、漏报和重复，按需用 Orbit 抓包。回传证据和复现步骤，用户确认验收。'
 ]
 
 function customWorkflow(item, mobile) {
@@ -274,9 +271,8 @@ function renderWorkItem(item, routes, workspace) {
     `- 标题：${inline(item.title)}`,
     `- 场景预设：${quickFix ? '日常小改（quick_fix）' : '标准需求（standard）'}`,
     `- 交叉复核：${review.label}`,
-    '- 按用户要求和 manage-work-items 管理工作项。',
     '',
-    '## 交付范围与修改边界',
+    '## 交付范围',
     '',
     scopeBoundary[scope],
     '',
@@ -294,6 +290,7 @@ function renderWorkItem(item, routes, workspace) {
               '- 功能测试（feature_test）须在 PPE 验证接口、日志、指标、事件和回滚预案。无端侧改动时仅可跳过 UI 验收与客户端埋点。'
             ]
           : standardWorkflow),
+    '- 用户指定仓库优先。',
     ...(!custom && !quickFix && !item.autoPilotUntil
       ? [`- ${registerDesign}`, `- 功能测试：${featureChecklist}`].map((line) =>
           line.replace('<WORK-ID>', item.identifier)
@@ -301,11 +298,10 @@ function renderWorkItem(item, routes, workspace) {
       : []),
     ...(!item.autoPilotUntil && checks ? [checks] : []),
     ...(server || custom ? [] : ['- Web（含 Paramia 官网、分享 H5）优先用 `mobile-web`。']),
-    '- 用户指定仓库优先。',
     `- 交叉复核：${review.instruction}`,
     ...(item.crossReviewMode === 'off'
       ? []
-      : ['- 独立复核派「代码复核｜任务名」只读对照需求和 diff。']),
+      : ['- 独立复核另派「代码复核｜任务名」只读对照需求和 diff。']),
     '',
     item.autoPilotUntil
       ? autoPilotInstruction(item, hasMediaPrep(workspace), mobile, workspace.repositories)

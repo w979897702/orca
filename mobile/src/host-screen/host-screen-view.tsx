@@ -116,6 +116,11 @@ export function HostScreenView({ controller }: { controller: HostScreenControlle
           connected={controller.connState === 'connected'}
           authFailed={controller.isReadOnly}
           reconnect={controller.reconnect}
+          onOpenChanges={(id) =>
+            controller.actions.navigateFromHostList(
+              `/h/${encodeURIComponent(hostId)}/source-control/${encodeURIComponent(id)}?tab=changes&origin=host`
+            )
+          }
           onOpen={(worktreeId, paneKey) =>
             controller.actions.navigateFromHostList(
               hostSessionHref(hostId, worktreeId, paneKey),

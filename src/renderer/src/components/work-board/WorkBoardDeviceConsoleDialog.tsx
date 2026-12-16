@@ -80,7 +80,7 @@ export function WorkBoardDeviceConsoleDialog({
   close
 }: {
   settings?: BoardData['settings']
-  inventory: DeviceInventory
+  inventory: DeviceInventory & { refreshing: boolean }
   refresh: () => Promise<void>
   close: () => void
 }) {
@@ -221,9 +221,11 @@ export function WorkBoardDeviceConsoleDialog({
               variant="ghost"
               title={deviceText('refresh')}
               aria-label={deviceText('refresh')}
-              onClick={() => void refresh()}
+              disabled={inventory.refreshing}
+              aria-busy={inventory.refreshing}
+              onClick={() => void refresh().catch((error) => toast.error(String(error)))}
             >
-              <RefreshCw />
+              <RefreshCw className={inventory.refreshing ? 'animate-spin' : undefined} />
             </Button>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -282,6 +284,16 @@ export function WorkBoardDeviceConsoleDialog({
                 ))}
               </TabsList>
             </Tabs>
+            {inventory.warnings.length > 0 && (
+              <div
+                role="status"
+                className="max-h-24 shrink-0 scrollbar-sleek overflow-y-auto rounded-md border border-status-warning-border bg-status-warning-background px-2 py-1.5 text-xs break-words text-status-warning-text"
+              >
+                {inventory.warnings.map((warning) => (
+                  <p key={warning}>{warning}</p>
+                ))}
+              </div>
+            )}
             <div className="min-h-0 flex-1 space-y-1 scrollbar-sleek overflow-y-auto p-0.5">
               {groups.map(({ name: k, rows: group }) => {
                 return (
@@ -356,11 +368,6 @@ export function WorkBoardDeviceConsoleDialog({
                   )
                 )
               })}
-              {inventory.warnings.map((w) => (
-                <p className="break-words text-xs text-muted-foreground" key={w}>
-                  {w}
-                </p>
-              ))}
             </div>
           </aside>
           <div className="flex min-w-0 flex-1 flex-col bg-background">

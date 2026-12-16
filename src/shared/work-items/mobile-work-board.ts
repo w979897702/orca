@@ -88,6 +88,7 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
     identifier: z.string(),
     title: z.string(),
     status: workStatus,
+    primaryWorktreeId: z.string().min(1).optional(),
     summaryOnly: z.boolean().optional(),
     originalStatus: workStatus.optional(),
     priority: z.enum(['none', 'low', 'medium', 'high', 'urgent']),

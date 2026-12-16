@@ -10367,6 +10367,11 @@
     "piDialogTooLarge": "Pi solicitó un diálogo demasiado grande o que superó el límite de diálogos abiertos, por lo que Orca lo canceló."
   },
   "workFirst": {
+    "changeStatus": "Cambiar estado",
+    "changeVersion": "Cambiar versión",
+    "copyId": "Copiar ID de Work",
+    "syncing": "Sincronizando…",
+    "viewChanges": "Ver cambios",
     "workspaces": "Lista de espacios de trabajo",
     "back": "Volver al centro de tareas",
     "manage": "Gestionar hosts",

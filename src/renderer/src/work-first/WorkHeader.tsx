@@ -37,6 +37,8 @@ import { useDisplayedWorkspace } from './workspace-presentation'
 import { openChanges } from './code-sidebar-adapter'
 import { workPrStatus, workPrUrls } from '../../../shared/work-items/pr-status'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import { WorkStagePopover } from './WorkStagePopover'
+import type { WorkStageActions } from '@/components/work-board/use-work-stage-actions'
 import { trackProgress, workStageLabels } from '@/components/work-board/work-stage-labels'
 import { workflowStageIds, type WorkflowStageId } from '../../../shared/work-items/workflow-stages'
 import type { WorkPrStatuses } from '../../../shared/work-items/pr-status'
@@ -52,7 +54,8 @@ export function WorkHeader({
   details,
   toggleDetails,
   stage,
-  toggleStage,
+  stageActions,
+  openStage,
   readOnly,
   openWorkspace,
   onStartCoordinator,
@@ -72,7 +75,8 @@ export function WorkHeader({
   details: boolean
   readOnly: boolean
   stage: WorkflowStageId
-  toggleStage: () => void
+  stageActions: WorkStageActions
+  openStage: () => void
   toggleDetails: () => void
   onStartCoordinator?: (key: string) => Promise<void>
   openWorkspace: () => Promise<void>
@@ -190,19 +194,21 @@ export function WorkHeader({
           </Badge>
         )
       )}
-      <Button
-        size="pill"
-        variant="outline"
-        className="shrink-0"
-        title={`${stageName} · ${progress}`}
-        onClick={toggleStage}
-        data-stage-trigger=""
-      >
-        <span className={full ? 'max-w-48 truncate' : 'max-w-24 truncate'}>{stageName}</span>
-        {normal && !item.directDirectory && (
-          <span className="max-w-32 truncate text-2xs text-muted-foreground">{progress}</span>
-        )}
-      </Button>
+      <WorkStagePopover {...{ item, stage, stageActions, openStage }}>
+        <Button
+          size="pill"
+          variant="outline"
+          className="shrink-0"
+          title={`${stageName} · ${progress}`}
+          onClick={item.directDirectory ? openStage : undefined}
+          data-stage-trigger=""
+        >
+          <span className={full ? 'max-w-48 truncate' : 'max-w-24 truncate'}>{stageName}</span>
+          {normal && !item.directDirectory && (
+            <span className="max-w-32 truncate text-2xs text-muted-foreground">{progress}</span>
+          )}
+        </Button>
+      </WorkStagePopover>
       {!readOnly && (
         <WorkDeliveryActions
           {...{ item, workspace, focusLocation, prs, openDelivery }}
