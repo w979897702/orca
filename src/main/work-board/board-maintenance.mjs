@@ -1,16 +1,45 @@
 import { boardItems } from './board-item-rows.mjs'
+import { needsGitRefresh } from './workspace-git-status.mjs'
+
+function watchDeletedItems(items) {
+  let timer
+  let retry = 0
+  function schedule() {
+    clearTimeout(timer)
+    timer = undefined
+    try {
+      const at = items.nextPurgeAt()
+      if (Number.isFinite(at)) {
+        const delay = Math.max(at - Date.now(), retry)
+        timer = setTimeout(purge, Math.min(delay, 2_147_483_647)).unref()
+      }
+    } catch (error) {
+      console.warn('任务中心无法读取软删除到期时间', error)
+    }
+  }
+  function purge() {
+    try {
+      items.purgeDeletedItems()
+      retry = 0
+    } catch (error) {
+      // 到期项仍在队首，写锁冲突时避免立即反复尝试。
+      retry = Math.min(3600_000, retry ? retry * 2 : 1000)
+      console.warn('任务中心清理失败', error)
+    }
+    schedule()
+  }
+  items.onDeletionChanged = schedule
+  schedule()
+}
 
 export function boardMaintenance({ items, git, display, rows, invalidate }) {
+  let started = false
   let running
+  let scheduled = false
+  let checkPending = false
+  let refreshAll = false
+  const stale = new Set()
   async function reconcile() {
-    const workspaces = items.db
-      .prepare(`SELECT DISTINCT i.workspace_id AS workspaceId
-      FROM work_items i JOIN workspace_repositories r ON r.workspace_id=i.workspace_id
-      WHERE i.deleted_at IS NULL AND r.status!='cleaned'`)
-      .all()
-    if (workspaces.length) {
-      git.refresh(workspaces)
-    }
     const candidates = items.db
       .prepare(`SELECT i.id FROM work_items i
       JOIN work_item_workspace_owners w ON w.work_item_id=i.id AND w.workspace_id=i.workspace_id
@@ -44,24 +73,83 @@ export function boardMaintenance({ items, git, display, rows, invalidate }) {
   function confirmRunning() {
     running ??= reconcile().finally(() => {
       running = undefined
+      schedule()
     })
     return running
   }
-  function start() {
-    function purge() {
-      try {
-        items.purgeDeletedItems()
-        git.purgeOrphans()
-      } catch (error) {
-        console.warn('任务中心定期清理失败', error)
+  function refreshGit() {
+    const all = refreshAll
+    refreshAll = false
+    const ids = [...stale]
+    stale.clear()
+    try {
+      const workspaces = all
+        ? items.db
+            .prepare(`SELECT DISTINCT i.workspace_id AS workspaceId
+          FROM work_items i JOIN workspace_repositories r ON r.workspace_id=i.workspace_id
+          WHERE i.deleted_at IS NULL AND r.status!='cleaned'`)
+            .all()
+        : ids.map((workspaceId) => ({ workspaceId }))
+      if (workspaces.length) {
+        git.refresh(workspaces)
+      }
+    } catch (error) {
+      console.warn('任务中心无法刷新 Git 状态', error)
+    }
+  }
+  // 在途事件最多补跑一次。没有候选时既不读运行态，也不保留定时任务。
+  function schedule() {
+    const needed = (checkPending && !running) || refreshAll || stale.size
+    if (!started || scheduled || !needed) {
+      return
+    }
+    scheduled = true
+    setImmediate(() => {
+      scheduled = false
+      if (refreshAll || stale.size) {
+        refreshGit()
+      }
+      if (checkPending && !running) {
+        checkPending = false
+        void confirmRunning().catch((error) => console.warn('任务中心后台同步失败', error))
+      }
+    })
+  }
+  function changed(kind) {
+    checkPending ||= kind !== 'git'
+    refreshAll ||= kind !== 'activity'
+    schedule()
+  }
+  function observe(projected) {
+    for (const item of projected) {
+      if (
+        item.workspaceBinding === 'exclusive' &&
+        item.status === 'pending' &&
+        item.display?.runningCount
+      ) {
+        checkPending = true
+      }
+      if (item.workspaceId && item.workspaceGitStatus && needsGitRefresh(item.workspaceGitStatus)) {
+        stale.add(item.workspaceId)
       }
     }
-    const refresh = () =>
-      void confirmRunning().catch((error) => console.warn('任务中心后台同步失败', error))
-    purge()
-    refresh()
-    setInterval(purge, 3600_000).unref()
-    setInterval(refresh, 15_000).unref()
+    schedule()
   }
-  return { start, confirmRunning }
+  function purgeOrphans() {
+    try {
+      git.purgeOrphans()
+    } catch (error) {
+      console.warn('任务中心清理 Git 缓存失败', error)
+    }
+  }
+  function start() {
+    if (started) {
+      return
+    }
+    started = true
+    watchDeletedItems(items)
+    purgeOrphans()
+    changed('worktrees')
+  }
+  return { start, confirmRunning, changed, observe, purgeOrphans }
 }

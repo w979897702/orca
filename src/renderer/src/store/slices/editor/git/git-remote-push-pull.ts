@@ -37,10 +37,18 @@ export function createGitRemotePushPull(
       try {
         await pushRuntimeGit(
           { target: runtimeTarget, worktreeId, worktreePath, connectionId },
-          { publish, pushTarget, forceWithLease: options.forceWithLease }
+          {
+            publish,
+            pushTarget,
+            deliveryProof: options.deliveryProof,
+            forceWithLease: options.forceWithLease
+          }
         )
       } catch (error) {
         shouldRefreshAfterRejectedPush = isNonFastForwardRemoteError(error)
+        if (options.deliveryProof && String(error).includes('DELIVERY_TARGET_CHANGED')) {
+          throw error
+        }
         toast.error(
           resolveRemoteOperationErrorMessage(error, {
             publish,

@@ -1,3 +1,4 @@
+import { SessionWarmups } from '../startup/structured-agent-session-warmup'
 import * as usageLimit from '../recovery/structured-agent-session-host-background'
 import { createStructuredAgentSessionConversationReads } from './structured-agent-session-conversation-reads'
 import { continuationContextReader as contextReader } from '../recovery/structured-agent-session-continuation-context'
@@ -9,7 +10,7 @@ import { StructuredAgentSessionTaskQueue } from './structured-agent-session-task
 import { StructuredAgentSessionHostRuntimeState } from './structured-agent-session-host-runtime-state'
 import { structuredAgentSessionEntryDelegates } from '../acquisition/structured-agent-session-entry-delegates'
 import { claimStructuredAgentSessionAgent as claimAgent } from '../startup/structured-agent-session-agent-start'
-import * as mutationWiring from './structured-agent-session-host-mutation-wiring'
+import * as wiring from './structured-agent-session-host-mutation-wiring'
 import * as lifetime from '../termination/structured-agent-session-conversation-lifetime'
 import { createStructuredAgentSessionTabSurface as createTabs } from './structured-agent-session-host-tabs'
 import { flushStructuredAgentSessionHost } from '../termination/structured-agent-session-host-teardown'
@@ -26,6 +27,7 @@ import * as sessionLogger from './structured-agent-session-logger'
 import { createStructuredAgentSessionWorkspaceSleeper } from '../termination/structured-agent-session-workspace-sleep'
 import { createStructuredAgentSessionRewindCheckpoints as createCheckpoints } from '../../checkpoints/rewind-checkpoint-host'
 
+const delegates = wiring.structuredAgentSessionMutationDelegates
 export class StructuredAgentSessionHost {
   private readonly conversationCommands = new CommandController(() => this.mutationContext(), this)
   private readonly sessions = createStructuredAgentSessionPublicationWiring({
@@ -196,9 +198,8 @@ export class StructuredAgentSessionHost {
   supportsCreate = this.reads.supportsCreate
   knownAgentIds = this.reads.knownAgentIds
 
-  readonly tabs = createTabs(this, this.sessions, this.clientDelivery, (ids) =>
-    this.startup.recover(ids)
-  )
+  private recover = (ids: readonly string[]) => this.startup.recover(ids)
+  readonly tabs = createTabs(this, this.sessions, this.clientDelivery, this.recover)
   listSessionTabs = this.tabs.listSessionTabs
   isSessionTabVisible = this.tabs.isSessionTabVisible
   getPersistedVisibleSessionTabIndex = this.tabs.getPersistedVisibleSessionTabIndex
@@ -227,8 +228,10 @@ export class StructuredAgentSessionHost {
   /** Barrier for streamed event writes; `landed` waits for admitted writes only (relay acks). */
   flushStreamedEvents = (id: string, landed?: true) => this.runtimeState.flushEventSink(id, landed)
 
+  readonly warmups = new SessionWarmups(this.attachContext, () => this.collaborators())
   /** Quit stops delivery and queued-card handover. */
   stopDelivery = () => {
+    this.warmups.dispose()
     this.clientDelivery.stopDelivery()
     ;[this.conversationDelivery, this.queued.drain, this.background].forEach((d) => d.dispose())
     ;[this.usageLimitContinue, this.idleCompaction].forEach((background) => background.dispose())
@@ -247,10 +250,10 @@ export class StructuredAgentSessionHost {
   }
 
   private mutationContext = () =>
-    mutationWiring.createStructuredAgentSessionHostMutationContext({
+    wiring.createStructuredAgentSessionHostMutationContext({
       ...this.collaborators(),
       queued: this.queued,
-      attachContext: () => this.attachContext(),
+      attachContext: this.attachContext,
       trackProviderOperation: (operation) => this.tasks.trackAttach(operation)
     })
 
@@ -266,10 +269,7 @@ export class StructuredAgentSessionHost {
 
   waitForSendSettlement = this.clientDelivery.waitForSendSettlement
 
-  readonly mutations = mutationWiring.structuredAgentSessionMutationDelegates(
-    this.mutationContext,
-    this.attachContext
-  )
+  readonly mutations = delegates(this.mutationContext, this.attachContext)
   cancel = this.mutations.cancel
   respondToPrompt = this.mutations.respondToPrompt
   approveAutoReviewDenial = this.mutations.approveAutoReviewDenial

@@ -154,7 +154,7 @@ export function WorkBoardWorkbench({
         toggleStage={drawer.toggleStage}
         blockerCount={blockers.length}
         openDelivery={() => showDetails('delivery')}
-        {...{ item, session, details, readOnly, openWorkspace, detailsRef }}
+        {...{ item, session, details, readOnly, openWorkspace, detailsRef, focusLocation }}
         {...{ nextDecision, otherDecisions }}
         prs={data.prs}
         toggleDetails={drawer.toggleDetails}

@@ -1,8 +1,10 @@
 import { createFeatureUsageService } from './feature-usage-service.mjs'
 import { parentPort, workerData } from 'node:worker_threads'
+import { readArchivedWorkspaces } from './work-board-database.mjs'
 import { openWorkBoard } from './work-board-service.mjs'
 import { answerWorkBoardPort, callWorkBoardPort } from './work-board-worker-port.mjs'
 
+const readOnlyBeforeOpen = new Map([['readArchivedWorkspaces', readArchivedWorkspaces]])
 const operations = new Set([
   'resource.add',
   'resource.list',
@@ -98,9 +100,18 @@ const host = {
 }
 const usage = createFeatureUsageService(workerData.userData)
 let opening
+let maintenance
 parentPort.on('message', (request) => {
+  if (request.operation === 'boardChanged' && !request.reply) {
+    maintenance?.changed(request.kind)
+    return
+  }
   void answerWorkBoardPort(request, async () => {
     const { operation, args } = request
+    const readOnly = readOnlyBeforeOpen.get(operation)
+    if (readOnly) {
+      return readOnly(workerData.userData, ...args)
+    }
     if (operation === 'usage.track') {
       return usage.track(args[0])
     }
@@ -115,7 +126,8 @@ parentPort.on('message', (request) => {
     }
     opening ??= openWorkBoard(workerData.userData, host, workerData.options, usage)
       .then((board) => {
-        setTimeout(() => board.maintenance.start(), 1000).unref()
+        maintenance = board.maintenance
+        setTimeout(() => maintenance.start(), 1000).unref()
         return board
       })
       .catch((error) => {
@@ -139,7 +151,15 @@ parentPort.on('message', (request) => {
       board.invalidate()
     }
     try {
-      return await dispatch(board, operation, args, request)
+      const result = await dispatch(board, operation, args, request)
+      if (operation === 'snapshot' || operation === 'list') {
+        board.maintenance.observe(result.items)
+      } else if (operation === 'get') {
+        board.maintenance.observe([result.item])
+      } else if (operation === 'workspaces.deleteWorkspace') {
+        board.maintenance.purgeOrphans()
+      }
+      return result
     } finally {
       if (write) {
         board.invalidate()

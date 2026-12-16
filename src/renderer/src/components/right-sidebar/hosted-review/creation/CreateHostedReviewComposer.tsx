@@ -53,6 +53,7 @@ export type CreateHostedReviewComposerPrimaryAction = {
 }
 
 export type CreateHostedReviewComposerProps = {
+  worktreeId?: string | null
   imageUpload?: GitHubImageIntake
   imageUploadPending?: boolean
   className?: string
@@ -92,6 +93,7 @@ export type CreateHostedReviewComposerProps = {
 }
 
 export function CreateHostedReviewComposer({
+  worktreeId,
   imageUpload,
   imageUploadPending,
   className,
@@ -236,7 +238,7 @@ export function CreateHostedReviewComposer({
   const showDropdown = effectiveDropdownItems.length > 0 && onDropdownAction
 
   return (
-    <div className={cn('px-3 pb-2', className)}>
+    <div data-work-pr={worktreeId} className={cn('px-3 pb-2', className)}>
       <div className="space-y-3">
         <div className="flex min-w-0 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5 text-xs">

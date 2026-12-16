@@ -6,7 +6,7 @@ import {
 } from '../../../shared/git/remotes/git-remote-error'
 import type { GitUpstreamStatus } from '../../../shared/git/status/git-status-types'
 import { resolveEffectiveGitUpstream } from '../../../shared/git/remotes/git-effective-upstream'
-import { resolveConfiguredGitPushTarget } from '../../../shared/git/remotes/git-push-target-resolution'
+import { resolvePush, deliveryPush } from './delivery-push'
 import type { GitPushTarget } from '../../../shared/worktree/types'
 
 import {
@@ -34,30 +34,26 @@ import {
 import { runWithGitWorktreeOperationLock } from '../../../shared/git/worktrees/git-worktree-operation-lock'
 import { trackGitOperationWriters } from '../command-runner/git-writer-lifetime'
 
-function explicitPushTarget(target: GitPushTarget): { remote: string; refspec: string } {
-  return { remote: target.remoteName, refspec: `HEAD:${target.branchName}` }
-}
-
 export async function gitPush(
   worktreePath: string,
   _publish = false,
   pushTarget?: GitPushTarget,
-  options: { forceWithLease?: boolean } & GitRuntimeOptions = {}
+  options: { forceWithLease?: boolean; deliveryProof?: string } & GitRuntimeOptions = {}
 ): Promise<void> {
   // Mid-am HEAD holds only part of the patch series; publishing it would push an incomplete branch.
   if ((await readOperationInProgress(worktreePath, options)) === 'git am') {
     throw new Error('Finish or abort the git am in progress before pushing.')
   }
   try {
-    if (pushTarget) {
-      await validateGitPushTarget(worktreePath, pushTarget, options)
+    const resolution = await resolvePush(worktreePath, pushTarget, options)
+    if (
+      options.deliveryProof !== undefined &&
+      (options.forceWithLease ||
+        !options.deliveryProof ||
+        options.deliveryProof !== (await deliveryPush(worktreePath, options, resolution)).proof)
+    ) {
+      throw new Error('DELIVERY_TARGET_CHANGED')
     }
-    // Honor configured fork push targets; use origin/HEAD only for first publication.
-    const resolution = pushTarget
-      ? { kind: 'target' as const, ...explicitPushTarget(pushTarget) }
-      : await resolveConfiguredGitPushTarget((args) =>
-          gitExecFileAsync(args, gitOptionsForWorktree(worktreePath, options))
-        )
     if (resolution.kind === 'rejected') {
       throw new Error(resolution.message)
     }

@@ -1,3 +1,4 @@
+import type { DeliveryPushRequest, DeliveryPush } from '../../../shared/git/remotes/delivery-push'
 import type { GitBlameResult } from '../../../shared/git/blame/git-blame-types'
 import type { GitCommitOutcome } from '../../../shared/host-copy/host-copy'
 import type { DiscardStagedReceipt } from '../../../shared/source-control/listing/source-control-discard-all-sequence'
@@ -126,11 +127,14 @@ export const gitApi = {
     connectionId?: string
     expectedUpstream: GitForkSyncExpectedUpstream
   }): Promise<GitForkSyncResult> => ipcRenderer.invoke('git:syncFork', args),
+  deliveryPush: (args: DeliveryPushRequest): Promise<DeliveryPush> =>
+    ipcRenderer.invoke('git:deliveryPush', args),
   push: (args: {
     worktreePath: string
     worktreeId?: string
     publish?: boolean
     forceWithLease?: boolean
+    deliveryProof?: string
     connectionId?: string
     pushTarget?: unknown
   }): Promise<void> => ipcRenderer.invoke('git:push', args),

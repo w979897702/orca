@@ -1,3 +1,4 @@
+import { deliveryFor, verifyIntent, completeDelivery } from '@/work-first/delivery-target'
 import { useAppStore } from '@/store'
 import { resolveSourceControlAiPrCreationDefaults } from '../../../../../../shared/source-control/ai/source-control-ai-operation-policy'
 import { useCallback } from 'react'
@@ -164,6 +165,10 @@ export function useSourceControlHostedReviewCreation({
           worktreePath,
           useTemplate: currentDefaults.useTemplate
         }
+        const intent = deliveryFor(activeWorktreeId)
+        if (intent && !(await verifyIntent(intent, worktreePath, branchName))) {
+          return
+        }
         const result = stacked
           ? await createStackedHostedReview(activeRepo.path, createInput)
           : await createHostedReview(activeRepo.path, createInput)
@@ -179,6 +184,7 @@ export function useSourceControlHostedReviewCreation({
             },
             context
           )
+          completeDelivery(intent, result.url)
           if (context.openChecks && currentDefaults.openAfterCreate) {
             openAppHttpLink(result.url, { worktreeId: activeWorktreeId })
           }

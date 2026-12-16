@@ -110,6 +110,7 @@ export async function installOnJournal(
     ...(deps.idleCompaction ? { idleCompaction: deps.idleCompaction } : {}),
     probeOwner: createStructuredAgentSessionOwnerProbe(deps.hostId),
     probeOwners: createStructuredAgentSessionOwnerProbes(deps.hostId),
+    readArchivedWorkspaces: deps.readArchivedWorkspaces,
     resolveWorkspacePath: deps.resolveWorkspacePath,
     ...(deps.resolveSwitchAccountHome
       ? { resolveSwitchAccountHome: deps.resolveSwitchAccountHome }

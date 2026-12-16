@@ -28,12 +28,7 @@ import {
 import type { AgentSessionStartFailure } from './structured-agent-session-start-failure'
 import type { AgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { refusedStructuredAgentSessionStart } from './structured-agent-session-start-eligibility'
-import {
-  refusedStructuredAgentSessionStart as failedStart,
-  recordStructuredAgentSessionStartFailure
-} from './structured-agent-session-start-failure-row'
-import { structuredAgentSessionStartFailure } from './structured-agent-session-failure-text'
-import { structuredAgentSessionFailureWordsContext } from '../operations/structured-agent-session-send-preparation'
+import { recordStructuredAgentSessionFlightFailure } from './structured-agent-session-start-failure-row'
 import { providerChildExitProven } from '../host/structured-agent-session-provider-child'
 import { fallBackFromRefusedAuto } from './structured-agent-session-refused-auto-fallback'
 
@@ -45,7 +40,8 @@ export function registerStructuredAgentSessionStart(
     lock: StructuredAgentSessionAttachLock,
     attemptId: string,
     accountFence?: AgentSessionAccountHome
-  ) => Promise<StructuredAgentSessionResumeOutcome>
+  ) => Promise<StructuredAgentSessionResumeOutcome>,
+  speculative = false
 ): Promise<StructuredAgentSessionResumeOutcome> {
   const { startFlights: flights, startupAttempts: attempts, acquireAborts } = context.runtimeState
   const acquire = acquireAborts.begin(sessionId)
@@ -116,6 +112,9 @@ export function registerStructuredAgentSessionStart(
                 )
         }
         replay.settled(result)
+        if (speculative) {
+          return { ...failedStructuredAgentSessionStart(), aborted: true }
+        }
         // The last attempt has none after it to start in Ask.
         const fellBack =
           number < 4 && (await fallBackFromRefusedAuto(context, sessionId, result, lock, opened))
@@ -178,7 +177,12 @@ export function registerStructuredAgentSessionStart(
         result.ok || !acquire.signal.aborted
           ? result
           : stoppedStructuredAgentSessionStart(acquire.signal.reason)
-      if (!settled.ok && !settled.aborted && (startedFor !== undefined || children.length > 0)) {
+      if (
+        !speculative &&
+        !settled.ok &&
+        !settled.aborted &&
+        (startedFor !== undefined || children.length > 0)
+      ) {
         const key = { generation: children.at(-1)?.generation, startedFor, attemptId }
         recorded = context
           .serialize(sessionId, () =>
@@ -216,31 +220,6 @@ function stoppedStructuredAgentSessionStartSignal(
     }
     signal.addEventListener('abort', stopped, { once: true })
   })
-}
-
-async function recordStructuredAgentSessionFlightFailure(
-  context: StructuredAgentSessionAttachContext,
-  sessionId: string,
-  settled: Extract<StructuredAgentSessionResumeOutcome, { ok: false }>,
-  key: { generation: string | null | undefined; startedFor: string | undefined; attemptId: string }
-): Promise<void> {
-  const session = context.sessions.get(sessionId)
-  if (!session) {
-    return
-  }
-  const record = context.deps.store.getRecord(sessionId)
-  const failure = failedStart(record, settled)
-  await recordStructuredAgentSessionStartFailure(
-    { journal: session.journal, fence: record?.lease.runtimeFence ?? 0 },
-    {
-      startKey: key.generation ?? failure.startKey ?? key.startedFor ?? key.attemptId,
-      ...structuredAgentSessionStartFailure(
-        failure.cause,
-        structuredAgentSessionFailureWordsContext(record)
-      )
-    },
-    key.startedFor ?? null
-  )
 }
 
 export function failedStructuredAgentSessionStart(): Extract<

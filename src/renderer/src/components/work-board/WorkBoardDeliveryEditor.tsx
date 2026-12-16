@@ -1,3 +1,4 @@
+import { proposedUrls, finishDelivery } from '@/work-first/delivery-target'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -57,7 +58,10 @@ export function DeliveryEditor({
       risks: d?.risks?.join('\n') ?? ''
     }
   })
-  const [draft, setDraft] = useState(initial)
+  const [draft, setDraft] = useState(() => ({
+    ...initial,
+    prUrls: proposedUrls(item.id, initial.prUrls)
+  }))
   const fields = deliveryLabels(t)
   const lines = (value: string) => [
     ...new Set(
@@ -91,6 +95,7 @@ export function DeliveryEditor({
     if (Object.keys(patch).length) {
       await boardRpc('delivery.set', { id: item.id, ...patch })
     }
+    finishDelivery(item.id)
     await refresh()
     close()
   }

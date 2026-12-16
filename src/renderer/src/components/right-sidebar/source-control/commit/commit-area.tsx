@@ -1,3 +1,4 @@
+import { useCommitDraft } from '@/work-first/delivery-target'
 import React, { useMemo } from 'react'
 import {
   ArrowDownUp,
@@ -127,15 +128,18 @@ export function CommitArea({
   )
   const PrimaryIcon = PRIMARY_ICONS[primaryAction.kind]
   const hasMessage = commitMessage.trim().length > 0
-  const isCommitMessageDisabled = isCommitMessageFieldDisabled({
-    stagedCount,
-    hasPartiallyStagedChanges,
-    hasMessage,
-    hasUnresolvedConflicts,
-    isCommitting,
-    isRemoteOperationActive,
-    isPullRequestOperationActive: isCreatingPr
-  })
+  const draftOnly = useCommitDraft(worktreeId)
+  const isCommitMessageDisabled = draftOnly
+    ? isCommitting || isRemoteOperationActive || isCreatingPr || hasUnresolvedConflicts
+    : isCommitMessageFieldDisabled({
+        stagedCount,
+        hasPartiallyStagedChanges,
+        hasMessage,
+        hasUnresolvedConflicts,
+        isCommitting,
+        isRemoteOperationActive,
+        isPullRequestOperationActive: isCreatingPr
+      })
   const describedBy = [
     commitError ? 'commit-area-error' : null,
     pushRecovery ? 'commit-area-push-error' : null,
@@ -227,7 +231,7 @@ export function CommitArea({
   )
 
   return (
-    <div className="px-3 pb-2">
+    <div data-work-commit={worktreeId} className="px-3 pb-2">
       {showComposer ? (
         <CommitMessageComposer
           rows={rows}

@@ -1,3 +1,4 @@
+import { warmupIntent } from './native-chat-warmup'
 import { DESKTOP_READ_WINDOW } from '../native-chat/transcript-watching/transcript-watch-contract'
 import { ipcMain, type IpcMainEvent, type WebContents } from 'electron'
 import type { AgentType } from '../../shared/agent-status/contracts/agent-status-types'
@@ -281,6 +282,7 @@ export function clearNativeChatSubscriptions(): void {
 }
 
 export function registerNativeChatHandleChannels(ipc: IpcHandleRegistrar = ipcMain): void {
+  ipc.handle('nativeChat:warmup', warmupIntent)
   ipc.handle('nativeChat:readSession', (_event, args: NativeChatReadSessionArgs) =>
     readSession(args)
   )

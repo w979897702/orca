@@ -1,3 +1,5 @@
+import { deliveryPush, resolvePush } from '../../../git/remotes/delivery-push'
+import type { DeliveryPushRequest } from '../../../../shared/git/remotes/delivery-push'
 import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import type { GitPushTarget } from '../../../../shared/worktree/types'
@@ -21,6 +23,12 @@ export function registerGitRemoteBranchMutationHandlers(
 ): void {
   const { store } = context
 
+  ipc.handle('git:deliveryPush', async (_event, args: DeliveryPushRequest) => {
+    requireReachableGitRoute('local')
+    const path = await resolveRegisteredWorktreePath(args.worktreePath, store)
+    const options = getLocalGitOptionsForRegisteredWorktree(store, args.worktreePath, path)
+    return deliveryPush(path, options, await resolvePush(path, args.pushTarget, options))
+  })
   ipc.handle(
     'git:push',
     async (
@@ -30,6 +38,7 @@ export function registerGitRemoteBranchMutationHandlers(
         worktreeId?: string
         publish?: boolean
         forceWithLease?: boolean
+        deliveryProof?: string
         connectionId?: string
         pushTarget?: GitPushTarget
       }
@@ -43,16 +52,19 @@ export function registerGitRemoteBranchMutationHandlers(
         args.worktreePath,
         worktreePath
       )
-      const materializedPushTarget = args.pushTarget
-        ? await materializeWorktreePushTargetRemote(
-            worktreePath,
-            args.pushTarget,
-            store,
-            undefined,
-            gitOptions,
-            ipcGitWorktreeTarget(args)
-          )
-        : undefined
+      const materializedPushTarget =
+        args.deliveryProof !== undefined
+          ? args.pushTarget
+          : args.pushTarget
+            ? await materializeWorktreePushTargetRemote(
+                worktreePath,
+                args.pushTarget,
+                store,
+                undefined,
+                gitOptions,
+                ipcGitWorktreeTarget(args)
+              )
+            : undefined
       if (materializedPushTarget) {
         await validateGitPushTarget(worktreePath, materializedPushTarget, {
           ...gitOptions,
@@ -61,6 +73,7 @@ export function registerGitRemoteBranchMutationHandlers(
       }
       await gitPush(worktreePath, publish, materializedPushTarget, {
         forceWithLease: args.forceWithLease === true,
+        deliveryProof: args.deliveryProof,
         ...gitOptions,
         admissionTier: 'interactive'
       })

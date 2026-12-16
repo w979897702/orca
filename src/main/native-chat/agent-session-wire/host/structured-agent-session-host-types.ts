@@ -3,10 +3,7 @@ import type { AgentJournalMessageItem } from '../../../../shared/agent-session/j
 import type * as usageLimitAccounts from '../recovery/structured-agent-session-usage-limit-account-types'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { WorkerDockPresence } from '../../../../shared/agent-session/background-tasks/agent-session-background-task-wire'
-import type {
-  AgentModelCatalogSource,
-  AgentModelCatalogService
-} from '../../agent-model-catalog/agent-model-catalog-service-contract'
+import type * as catalog from '../../agent-model-catalog/agent-model-catalog-service-contract'
 import type { StructuredAgentSessionDeliveryLoop } from '../delivery/structured-agent-session-delivery-loop'
 import type { StructuredAgentSessionIdleSweepDeps } from '../termination/structured-agent-session-idle-sweep'
 import type {
@@ -133,7 +130,7 @@ export type StructuredAgentSessionProviderChild = StructuredAgentSessionProvider
   /** The saved account it launched on, when its home can't tell (memory only). */
   readonly accountKey?: string
   /** The launch source that may publish observations for this child. */
-  readonly catalogSource?: AgentModelCatalogSource
+  readonly catalogSource?: catalog.AgentModelCatalogSource
   /** Read adapter-held sends at each decision. */
   readonly heldSends?: () => ReadonlySet<string> | undefined
   readonly exitObservation?: DeferredStructuredAgentSessionEventSink['exitObservation']
@@ -217,6 +214,7 @@ export type StructuredAgentSessionHostDeps = {
   resolveSwitchAccountHome?: SwitchAccountHomeResolver
   /** Release gate for send-bound agent selections; production uses the shared gate. */
   isProviderSwitchReleased?: () => boolean
+  readArchivedWorkspaces?: (sessionId: string, tree: string) => Promise<string[] | null>
   /** Execution-host path for a new floating session. */
   resolveWorkspacePath?: (workspaceId: string) => Promise<string>
   /** Whether picking another saved Antigravity account moves this usage-limited chat; absent: never. */
@@ -309,7 +307,7 @@ export type StructuredAgentSessionHostDeps = {
   /** Publishes held sessions; absent means no structured sessions in status-store readers. */
   statusSink?: StructuredAgentSessionStatusSink
   /** Absent catalog reads return unknown. */
-  modelCatalog?: AgentModelCatalogService
+  modelCatalog?: catalog.AgentModelCatalogService
   /** A bot's look-around or tidy-up launches and runs its turns asking, whatever its chat chose. */
   isReadOnlySession?: (sessionId: string) => boolean
   /** An ephemeral session saves no provider history on disk, so usage-limit auto-continue skips it. */

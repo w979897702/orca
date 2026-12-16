@@ -211,11 +211,17 @@ export async function rebaseRuntimeGitFromBase(
 
 export async function pushRuntimeGit(
   context: RuntimeGitContext,
-  args: { publish?: boolean; pushTarget?: GitPushTarget; forceWithLease?: boolean } = {}
+  args: {
+    publish?: boolean
+    pushTarget?: GitPushTarget
+    deliveryProof?: string
+    forceWithLease?: boolean
+  } = {}
 ): Promise<void> {
   const target = context.target
   if (target.kind === 'local' || !context.worktreeId) {
     await window.api.git.push({
+      ...(args.deliveryProof !== undefined ? { deliveryProof: args.deliveryProof } : {}),
       worktreePath: resolveLocalWorktreePath(context),
       connectionId: context.connectionId,
       ...(context.worktreeId ? { worktreeId: context.worktreeId } : {}),

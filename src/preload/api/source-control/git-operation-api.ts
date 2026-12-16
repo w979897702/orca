@@ -1,3 +1,4 @@
+import type { DeliveryPushRequest, DeliveryPush } from '../../../shared/git/remotes/delivery-push'
 import type {
   GitCommitAction,
   GitCommitActionResult
@@ -50,10 +51,12 @@ export type GitOperationApi = {
     connectionId?: string
     expectedUpstream: GitForkSyncExpectedUpstream
   }) => Promise<GitForkSyncResult>
+  deliveryPush?: (args: DeliveryPushRequest) => Promise<DeliveryPush>
   push: (args: {
     worktreePath: string
     publish?: boolean
     forceWithLease?: boolean
+    deliveryProof?: string
     connectionId?: string
     pushTarget?: GitPushTarget
   }) => Promise<void>

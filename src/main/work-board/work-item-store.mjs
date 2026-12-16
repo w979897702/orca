@@ -90,6 +90,12 @@ export class WorkItemStore {
     return `WORK-${value}`
   }
 
+  nextPurgeAt() {
+    const { oldest } = this.db.prepare('SELECT MIN(deleted_at) AS oldest FROM work_items').get()
+    // 原清理条件是严格小于截止时间，等到下一毫秒才可删除。
+    return oldest === null ? null : Date.parse(oldest) + WORK_ITEM_PURGE_AFTER_MS + 1
+  }
+
   purgeDeletedItems() {
     const cutoff = new Date(Date.now() - WORK_ITEM_PURGE_AFTER_MS).toISOString()
     this.transaction(() => {

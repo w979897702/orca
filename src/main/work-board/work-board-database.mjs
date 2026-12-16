@@ -31,11 +31,36 @@ async function publish(source, target) {
   }
 }
 
+function boardDatabasePath(userData) {
+  return (
+    process.env.ORCA_WORK_BOARD_DATABASE_PATH ||
+    path.join(userData, 'work-board', 'control-center.db')
+  )
+}
+
+// 归档判定不能触发看板初始化、数据库迁移或后台维护。
+export function readArchivedWorkspaces(userData, sessionId, tree) {
+  const db = new DatabaseSync(boardDatabasePath(userData), { readOnly: true, timeout: 0 })
+  try {
+    const rows = db
+      .prepare(`SELECT s.worktree_id, w.id, w.archived_at
+        FROM work_item_orca_sessions s JOIN work_items i ON i.id=s.work_item_id
+        LEFT JOIN workspaces w ON w.id=i.workspace_id
+        WHERE s.kind='chat' AND s.session_id=? AND i.deleted_at IS NULL`)
+      .all(sessionId)
+    if (!rows.length || rows.some((r) => r.worktree_id !== tree || !r.archived_at || !r.id)) {
+      return null
+    }
+    return rows.map((r) => String(r.id))
+  } finally {
+    db.close()
+  }
+}
+
 export async function openWorkBoardDatabase(
   userData,
   {
-    databasePath = process.env.ORCA_WORK_BOARD_DATABASE_PATH ||
-      path.join(userData, 'work-board', 'control-center.db'),
+    databasePath = boardDatabasePath(userData),
     legacyPath = path.join(
       os.homedir(),
       'Library',

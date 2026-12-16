@@ -1,3 +1,4 @@
+import { WorkPreferenceRows } from './WorkPreferenceRows'
 import type React from 'react'
 
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
@@ -132,6 +133,7 @@ export function AppearanceWindowSidebarSection({
           />
         </SearchableSetting>
       )}
+      {!isWebClientLocation() && <WorkPreferenceRows />}
       {tilingWindowModeEntry && (
         <SearchableSetting
           {...tilingWindowModeEntry}

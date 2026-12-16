@@ -1,3 +1,4 @@
+import { useChatAssist } from './use-chat-assist'
 import { NativeChatPromptEditor } from './NativeChatPromptEditor'
 import { notifyNativeChatComposerState } from '../focus/native-chat-composer-mount'
 import type { NativeChatComposerInput } from './native-chat-composer-input'
@@ -26,72 +27,74 @@ import { useNativeChatDockJoinedCard } from '../../pane/dock/native-chat-dock-jo
 
 function noop(): void {}
 
-export type { NativeChatComposerFieldProps } from '../../native-chat-composer-field-props'
+export type { NativeChatComposerFieldProps }
 
-export function NativeChatComposerField({
-  editSession,
-  draftScopeKey,
-  positionTarget,
-  textareaRef,
-  draft,
-  disabled,
-  hasPty,
-  canSend,
-  placeholderHint,
-  idleHint,
-  promptSuggestion,
-  autocomplete,
-  mentionFiles,
-  activeSuggestion,
-  notices,
-  imageAttachments,
-  numberImages = false,
-  attachmentEnvironmentId,
-  sendButtonDisabled,
-  sendBlockedReason,
-  sendPending = false,
-  isWorking,
-  hasDraft = false,
-  alternateSend,
-  isStopping = false,
-  afterStop,
-  attachDisabled,
-  dictationDisabled,
-  isDictating,
-  isDictationHoldMode,
-  imeEnterGesture,
-  onDraftChange,
-  onTextareaSelect,
-  onKeyDown,
-  onImeSettled,
-  onPaste,
-  pickerListboxId,
-  onChoosePickerItem,
-  onRetrySkills,
-  onChooseMentionFile,
-  onHoverMentionOption,
-  onRemoveImageAttachment,
-  onAttach,
-  onDictationToggle,
-  onDictationHoldStart,
-  onDictationHoldEnd,
-  onSend,
-  steerPreview = null,
-  steerInterrupts,
-  onSteerPreview,
-  onStop,
-  sessionOptionsSurface,
-  sessionOptionsSnapshot,
-  contextUsage,
-  sessionOptionsPickerRequest,
-  harnessSwitch,
-  goalMode,
-  agent,
-  launchPrompt,
-  workspaceFooter,
-  sideChat
-}: NativeChatComposerFieldProps): React.JSX.Element {
+export function NativeChatComposerField(props: NativeChatComposerFieldProps): React.JSX.Element {
+  const {
+    editSession,
+    draftScopeKey,
+    positionTarget,
+    textareaRef,
+    draft,
+    disabled,
+    hasPty,
+    canSend,
+    placeholderHint,
+    idleHint,
+    promptSuggestion,
+    autocomplete,
+    mentionFiles,
+    activeSuggestion,
+    notices,
+    imageAttachments,
+    numberImages = false,
+    attachmentEnvironmentId,
+    sendButtonDisabled,
+    sendBlockedReason,
+    sendPending = false,
+    isWorking,
+    hasDraft = false,
+    alternateSend,
+    isStopping = false,
+    afterStop,
+    attachDisabled,
+    dictationDisabled,
+    isDictating,
+    isDictationHoldMode,
+    imeEnterGesture,
+    onDraftChange,
+    onTextareaSelect,
+    onKeyDown,
+    onImeSettled,
+    onPaste,
+    pickerListboxId,
+    onChoosePickerItem,
+    onRetrySkills,
+    onChooseMentionFile,
+    onHoverMentionOption,
+    onRemoveImageAttachment,
+    onAttach,
+    onDictationToggle,
+    onDictationHoldStart,
+    onDictationHoldEnd,
+    onSend,
+    steerPreview = null,
+    steerInterrupts,
+    onSteerPreview,
+    onStop,
+    sessionOptionsSurface,
+    sessionOptionsSnapshot,
+    contextUsage,
+    sessionOptionsPickerRequest,
+    harnessSwitch,
+    goalMode,
+    agent,
+    launchPrompt,
+    workspaceFooter,
+    sideChat
+  } = props
   const t = useTranslate()
+  const assist = useChatAssist(props)
   // Save is disabled and so never focused: the box names why too, so Enter doing nothing is explained.
   const saveReasonId = useId()
   const saveReason = editSession && sendButtonDisabled ? editSession.saveBlockedReason : undefined
@@ -296,7 +299,8 @@ export function NativeChatComposerField({
                 ))}
               </div>
             ) : null}
-            <div className="group/suggestion relative">
+            {assist.button}
+            <div className="group/suggestion relative" {...assist.events}>
               <NativeChatPromptEditor
                 scopeKey={draftScopeKey}
                 positionTarget={positionTarget}

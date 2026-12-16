@@ -99,6 +99,7 @@ export function SourceControlCommitSurface({
   if (directCreatePrAction) {
     return (
       <CreateHostedReviewComposer
+        worktreeId={activeWorktreeId}
         key={`${activeRepo.id}:${activeWorktreeId ?? worktreePath}:${branchName}`}
         imageUploadPending={model.prImageUploadPending}
         imageUpload={githubCreationImageUploadAddress(

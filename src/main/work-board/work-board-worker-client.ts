@@ -1,4 +1,5 @@
 import type { ConsoleDevice } from '../../shared/work-items/device-console'
+import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { simulatorWindowState } from './simulator-window-state'
 import type { MessagePort, Worker } from 'node:worker_threads'
 import type { RpcContext } from '../runtime/rpc/core'
@@ -129,12 +130,51 @@ function workerFor(runtime: Runtime, userData: string): Worker {
   worker.on('message', (request: HostRequest) => {
     void answerWorkBoardPort(request, () => runHostRequest(runtime, request))
   })
+  const changed = (kind: 'worktrees' | 'activity' | 'git') =>
+    worker.postMessage({ operation: 'boardChanged', kind })
+  const stopActivity = runtime.agentTransitions.subscribeHostLists((event) => {
+    if (event.kind === 'moved') {
+      changed('activity')
+    }
+  })
+  const stopChanges = runtime.onClientEvent(
+    ({ type }) => {
+      if (type === 'worktreesChanged' || type === 'reposChanged') {
+        changed('worktrees')
+      } else if (
+        type === 'agentListChanged' ||
+        type === 'worktreeRowsChanged' ||
+        type === 'agentOrchestrationChanged'
+      ) {
+        changed('activity')
+      } else if (type === 'gitStatusChanged') {
+        changed('git')
+      }
+    },
+    { consumesTerminalSideEffects: false }
+  )
   worker.once('error', (error) => console.error('[work-board]', error))
   worker.once('exit', () => {
+    stopActivity()
+    stopChanges()
     workers.delete(runtime)
   })
   worker.unref()
   return worker
+}
+
+export async function readArchivedWorkspaces(
+  runtime: Runtime,
+  sessionId: string,
+  tree: string
+): Promise<string[] | null> {
+  const result = await callWorkBoardWorker(
+    runtime,
+    getCanonicalUserDataPath(),
+    'readArchivedWorkspaces',
+    [sessionId, tree]
+  )
+  return Array.isArray(result) && result.every((id) => typeof id === 'string') ? result : null
 }
 
 export function callWorkBoardWorker(

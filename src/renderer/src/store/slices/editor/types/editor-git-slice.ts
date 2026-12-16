@@ -63,7 +63,7 @@ export type EditorGitSlice = {
     publish?: boolean,
     connectionId?: string,
     pushTarget?: GitPushTarget,
-    options?: GitRuntimeOperationOptions & { forceWithLease?: boolean }
+    options?: GitRuntimeOperationOptions & { forceWithLease?: boolean; deliveryProof?: string }
   ) => Promise<void>
   pullBranch: (
     worktreeId: string,

@@ -1,8 +1,6 @@
+import { warmupPhase } from '../startup/structured-agent-session-warmup-trace'
 import { readAttachTelemetryCaller } from './structured-agent-session-attach-telemetry'
-import {
-  keptProviderRelaySpawnToken,
-  providerRelayReattached
-} from '../../../provider-relay/app-provider-relays'
+import * as relays from '../../../provider-relay/app-provider-relays'
 import { prepareStructuredAgentSessionAttach } from './structured-agent-session-attach-preparation'
 import {
   publishAttachedChild,
@@ -21,8 +19,8 @@ import { performAttach } from './structured-agent-session-attach-flow'
 import { endStructuredAgentSessionReleasedChild } from './structured-agent-session-attach-failure'
 import { stampFailedCreateOwnerVerdict } from './structured-agent-session-failed-create-refusal'
 import {
-  pinnedAgentSessionLaunchArgs,
-  pinnedAgentSessionLaunchEnv
+  pinnedAgentSessionLaunchArgs as pinArgs,
+  pinnedAgentSessionLaunchEnv as pinEnv
 } from './structured-agent-session-launch-env'
 import '../termination/structured-agent-session-dead-generation-settlement'
 import { settleStaleStructuredAgentSessionState } from '../termination/structured-agent-session-stale-state-settlement'
@@ -125,9 +123,8 @@ async function runAttach(
   options: StructuredAgentSessionAttachOptions
 ): Promise<AgentSessionMutationResult<AgentSessionAttachResult>> {
   // Register cancellation before any phase; background-start locks already registered their controller.
-  const acquire = options.lock
-    ? null
-    : context.runtimeState.acquireAborts.begin(params.envelope.sessionId)
+  const { acquireAborts } = context.runtimeState
+  const acquire = options.lock ? null : acquireAborts.begin(params.envelope.sessionId)
   const lock = options.lock ?? heldStructuredAgentSessionAttachLock(acquire?.signal)
   try {
     return await runAttachUnderAbort(context, callerKey, params, options, lock)
@@ -202,12 +199,14 @@ async function runAttachUnderAbort(
         ...(launchDirectory ? { launchDirectory } : {}),
         // A kept agent's reattach records the token its process already carries.
         spawnToken: () =>
-          keptProviderRelaySpawnToken(sessionId) ?? context.deps.mintSpawnToken?.() ?? randomUUID(),
+          relays.keptProviderRelaySpawnToken(sessionId) ??
+          context.deps.mintSpawnToken?.() ??
+          randomUUID(),
         claimKeyId: context.deps.claimKeyId,
         handoffOperationId: params.envelope.clientOperationId,
         probe,
-        ...(await lock.wait(pinnedAgentSessionLaunchArgs(context.deps.resolveLaunchArgs, params))),
-        ...(await lock.wait(pinnedAgentSessionLaunchEnv(context.deps.resolveLaunchEnv, params)))
+        ...(await lock.wait(pinArgs(context.deps.resolveLaunchArgs, params))),
+        ...(await lock.wait(pinEnv(context.deps.resolveLaunchEnv, params)))
       },
       callerKey,
       telemetryCaller: () => telemetryCaller,
@@ -248,7 +247,7 @@ async function runAttachUnderAbort(
             ? attemptSink
             : (context.runtimeState.currentEventSink(sessionId) ?? attemptSink)
         // A reattached kept agent is the same writer: its running turn is not old work.
-        if (owner === 'acquired' && !providerRelayReattached(sessionId)) {
+        if (owner === 'acquired' && !relays.providerRelayReattached(sessionId)) {
           // Sweep old work before draining the new child’s buffered events.
           await settleStaleStructuredAgentSessionState({
             journal: attached.journal,
@@ -272,6 +271,7 @@ async function runAttachUnderAbort(
           liveTextReaders: () => context.subscribers.liveTextReaders(sessionId),
           publishLiveText: (read) => {
             if (context.sessions.get(sessionId)?.journal === journal) {
+              warmupPhase(sessionId, 'firstText')
               context.subscribers.publishLiveText(sessionId, journal, fence, read)
             }
           },

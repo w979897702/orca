@@ -4,6 +4,10 @@ import { realpath } from 'node:fs/promises'
 
 import { runWorkBoardCommand as exec } from './work-board-command.mjs'
 const MAX_AGE = 15_000
+export function needsGitRefresh(cached) {
+  return !cached?.attemptedAt || Date.now() - Date.parse(cached.attemptedAt) >= MAX_AGE
+}
+
 const fingerprintFor = (repositories) =>
   JSON.stringify([
     2,
@@ -87,7 +91,7 @@ export class WorkspaceGitStatus {
       const fingerprint = fingerprintFor(repositories)
       const row = cache.get(workspace.id)
       const cached = row?.fingerprint === fingerprint ? JSON.parse(row.payload) : null
-      if (!cached || Date.now() - Date.parse(cached.attemptedAt) >= MAX_AGE) {
+      if (needsGitRefresh(cached)) {
         if (refresh && !this.pending.has(workspace.id)) {
           this.pending.set(workspace.id, { workspace, repositories, fingerprint, cached })
         }

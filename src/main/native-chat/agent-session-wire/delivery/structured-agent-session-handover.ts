@@ -1,5 +1,6 @@
 // Commit pending/settlement around an external provider call so concurrent sends remain acceptable.
 
+import { warmupPhase } from '../startup/structured-agent-session-warmup-trace'
 import {
   abortedDispatch,
   dispatchSafely,
@@ -21,12 +22,9 @@ import { tellPickedMessageAdmitted } from '../operations/structured-agent-sessio
 import { readContextStructuredAgentSessionTurnScope } from '../observations/structured-agent-session-read-work'
 import type { AgentSessionDispatchOutcome } from '../providers/structured-agent-session-adapter'
 import { agentJournalSubmissionKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
+import * as commandTurn from '../operations/structured-agent-session-command-turn'
 import {
-  handOverStructuredAgentSessionCommand,
-  structuredAgentSessionHandoverOrigin
-} from '../operations/structured-agent-session-command-turn'
-import type { StoppedHistoryDelivery } from '../../../../shared/agent-session/lifecycle/stopping/agent-session-stopped-history'
-import {
+  type StoppedHistoryDelivery,
   isPromptCommand,
   withStoppedHistory
 } from '../../../../shared/agent-session/lifecycle/stopping/agent-session-stopped-history'
@@ -69,7 +67,7 @@ export async function beginSubmissionHandover(
     await whileStructuredAgentSessionHandingOver(
       ctx.journal,
       clientMessageId,
-      async () => handOverStructuredAgentSessionCommand(ctx, submission, body),
+      async () => commandTurn.handOverStructuredAgentSessionCommand(ctx, submission, body),
       ctx.workChanged
     )
     return null
@@ -128,6 +126,7 @@ export async function beginSubmissionHandover(
       }
     }
   )
+  const isAborted = () => attempt?.signal.aborted === true
   const attempt = ctx.acquireAborts?.begin(ctx.sessionId, true, false, isBound)
   const queued = submission.queuedMessageId !== undefined
   try {
@@ -137,6 +136,7 @@ export async function beginSubmissionHandover(
       turnScope,
       body
     })
+    warmupPhase(ctx.sessionId, 'handover')
     await loadProviderHandoff()
     await rideAlong.claim(ctx.fence, turnScope)
   } catch (error) {
@@ -147,12 +147,12 @@ export async function beginSubmissionHandover(
   }
   let baselineCaptured = false
   const ensurePreDispatchBaseline = async (allowSnapshot: boolean): Promise<void> => {
-    if (isSignalAborted(attempt?.signal) || !ownsChild()) {
+    if (isAborted() || !ownsChild()) {
       return
     }
     const shouldSnapshot = allowSnapshot && !baselineCaptured && body.origin !== 'automation-run'
     await runPreDispatchBaseline(ctx, clientMessageId, attempt?.signal, !shouldSnapshot)
-    if (shouldSnapshot && !isSignalAborted(attempt?.signal)) {
+    if (shouldSnapshot && !isAborted()) {
       baselineCaptured = true
     }
   }
@@ -174,7 +174,7 @@ export async function beginSubmissionHandover(
   // Preserve handover time so turn-open cannot re-anchor elapsed work.
   let requestedAt: number
   try {
-    requestedAt = await structuredAgentSessionHandoverOrigin(ctx.journal, submission)
+    requestedAt = await commandTurn.structuredAgentSessionHandoverOrigin(ctx.journal, submission)
   } catch (error) {
     attempt?.end()
     release?.()
@@ -198,7 +198,7 @@ export async function beginSubmissionHandover(
                 await rideAlong.prepareCatchUp(attempt?.signal)
                 await ensurePreDispatchBaseline(turnScope.kind === 'thread')
                 if (
-                  !isSignalAborted(attempt?.signal) &&
+                  !isAborted() &&
                   ownsChild() &&
                   ctx.continueInput &&
                   (await ctx.accountRefreshDue?.(attempt?.signal))
@@ -290,6 +290,7 @@ export async function beginSubmissionHandover(
             await ctx.settleEndedInput?.(released)
           }
           if (outcome?.state === 'accepted' || outcome?.state === 'admitted') {
+            warmupPhase(ctx.sessionId, 'accepted')
             await ctx.recordRanOptions?.({
               message: executionOptions,
               executed: outcome.ranOptions
@@ -307,8 +308,4 @@ export async function beginSubmissionHandover(
       }
     }
   }
-}
-
-function isSignalAborted(signal: AbortSignal | undefined): boolean {
-  return signal?.aborted === true
 }

@@ -281,6 +281,7 @@ export function deleteItem(store, id, { ifVersion }) {
       .run(deletedAt, deletedAt, item.id)
     store.writeItemOrder(item.status, store.orderedItemIds(item.status, item.id), deletedAt)
   })
+  store.onDeletionChanged?.()
   return {
     snapshot: store.getSnapshot(),
     deletedItemId: item.id,
@@ -319,6 +320,7 @@ export function undoDeleteItem(store, id) {
     store.writeItemOrder(item.status, ids, timestamp)
     store.ensureGroup(item.status, item.group_name)
   })
+  store.onDeletionChanged?.()
   return store.getSnapshot()
 }
 

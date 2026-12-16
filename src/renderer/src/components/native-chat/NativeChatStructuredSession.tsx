@@ -68,10 +68,7 @@ import {
   NativeChatWorkerChipHost,
   NativeChatWorkerChipSlot
 } from './tools/tasks/dock/worker-chip-slot'
-import {
-  NativeChatWorkerApprovalTimeline,
-  nativeChatWorkerApprovalParty
-} from './worker-approvals/NativeChatWorkerApprovals'
+import * as approvals from './worker-approvals/NativeChatWorkerApprovals'
 
 export function NativeChatStructuredSession(props: Omit<NativeChatStructuredViewProps, 'mode'>) {
   const { ownerWorktreeId, turnBot, bot: chatBot } = useBotChatOwner(props)
@@ -238,6 +235,11 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     hostNotice: botServerDown ? null : hostNotice,
     kickoffSignIn: bot.signInOwed
   })
+  const ready = !readFailure && viewState.kind === 'ready' && !hostExecution.stopping
+  const writable =
+    ready && !hostHeld && !bot.stopControls.stopping && !submits.queuedMessages.cards.length
+  const personal = !pageBot && !chatBot && !transport.runtimeEnvironmentId
+  const assist = { workspaceId: ownerWorktreeId, controller, writable, personal }
   const usageProviderProps = {
     recovery: controller,
     pane: activeProps,
@@ -290,8 +292,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                       <NativeChatOrcaStopContext.Provider value={continuation.view}>
                         <NativeChatHostSetupContext.Provider value={setup}>
                           <BotChatSwitchScopeContext.Provider value={switchScope}>
-                            <NativeChatWorkerApprovalTimeline
-                              party={nativeChatWorkerApprovalParty(activeProps)}
+                            <approvals.NativeChatWorkerApprovalTimeline
+                              party={approvals.nativeChatWorkerApprovalParty(activeProps)}
                               target={props.target}
                             >
                               {(timedRows) => (
@@ -323,7 +325,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                                   workerChip={<NativeChatWorkerChipSlot />}
                                 />
                               )}
-                            </NativeChatWorkerApprovalTimeline>
+                            </approvals.NativeChatWorkerApprovalTimeline>
                           </BotChatSwitchScopeContext.Provider>
                         </NativeChatHostSetupContext.Provider>
                       </NativeChatOrcaStopContext.Provider>
@@ -378,6 +380,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                 }}
               />
               <NativeChatStructuredDockFooter
+                assist={assist}
                 pane={activeProps}
                 paneKey={paneKey}
                 composerRef={composerRef}

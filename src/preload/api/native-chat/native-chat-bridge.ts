@@ -1,3 +1,4 @@
+import type { ChatWarmup } from '../../../shared/native-chat/chat-warmup'
 import { ipcRenderer } from 'electron'
 import type {
   NativeChatAppendedPayload,
@@ -23,6 +24,7 @@ function dispatchNativeChatAppended(
 }
 
 export const nativeChatApi = {
+  warmup: (intent: ChatWarmup): Promise<void> => ipcRenderer.invoke('nativeChat:warmup', intent),
   // Acknowledge the in-memory snapshot before guest creation can start its preload.
   publishVisualGuestTheme: (theme: NativeChatVisualTheme): void => {
     ipcRenderer.sendSync(NATIVE_CHAT_VISUAL_GUEST_THEME_PUBLISH, theme)

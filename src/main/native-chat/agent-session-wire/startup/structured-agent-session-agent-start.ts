@@ -1,5 +1,5 @@
-// Only queued work or provider operations start children. Run waits outside serialization;
-// fence each state commit so concurrent sends remain immediately acceptable.
+import { warmupPhase } from './structured-agent-session-warmup-trace'
+// 仅串行认领启动，离开串行通道再等待结果，避免阻塞真实发送。
 
 import type {
   SubmissionRejectionFact,
@@ -78,8 +78,12 @@ export async function claimStructuredAgentSessionAgent(
   context: StructuredAgentSessionAttachContext,
   sessionId: string,
   startedFor?: string,
-  telemetryCallerKey?: string
+  telemetryCallerKey?: string,
+  speculative = false
 ): Promise<StructuredAgentSessionStartClaim> {
+  if (!speculative) {
+    warmupPhase(sessionId, 'send')
+  }
   try {
     context.deps.store.requireWritableRecord(sessionId)
   } catch (error) {
@@ -106,7 +110,8 @@ export async function claimStructuredAgentSessionAgent(
       sessionId,
       startedFor,
       (lock, attemptId, accountFence) =>
-        runStart(context, sessionId, startedFor, lock, attemptId, telemetryCallerKey, accountFence)
+        runStart(context, sessionId, startedFor, lock, attemptId, telemetryCallerKey, accountFence),
+      speculative
     )
   }
 }

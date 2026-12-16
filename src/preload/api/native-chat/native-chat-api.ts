@@ -1,3 +1,4 @@
+import type { ChatWarmup } from '../../../shared/native-chat/chat-warmup'
 import type { AgentType } from '../../../shared/agent-status/contracts/agent-status-types'
 import type { NativeChatVisualTheme } from '../../../shared/native-chat/visuals/native-chat-visual-shell'
 import type {
@@ -68,6 +69,7 @@ export type NativeChatReadSessionOptions = {
 }
 
 export type NativeChatApi = {
+  warmup?: (intent: ChatWarmup) => Promise<void>
   /** A PNG of what the window shows inside `rect` (CSS pixels), within the notes-image limits:
    *  a paused video's frame, and the PNG's size.
    *  Desktop only; absent where the window can't be captured. */

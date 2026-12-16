@@ -1,3 +1,5 @@
+import { WorkDeliveryActions } from './WorkDeliveryActions'
+import type { WorkLocation } from './work-tab-memory'
 import { summarizeAllChanges } from '@/components/right-sidebar/source-control/panel/change-scope'
 import { cockpitShortcutTitle } from '@/components/work-board/use-cockpit-shortcuts'
 import { useWorkVersionLabel } from '@/components/work-board/work-board-release-calendar'
@@ -43,6 +45,7 @@ import { switchShell } from './shell-preferences'
 
 export function WorkHeader({
   primaryWorktreeId,
+  focusLocation,
   item,
   prs,
   session,
@@ -62,6 +65,7 @@ export function WorkHeader({
   otherDecisions
 }: {
   primaryWorktreeId: string | null
+  focusLocation: (location: WorkLocation) => void
   item: Item
   prs: WorkPrStatuses
   session?: WorkBoardSession
@@ -199,6 +203,12 @@ export function WorkHeader({
           <span className="max-w-32 truncate text-2xs text-muted-foreground">{progress}</span>
         )}
       </Button>
+      {!readOnly && (
+        <WorkDeliveryActions
+          {...{ item, workspace, focusLocation, prs, openDelivery }}
+          primary={primaryWorktreeId}
+        />
+      )}
       {!narrow && (
         <>
           {displayed && (

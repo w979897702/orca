@@ -1,3 +1,4 @@
+import type { StructuredAgentSessionRuntimeDeps as StructuredHostDeps } from './structured-agent-session-runtime-contract'
 import { readWorkspaceCoordinatorInstructions } from './read-workspace-coordinator-instructions'
 import * as coordinator from '../launch/workspace-coordinator-instructions'
 import { BoundedMap } from '../../../../shared/collections/bounded-map'
@@ -41,10 +42,6 @@ import { hostAntigravityChatCanSwitchAccount } from '../../../antigravity/antigr
 import { acpAutoVersionFallbackAllowed } from '../../../acp/launch/acp-launch-registry'
 import type { StructuredAgentSessionStatusSink } from '../../../native-chat/agent-session-wire/observations/structured-agent-session-status-ownership'
 
-type StructuredHostDeps = Exclude<
-  Parameters<typeof installStructuredAgentSessionHost>[0],
-  () => unknown
->
 type StructuredAttentionDeps = Parameters<
   typeof attention.createStructuredAttentionMobileDelivery
 >[0]
@@ -84,6 +81,7 @@ export type RuntimeStructuredAgentSessionHostBootstrapContext = {
   legacySessionTabIds: StructuredHostDeps['legacySessionTabIds']
   teammateHomeBots: StructuredHostDeps['teammateHomeBots']
   claimKeyId: StructuredHostDeps['claimKeyId']
+  readArchivedWorkspaces?: StructuredHostDeps['readArchivedWorkspaces']
   requireStore: () => RuntimeStore & FirstWorkRenameStore & NamingStore
   resolveRuntimeFileTarget: PrWatchSourcesRuntime['resolveRuntimeFileTarget']
   getCommitMessageAgentEnvironmentResolvers: NamingRuntime['getAgentEnvResolvers']
@@ -191,6 +189,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       teammateHomeBots: context.teammateHomeBots,
       hostId: LOCAL_EXECUTION_HOST_ID,
       claimKeyId: context.claimKeyId,
+      readArchivedWorkspaces: context.readArchivedWorkspaces,
       logger,
       ...context.structuredAgentCatalogDependencies(),
       ...bot,

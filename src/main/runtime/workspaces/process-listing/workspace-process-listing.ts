@@ -238,11 +238,18 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
   ): Promise<void> {
     const { ensureRuntimeStructuredAgentSessionHost } =
       await import('../../agent-session/installation/runtime-structured-agent-session-bootstrap')
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: OrcaRuntimeService is the concrete subclass of OrcaRuntimeWithGetWorktreePs.
+    const runtime = this as unknown as OrcaRuntimeService
     await ensureRuntimeStructuredAgentSessionHost(
       {
         legacySessionTabIds: this.legacyStructuredSessionTabIds,
         teammateHomeBots: this.teammateHomeBots,
         claimKeyId: this.agentSessionClaimSigner.keyId,
+        readArchivedWorkspaces: async (sessionId, tree) => {
+          const { readArchivedWorkspaces } =
+            await import('../../../work-board/work-board-worker-client')
+          return readArchivedWorkspaces(runtime, sessionId, tree)
+        },
         requireStore: () => this.requireStore(),
         resolveRuntimeFileTarget: (selector) => this.resolveRuntimeFileTarget(selector),
         getCommitMessageAgentEnvironmentResolvers: () =>
@@ -299,8 +306,7 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
         // Gives installed bots' older background chats their rows once the chat host is up.
         backfillBotBackgroundChats: () =>
           backfillInstalledBotBackgroundChats(() => this.wiredBots()),
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: OrcaRuntimeService is the concrete subclass of OrcaRuntimeWithGetWorktreePs.
-        ...structuredHostBotChatSweeps(this as unknown as OrcaRuntimeService),
+        ...structuredHostBotChatSweeps(runtime),
         redriveRestoredStructuredMail: () => this.redriveRestoredStructuredMail()
       },
       request

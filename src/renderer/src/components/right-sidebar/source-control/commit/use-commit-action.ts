@@ -1,3 +1,4 @@
+import { deliveryFor, verifyIntent, selectDelivery } from '@/work-first/delivery-target'
 import { GIT_GRAPH_REFRESH_EVENT } from '@/lib/source-control/graph/git-graph-refresh-event'
 import { hostCopyCodedText } from '@/lib/host-copy/host-copy-text'
 import type { GitCommitOutcome } from '../../../../../../shared/host-copy/host-copy'
@@ -89,6 +90,10 @@ export function useSourceControlCommitAction({
       return runWithFinally(
         async () => {
           try {
+            const intent = deliveryFor(target.worktreeId)
+            if (intent && !(await verifyIntent(intent, target.worktreePath))) {
+              return false
+            }
             const commitResult = await commitRuntimeGit(
               {
                 // Route commits through workspace ownership rather than focused runtime.
@@ -109,6 +114,9 @@ export function useSourceControlCommitAction({
               return false
             }
 
+            if (intent && deliveryFor(target.worktreeId) === intent) {
+              selectDelivery()
+            }
             // Clear only an unchanged submitted draft so typing during commit cannot lose new edits.
             updateCommitDraft((current) => (current.trim() !== message ? current : ''))
             operationStore.setState({ commitError: null })
