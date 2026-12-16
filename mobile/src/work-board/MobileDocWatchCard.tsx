@@ -37,6 +37,7 @@ export function MobileDocWatchCard({
   if (['done', 'canceled'].includes(item.status) || !entries.length) {
     return null
   }
+  const total = entries.filter((e) => e.hasUpdate && !e.muted).length
   function button(label: string, op: Parameters<NonNullable<typeof action>>[1], url?: string) {
     return (
       <Button
@@ -74,10 +75,14 @@ export function MobileDocWatchCard({
   return (
     <View style={s.deliverySurface}>
       <View style={s.cardTop}>
-        <Text style={s.rowTitle}>{t('workBoard.sentinel.watch', 'Document watch')}</Text>
+        <Text style={s.rowTitle}>
+          {total
+            ? t('workBoard.docWatch.summary', 'Updated documents: {{total}}', { total })
+            : t('workBoard.sentinel.watch', 'Document watch')}
+        </Text>
         {button(t('workBoard.docWatch.check', 'Check for updates'), 'refresh')}
       </View>
-      {entries.some((e) => e.hasUpdate && !e.muted) &&
+      {total > 0 &&
         button(t('workBoard.docWatch.review', 'Ask coordinator to assess impact'), 'review')}
 
       {entries.map((e) => (

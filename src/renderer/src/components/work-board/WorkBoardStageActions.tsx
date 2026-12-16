@@ -60,7 +60,7 @@ export function WorkBoardStageActions({
             {more}
           </TooltipContent>
         </Tooltip>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent data-work-popup="" align="end">
           {status !== 'skipped' && (
             <DropdownMenuItem onSelect={() => change('skipped')}>
               <SkipForward />

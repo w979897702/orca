@@ -10034,7 +10034,8 @@
       "title": "Delivery sheet",
       "pr": "Pull requests",
       "return": "Return to in progress",
-      "confirm": "Confirm delivery (mark done)"
+      "confirm": "Confirm delivery (mark done)",
+      "confirmShort": "Deliver"
     },
     "decisions": "Decisions",
     "create": "New Work",
@@ -10070,8 +10071,6 @@
     "detail": {
       "coordinatorClosed": "The coordinator tab is no longer open.",
       "properties": "Details",
-      "id": "ID",
-      "status": "Status",
       "priority": "Priority",
       "repos": "Repositories",
       "noRepos": "No repositories"
@@ -10128,6 +10127,8 @@
       "label": "Original directory"
     },
     "docWatch": {
+      "both": "PRD and Figma updated",
+      "summary": "Updated documents: {{total}}",
       "title": "PRD / Figma updates",
       "prd": "PRD updated",
       "figma": "Figma updated",

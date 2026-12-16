@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { ChevronDown, ChevronRight, CircleAlert } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
 import { trackBoardUsage, boardRpc, type Item, type Workspace } from './work-board-rpc'
 import { useTranslate } from '@/i18n/use-translate'
@@ -86,6 +89,7 @@ export function WorkBoardDocWatchBanner({
   controls?: boolean
 }) {
   const t = useTranslate()
+  const [expanded, setExpanded] = useState(false)
   const watch = item.docWatch
 
   const updates = workDocUpdates(item, watch)
@@ -138,39 +142,74 @@ export function WorkBoardDocWatchBanner({
   if (!updates.length) {
     return null
   }
+  const Chevron = expanded ? ChevronDown : ChevronRight
+  const summary = t('workBoard.docWatch.summary', 'Updated documents: {{total}}', {
+    total: updates.length
+  })
+  const review = t('workBoard.docWatch.review', 'Ask coordinator to assess impact')
   return (
-    <section className="max-h-44 shrink-0 overflow-auto scrollbar-sleek border-b bg-card px-4 py-2 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong>{t('workBoard.docWatch.title', 'PRD / Figma updates')}</strong>
-        <div className="flex flex-wrap gap-1">
-          <Action size="xs" run={() => reviewDocumentUpdates(item, workspace)}>
-            {t('workBoard.docWatch.review', 'Ask coordinator to assess impact')}
-          </Action>
-          <Action size="xs" run={() => acknowledgeUpdates(updates, refresh)}>
+    <section
+      data-work-notice=""
+      className="max-h-44 shrink-0 overflow-auto scrollbar-sleek text-xs"
+    >
+      <div className="flex min-w-0 items-center gap-1">
+        <CircleAlert aria-hidden size={15} />
+        <span title={summary} className="mr-auto truncate font-medium tabular-nums">
+          {summary}
+          <span className="font-normal text-muted-foreground">
+            {' '}
+            · {[...new Set(updates.map((e) => e.name))].join(' · ')}
+          </span>
+        </span>
+        <Action
+          size="xs"
+          variant="ghost"
+          title={review}
+          className="min-w-0 shrink"
+          run={() => reviewDocumentUpdates(item, workspace)}
+        >
+          <span className="truncate">{review}</span>
+        </Action>
+        <Button
+          size="xs"
+          variant="ghost-inset"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <Chevron />
+          {expanded
+            ? t('components.native-chat.prompt.collapse', 'Collapse')
+            : t('workBoard.stages.expand', 'Expand')}
+        </Button>
+      </div>
+      <div data-work-disclosure="" hidden={!expanded} inert={!expanded}>
+        {updates.map((e) => (
+          <div key={e.url} className="mt-1 flex flex-wrap items-center gap-2">
+            <span className="min-w-0 flex-1 truncate" title={e.url}>
+              {e.name} · {e.reasons.map((r) => docReasonLabel(r, t)).join(' · ')}
+              {e.updatedAt && ` · ${formatBeijingDateTime(e.updatedAt, true)}`}
+            </span>
+            <Action size="xs" variant="ghost" run={() => acknowledgeUpdates([e], refresh)}>
+              {t('workBoard.docWatch.ack', 'Mark as synced')}
+            </Action>
+            <Action
+              size="xs"
+              variant="ghost-muted"
+              run={async () => {
+                await boardRpc('docWatch.setMuted', { workId, url: e.url, muted: true })
+                await refresh()
+              }}
+            >
+              {t('workBoard.docWatch.mute', 'Mute link')}
+            </Action>
+          </div>
+        ))}
+        <div className="mt-1 flex justify-end">
+          <Action size="xs" variant="secondary" run={() => acknowledgeUpdates(updates, refresh)}>
             {t('workFirst.allSynced', 'All synced')}
           </Action>
         </div>
       </div>
-      {updates.map((e) => (
-        <div key={e.url} className="mt-1 flex flex-wrap items-center gap-2">
-          <span className="min-w-0 flex-1 truncate" title={e.url}>
-            {e.name} · {e.reasons.map((r) => docReasonLabel(r, t)).join(' · ')}
-            {e.updatedAt && ` · ${formatBeijingDateTime(e.updatedAt, true)}`}
-          </span>
-          <Action size="xs" run={() => acknowledgeUpdates([e], refresh)}>
-            {t('workBoard.docWatch.ack', 'Mark as synced')}
-          </Action>
-          <Action
-            size="xs"
-            run={async () => {
-              await boardRpc('docWatch.setMuted', { workId, url: e.url, muted: true })
-              await refresh()
-            }}
-          >
-            {t('workBoard.docWatch.mute', 'Mute link')}
-          </Action>
-        </div>
-      ))}
     </section>
   )
 }

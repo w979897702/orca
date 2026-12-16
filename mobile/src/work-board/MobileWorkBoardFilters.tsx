@@ -68,10 +68,9 @@ export function MobileWorkBoardFilters({
         <View style={styles.statusRow}>
           {showSearch && (
             <IconButton
-              compact
               label={searchLabel}
               icon={Search01Icon}
-              variant="tonal"
+              variant="plain"
               selected={expanded}
               onPress={() => {
                 if (expanded) {

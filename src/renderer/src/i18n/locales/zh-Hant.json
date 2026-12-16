@@ -35529,6 +35529,11 @@
     "updateHost": "請更新主機上的 Orca 後再管理主對話。"
   },
   "workFirst": {
+    "summaryLabel": "任務概覽",
+    "progressLabel": "階段進度",
+    "factsLabel": "關鍵屬性",
+    "documentsChanged": "資料更新",
+    "needsChanges": "需修改",
     "clearWorkers": "清理已結束的子工作階段",
     "markAllRead": "全部標為已讀",
     "reviewUpdates": "請主控核對更新",
@@ -35591,7 +35596,7 @@
   "workBoard": {
     "reply": {
       "outside": "含其他版本 {{total}} 項",
-      "title": "等你回覆 ({{total}})"
+      "title": "等你回覆"
     },
     "devices": {
       "title": "裝置控制台",
@@ -35669,6 +35674,8 @@
       "invalid": "最多輸入 12 個本機絕對路徑，路徑不能包含上層目錄。"
     },
     "docWatch": {
+      "both": "PRD、Figma 有更新",
+      "summary": "{{total}} 份資料有更新",
       "title": "PRD / Figma 更新",
       "prd": "PRD 更新",
       "figma": "Figma 更新",

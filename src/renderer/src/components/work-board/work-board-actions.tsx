@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/select'
 import { useState, useRef } from 'react'
 import { toast } from 'sonner'
+import { unwrapIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -24,6 +25,11 @@ import {
   DialogFooter
 } from '@/components/ui/dialog'
 import type { ReactNode } from 'react'
+
+export function reportWorkError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error)
+  toast.error(unwrapIpcErrorMessage(message.replace(/^Error:\s*/, '')) || message)
+}
 
 export function Action({
   children,
@@ -64,7 +70,7 @@ export function Action({
             try {
               await run()
             } catch (error) {
-              toast.error(String(error))
+              reportWorkError(error)
             }
           },
           async () => {
@@ -263,7 +269,7 @@ export async function updateBoardItem(
                 toast.warning(restored.contextSyncWarning)
               }
             } catch (error) {
-              toast.error(String(error))
+              reportWorkError(error)
             } finally {
               await refresh()
             }

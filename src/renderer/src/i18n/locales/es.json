@@ -36166,6 +36166,11 @@
     "updateHost": "Actualiza el host para gestionar la conversación principal."
   },
   "workFirst": {
+    "summaryLabel": "Resumen de la tarea",
+    "progressLabel": "Progreso de las etapas",
+    "factsLabel": "Propiedades clave",
+    "documentsChanged": "Novedades",
+    "needsChanges": "Cambios",
     "clearWorkers": "Cerrar pestañas de agentes que han terminado",
     "markAllRead": "Marcar todo como leído",
     "reviewUpdates": "Pedir al coordinador que revise las actualizaciones",
@@ -36228,7 +36233,7 @@
   "workBoard": {
     "reply": {
       "outside": "Otras versiones: {{total}}",
-      "title": "Esperan tu respuesta ({{total}})"
+      "title": "Esperan tu respuesta"
     },
     "devices": {
       "title": "Consola de dispositivos",
@@ -36306,6 +36311,8 @@
       "invalid": "Usa hasta 12 rutas locales absolutas sin referencias al directorio superior."
     },
     "docWatch": {
+      "both": "PRD y Figma actualizados",
+      "summary": "Documentos actualizados: {{total}}",
       "title": "Cambios en PRD y Figma",
       "prd": "PRD actualizado",
       "figma": "Figma actualizado",

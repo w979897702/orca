@@ -10,6 +10,7 @@ import {
   ChevronDown,
   Folder,
   Settings,
+  Search,
   Sparkles,
   MoreHorizontal,
   Kanban,
@@ -88,34 +89,37 @@ export function WorkInbox({
       : t('workBoard.native.board', 'Board')
   return (
     <div data-work-inbox="" className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center gap-2 px-2 pt-2">
-        <Input
-          ref={searchRef}
-          title={
-            view === 'cockpit'
-              ? cockpitShortcutTitle(
-                  t('workBoard.native.searchBoard', 'Search ID, title, version…'),
-                  'Slash'
-                )
-              : undefined
-          }
-          density="compact"
-          aria-label={t('workBoard.native.search', 'Search')}
-          placeholder={
-            view === 'board' || view === 'cockpit'
-              ? t('workBoard.native.searchBoard', 'Search ID, title, version…')
-              : t('workBoard.native.search', 'Search')
-          }
-          className="min-w-0 flex-1"
-          value={query}
-          onChange={(e) => {
-            if (!query.trim() && e.target.value.trim()) {
-              trackBoardUsage('search')
+      <div data-work-tools="" className="flex shrink-0 items-center">
+        <div data-work-search="">
+          <Search aria-hidden size={14} />
+          <Input
+            ref={searchRef}
+            title={
+              view === 'cockpit'
+                ? cockpitShortcutTitle(
+                    t('workBoard.native.searchBoard', 'Search ID, title, version…'),
+                    'Slash'
+                  )
+                : undefined
             }
-            setQuery(e.target.value)
-          }}
-        />
-        <div className="flex shrink-0 items-stretch rounded-md border border-border bg-background shadow-xs">
+            density="compact"
+            aria-label={t('workBoard.native.search', 'Search')}
+            placeholder={
+              view === 'board' || view === 'cockpit'
+                ? t('workBoard.native.searchBoard', 'Search ID, title, version…')
+                : t('workBoard.native.search', 'Search')
+            }
+            className="min-w-0 flex-1"
+            value={query}
+            onChange={(e) => {
+              if (!query.trim() && e.target.value.trim()) {
+                trackBoardUsage('search')
+              }
+              setQuery(e.target.value)
+            }}
+          />
+        </div>
+        <div data-work-create="" className="flex shrink-0 items-stretch">
           <Button
             size="toolbar"
             title={
@@ -141,7 +145,7 @@ export function WorkInbox({
                 <ChevronDown />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent data-work-popup="" align="end">
               <DropdownMenuItem onSelect={openCreate}>
                 <Plus />
                 {t('workBoard.native.newWork', 'New Work')}
@@ -194,7 +198,7 @@ export function WorkInbox({
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent data-work-popup="" align="end">
                 <DropdownMenuItem
                   onSelect={withBoardUsage(boardTarget, () => setView(boardTarget))}
                 >
@@ -223,41 +227,43 @@ export function WorkInbox({
           </>
         )}
       </div>
-      <footer className="flex shrink-0 items-center justify-around border-t p-2">
+      <footer className="flex shrink-0 items-center justify-between p-2">
         {running}
-        <InboxButton
-          label={t('workFirst.settings', 'Settings and accounts')}
-          onClick={() => {
-            rememberWorkFocus()
-            appStoreActions.openSettingsPage()
-          }}
-        >
-          <Settings />
-        </InboxButton>
-        <InboxButton
-          label={t('workFirst.pair', 'Pair a phone')}
-          onClick={() => {
-            rememberWorkFocus()
-            appStoreActions.openMobilePage()
-          }}
-        >
-          <Smartphone />
-        </InboxButton>
-        <InboxButton
-          disabled={!loaded}
-          label={t('workFirst.directories', 'Working directories')}
-          onClick={() => openDirectory('workspaces')}
-        >
-          <Folder />
-        </InboxButton>
-        <InboxButton
-          disabled={!loaded}
-          label={t('workFirst.simulators', 'Simulator console')}
-          onClick={withBoardUsage('console', openSettings)}
-        >
-          <MonitorSmartphone />
-          {deviceCount}
-        </InboxButton>
+        <div className="ml-auto flex items-center gap-0.5">
+          <InboxButton
+            label={t('workFirst.pair', 'Pair a phone')}
+            onClick={() => {
+              rememberWorkFocus()
+              appStoreActions.openMobilePage()
+            }}
+          >
+            <Smartphone />
+          </InboxButton>
+          <InboxButton
+            disabled={!loaded}
+            label={t('workFirst.directories', 'Working directories')}
+            onClick={() => openDirectory('workspaces')}
+          >
+            <Folder />
+          </InboxButton>
+          <InboxButton
+            disabled={!loaded}
+            label={t('workFirst.simulators', 'Simulator console')}
+            onClick={withBoardUsage('console', openSettings)}
+          >
+            <MonitorSmartphone />
+            {deviceCount}
+          </InboxButton>
+          <InboxButton
+            label={t('workFirst.settings', 'Settings and accounts')}
+            onClick={() => {
+              rememberWorkFocus()
+              appStoreActions.openSettingsPage()
+            }}
+          >
+            <Settings />
+          </InboxButton>
+        </div>
       </footer>
       {usage && <WorkBoardUsageStatsDialog close={() => setUsage(false)} />}
     </div>

@@ -14,7 +14,8 @@ import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { WorkFacts, WorkInspectorNav } from '@/work-first/WorkInspector'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
 import { WorkItemProperties, type WorkPatch } from './WorkItemProperties'
 import { AttachedWorkResources, WorkLinkSource, useWorkLinkSource } from './WorkResourceLinks'
@@ -36,6 +37,7 @@ import type { WorkBoardSession } from '../../../../shared/work-items/work-board-
 import { useReadWorkUnread } from './work-board-unread'
 import { openWorkBoardSession, workSessionKey } from './work-board-session'
 import { WorkHeader } from '@/work-first/WorkHeader'
+import { WorkScrollArea } from '@/work-first/WorkScrollArea'
 import { WorkDrawer } from '@/work-first/WorkDrawer'
 import { useWorkDrawer } from '@/work-first/use-work-drawer'
 import { WorkBoardConversationEmpty } from './WorkBoardConversationEmpty'
@@ -162,7 +164,7 @@ export function WorkBoardWorkbench({
         confirmDone={() => save({ status: 'done' })}
         onDelete={() => setDeleting(true)}
       />
-      <WorkBoardDocWatchBanner refresh={refresh} item={item} workspace={workspace} />
+      <WorkBoardDocWatchBanner key={item.id} refresh={refresh} item={item} workspace={workspace} />
       {primaryWorktreeId ? (
         <WorkBoardNativeWorkspaceHost
           key={primaryWorktreeId}
@@ -191,66 +193,40 @@ export function WorkBoardWorkbench({
         </main>
       )}
       <WorkDrawer>
-        <section
-          aria-label={detailsLabel}
-          className="scrollbar-sleek h-full overflow-y-auto overflow-x-hidden p-3 text-foreground [overflow-wrap:anywhere]"
-        >
-          <header className="grid min-w-0 gap-2.5">
-            <WorkUpdated item={item} />
-            {draft && !readOnly ? (
-              <Input
-                aria-label={t('workBoard.native.title', 'Title')}
-                value={draft.title}
-                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-              />
-            ) : (
-              <h2 className="text-sm font-semibold">{item.title}</h2>
-            )}
-            <WorkItemProperties {...{ item, save, readOnly }} forceOpen={simulatorsOpen}>
-              <WorkItemSimulators
-                item={item}
-                space={workspace}
-                open={simulatorsOpen}
-                setOpen={setSimulatorsOpen}
-                settings={data.settings}
-                openSettings={openSimulatorSettings}
-                refresh={refresh}
-              />
-            </WorkItemProperties>
-          </header>
-          <Tabs value={tab} onValueChange={withBoardUsage('tab', setTab)} className="mt-5">
-            <div className="mb-3 h-9 border-b">
-              <TabsList
-                size="header"
-                variant="line"
-                className={
-                  item.directDirectory ? 'grid w-full grid-cols-3' : 'grid w-full grid-cols-5'
-                }
-              >
-                {[
-                  ...(!item.directDirectory ? [['stages', t('workFirst.stages', 'Stages')]] : []),
-                  ['overview', t('workBoard.native.overview', 'Overview')],
-                  ['sessions', t('workBoard.native.sessions', 'Sessions')],
-                  ['environment', t('workBoard.native.environment', 'Environment')],
-                  ...(!item.directDirectory
-                    ? [['delivery', t('workBoard.delivery.title', 'Delivery sheet')]]
-                    : [])
-                ].map(([key, label]) => (
-                  <TabsTrigger
-                    key={key}
-                    value={String(key)}
-                    className="min-w-0"
-                    title={String(label)}
-                  >
-                    <span className="truncate">{label}</span>
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </div>
-            <TabsContent value="stages" className="min-w-0">
+        <Tabs value={tab} onValueChange={withBoardUsage('tab', setTab)} className="h-full min-h-0">
+          <WorkInspectorNav direct={!!item.directDirectory} />
+          <WorkScrollArea surface="inspector" label={detailsLabel}>
+            <h3 data-work-caption="">
+              {t('workFirst.summaryLabel', 'Task summary')}
+              <span className="font-mono">{item.identifier}</span>
+            </h3>
+            <header data-work-card="summary" className="grid min-w-0 gap-1.5">
+              {draft && !readOnly ? (
+                <Input
+                  aria-label={t('workBoard.native.title', 'Title')}
+                  value={draft.title}
+                  onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                />
+              ) : (
+                <h2 className="text-sm font-semibold">{item.title}</h2>
+              )}
+              <WorkUpdated item={item} />
+              <WorkItemProperties {...{ item, save, readOnly }} forceOpen={simulatorsOpen}>
+                <WorkItemSimulators
+                  item={item}
+                  space={workspace}
+                  open={simulatorsOpen}
+                  setOpen={setSimulatorsOpen}
+                  settings={data.settings}
+                  openSettings={openSimulatorSettings}
+                  refresh={refresh}
+                />
+              </WorkItemProperties>
+            </header>
+            <TabsContent data-work-stages="" value="stages" className="min-w-0">
               {!item.directDirectory && (
                 <WorkBoardStageStrip
-                  key={item.workflowPreset}
+                  key={item.id + item.workflowPreset}
                   {...{
                     finishCheck,
                     target: drawer.target,
@@ -282,6 +258,7 @@ export function WorkBoardWorkbench({
                   {...{ stageActions, selectChat }}
                 />
               )}
+              {!item.directDirectory && <WorkFacts item={item} workspace={workspace} />}
             </TabsContent>
             <TabsContent value="overview" className="min-w-0">
               <div className="space-y-6">
@@ -380,8 +357,8 @@ export function WorkBoardWorkbench({
                 </p>
               )}
             </TabsContent>
-          </Tabs>
-        </section>
+          </WorkScrollArea>
+        </Tabs>
       </WorkDrawer>
       {deleting && (
         <WorkBoardDeleteDialog

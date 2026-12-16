@@ -8,8 +8,7 @@ import { normalizeVersionKey } from '../../../src/shared/work-items/release-cale
 import type { MobileWorkBoardItem, OpenWorkBoardCoordinator } from './work-board-model'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { space } from '../ui/theme/tokens'
-import { useUiStyles } from '../ui/theme/ui-theme'
-import { workBoardStylesSheet } from './work-board-styles'
+import { useWorkListStyles } from './work-board-styles'
 
 export function useOpenWorkSession(
   onOpenCoordinator: OpenWorkBoardCoordinator | undefined,
@@ -81,7 +80,7 @@ export function MobileWaitingList({
   onOpen: (item: MobileWorkBoardItem, prompt: WorkWaitingPrompt) => void
 }) {
   const t = useMobileTranslation(),
-    s = useUiStyles(workBoardStylesSheet)
+    s = useWorkListStyles()
   const other = version
     ? rows.filter(({ item }) => item.group && normalizeVersionKey(item.group) !== version).length
     : 0
@@ -97,15 +96,21 @@ export function MobileWaitingList({
           </Text>
         )}
       </View>
-      {rows.map(({ prompt, item, pinned }) => (
+      {rows.map(({ prompt, item, pinned }, index) => (
         <Pressable
           accessibilityRole="button"
           key={prompt.paneKey}
           disabled={disabled}
           onPress={() => onOpen(item, prompt)}
-          style={s.microCard}
+          style={({ pressed }) => [
+            s.microCard,
+            pressed && s.rowPressed,
+            index === 0 && s.groupFirst,
+            index === rows.length - 1 && s.groupLast
+          ]}
         >
-          <View style={[s.cardMain, { paddingRight: space[3] }]}>
+          {index < rows.length - 1 && <View pointerEvents="none" style={s.separator} />}
+          <View style={[s.cardMain, { paddingLeft: space[8], paddingRight: space[3] }]}>
             <View style={s.cardBody}>
               <View style={s.metaLine}>
                 <Text numberOfLines={1} style={s.rowTitle}>

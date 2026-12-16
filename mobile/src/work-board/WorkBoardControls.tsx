@@ -1,10 +1,9 @@
 import { Pressable, View } from 'react-native'
 import { Text } from '../ui/components/Text'
 import { PopUpMenu, type PopUpMenuProps } from '../ui/components/Menu'
-import { useUiStyles } from '../ui/theme/ui-theme'
-import { workBoardStylesSheet } from './work-board-styles'
+import { useWorkListStyles } from './work-board-styles'
 export function ChoiceRow<T extends string>(props: PopUpMenuProps<T> & { disabled?: boolean }) {
-  const s = useUiStyles(workBoardStylesSheet)
+  const s = useWorkListStyles()
   return (
     <View style={s.choiceRow}>
       <Text variant="subhead" style={s.flex}>
@@ -38,7 +37,7 @@ export function BoardPill({
   disabled?: boolean
   onPress: () => void
 }) {
-  const s = useUiStyles(workBoardStylesSheet)
+  const s = useWorkListStyles()
   return (
     <Pressable
       disabled={disabled}
@@ -47,22 +46,25 @@ export function BoardPill({
       onPress={onPress}
       style={compact ? s.filterTouch : s.stageTouch}
     >
-      <View
-        style={[
-          s.stageChip,
-          compact && s.filterChip,
-          onCard && s.cardPill,
-          selected && s.selectedStage
-        ]}
-      >
-        <Text
-          variant={compact ? 'caption' : 'footnote'}
-          weight="semibold"
-          tone={selected ? 'brandForeground' : 'foreground'}
+      {({ pressed }) => (
+        <View
+          style={[
+            s.stageChip,
+            compact && s.filterChip,
+            onCard && s.cardPill,
+            selected && (compact ? s.selectedFilter : s.selectedStage),
+            pressed && !selected && s.rowPressed
+          ]}
         >
-          {label}
-        </Text>
-      </View>
+          <Text
+            variant={compact ? 'caption' : 'footnote'}
+            weight={compact && !selected ? 'medium' : 'semibold'}
+            tone={selected ? (compact ? 'brandText' : 'brandForeground') : 'foreground'}
+          >
+            {label}
+          </Text>
+        </View>
+      )}
     </Pressable>
   )
 }

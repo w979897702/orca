@@ -77,7 +77,7 @@ export function WorkRepositoryStatusList({
             </Badge>
             {showPaths && repo.worktreePath && (
               <span
-                className="min-w-0 truncate font-mono text-2xs text-muted-foreground"
+                className="w-full min-w-0 font-mono text-2xs break-all text-muted-foreground"
                 title={repo.worktreePath}
               >
                 {repo.worktreePath}

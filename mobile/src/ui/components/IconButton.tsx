@@ -24,6 +24,7 @@ const sheet = uiStyleSheet(({ colors }) => ({
     borderRadius: radius.full
   },
   compactTarget: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
+  insetCircle: { width: 36, height: 36 },
   compactCircle: { width: 32, height: 32 },
   layer: { ...StyleSheet.absoluteFill, borderRadius: radius.full },
   plain: {},
@@ -53,6 +54,7 @@ export type IconButtonProps = {
   variant?: IconButtonVariant
   // Set for toggles (Pin); leave undefined for plain actions.
   compact?: boolean
+  inset?: boolean
   selected?: boolean
   disabled?: boolean
   badge?: boolean
@@ -80,6 +82,7 @@ export function IconButton({
   onPress,
   variant = 'plain',
   compact = false,
+  inset = false,
   selected,
   disabled = false,
   badge = false
@@ -117,6 +120,7 @@ export function IconButton({
         <MotionView
           style={[
             styles.circle,
+            inset && styles.insetCircle,
             compact && styles.compactCircle,
             filled && !disabled ? [resting, pressScaleDimStyle(pressed, reduceMotion)] : null
           ]}
@@ -137,7 +141,7 @@ export function IconButton({
           )}
           {/* A View is positioned on the page, so the icon paints above the absolute fill layers. */}
           <View>
-            <Icon icon={icon} size={compact ? 20 : 24} tone={iconTone} />
+            <Icon icon={icon} size={compact || inset ? 20 : 24} tone={iconTone} />
           </View>
           {badge ? <View style={styles.badge} /> : null}
         </MotionView>

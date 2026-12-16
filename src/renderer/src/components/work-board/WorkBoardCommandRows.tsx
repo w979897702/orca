@@ -28,16 +28,7 @@ import {
   rectSortingStrategy,
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
-import { stageSubtitle, currentWorkStage, workStageIds, workStageLabels } from './work-stage-labels'
-import { Badge } from '@/components/ui/badge'
-
-const sectionTint = {
-  in_review: '[--hue:70]',
-  in_progress: '[--hue:150]',
-  todo: '[--hue:295]',
-  pinned: '',
-  pending: ''
-}
+import { trackProgress, currentWorkStage, workStageIds, workStageLabels } from './work-stage-labels'
 
 type RowProps = {
   item: Item
@@ -51,8 +42,12 @@ type RowProps = {
 export function PinnedContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>) {
   return (
     <>
-      <WorkBoardCommandStatus item={item} prs={prs} />
-      <span className="min-w-0 truncate text-xs font-medium">{item.title}</span>
+      <span className="flex w-3 shrink-0 justify-center empty:hidden">
+        <WorkBoardCommandStatus item={item} prs={prs} />
+      </span>
+      <span data-work-tile-title="" className="min-w-0 line-clamp-2 break-all whitespace-normal">
+        {item.title}
+      </span>
     </>
   )
 }
@@ -64,6 +59,12 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
   const status = item.display?.status ?? item.status
   const stages = workStageIds(item)
   const kinds = [...new Set(workDocUpdates(item, item.docWatch).map((e) => e.kind))]
+  const updateLabel =
+    kinds.length > 1
+      ? t('workBoard.docWatch.both', 'PRD and Figma updated')
+      : kinds.length
+        ? docKindLabel(kinds[0], t)
+        : null
   const attention = attentionPrs(item, prs)
   const activeStage = stages.length ? currentWorkStage(item) : undefined
   const label = item.directDirectory
@@ -73,54 +74,52 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
       : item.autoPilotUntil
         ? t('workBoard.cockpit.autoPilot', 'Auto-pilot')
         : item.workflowPreset === 'standard'
-          ? stageSubtitle(item, t)
+          ? trackProgress(item, t)
           : activeStage
             ? `${workStageLabels(t, item.workflowPreset)[activeStage]} · ${stages.indexOf(activeStage) + 1}/${stages.length}`
             : presets[item.workflowPreset]
   const subtitle =
     item.autoPilotUntil && item.workflowPreset === 'standard' && !item.directDirectory
-      ? `${label} · ${stageSubtitle(item, t)}`
+      ? `${label} · ${trackProgress(item, t)}`
       : label
+  const details = [!item.directDirectory && groupName, subtitle].filter(Boolean).join(' · ')
+  const failed = attention.some((pr) => pr.ciState === 'failing')
+  const changes = attention.some((pr) => pr.reviewState === 'changes_requested')
+  const alerts = failed || changes
   return (
-    <span className="grid w-full min-w-0 gap-0.5">
+    <span data-work-line="" className="grid w-full min-w-0 gap-0.5">
       <span className="flex min-w-0 items-center gap-1.5">
-        <span aria-hidden className="flex w-3 shrink-0 items-center justify-center">
+        <span className="flex w-3 shrink-0 items-center justify-center empty:hidden">
           <WorkBoardCommandStatus item={item} prs={prs} />
         </span>
-        <span title={item.title} className="min-w-0 flex-1 truncate text-[13px] font-medium">
+        <span
+          title={item.title}
+          className="min-w-0 flex-1 truncate text-[13px] leading-5 font-medium"
+        >
           {item.title}
         </span>
-        <span className="shrink-0 font-mono text-3xs text-muted-foreground">{item.identifier}</span>
+        <span className="min-w-6 shrink-0 text-right font-mono text-2xs text-muted-foreground group-hover/row:opacity-0 group-focus-within/row:opacity-0">
+          {item.identifier}
+        </span>
       </span>
-      {(attention.length > 0 || kinds.length > 0) && (
-        <span className="flex flex-wrap gap-1 pl-4.5">
-          {kinds.map((kind) => (
-            <Badge key={kind} variant="warning">
-              {docKindLabel(kind, t)}
-            </Badge>
-          ))}
-          {attention.some((pr) => pr.ciState === 'failing') && (
-            <Badge variant="urgent">{t('workBoard.sentinel.ciFailed', 'CI failed')}</Badge>
-          )}
-          {attention.some((pr) => pr.reviewState === 'changes_requested') && (
-            <Badge variant="warning">
-              {t('workBoard.sentinel.reviewChanges', 'Review changes requested')}
-            </Badge>
-          )}
+      <span data-work-meta="" title={[details, updateLabel].filter(Boolean).join(' · ')}>
+        <span className="truncate tabular-nums">
+          {alerts && !item.directDirectory ? groupName : details}
         </span>
-      )}
-      <span className="flex min-w-0 items-center gap-1.5 pl-4.5">
-        {!item.directDirectory && groupName && (
-          <Badge variant="referenceLabel" title={groupName} className="max-w-24">
-            <span className="truncate">{groupName}</span>
-          </Badge>
+        {updateLabel && (
+          <span data-work-tag="docs" title={updateLabel}>
+            {alerts ? t('workFirst.documentsChanged', 'Updates') : updateLabel}
+          </span>
         )}
-        <span
-          title={subtitle}
-          className="min-w-0 flex-1 text-2xs whitespace-normal text-muted-foreground"
-        >
-          {subtitle}
-        </span>
+        {failed && <span data-work-tag="ci">{t('workBoard.sentinel.ciFailed', 'CI failed')}</span>}
+        {changes && (
+          <span
+            data-work-tag="review"
+            title={t('workBoard.sentinel.reviewChanges', 'Review changes requested')}
+          >
+            {t('workFirst.needsChanges', 'Changes')}
+          </span>
+        )}
       </span>
     </span>
   )
@@ -146,12 +145,12 @@ export function CommandRow({
     <Button
       {...dragProps}
       size="menu"
-      variant={selected ? 'ghost-on-accent-inset' : pinned ? 'outline' : 'ghost-inset'}
+      variant={selected ? 'ghost-on-accent-inset' : 'ghost-inset'}
       data-work-row={item.id}
       data-current={selected}
       aria-current={selected || undefined}
       onClick={() => select(item.id)}
-      className={`min-w-0 flex-1 text-left ${pinned ? 'justify-start' : 'h-auto'} ${dragProps ? 'touch-none cursor-grab' : ''}`}
+      className={`relative min-w-0 flex-1 text-left ${pinned ? 'justify-start' : 'h-auto'} ${dragProps ? 'touch-none cursor-grab' : ''}`}
     >
       {pinned ? (
         <PinnedContent item={item} prs={prs} />
@@ -166,12 +165,13 @@ export function CommandRow({
         <div
           data-current={selected}
           data-command-row={item.id}
-          className="group/row flex min-w-0 items-center rounded-md data-[current=true]:bg-accent"
+          data-work-tile={pinned || undefined}
+          className="group/row relative flex h-full min-w-0 items-center"
         >
           {pinned ? (
             <Tooltip>
               <TooltipTrigger asChild>{row}</TooltipTrigger>
-              <TooltipContent side="top" sideOffset={4} className="max-w-sm">
+              <TooltipContent side="right" sideOffset={4} className="max-w-sm">
                 <span className="flex items-center gap-2">
                   <span className="min-w-0 break-words">{item.title}</span>
                   {shortcut && (
@@ -183,7 +183,7 @@ export function CommandRow({
           ) : (
             <>
               {row}
-              <span className="shrink-0 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100">
+              <span className="pointer-events-none absolute top-1 right-1 opacity-0 group-hover/row:pointer-events-auto group-hover/row:opacity-100 group-focus-within/row:opacity-100">
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
@@ -266,20 +266,25 @@ export function CommandSection({
   const Chevron = collapsed ? ChevronRight : ChevronDown
   const visibleItems = collapsed ? [] : items
   const highlighted = over?.data.current?.target.status === status
+  const heading = (
+    <span className="flex w-full min-w-0 items-center gap-1.5 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
+      {status === 'pinned' ? <Chevron aria-hidden className="size-3" /> : <span className="w-3" />}
+      <span className="truncate">{label}</span>
+      <span className="ml-auto font-normal tabular-nums">{items.length}</span>
+    </span>
+  )
   return (
     <section
       ref={setNodeRef}
       data-work-status={status}
-      className={`mb-3 ${status === 'pinned' ? 'border-b pb-2' : ''} rounded-md ${highlighted ? 'ring-1 ring-inset ring-ring' : ''}`}
+      className={highlighted ? 'mb-3 rounded-md ring-1 ring-inset ring-ring' : 'mb-3 rounded-md'}
     >
-      <h2
-        className={`flex items-center gap-2 px-2 py-1 text-2xs font-semibold text-muted-foreground ${sectionTint[status]}`}
-      >
+      <h2 className="mb-1">
         {status === 'pinned' ? (
           <Button
             variant="ghost-inset"
             size="xs"
-            className="w-full justify-start"
+            className="w-full"
             aria-expanded={!collapsed}
             onClick={() => {
               if (togglePinned) {
@@ -288,19 +293,24 @@ export function CommandSection({
               }
             }}
           >
-            <Chevron aria-hidden className="size-3" />
-            <Pin aria-hidden className="size-3" />
-            {label} ({items.length})
+            {heading}
           </Button>
         ) : (
-          <Badge variant={status === 'pending' ? 'secondary' : 'simulator'}>{label}</Badge>
+          <span className="flex h-6 items-center px-2">{heading}</span>
         )}
       </h2>
       <SortableContext
         items={visibleItems}
         strategy={status === 'pinned' ? rectSortingStrategy : verticalListSortingStrategy}
       >
-        <div className={status === 'pinned' ? 'grid grid-cols-2 gap-1' : undefined}>
+        <div
+          data-work-tray={status === 'pinned' || undefined}
+          className={
+            status === 'pinned' && visibleItems.length
+              ? 'grid grid-cols-2 gap-[7px] px-0.5 pt-0.5 pb-1'
+              : undefined
+          }
+        >
           {visibleItems.map((item, index) => (
             <SortableCommandRow
               key={item.id}

@@ -231,7 +231,7 @@ function Actions({ item, workspace, primary, focusLocation, prs, openDelivery }:
             <GitPullRequestArrow />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="max-w-sm">
+        <DropdownMenuContent data-work-popup="" align="end" className="max-w-sm">
           {valid && (
             <>
               <DropdownMenuLabel className="break-all">{title}</DropdownMenuLabel>

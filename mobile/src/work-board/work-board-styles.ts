@@ -1,11 +1,22 @@
+import { workRunning } from './work-theme'
 import type { MobileWorkBoardStatus } from './work-board-model'
 import type { StatusLabelTone } from '../ui/components/Badge'
-import { uiStyleSheet } from '../ui/theme/ui-theme'
-import { radius, space, borderWidth } from '../ui/theme/tokens'
+import { useSyncExternalStore } from 'react'
+import { uiStyleSheet, useUiStyles } from '../ui/theme/ui-theme'
+import { radius, space, hitTarget, borderWidth } from '../ui/theme/tokens'
 import { textVariants } from '../ui/theme/typography'
 
-export const workBoardStylesSheet = uiStyleSheet(({ colors }) => ({
-  badgeAnchor: { position: 'absolute', top: -3, left: -6 },
+export const workBoardStylesSheet = uiStyleSheet(({ colors, scheme }) => ({
+  rowPressed: { backgroundColor: colors.fillPressed },
+  staticSpinner: {
+    width: 12,
+    height: 12,
+    borderRadius: radius.full,
+    borderWidth: 2,
+    borderColor: workRunning[scheme],
+    borderRightColor: colors.card
+  },
+  badgeAnchor: { position: 'absolute', top: 0, left: 0 },
   formError: { ...textVariants.footnote, color: colors.dangerText },
   sheetTitle: { ...textVariants.title, color: colors.foreground },
   calendarCard: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space[2] },
@@ -22,70 +33,104 @@ export const workBoardStylesSheet = uiStyleSheet(({ colors }) => ({
   body: { flex: 1, minHeight: 0 },
   flex: { flex: 1, minWidth: 0 },
   controls: { paddingHorizontal: space[4], paddingTop: space[1], gap: 0 },
-  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  statusRow: { flexDirection: 'row', gap: space[1], alignItems: 'center' },
+  toolbar: {
+    flexWrap: 'wrap',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between'
+  },
+  statusRow: { flexDirection: 'row', gap: 0, alignItems: 'center' },
   groupStrip: { gap: space[2], alignItems: 'center' },
-  filterTouch: { minHeight: 30, justifyContent: 'center' },
-  filterChip: { minHeight: 26, paddingHorizontal: 10 },
+  filterTouch: { minHeight: hitTarget, minWidth: hitTarget, justifyContent: 'center' },
+  filterChip: {
+    minHeight: space[8],
+    paddingHorizontal: space[3],
+    borderWidth: 0,
+    backgroundColor: colors.backgroundGrouped
+  },
+  selectedFilter: { backgroundColor: colors.brandSubtle },
   groupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 10,
-    paddingBottom: 5
+    minHeight: hitTarget,
+    paddingHorizontal: space[3],
+    paddingVertical: space[2]
   },
   eyebrow: { ...textVariants.caption, color: colors.mutedForeground, fontWeight: '600' },
-  tileRow: { flexDirection: 'row', gap: 7, marginBottom: 7 },
+  tileRow: { flexDirection: 'row', gap: space[2], marginBottom: space[2] },
   microCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.separator,
     backgroundColor: colors.card,
-    borderRadius: 12,
-    marginBottom: 6,
-    minHeight: 55
+    minHeight: hitTarget
   },
-  tile: { flex: 1, minWidth: 0, minHeight: 50, marginBottom: 0, borderRadius: 11 },
+  groupFirst: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  groupLast: { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
+  separator: {
+    position: 'absolute',
+    bottom: 0,
+    left: space[8],
+    right: 0,
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.separator
+  },
+  tile: {
+    flex: 1,
+    minWidth: 0,
+    borderRadius: radius.lg,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.fillHover
+  },
   cardMain: {
     flex: 1,
     minWidth: 0,
     alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    paddingLeft: 12,
-    paddingVertical: 7
+    paddingLeft: space[3],
+    paddingVertical: space[3]
   },
-  tileMain: { paddingLeft: 9, paddingVertical: 5 },
-  cardBody: { flex: 1, minWidth: 0, gap: 2 },
-  metaLine: { flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 0 },
+  tileMain: { borderRadius: radius.lg, paddingLeft: space[2], paddingVertical: space[2] },
+  indicator: { width: space[3], alignItems: 'center', justifyContent: 'center' },
+  cardBody: { flex: 1, minWidth: 0, gap: space[1] },
+  metaLine: { flexDirection: 'row', alignItems: 'center', gap: space[1], minWidth: 0 },
+  cardTitleLine: { flexDirection: 'row', alignItems: 'center', gap: space[2], minWidth: 0 },
+  summaryLineInset: {
+    paddingLeft: space[5],
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space[1]
+  },
   rowTitle: {
     flex: 1,
     minWidth: 0,
-    fontSize: 14,
-    lineHeight: 19,
+    ...textVariants.subhead,
     fontWeight: '600',
     color: colors.foreground
   },
-  tileTitle: { fontSize: 13, lineHeight: 17 },
-  shortId: { ...textVariants.mono, fontSize: 10.5, lineHeight: 15, color: colors.mutedForeground },
-  microSummary: { flex: 1, minWidth: 0, ...textVariants.caption, color: colors.mutedForeground },
-  tileSummary: { fontSize: 11, lineHeight: 15 },
+  tileTitle: { ...textVariants.footnote, fontWeight: '600' },
+  shortId: { ...textVariants.mono, color: colors.mutedForeground },
+  microSummary: { ...textVariants.caption, color: colors.mutedForeground, flexShrink: 1 },
   miniTag: {
-    maxWidth: '34%',
-    fontSize: 10.5,
-    lineHeight: 15,
+    maxWidth: '100%',
+    ...textVariants.caption,
     fontWeight: '500',
-    paddingHorizontal: 4,
-    borderRadius: 4
+    paddingHorizontal: space[1],
+    borderRadius: radius.sm
   },
-  groupTag: { color: colors.brandText, backgroundColor: colors.brandSubtle },
   dangerTag: { color: colors.dangerText, backgroundColor: colors.dangerSubtle },
   warningTag: { color: colors.warningText, backgroundColor: colors.warningSubtle },
-  infoTarget: { width: 36, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
-  tileInfo: { width: 25, justifyContent: 'flex-start', paddingTop: 7 },
-  detailContent: { gap: 8, paddingBottom: 8 },
+  infoTarget: {
+    width: hitTarget,
+    minHeight: hitTarget,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  repository: { width: '100%', textAlign: 'left' },
+  detailContent: { gap: space[2], paddingBottom: space[5] },
   dot: { width: 7, height: 7, borderRadius: radius.full },
   sheetContent: { gap: space[3], paddingBottom: space[3] },
   deliverySurface: {
@@ -110,7 +155,7 @@ export const workBoardStylesSheet = uiStyleSheet(({ colors }) => ({
     gap: space[2]
   },
   stageStrip: { gap: space[2], alignItems: 'center' },
-  stageTouch: { minHeight: 36, justifyContent: 'center' },
+  stageTouch: { minHeight: hitTarget, minWidth: hitTarget, justifyContent: 'center' },
   stageChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -128,8 +173,8 @@ export const workBoardStylesSheet = uiStyleSheet(({ colors }) => ({
   doneStage: { borderColor: colors.successSubtle, backgroundColor: colors.successSubtle },
   skippedStage: { textDecorationLine: 'line-through' },
   todoInput: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
-  todoRow: { flexDirection: 'row', alignItems: 'center', minHeight: 36, gap: space[2] },
-  finishCheck: { maxHeight: textVariants.footnote.lineHeight * 2, marginVertical: space[1] },
+  todoRow: { flexDirection: 'row', alignItems: 'center', minHeight: hitTarget, gap: space[2] },
+  finishCheck: { marginVertical: space[1] },
   finishReady: { ...textVariants.footnote, color: colors.successText },
   deliveryActions: {
     flexDirection: 'row',
@@ -161,6 +206,46 @@ export const workBoardStylesSheet = uiStyleSheet(({ colors }) => ({
     justifyContent: 'center'
   }
 }))
+
+const solidSurfaces =
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia(
+        '(prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active)'
+      )
+    : null
+
+function subscribeSurfaces(listener: () => void) {
+  solidSurfaces?.addEventListener('change', listener)
+  return () => solidSurfaces?.removeEventListener('change', listener)
+}
+
+const readSurfaces = () => solidSurfaces?.matches ?? true
+
+const solidListStyles = uiStyleSheet((theme) => {
+  const { colors } = theme
+  const base = workBoardStylesSheet.resolve(theme)
+  return {
+    ...base,
+    rowPressed: { backgroundColor: colors.separator },
+    selectedFilter: {
+      backgroundColor: colors.separator,
+      borderColor: colors.foreground,
+      borderWidth: borderWidth.input
+    },
+    cardPill: { backgroundColor: colors.card },
+    separator: {
+      ...base.separator,
+      borderTopColor: colors.mutedForeground,
+      borderTopWidth: borderWidth.input
+    },
+    tile: { ...base.tile, borderColor: colors.mutedForeground, borderWidth: borderWidth.input }
+  }
+})
+
+export function useWorkListStyles() {
+  const solid = useSyncExternalStore(subscribeSurfaces, readSurfaces, readSurfaces)
+  return useUiStyles(solid ? solidListStyles : workBoardStylesSheet)
+}
 
 export const statusTones: Record<MobileWorkBoardStatus, StatusLabelTone> = {
   todo: 'neutral',

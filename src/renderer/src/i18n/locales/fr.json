@@ -36166,6 +36166,11 @@
     "updateHost": "Mettez à jour l’hôte pour gérer la conversation principale."
   },
   "workFirst": {
+    "summaryLabel": "Résumé de la tâche",
+    "progressLabel": "Avancement",
+    "factsLabel": "Propriétés clés",
+    "documentsChanged": "Mises à jour",
+    "needsChanges": "À modifier",
     "clearWorkers": "Fermer les onglets des agents terminés",
     "markAllRead": "Tout marquer comme lu",
     "reviewUpdates": "Demander au coordinateur de vérifier les mises à jour",
@@ -36228,7 +36233,7 @@
   "workBoard": {
     "reply": {
       "outside": "Autres versions : {{total}}",
-      "title": "En attente de réponse ({{total}})"
+      "title": "En attente de réponse"
     },
     "devices": {
       "title": "Console des appareils",
@@ -36306,6 +36311,8 @@
       "invalid": "Saisissez au plus 12 chemins locaux absolus sans référence au dossier parent."
     },
     "docWatch": {
+      "both": "PRD et Figma mis à jour",
+      "summary": "Documents mis à jour : {{total}}",
       "title": "Mises à jour PRD / Figma",
       "prd": "PRD modifié",
       "figma": "Figma modifié",

@@ -104,15 +104,17 @@ export function MobileWorkBoardDetailSheet({
         action={onDocAction}
       />
       {tree && !item.stageContext?.archived && (
-        <ListSection variant="insetGrouped">
-          <ListRow
-            title={t('workFirst.viewChanges', 'View changes')}
-            detail={repos.join(' · ')}
-            variant="navigation"
-            disabled={!onOpenChanges}
-            onPress={() => onOpenChanges?.(tree)}
-          />
-        </ListSection>
+        <View style={styles.sectionBleed}>
+          <ListSection variant="insetGrouped">
+            <ListRow
+              title={t('workFirst.viewChanges', 'View changes')}
+              detail={repos.join(' · ')}
+              variant="navigation"
+              disabled={!onOpenChanges}
+              onPress={() => onOpenChanges?.(tree)}
+            />
+          </ListSection>
+        </View>
       )}
       <DetailActions
         key={item.id}
@@ -139,20 +141,14 @@ export function MobileWorkBoardDetailSheet({
       )}
       {expanded && (
         <View style={styles.deliverySurface}>
-          {[
-            [t('workBoard.detail.id', 'ID'), item.identifier],
-            [t('workBoard.detail.status', 'Status'), statusLabel],
-            [t('workBoard.detail.priority', 'Priority'), workBoardPriorityLabel(item.priority, t)]
-          ].map(([label, value]) => (
-            <View style={styles.cardTop} key={label}>
-              <Text variant="footnote" tone="mutedForeground">
-                {label}
-              </Text>
-              <Text variant="subhead" selectable>
-                {value}
-              </Text>
-            </View>
-          ))}
+          <View style={styles.cardTop}>
+            <Text variant="footnote" tone="mutedForeground">
+              {t('workBoard.detail.priority', 'Priority')}
+            </Text>
+            <Text variant="subhead" selectable>
+              {workBoardPriorityLabel(item.priority, t)}
+            </Text>
+          </View>
           <MobileWorkVersionEditor
             key={item.id}
             item={item}
@@ -168,6 +164,7 @@ export function MobileWorkBoardDetailSheet({
                 variant="mono"
                 selectable
                 key={repo}
+                style={styles.repository}
                 tone={item.modifiedRepos?.includes(repo) ? 'warningText' : 'foreground'}
               >
                 {repo}
@@ -193,7 +190,7 @@ export function MobileWorkBoardDetailSheet({
           <View style={styles.detailHeader}>
             <View style={styles.flex}>
               <View style={styles.formChips}>
-                <Text variant="mono" tone="mutedForeground">
+                <Text variant="mono" tone="mutedForeground" selectable>
                   {item.identifier}
                 </Text>
                 <StatusLabel label={statusLabel} tone={statusTones[item.status]} />

@@ -84,7 +84,8 @@
       "title": "交付單",
       "pr": "PR 連結",
       "return": "退回執行中",
-      "confirm": "確認交付（標記完成）"
+      "confirm": "確認交付（標記完成）",
+      "confirmShort": "確認交付"
     },
     "decisions": "待決定",
     "panel": {
@@ -139,6 +140,8 @@
       "label": "原目錄"
     },
     "docWatch": {
+      "both": "PRD、Figma 有更新",
+      "summary": "{{total}} 份資料有更新",
       "title": "PRD / Figma 更新",
       "prd": "PRD 更新",
       "figma": "Figma 更新",

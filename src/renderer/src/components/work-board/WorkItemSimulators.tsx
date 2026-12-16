@@ -87,7 +87,11 @@ export function WorkItemSimulators({
       }}
     >
       <PopoverTrigger asChild>
-        <Button variant={bound ? 'ghost' : 'dashed'} size="pill" className="max-w-full">
+        <Button
+          variant={bound ? 'ghost' : 'dashed'}
+          size="xs"
+          className="w-full min-w-0 justify-start"
+        >
           {bound ? (
             platforms.map((p) => {
               const name = space?.[`${p}Simulator`]
@@ -109,11 +113,13 @@ export function WorkItemSimulators({
               )
             })
           ) : (
-            <>＋ {t('workBoard.native.bindSimulator', 'Bind simulator')}</>
+            <span className="truncate">
+              ＋ {t('workBoard.native.bindSimulator', 'Bind simulator')}
+            </span>
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72">
+      <PopoverContent data-work-popup="" tone="menu" align="start" className="w-72">
         <div className="grid gap-3 p-4">
           {!settings.simulators.android.length && !settings.simulators.ios.length && (
             <p className="text-xs text-muted-foreground">

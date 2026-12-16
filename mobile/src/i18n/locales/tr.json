@@ -84,7 +84,8 @@
       "title": "Teslim formu",
       "pr": "Çekme istekleri",
       "return": "Devam ediyor durumuna al",
-      "confirm": "Teslimi onayla ve tamamla"
+      "confirm": "Teslimi onayla ve tamamla",
+      "confirmShort": "Teslimi onayla"
     },
     "decisions": "Karar bekleyenler",
     "panel": {
@@ -139,6 +140,8 @@
       "label": "Özgün dizin"
     },
     "docWatch": {
+      "both": "PRD ve Figma güncellendi",
+      "summary": "Güncellenen belge sayısı: {{total}}",
       "title": "PRD / Figma güncellemeleri",
       "prd": "PRD güncellendi",
       "figma": "Figma güncellendi",

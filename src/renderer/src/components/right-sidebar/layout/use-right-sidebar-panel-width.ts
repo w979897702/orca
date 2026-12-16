@@ -24,7 +24,7 @@ export function useRightSidebarPanelWidth(workOccupied?: number): {
   )
   if (workOccupied !== undefined && captureWidth === null) {
     const maxWidth = Math.max(320, Math.min(520, (windowWidth ?? 1280) - workOccupied - 552 - 18))
-    const width = !chosen && (savedWidth === 350 || savedWidth === 280) ? 360 : savedWidth
+    const width = !chosen && (savedWidth === 350 || savedWidth === 280) ? 320 : savedWidth
     return { maxWidth, renderedWidth: Math.max(320, Math.min(maxWidth, width)) }
   }
   return {

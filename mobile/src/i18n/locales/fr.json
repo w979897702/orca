@@ -84,7 +84,8 @@
       "title": "Fiche de livraison",
       "pr": "Pull requests",
       "return": "Remettre en cours",
-      "confirm": "Confirmer la livraison et terminer"
+      "confirm": "Confirmer la livraison et terminer",
+      "confirmShort": "Confirmer"
     },
     "decisions": "Décisions",
     "panel": {
@@ -139,6 +140,8 @@
       "label": "Dossier d’origine"
     },
     "docWatch": {
+      "both": "PRD et Figma mis à jour",
+      "summary": "Documents mis à jour : {{total}}",
       "title": "Mises à jour PRD / Figma",
       "prd": "PRD modifié",
       "figma": "Figma modifié",

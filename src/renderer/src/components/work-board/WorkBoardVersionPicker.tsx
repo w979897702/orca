@@ -16,11 +16,11 @@ import { countdownLabel, WorkVersions } from './work-board-release-calendar'
 export function WorkBoardVersionPicker({
   value,
   change,
-  pill = false
+  compact = false
 }: {
   value: string | null
   change: (version: string | null) => void | Promise<void>
-  pill?: boolean
+  compact?: boolean
 }) {
   const t = useTranslate()
   const options = useContext(WorkVersions)
@@ -62,16 +62,24 @@ export function WorkBoardVersionPicker({
       <PopoverTrigger asChild>
         <Button
           type="button"
-          size={pill ? 'pill' : 'default'}
-          variant={pill ? 'secondary' : 'outline'}
+          size={compact ? 'xs' : 'default'}
+          className={compact ? 'w-full min-w-0 justify-between' : undefined}
+          aria-label={compact ? title : undefined}
+          variant="outline"
           disabled={busy}
         >
-          {pill && `${title} · `}
-          {selected ?? empty}
+          <span className="truncate">
+            {compact && !selected ? `＋ ${title}` : (selected ?? empty)}
+          </span>
           <ChevronDown />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align={pill ? 'start' : 'end'} className="w-72">
+      <PopoverContent
+        data-work-popup=""
+        tone="menu"
+        align={compact ? 'start' : 'end'}
+        className="w-72"
+      >
         <div className="grid gap-2 p-2">
           <div className="grid gap-1">
             <Button

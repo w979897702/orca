@@ -71,7 +71,10 @@ export function workStageProgress(item: MobileWorkBoardItem, t: Translate, tile 
       t('workBoard.stages.feature', 'Feature'),
       t('workBoard.stages.tracking', 'Tracking')
     )
-    return active ? [active, progress].join(tile ? '\n' : ' · ') : progress
+    if (tile && active) {
+      return active
+    }
+    return active ? [active, progress].join(' · ') : progress
   }
   if (!records || !stages.some((id) => records[id] && records[id].status !== 'idle')) {
     return null

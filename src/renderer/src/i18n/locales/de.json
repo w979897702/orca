@@ -35526,6 +35526,11 @@
     "updateHost": "Aktualisiere den Host, um das Hauptgespräch zu verwalten."
   },
   "workFirst": {
+    "summaryLabel": "Aufgabenübersicht",
+    "progressLabel": "Fortschritt",
+    "factsLabel": "Eigenschaften",
+    "documentsChanged": "Aktualisiert",
+    "needsChanges": "Änderungen",
     "clearWorkers": "Abgeschlossene Worker-Tabs schließen",
     "markAllRead": "Alle als gelesen markieren",
     "reviewUpdates": "Koordinator um Prüfung der Änderungen bitten",
@@ -35588,7 +35593,7 @@
   "workBoard": {
     "reply": {
       "outside": "Andere Versionen: {{total}}",
-      "title": "Wartet auf dich ({{total}})"
+      "title": "Wartet auf dich"
     },
     "devices": {
       "title": "Gerätekonsole",
@@ -35666,6 +35671,8 @@
       "invalid": "Bis zu 12 absolute lokale Pfade ohne Verweise auf übergeordnete Ordner eingeben."
     },
     "docWatch": {
+      "both": "PRD und Figma aktualisiert",
+      "summary": "Aktualisierte Dokumente: {{total}}",
       "title": "PRD- und Figma-Änderungen",
       "prd": "PRD aktualisiert",
       "figma": "Figma aktualisiert",

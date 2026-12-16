@@ -178,7 +178,7 @@ function RightSidebarInner({ work }: { work?: WorkDrawerSlots }): React.JSX.Elem
   const resizeHandleRef = useRef<HTMLDivElement | null>(null)
   const announceDraftWidth = useWidthReadout(resizeHandleRef)
   const { containerRef, isResizing, onResizeStart } = useSidebarResize<HTMLDivElement>({
-    isOpen: rightSidebarOpen,
+    isOpen: rightSidebarOpen || !!work?.overlay,
     width: renderedRightSidebarWidth,
     minWidth: work ? 320 : RIGHT_SIDEBAR_MIN_WIDTH,
     maxWidth,
@@ -327,6 +327,8 @@ function RightSidebarInner({ work }: { work?: WorkDrawerSlots }): React.JSX.Elem
         ref={containerRef}
         // main.css [data-shell-card] lets the open panel reach the window's right edge.
         data-right-sidebar-open={rightSidebarOpen ? '' : undefined}
+        data-work-panel={work ? (work.overlay ? 'overlay' : 'docked') : undefined}
+        inert={work && !rightSidebarOpen}
         className={cn(
           work?.overlay
             ? 'absolute right-0 inset-y-0 z-20 flex bg-app-canvas'
@@ -340,7 +342,7 @@ function RightSidebarInner({ work }: { work?: WorkDrawerSlots }): React.JSX.Elem
           className="flex flex-col flex-1 min-w-0 bg-app-canvas overflow-hidden"
           {...seamBand}
         >
-          {rightSidebarOpen && work?.header}
+          {(rightSidebarOpen || work?.overlay) && work?.header}
           {work && !codeOpen ? null : activityBarPosition === 'top' ? (
             <RightSidebarTopActivityBar {...topActivityBarProps} />
           ) : (

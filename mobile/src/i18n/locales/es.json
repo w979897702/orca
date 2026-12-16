@@ -84,7 +84,8 @@
       "title": "Ficha de entrega",
       "pr": "Pull requests",
       "return": "Devolver a en curso",
-      "confirm": "Confirmar entrega y completar"
+      "confirm": "Confirmar entrega y completar",
+      "confirmShort": "Confirmar"
     },
     "decisions": "Decisiones",
     "panel": {
@@ -139,6 +140,8 @@
       "label": "Directorio original"
     },
     "docWatch": {
+      "both": "PRD y Figma actualizados",
+      "summary": "Documentos actualizados: {{total}}",
       "title": "Cambios en PRD y Figma",
       "prd": "PRD actualizado",
       "figma": "Figma actualizado",

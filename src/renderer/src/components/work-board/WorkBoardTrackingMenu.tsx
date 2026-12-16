@@ -53,7 +53,7 @@ export function WorkBoardTrackingMenu({
           {trackingActions}
         </TooltipContent>
       </Tooltip>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent data-work-popup="" align="end">
         <DropdownMenuItem disabled={disabled} onSelect={() => void skipTracking()}>
           {t('workBoard.stages.skipTracking', 'No tracking (skip all tracking stages)')}
         </DropdownMenuItem>

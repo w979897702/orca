@@ -337,6 +337,8 @@ export function WorkBoardReleaseReadiness({
                             </Button>
                           </PopoverTrigger>
                           <PopoverContent
+                            data-work-popup=""
+                            tone="menu"
                             align="end"
                             className="w-80 max-w-[calc(100vw-2rem)]"
                             onClick={(event) => event.stopPropagation()}

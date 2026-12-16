@@ -327,13 +327,17 @@ export function MobileWorkBoardWorkflow({
       </ScrollView>
       {!ended && (
         <View>
-          <ScrollView style={styles.finishCheck} nestedScrollEnabled>
-            <Text style={missing.length ? styles.deliveryLabel : styles.finishReady}>
+          <View style={styles.finishCheck}>
+            <Text
+              numberOfLines={2}
+              ellipsizeMode="tail"
+              style={missing.length ? styles.deliveryLabel : styles.finishReady}
+            >
               {missing.length
                 ? missing.join(' · ')
                 : t('workBoard.finish.ready', 'Ready to complete')}
             </Text>
-          </ScrollView>
+          </View>
           <View style={styles.deliveryActions}>
             <View style={styles.flex}>
               <Button
@@ -348,7 +352,7 @@ export function MobileWorkBoardWorkflow({
               <Button
                 size="compact"
                 variant="primary"
-                label={t('workBoard.delivery.confirm', 'Confirm delivery (mark done)')}
+                label={t('workBoard.delivery.confirmShort', 'Deliver')}
                 disabled={disabled || actions?.todos?.loading}
                 onPress={() => {
                   if (item.version) {

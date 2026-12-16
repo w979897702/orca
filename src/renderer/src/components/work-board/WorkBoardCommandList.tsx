@@ -1,5 +1,6 @@
 import { trackBoardUsage, withBoardUsage, boardRpc } from './work-board-rpc'
 import { useState } from 'react'
+import { WorkScrollArea } from '@/work-first/WorkScrollArea'
 import { createPortal } from 'react-dom'
 import {
   DndContext,
@@ -222,7 +223,7 @@ export function WorkBoardCommandList({
         }
       }}
     >
-      <header className="flex h-11 shrink-0 items-center gap-0.5 border-b px-2">
+      <header data-work-filter="" className="flex shrink-0 items-center gap-0.5">
         <Select
           value={version ?? '*'}
           onValueChange={(v) => {
@@ -257,7 +258,7 @@ export function WorkBoardCommandList({
         {actions}
       </header>
       {selectedVersion && (
-        <div className="flex flex-wrap items-center gap-1 border-b bg-muted/40 px-2.5 py-1.5">
+        <div className="flex flex-wrap items-center gap-1 px-2 py-1.5">
           <span className="w-full truncate text-xs" title={versionContext}>
             {versionContext}
           </span>
@@ -287,7 +288,7 @@ export function WorkBoardCommandList({
         onDragCancel={() => setDragId(null)}
         onDragEnd={finishDrag}
       >
-        <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto p-2">
+        <WorkScrollArea surface="inbox">
           {waitingList}
           {(groups.pinned.length > 0 || dragged) && (
             <CommandSection
@@ -316,7 +317,7 @@ export function WorkBoardCommandList({
               )
           )}
           {!decisionsOnly && groups.history.length > 0 && (
-            <section className="border-t pt-1">
+            <section>
               <div className="flex items-center justify-between gap-1">
                 <Button
                   size="xs"
@@ -324,8 +325,11 @@ export function WorkBoardCommandList({
                   aria-expanded={history}
                   onClick={withBoardUsage('history', toggleHistory)}
                 >
-                  <ChevronRight className={history ? 'rotate-90' : undefined} />{' '}
-                  {t('workBoard.native.history', 'History')} ({groups.history.length})
+                  <span className="flex items-center gap-1.5 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
+                    <ChevronRight className={history ? 'size-3 rotate-90' : 'size-3'} />
+                    {t('workBoard.native.history', 'History')}{' '}
+                    <span className="font-normal tabular-nums">{groups.history.length}</span>
+                  </span>
                 </Button>
                 <Cleanup compact refresh={refresh} />
               </div>
@@ -347,7 +351,7 @@ export function WorkBoardCommandList({
               )}
             </section>
           )}
-        </div>
+        </WorkScrollArea>
         {createPortal(
           <DragOverlay dropAnimation={null} className="pointer-events-none">
             {dragged && (

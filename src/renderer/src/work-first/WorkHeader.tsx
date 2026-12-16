@@ -28,7 +28,13 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
 import { WorkStagePopover } from './WorkStagePopover'
 import type { WorkStageActions } from '@/components/work-board/use-work-stage-actions'
 import { trackProgress, workStageLabels } from '@/components/work-board/work-stage-labels'
-import { workflowStageIds, type WorkflowStageId } from '../../../shared/work-items/workflow-stages'
+import {
+  workflowStageIds,
+  isTrackingTrackStage,
+  mainTrackStages,
+  trackingTrackStages,
+  type WorkflowStageId
+} from '../../../shared/work-items/workflow-stages'
 import type { WorkPrStatuses } from '../../../shared/work-items/pr-status'
 import { useBoardLabels } from '@/components/work-board/work-board-labels'
 import { switchShell } from './shell-preferences'
@@ -103,6 +109,14 @@ export function WorkHeader({
     item.workflowPreset === 'standard'
       ? trackProgress(item, t)
       : `${stages.indexOf(stage) + 1}/${stages.length}`
+  const track = isTrackingTrackStage(stage)
+    ? trackingTrackStages(item.workflowPreset)
+    : mainTrackStages(item.workflowPreset, item.workflowStages)
+  const completed = track.filter((id) =>
+    ['done', 'skipped'].includes(item.workflowStages[id]?.status ?? 'idle')
+  ).length
+  const ratio =
+    item.workflowPreset === 'standard' && track.length ? `${completed}/${track.length}` : progress
   const stageName = labels[stage]
   const title = [item.identifier, item.title, groupName].filter(Boolean).join(' · ')
   const start = async () => {
@@ -117,7 +131,7 @@ export function WorkHeader({
     <header
       ref={ref}
       data-work-header=""
-      className="flex h-10 min-w-0 shrink-0 items-center gap-1 whitespace-nowrap border-b px-2"
+      className="flex h-10 min-w-0 shrink-0 items-center gap-1 whitespace-nowrap px-2"
     >
       <span title={statuses[status]} className="shrink-0 font-mono text-2xs text-muted-foreground">
         {item.identifier}
@@ -140,9 +154,12 @@ export function WorkHeader({
       ) : (
         normal &&
         groupName && (
-          <Badge variant="compactOutline" title={groupName} className="max-w-24 shrink-0">
-            <span className="truncate">{groupName}</span>
-          </Badge>
+          <span
+            title={groupName}
+            className="max-w-24 shrink-0 truncate px-1 text-xs text-muted-foreground tabular-nums"
+          >
+            {groupName}
+          </span>
         )
       )}
       {!item.directDirectory && (
@@ -155,9 +172,7 @@ export function WorkHeader({
             data-stage-trigger=""
           >
             <span className={full ? 'max-w-48 truncate' : 'max-w-24 truncate'}>{stageName}</span>
-            {normal && (
-              <span className="max-w-32 truncate text-2xs text-muted-foreground">{progress}</span>
-            )}
+            {normal && <span className="tabular-nums">· {ratio}</span>}
           </Button>
         </WorkStagePopover>
       )}
@@ -170,6 +185,7 @@ export function WorkHeader({
       <Button
         size="icon-sm"
         variant={details ? 'secondary' : 'ghost'}
+        data-work-details=""
         aria-label={detailsLabel}
         ref={detailsRef}
         title={cockpitShortcutTitle(detailsLabel, 'KeyD')}
@@ -188,7 +204,7 @@ export function WorkHeader({
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent data-work-popup="" align="end">
           {onStartCoordinator && (
             <DropdownMenuItem onSelect={() => run(start)}>
               {t('workBoard.native.startCoordinator', 'Start coordinator')}

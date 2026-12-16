@@ -20,8 +20,8 @@ export function useDrawerSlots() {
   const code = section === 'code' && !!displayed
   const header = (
     <>
-      <div className="titlebar" />
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b px-2" data-work-drawer="">
+      <div data-work-spacer="" className="titlebar" />
+      <div className="flex h-10 shrink-0 items-center gap-2 px-3" data-work-drawer="">
         <Tabs
           value={section}
           onValueChange={(value) =>
@@ -49,7 +49,8 @@ export function useDrawerSlots() {
     <>
       <div
         ref={setDrawer}
-        hidden={!open || section !== 'task'}
+        data-work-inspector=""
+        hidden={(!open && !overlay) || section !== 'task'}
         className="min-h-0 flex-1 overflow-hidden"
       />
       {open && section === 'code' && !displayed && (
@@ -59,6 +60,6 @@ export function useDrawerSlots() {
       )}
     </>
   )
-  return { open, code, header, task, overlay, leftWidth: hidden || narrow ? 0 : 280 }
+  return { open, code, header, task, overlay, leftWidth: hidden || narrow ? 0 : 274 }
 }
 export type WorkDrawerSlots = ReturnType<typeof useDrawerSlots>

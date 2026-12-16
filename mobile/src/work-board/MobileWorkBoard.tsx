@@ -31,7 +31,9 @@ import {
   MobileStateView
 } from '../components/feedback/MobileStateView'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { useUiStyles } from '../ui/theme/ui-theme'
+import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { workThemes } from './work-theme'
+import { UiThemeContext, useUiStyles } from '../ui/theme/ui-theme'
 import { MobileWorkBoardDetailSheet } from './MobileWorkBoardDetailSheet'
 import { MobileWorkBoardList } from './MobileWorkBoardList'
 import {
@@ -59,7 +61,16 @@ import { useMobileBoardUsage, mobileUsageAction, trackMobileSearch } from './fea
 const NO_PINS: string[] = []
 const NO_CHANGES: NonNullable<MobileWorkBoardProps['scheduleChanges']> = []
 
-export function MobileWorkBoard({
+export function MobileWorkBoard(props: MobileWorkBoardProps) {
+  const theme = workThemes[useMobileColorScheme()]
+  return (
+    <UiThemeContext.Provider value={theme}>
+      <WorkBoardContent {...props} />
+    </UiThemeContext.Provider>
+  )
+}
+
+function WorkBoardContent({
   items: allItems,
   unreadIds,
   calendar,
@@ -194,11 +205,9 @@ export function MobileWorkBoard({
             <View style={styles.statusRow}>
               <View>
                 <IconButton
-                  compact
-                  variant="tonal"
+                  variant="plain"
                   icon={CheckmarkCircle02Icon}
                   label={t('workBoard.brief.title', 'Today’s focus')}
-
                   onPress={mobileUsageAction(usage, 'brief', () => setAgenda('brief'))}
                 />
                 <View pointerEvents="none" style={styles.badgeAnchor}>
@@ -206,23 +215,21 @@ export function MobileWorkBoard({
                 </View>
               </View>
               <IconButton
-                compact
-                variant="tonal"
+                variant="plain"
                 icon={Calendar03Icon}
                 label={t('workBoard.calendar.title', 'Release calendar')}
                 onPress={mobileUsageAction(usage, 'releases', () => setAgenda('calendar'))}
               />
               <IconButton
-                compact
-                variant="tonal"
+                variant="filled"
+                inset
                 icon={Add01Icon}
                 label={t('workBoard.create', 'New Work')}
                 disabled={disconnected}
                 onPress={() => setCreating(true)}
               />
               <IconButton
-                compact
-                variant="tonal"
+                variant="plain"
                 icon={Refresh01Icon}
                 label={t('common.refresh', 'Refresh')}
                 onPress={onRefresh}
@@ -231,17 +238,14 @@ export function MobileWorkBoard({
             </View>
           }
           showSearch={allItems.length > 0}
-          history={history}
-          historyCount={historyCount}
+          {...{ history, historyCount, query, today, decisionsOnly }}
           toggleHistory={() => {
             setHistory(!history)
             setDecisionsOnly(false)
           }}
-          query={query}
           setQuery={trackMobileSearch(query, usage, setQuery)}
           decisionLabel={t('workBoard.decisions', 'Decisions')}
           count={filteredDecisionsCount}
-          decisionsOnly={decisionsOnly}
           toggle={mobileUsageAction(usage, 'decisions', () => {
             setDecisionsOnly(!decisionsOnly)
             setHistory(false)
@@ -249,7 +253,6 @@ export function MobileWorkBoard({
           versions={versionOptions}
           selectedVersion={version}
           pickVersion={mobileUsageAction(usage, 'version', setVersion)}
-          today={today}
         />
         {!!sourceError && (
           <Banner
@@ -389,14 +392,12 @@ export function MobileWorkBoard({
               }
             : undefined
         }
-        onOpenChanges={onOpenChanges}
         pinned={!!selectedItem && pins.includes(selectedItem.id)}
         togglePin={pendingPins || disconnected || !pinnedWorkIds ? undefined : togglePin}
-        {...{ prStatuses, docWatch, versionOptions }}
+        {...{ prStatuses, docWatch, versionOptions, onChoices, onOpenChanges }}
         onDocAction={disconnected ? undefined : onDocAction}
         onRepair={disconnected ? undefined : onRepair}
         workflowActions={disconnected ? undefined : workflowActions}
-        onChoices={onChoices}
         onOpenCoordinator={disconnected ? undefined : onOpenCoordinator}
         item={selectedItem}
         onClose={() => setSelectedItemId(null)}

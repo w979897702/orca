@@ -233,7 +233,7 @@ export function WorkSessionMenu({ workspace, ...props }: MenuProps & { workspace
             <History />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-72">
+        <DropdownMenuContent data-work-popup="" align="end" className="w-72">
           <DropdownMenuItem
             disabled={!candidates.length}
             onSelect={() => void clearCompleted().catch((error) => toast.error(String(error)))}

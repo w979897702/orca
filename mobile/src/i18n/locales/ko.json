@@ -84,7 +84,8 @@
       "title": "납품 확인서",
       "pr": "풀 리퀘스트",
       "return": "진행 중으로 되돌리기",
-      "confirm": "납품 확인 및 완료"
+      "confirm": "납품 확인 및 완료",
+      "confirmShort": "납품 확인"
     },
     "decisions": "결정 대기",
     "panel": {
@@ -139,6 +140,8 @@
       "label": "원래 디렉터리"
     },
     "docWatch": {
+      "both": "PRD 및 Figma 업데이트됨",
+      "summary": "자료 {{total}}건 업데이트됨",
       "title": "PRD / Figma 업데이트",
       "prd": "PRD 업데이트",
       "figma": "Figma 업데이트",

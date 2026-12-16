@@ -31,12 +31,7 @@ export function WorkStagePopover({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent
-        align="end"
-        onOpenAutoFocus={(e) => e.preventDefault()}
-        tone="menu"
-        className="w-64"
-      >
+      <PopoverContent data-work-popup="" align="end" tone="menu" className="w-64">
         <div className="grid gap-1">
           <h3 className="px-2 py-1 text-xs font-medium text-muted-foreground">{label}</h3>
           {!readOnly && (

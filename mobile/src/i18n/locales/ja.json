@@ -84,7 +84,8 @@
       "title": "納品シート",
       "pr": "プルリクエスト",
       "return": "進行中に戻す",
-      "confirm": "納品を確認して完了"
+      "confirm": "納品を確認して完了",
+      "confirmShort": "納品を確認"
     },
     "decisions": "判断待ち",
     "panel": {
@@ -139,6 +140,8 @@
       "label": "元のディレクトリ"
     },
     "docWatch": {
+      "both": "PRD と Figma に更新あり",
+      "summary": "資料 {{total}} 件に更新あり",
       "title": "PRD / Figma の更新",
       "prd": "PRD 更新",
       "figma": "Figma 更新",

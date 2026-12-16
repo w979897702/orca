@@ -35538,6 +35538,11 @@
     "updateHost": "Update the host to manage the main conversation."
   },
   "workFirst": {
+    "summaryLabel": "Task summary",
+    "progressLabel": "Stage progress",
+    "factsLabel": "Key properties",
+    "documentsChanged": "Updates",
+    "needsChanges": "Changes",
     "clearWorkers": "Close completed worker tabs",
     "markAllRead": "Mark all as read",
     "reviewUpdates": "Ask coordinator to review updates",
@@ -35600,7 +35605,7 @@
   "workBoard": {
     "reply": {
       "outside": "Other versions: {{total}}",
-      "title": "Waiting for you ({{total}})"
+      "title": "Waiting for you"
     },
     "devices": {
       "title": "Device console",
@@ -35678,6 +35683,8 @@
       "invalid": "Use up to 12 absolute local paths without parent directory segments."
     },
     "docWatch": {
+      "both": "PRD and Figma updated",
+      "summary": "Updated documents: {{total}}",
       "title": "PRD / Figma updates",
       "prd": "PRD updated",
       "figma": "Figma updated",

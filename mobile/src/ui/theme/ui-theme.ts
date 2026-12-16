@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react'
 import { StyleSheet, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
 import { getMobileColorScheme, type MobileColorScheme } from '../../theme/mobile-theme'
 import { useMobileColorScheme } from '../../theme/use-mobile-color-scheme'
@@ -51,8 +52,11 @@ export function uiThemeForScheme(scheme: MobileColorScheme): UiTheme {
   return themes[scheme]
 }
 
+export const UiThemeContext = createContext<UiTheme | null>(null)
+
 export function useUiTheme(): UiTheme {
-  return themes[useMobileColorScheme()]
+  const scheme = useMobileColorScheme()
+  return useContext(UiThemeContext) ?? themes[scheme]
 }
 
 // For props that take a colour value: icon colours, placeholders, spinners.
@@ -68,19 +72,20 @@ export function getUiTheme(): UiTheme {
 // RN 0.88's generated types dropped StyleSheet.NamedStyles; this mapped constraint keeps literal inference.
 type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle }
 
-export type UiStyleSheet<T> = { readonly resolve: (scheme: MobileColorScheme) => T }
+export type UiStyleSheet<T> = { readonly resolve: (source: MobileColorScheme | UiTheme) => T }
 
-// A module-scope StyleSheet built once per scheme from the theme. Corners stay circular, as Paper draws them.
+// A module-scope StyleSheet built once per theme from the theme. Corners stay circular, as Paper draws them.
 export function uiStyleSheet<T extends NamedStyles<T>>(
   create: (theme: UiTheme) => T
 ): UiStyleSheet<T> {
-  const built = new Map<MobileColorScheme, T>()
+  const built = new WeakMap<UiTheme, T>()
   return {
-    resolve: (scheme) => {
-      let styles = built.get(scheme)
+    resolve: (source) => {
+      const theme = typeof source === 'string' ? themes[source] : source
+      let styles = built.get(theme)
       if (styles === undefined) {
-        styles = StyleSheet.create(create(themes[scheme]))
-        built.set(scheme, styles)
+        styles = StyleSheet.create(create(theme))
+        built.set(theme, styles)
       }
       return styles
     }
@@ -88,5 +93,5 @@ export function uiStyleSheet<T extends NamedStyles<T>>(
 }
 
 export function useUiStyles<T>(sheet: UiStyleSheet<T>): T {
-  return sheet.resolve(useMobileColorScheme())
+  return sheet.resolve(useUiTheme())
 }

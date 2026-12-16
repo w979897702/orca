@@ -35529,6 +35529,11 @@
     "updateHost": "Ana sohbeti yönetmek için ana makineyi güncelleyin."
   },
   "workFirst": {
+    "summaryLabel": "Görev özeti",
+    "progressLabel": "Aşama ilerlemesi",
+    "factsLabel": "Temel özellikler",
+    "documentsChanged": "Güncelleme",
+    "needsChanges": "Düzeltme",
     "clearWorkers": "Tamamlanan çalışan sekmelerini kapat",
     "markAllRead": "Tümünü okundu olarak işaretle",
     "reviewUpdates": "Koordinatörden güncellemeleri incelemesini iste",
@@ -35591,7 +35596,7 @@
   "workBoard": {
     "reply": {
       "outside": "Diğer sürümler: {{total}}",
-      "title": "Yanıt bekliyor ({{total}})"
+      "title": "Yanıt bekliyor"
     },
     "devices": {
       "title": "Cihaz konsolu",
@@ -35669,6 +35674,8 @@
       "invalid": "Üst dizin başvurusu içermeyen en çok 12 mutlak yerel yol girin."
     },
     "docWatch": {
+      "both": "PRD ve Figma güncellendi",
+      "summary": "Güncellenen belge sayısı: {{total}}",
       "title": "PRD / Figma güncellemeleri",
       "prd": "PRD güncellendi",
       "figma": "Figma güncellendi",

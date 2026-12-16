@@ -1,3 +1,4 @@
+import { useReduceMotion } from '../platform/accessibility/use-reduced-motion'
 import {
   workVersionLabel,
   type ReleaseVersionEntry
@@ -14,8 +15,8 @@ import {
 } from 'react-native'
 import { ChevronDown, ChevronRight, Pin, Info } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { useUiColors, useUiStyles } from '../ui/theme/ui-theme'
-import { workBoardStylesSheet } from './work-board-styles'
+import { useUiColors } from '../ui/theme/ui-theme'
+import { useWorkListStyles } from './work-board-styles'
 import { type MobileWorkBoardItem, workBoardStatusLabel, isHistory } from './work-board-model'
 import { itemPrs } from './mobile-cockpit'
 import { workStageProgress } from './work-board-workflow'
@@ -60,6 +61,8 @@ function TaskCard({
   item,
   versionOptions = emptyVersions,
   tile = false,
+  first,
+  last,
   prs,
   docWatch,
   unreadIds,
@@ -67,23 +70,35 @@ function TaskCard({
   quickActions,
   details,
   disabled
-}: CardActions & { item: MobileWorkBoardItem; tile?: boolean }) {
+}: CardActions & { item: MobileWorkBoardItem; tile?: boolean; first?: boolean; last?: boolean }) {
   const t = useMobileTranslation(),
     c = useUiColors(),
-    s = useUiStyles(workBoardStylesSheet)
+    s = useWorkListStyles()
   const versionLabel = workVersionLabel(item.group, versionOptions)
-  const alerts = itemPrs(item, prs).filter(({ pr }) => pr.needsAttention)
+  const alerts = tile ? [] : itemPrs(item, prs).filter(({ pr }) => pr.needsAttention)
   const unread = Boolean(unreadIds?.has(item.id))
   const status = workBoardStatusLabel(item.status, t)
+  const reduceMotion = useReduceMotion()
   const indicator = item.running ? (
-    <ActivityIndicator size={12} color={c.brand} />
+    reduceMotion ? (
+      <View style={s.staticSpinner} />
+    ) : (
+      <ActivityIndicator size={12} color={s.staticSpinner.borderColor} />
+    )
   ) : unread ? (
-    <View style={[s.dot, { backgroundColor: c.brand }]} />
+    <View style={[s.dot, { backgroundColor: c.info }]} />
   ) : null
   const signals = [
     item.waiting && t('workBoard.native.waitingReply', 'Awaiting reply'),
     item.autoPilotUntil && t('workBoard.pilot.badge', 'Auto-advancing')
   ]
+  const kinds = tile ? [] : [...new Set(workDocUpdates(item, docWatch).map((e) => e.kind))]
+  const updateLabel =
+    kinds.length > 1
+      ? t('workBoard.docWatch.both', 'PRD and Figma updated')
+      : kinds.length
+        ? docKindLabel(kinds[0], t)
+        : null
   const progress = workStageProgress(item, t, tile)
   const context =
     progress ||
@@ -92,14 +107,17 @@ function TaskCard({
   const historical = isHistory(item)
   const summary = historical ? status : [...signals, context].filter(Boolean).join(' · ') || status
   return (
-    <View style={[s.microCard, tile && s.tile]}>
+    <View style={[s.microCard, tile && s.tile, first && s.groupFirst, last && s.groupLast]}>
+      {!tile && !last && <View pointerEvents="none" style={s.separator} />}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={[
           item.identifier,
           item.title,
+          ...(item.running ? [t('workBoard.finish.running', 'Session running')] : []),
           status,
-          ...(summary === status ? [] : [summary])
+          ...(summary === status ? [] : [summary]),
+          ...(updateLabel ? [updateLabel] : [])
         ].join(' · ')}
         disabled={disabled && !historical}
         onLongPress={
@@ -112,52 +130,52 @@ function TaskCard({
         }
         onPress={() => (historical ? details(item) : open(item))}
         testID={'work-board-card-' + item.id}
-        style={[s.cardMain, tile && s.tileMain]}
+        style={({ pressed }) => [
+          s.cardMain,
+          tile && s.tileMain,
+          first && s.groupFirst,
+          last && s.groupLast,
+          pressed && s.rowPressed
+        ]}
       >
         <View style={s.cardBody}>
-          <View style={s.metaLine}>
-            {indicator}
+          <View style={s.cardTitleLine}>
+            <View style={s.indicator}>{indicator}</View>
             <Text style={[s.rowTitle, tile && s.tileTitle]} numberOfLines={1}>
               {item.title}
             </Text>
             {!tile && <Text style={s.shortId}>{item.identifier}</Text>}
           </View>
-          <View style={s.metaLine}>
-            {tile && <Text style={s.shortId}>{item.identifier.replace(/^WORK-/, '#')}</Text>}
-            {!tile && !!versionLabel && (
-              <Text numberOfLines={1} style={[s.miniTag, s.groupTag]}>
-                {versionLabel}
-              </Text>
-            )}
-            {[...new Set(workDocUpdates(item, docWatch).map((e) => e.kind))].map((kind) => (
-              <Text key={kind} style={[s.miniTag, s.warningTag]}>
-                {docKindLabel(kind, t)}
-              </Text>
-            ))}
-            {alerts.some(({ pr }) => pr.ciState === 'failing') && (
-              <Text numberOfLines={1} style={[s.miniTag, s.dangerTag]}>
-                {t('workBoard.sentinel.ciFailed', 'CI failed')}
-              </Text>
-            )}
-            {alerts.some(({ pr }) => pr.reviewState === 'changes_requested') && (
-              <Text numberOfLines={1} style={[s.miniTag, s.warningTag]}>
-                {t('workBoard.sentinel.reviewChanges', 'Review changes requested')}
-              </Text>
-            )}
-            <Text
-              numberOfLines={progress && item.workflowPreset === 'standard' ? undefined : 1}
-              style={[s.microSummary, tile && s.tileSummary]}
-            >
-              {summary}
+          <View style={s.summaryLineInset}>
+            <Text numberOfLines={tile ? 1 : progress ? undefined : 2} style={s.microSummary}>
+              {tile ? summary : [versionLabel, summary].filter(Boolean).join(' · ')}
             </Text>
           </View>
+          {!tile && (updateLabel || alerts.length > 0) && (
+            <View style={s.summaryLineInset}>
+              {updateLabel && (
+                <Text numberOfLines={1} style={s.microSummary}>
+                  {updateLabel}
+                </Text>
+              )}
+              {alerts.some(({ pr }) => pr.ciState === 'failing') && (
+                <Text numberOfLines={1} style={[s.miniTag, s.dangerTag]}>
+                  {t('workBoard.sentinel.ciFailed', 'CI failed')}
+                </Text>
+              )}
+              {alerts.some(({ pr }) => pr.reviewState === 'changes_requested') && (
+                <Text numberOfLines={1} style={[s.miniTag, s.warningTag]}>
+                  {t('workBoard.sentinel.reviewChanges', 'Review changes requested')}
+                </Text>
+              )}
+            </View>
+          )}
         </View>
       </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('common.details', 'Details')}
-        hitSlop={8}
-        style={[s.infoTarget, tile && s.tileInfo]}
+        style={({ pressed }) => [s.infoTarget, pressed && s.rowPressed]}
         onPress={() => details(item)}
       >
         <Info size={tile ? 15 : 17} color={c.mutedForeground} />
@@ -187,21 +205,22 @@ export function MobileWorkBoardList({
 }) {
   const t = useMobileTranslation(),
     c = useUiColors(),
-    s = useUiStyles(workBoardStylesSheet)
+    s = useWorkListStyles()
   const Chevron = pinnedCollapsed ? ChevronRight : ChevronDown
+  const visible = entries.filter((i) => !('id' in i && i.summaryOnly))
   return (
     <FlatList
       ListHeaderComponent={waitingList ?? undefined}
       onEndReached={entries.some((i) => 'id' in i && i.summaryOnly) ? more : undefined}
       onEndReachedThreshold={0.3}
-      data={entries.filter((i) => !('id' in i && i.summaryOnly))}
+      data={visible}
       keyExtractor={(entry) =>
         'tiles' in entry ? 'tiles:' + entry.tiles[0].id : 'id' in entry ? entry.id : entry.group
       }
       refreshing={loading}
       onRefresh={onRefresh}
       contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottomInset + 12 }}
-      renderItem={({ item }) => {
+      renderItem={({ item, index }) => {
         if ('tiles' in item) {
           return (
             <View style={s.tileRow}>
@@ -213,7 +232,16 @@ export function MobileWorkBoardList({
           )
         }
         if ('id' in item) {
-          return <TaskCard item={item} {...actions} />
+          const before = visible[index - 1]
+          const after = visible[index + 1]
+          return (
+            <TaskCard
+              item={item}
+              first={!before || !('id' in before)}
+              last={!after || !('id' in after)}
+              {...actions}
+            />
+          )
         }
         if (item.group === 'pinned') {
           return (

@@ -301,7 +301,7 @@ export function WorkBoardSessionTabBar({
                 <ChevronDown />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-72 max-w-xs">
+            <DropdownMenuContent data-work-popup="" align="start" className="max-h-72 max-w-xs">
               {hiddenSessions.map(({ session: hidden, updatedAt }) => {
                 const key = workSessionKey(hidden)
                 return (

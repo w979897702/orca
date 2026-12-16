@@ -10034,7 +10034,8 @@
       "title": "交付单",
       "pr": "PR 链接",
       "return": "打回执行中",
-      "confirm": "确认交付（标记完成）"
+      "confirm": "确认交付（标记完成）",
+      "confirmShort": "确认交付"
     },
     "decisions": "待我拍板",
     "create": "新建 Work",
@@ -10070,8 +10071,6 @@
     "detail": {
       "coordinatorClosed": "主控标签已关闭。",
       "properties": "任务属性",
-      "id": "编号",
-      "status": "状态",
       "priority": "优先级",
       "repos": "关联仓库",
       "noRepos": "暂未关联仓库"
@@ -10128,6 +10127,8 @@
       "label": "原目录"
     },
     "docWatch": {
+      "both": "PRD、Figma 有更新",
+      "summary": "{{total}} 份资料有更新",
       "title": "PRD / Figma 更新",
       "prd": "PRD 更新",
       "figma": "Figma 更新",

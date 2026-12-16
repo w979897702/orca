@@ -1,3 +1,4 @@
+import './work-first.css'
 import { useEffect, createContext, useContext, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { PanelLeftOpen, PanelLeftClose, ArrowLeft } from 'lucide-react'
@@ -19,7 +20,7 @@ export function useWorkSlots() {
   const side = useAppStoreFields(['activityBarPosition', 'workDrawerSection'], (s) =>
     s.activityBarPosition === 'side' && s.workDrawerSection === 'code' ? 40 : 0
   )
-  const narrow = width < 552 + 280 + 18 + (open ? 320 + side : 0)
+  const narrow = width < 552 + 274 + 18 + (open ? 320 + side : 0)
   const [expandedAt, expand] = useState<number | null>(null)
   const hidden = collapsed || (narrow && expandedAt !== width)
   const overlay = width < 552 + 320 + 18 + side
@@ -71,9 +72,10 @@ export function WorkWindowBar({ children }: { children?: React.ReactNode }) {
       (s.activeView === 'mobile' && s.previousViewBeforeMobile === 'work-board')
   )
   return (
-    <div className="titlebar">
+    <div className="titlebar" data-work-window="">
       <div className="titlebar-traffic-light-pad" />
       {children}
+      {board && <span data-work-brand="">{t('workBoard.native.taskCenter', 'Task Center')}</span>}
       <div className="titlebar-no-drag">
         {board && (
           <Button

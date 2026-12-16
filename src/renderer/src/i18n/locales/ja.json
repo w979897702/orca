@@ -35529,6 +35529,11 @@
     "updateHost": "メイン会話を管理するにはホストを更新してください。"
   },
   "workFirst": {
+    "summaryLabel": "タスク概要",
+    "progressLabel": "ステージの進捗",
+    "factsLabel": "主な属性",
+    "documentsChanged": "資料更新",
+    "needsChanges": "要修正",
     "clearWorkers": "完了したワーカーのタブを閉じる",
     "markAllRead": "すべて既読にする",
     "reviewUpdates": "コーディネーターに更新の確認を依頼",
@@ -35591,7 +35596,7 @@
   "workBoard": {
     "reply": {
       "outside": "他のバージョン {{total}} 件を含む",
-      "title": "返信待ち ({{total}})"
+      "title": "返信待ち"
     },
     "devices": {
       "title": "デバイスコンソール",
@@ -35669,6 +35674,8 @@
       "invalid": "親ディレクトリを含まないローカルの絶対パスを最大 12 個入力してください。"
     },
     "docWatch": {
+      "both": "PRD と Figma に更新あり",
+      "summary": "資料 {{total}} 件に更新あり",
       "title": "PRD / Figma の更新",
       "prd": "PRD 更新",
       "figma": "Figma 更新",

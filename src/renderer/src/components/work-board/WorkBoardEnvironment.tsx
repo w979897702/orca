@@ -228,79 +228,66 @@ export function WorkEnvironment({
         )}
       </header>
       <ScopeRepositoryHint item={item} space={space} repos={data.repos} refresh={refresh} />
-      {space && (
-        <table className="w-full table-fixed border-collapse text-left text-[13px]">
-          <thead className="text-xs text-muted-foreground">
-            <tr className="border-b [&>th]:px-2.5 [&>th]:py-2 [&>th]:font-medium">
-              <th className="w-[18%]">{t('workBoard.native.repositoryName', 'Repository name')}</th>
-              <th className="w-[22%]">{t('workBoard.native.baseBranch', 'Base branch')}</th>
-              <th className="w-[32%]">{t('workBoard.native.workBranch', 'Work branch')}</th>
-              <th className="w-[18%]">{t('workBoard.native.gitStatus', 'Git status')}</th>
-              <th className="w-16 text-right">{t('workBoard.native.actions', 'Actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {space.repositories.map((r) => {
-              const git = item.workspaceGitStatus?.repositories?.find(
-                (g) => g.repositoryId === r.repositoryId
-              )
-              const dirty = git?.hasChanges
-              return (
-                <tr key={r.repositoryId} className="border-b [&>td]:px-2.5 [&>td]:py-2">
-                  <td className="font-medium break-all">{r.name}</td>
-                  <td className="font-mono text-xs break-all" title={r.baseBranch || undefined}>
-                    {r.baseBranch || '-'}
-                  </td>
-                  <td className="font-mono text-xs break-all">
-                    {r.branchName ?? space.branchName}
-                  </td>
-                  <td>
-                    <span
-                      title={git?.error ?? undefined}
-                      className={
-                        dirty
-                          ? 'rounded-full bg-status-warning-foreground/10 px-2 py-0.5 text-xs text-status-warning-foreground'
-                          : 'text-xs text-muted-foreground'
-                      }
-                    >
-                      {dirty
-                        ? t('workBoard.native.dirtyGit', 'Uncommitted or unpushed changes')
-                        : dirty === false && !git?.error
-                          ? t('workBoard.native.clean', 'Clean')
-                          : t('workBoard.native.unknownGit', 'Git status pending')}
-                    </span>
-                  </td>
-                  <td className="text-right">
-                    <Action
-                      size="xs"
-                      variant="ghost"
-                      disabled={!!space.archivedAt}
-                      run={async () => {
-                        if (
-                          window.confirm(
-                            t(
-                              'workBoard.native.removeTheRepositoryAndItsWorktree',
-                              'Remove the repository and its worktree?'
-                            )
-                          )
-                        ) {
-                          await boardRpc('workspace.repository.remove', {
-                            id: space.id,
-                            repositoryId: r.repositoryId
-                          })
-                          await refresh()
-                        }
-                      }}
-                    >
-                      {t('workBoard.native.remove', 'Remove')}
-                    </Action>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      )}
+      {space &&
+        space.repositories.map((r) => {
+          const git = item.workspaceGitStatus?.repositories?.find(
+            (g) => g.repositoryId === r.repositoryId
+          )
+          const dirty = git?.hasChanges
+          return (
+            <dl key={r.repositoryId} data-work-repository="">
+              <dt>{t('workBoard.native.repositoryName', 'Repository name')}</dt>
+              <dd className="font-medium">{r.name}</dd>
+              <dt>{t('workBoard.native.baseBranch', 'Base branch')}</dt>
+              <dd className="font-mono">{r.baseBranch || '-'}</dd>
+              <dt>{t('workBoard.native.workBranch', 'Work branch')}</dt>
+              <dd className="font-mono">{r.branchName ?? space.branchName}</dd>
+              <dt>{t('workBoard.native.gitStatus', 'Git status')}</dt>
+              <dd>
+                <span
+                  title={git?.error ?? undefined}
+                  className={
+                    dirty
+                      ? 'rounded-full bg-status-warning-foreground/10 px-2 py-0.5 text-xs text-status-warning-foreground'
+                      : 'text-xs text-muted-foreground'
+                  }
+                >
+                  {dirty
+                    ? t('workBoard.native.dirtyGit', 'Uncommitted or unpushed changes')
+                    : dirty === false && !git?.error
+                      ? t('workBoard.native.clean', 'Clean')
+                      : t('workBoard.native.unknownGit', 'Git status pending')}
+                </span>
+              </dd>
+              <dt>{t('workBoard.native.actions', 'Actions')}</dt>
+              <dd>
+                <Action
+                  size="xs"
+                  variant="ghost"
+                  disabled={!!space.archivedAt}
+                  run={async () => {
+                    if (
+                      window.confirm(
+                        t(
+                          'workBoard.native.removeTheRepositoryAndItsWorktree',
+                          'Remove the repository and its worktree?'
+                        )
+                      )
+                    ) {
+                      await boardRpc('workspace.repository.remove', {
+                        id: space.id,
+                        repositoryId: r.repositoryId
+                      })
+                      await refresh()
+                    }
+                  }}
+                >
+                  {t('workBoard.native.remove', 'Remove')}
+                </Action>
+              </dd>
+            </dl>
+          )
+        })}
       {space && item.status === 'done' && <Cleanup workItemId={item.id} refresh={refresh} />}
       {open && (
         <BoardDialog

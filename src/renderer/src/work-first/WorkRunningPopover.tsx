@@ -50,13 +50,14 @@ export function WorkRunningPopover({
           variant="ghost"
           title={title}
           aria-label={title}
+          data-work-running=""
           className="shrink-0"
         >
           <AgentWorkingSpinner size={12} />
-          {rows.length}
+          <span className="truncate text-left tabular-nums">{title}</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" tone="menu" className="w-80">
+      <PopoverContent data-work-popup="" align="start" tone="menu" className="w-80">
         <div className="scrollbar-sleek max-h-96 overflow-auto">
           <h3 className="px-2 py-1 text-xs font-medium text-muted-foreground">{title}</h3>
           {rows.map(({ item, session }) => {

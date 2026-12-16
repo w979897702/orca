@@ -168,12 +168,15 @@ function StageContent({
                   key={workSessionKey(session)}
                   size="xs"
                   variant="outline"
+                  className="max-w-full"
                   onClick={() => selectChat(workSessionKey(session))}
                 >
                   <MessageSquare />{' '}
-                  {t('workBoard.panel.codexSession', 'Codex session · {{title}}', {
-                    title: session.title
-                  })}
+                  <span className="truncate" title={session.title}>
+                    {t('workBoard.panel.codexSession', 'Codex session · {{title}}', {
+                      title: session.title
+                    })}
+                  </span>
                 </Button>
               ))
             ) : (
@@ -293,7 +296,7 @@ export function WorkBoardStagePanel({
     <section
       id="work-board-stage-panel"
       aria-label={label}
-      className="flex min-h-0 min-w-0 flex-col gap-2 border-b py-3 text-xs text-card-foreground"
+      className="flex min-h-0 min-w-0 flex-col gap-2 pt-3 text-xs"
     >
       <header className="flex min-w-0 flex-wrap items-center justify-between">
         <h2 className="mr-auto text-sm font-semibold">{label}</h2>
@@ -309,7 +312,7 @@ export function WorkBoardStagePanel({
           <X />
         </Button>
       </header>
-      <div className="scrollbar-sleek grid min-h-0 gap-1.5 overflow-y-auto [overflow-wrap:anywhere]">
+      <div className="scrollbar-sleek grid min-h-0 grid-cols-1 gap-1.5 overflow-y-auto [overflow-wrap:anywhere]">
         {['ui_acceptance', 'tech_design', 'feature_test'].includes(stage) && (
           <WorkResourceLinks
             resources={workStageResources(

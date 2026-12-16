@@ -84,7 +84,8 @@
       "title": "Übergabe",
       "pr": "Pull Requests",
       "return": "Zurück in Bearbeitung",
-      "confirm": "Übergabe bestätigen und abschließen"
+      "confirm": "Übergabe bestätigen und abschließen",
+      "confirmShort": "Bestätigen"
     },
     "decisions": "Entscheidungen",
     "panel": {
@@ -139,6 +140,8 @@
       "label": "Originalordner"
     },
     "docWatch": {
+      "both": "PRD und Figma aktualisiert",
+      "summary": "Aktualisierte Dokumente: {{total}}",
       "title": "PRD- und Figma-Änderungen",
       "prd": "PRD aktualisiert",
       "figma": "Figma aktualisiert",

@@ -20,7 +20,7 @@ import { readWorkUnread, useWorkUnread } from './work-board-unread'
 import { boardRpc, trackBoardUsage, type Item, type Workspace } from './work-board-rpc'
 import { useBoardLabels } from './work-board-labels'
 import { WorkBoardDeleteDialog } from './WorkBoardDeleteDialog'
-import { updateBoardItem } from './work-board-actions'
+import { reportWorkError as report, updateBoardItem } from './work-board-actions'
 import type { useCockpitSession } from './use-cockpit-session'
 
 const statusOrder = ['todo', 'in_progress', 'in_review', 'pending', 'done', 'canceled'] as const
@@ -71,7 +71,6 @@ export function WorkRowActions({ item, prs }: { item: Item; prs: WorkPrStatuses 
   const updates = workDocUpdates(item, item.docWatch)
   const urls = workPrUrls(item)
   const coordinator = item.orcaSessions?.find((s) => workSessionKey(s) === item.orcaCoordinator)
-  const report = (error: unknown) => toast.error(String(error))
   function save(patch: Pick<Item, 'status'> | Pick<Item, 'groupName'>) {
     void updateBoardItem(item, patch, t, actions.refresh, prs, confirm).catch(report)
   }

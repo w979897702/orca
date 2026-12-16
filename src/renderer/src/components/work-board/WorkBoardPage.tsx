@@ -166,6 +166,7 @@ export default function WorkBoardPage(props: {
   const waitingList = (
     <WorkWaitingList
       rows={waitingRows}
+      prs={data?.prs}
       version={version}
       closeBrief={setBriefOpen}
       focus={focusSession}
@@ -173,6 +174,7 @@ export default function WorkBoardPage(props: {
   )
   const board = (
     <section
+      data-work-canvas=""
       aria-label={t('workBoard.native.taskCenter', 'Task Center')}
       onFocusCapture={(event) =>
         setFocusedChatWorkId(chatContainer.contains(event.target) ? item?.id : undefined)

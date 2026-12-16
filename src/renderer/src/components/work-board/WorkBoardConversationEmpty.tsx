@@ -54,7 +54,10 @@ export function WorkBoardConversationEmpty({
   const Icon = terminal ? Terminal : MessageSquare
   return (
     <div className="scrollbar-sleek flex h-full min-h-0 overflow-auto px-6 py-8">
-      <div className="m-auto flex w-full max-w-sm flex-col items-center gap-3 text-center">
+      <div
+        data-work-empty=""
+        className="m-auto flex w-full max-w-sm flex-col items-center text-center"
+      >
         <span className="grid size-12 place-items-center rounded-xl border bg-muted text-muted-foreground">
           <Icon className="size-5" />
         </span>

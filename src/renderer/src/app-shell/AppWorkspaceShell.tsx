@@ -233,6 +233,7 @@ function WorkspaceFrame(props: {
       <div
         className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
         data-shell-card=""
+        data-work-frame={board ? (slots.hidden || slots.narrow ? 'compact' : 'docked') : undefined}
         data-shell-card-no-status-bar={layout.statusBarShown === false ? '' : undefined}
         data-workspace-window={layout.workspaceWindowMode ? '' : undefined}
         data-bot-window={layout.botWindowMode ? '' : undefined}
@@ -268,7 +269,7 @@ function WorkspaceFrame(props: {
               <div
                 ref={setInbox}
                 hidden={!board || slots.hidden}
-                className={`w-[280px] shrink-0 border-r bg-app-canvas ${slots.narrow ? 'absolute inset-y-9 left-0 z-30 shadow-md' : ''}`}
+                className={`w-[274px] shrink-0 bg-app-canvas ${slots.narrow ? 'absolute inset-y-9 left-0 z-30 border-r shadow-md' : ''}`}
               />
             ) : (
               <AppShellLeftColumn

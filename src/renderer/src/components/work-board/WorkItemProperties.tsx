@@ -38,44 +38,47 @@ function PropertySelect<T extends string>({
   options,
   change,
   label,
-  children,
-  empty
+  children
 }: {
   value: T
   options: Record<T, string>
   change: (v: T) => Promise<void>
   label: string
   children: ReactNode
-  empty?: boolean
 }) {
   const [saving, setSaving] = useState(false)
   return (
-    <Select
-      value={value}
-      disabled={saving}
-      onValueChange={(selected) => {
-        for (const key in options) {
-          if (key === selected) {
-            setSaving(true)
-            void change(key)
-              .catch((e) => toast.error(String(e)))
-              .finally(() => setSaving(false))
-            return
+    <>
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <Select
+        value={value}
+        disabled={saving}
+        onValueChange={(selected) => {
+          for (const key in options) {
+            if (key === selected) {
+              setSaving(true)
+              void change(key)
+                .catch((e) => toast.error(String(e)))
+                .finally(() => setSaving(false))
+              return
+            }
           }
-        }
-      }}
-    >
-      <SelectTrigger size="xs" appearance={empty ? 'addPill' : 'pill'} aria-label={label}>
-        <SelectValue>{children}</SelectValue>
-      </SelectTrigger>
-      <SelectContent position="popper" align="start">
-        {Object.entries<string>(options).map(([key, text]) => (
-          <SelectItem key={key} value={key}>
-            {text}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+        }}
+      >
+        <SelectTrigger size="xs" className="w-full min-w-0" aria-label={label}>
+          <SelectValue>
+            <span className="truncate">{children}</span>
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent position="popper" align="start">
+          {Object.entries<string>(options).map(([key, text]) => (
+            <SelectItem key={key} value={key}>
+              {text}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </>
   )
 }
 export function WorkItemProperties({
@@ -103,24 +106,40 @@ export function WorkItemProperties({
   const open = expanded || forceOpen
   const version =
     useWorkVersionLabel(item.groupName) || t('workBoard.versionPicker.none', 'No version')
-  const summary = item.directDirectory
-    ? statuses[status]
-    : [statuses[status], version, scopes[scope], presets[item.workflowPreset]].join(' · ')
+  const chips = item.directDirectory
+    ? { status: statuses[status] }
+    : {
+        status: statuses[status],
+        version,
+        scope: scopes[scope],
+        preset: presets[item.workflowPreset]
+      }
+  const summary = Object.values(chips).join(' · ')
   return (
     <>
       <Button
         variant="ghost-muted"
         size="xs"
         className="w-full min-w-0 justify-between"
+        data-work-chips=""
         title={summary}
         aria-expanded={open}
         onClick={() => toggle(!open)}
       >
-        <span className="truncate">{summary}</span>
+        <span className="flex min-w-0 flex-wrap gap-1">
+          {Object.entries(chips).map(([key, label]) => (
+            <span key={key} className="truncate">
+              {label}
+            </span>
+          ))}
+        </span>
         <ChevronDown className={open ? 'rotate-180' : undefined} />
       </Button>
-      {open && (
-        <fieldset disabled={readOnly} className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <div data-work-disclosure="" data-work-edit="" hidden={!open} inert={!open}>
+        <fieldset
+          disabled={readOnly}
+          className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center gap-x-3 gap-y-1.5"
+        >
           <PropertySelect
             label={t('workBoard.native.status', 'Status')}
             value={status}
@@ -130,11 +149,16 @@ export function WorkItemProperties({
             {statuses[status]}
           </PropertySelect>
           {!item.directDirectory && (
-            <WorkBoardVersionPicker
-              value={item.groupName}
-              change={(groupName) => save({ groupName })}
-              pill
-            />
+            <>
+              <span className="text-xs text-muted-foreground">
+                {t('workBoard.calendar.version', 'Version')}
+              </span>
+              <WorkBoardVersionPicker
+                value={item.groupName}
+                change={(groupName) => save({ groupName })}
+                compact
+              />
+            </>
           )}
           <PropertySelect
             label={t('workBoard.native.assignee', 'Assignee')}
@@ -142,11 +166,10 @@ export function WorkItemProperties({
             options={assignees}
             change={(assignee) => save({ assignee })}
           >
-            {t('workBoard.native.assignee', 'Assignee')} · {assignees[item.assignee]}
+            {assignees[item.assignee]}
           </PropertySelect>
           <PropertySelect
             label={t('workBoard.native.priority', 'Priority')}
-            empty={item.priority === 'none'}
             value={item.priority}
             options={priorities}
             change={(priority) => save({ priority })}
@@ -163,7 +186,7 @@ export function WorkItemProperties({
                 options={presets}
                 change={(workflowPreset) => save({ workflowPreset })}
               >
-                {presetLabel} · {presets[item.workflowPreset]}
+                {presets[item.workflowPreset]}
               </PropertySelect>
               <PropertySelect
                 label={scopeLabel}
@@ -171,7 +194,7 @@ export function WorkItemProperties({
                 options={scopes}
                 change={(deliveryScope) => save({ deliveryScope })}
               >
-                {scopeLabel} · {scopes[scope]}
+                {scopes[scope]}
               </PropertySelect>
               <PropertySelect
                 label={reviewLabel}
@@ -179,13 +202,16 @@ export function WorkItemProperties({
                 options={reviews}
                 change={(crossReviewMode) => save({ crossReviewMode })}
               >
-                {reviewLabel} · {reviews[item.crossReviewMode]}
+                {reviews[item.crossReviewMode]}
               </PropertySelect>
             </>
           )}
+          <span className="text-xs text-muted-foreground">
+            {t('workBoard.native.bindSimulator', 'Bind simulator')}
+          </span>
           {children}
         </fieldset>
-      )}
+      </div>
     </>
   )
 }
