@@ -35676,6 +35676,10 @@
       "invalid": "最多輸入 12 個本機絕對路徑，路徑不能包含上層目錄。"
     },
     "docWatch": {
+      "entry": "資料更新 {{total}}",
+      "modified": "文件修改時間變更",
+      "more": "另 {{total}} 項",
+      "return": "返回列表",
       "both": "PRD、Figma 有更新",
       "summary": "{{total}} 份資料有更新",
       "title": "PRD / Figma 更新",

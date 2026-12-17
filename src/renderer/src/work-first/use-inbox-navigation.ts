@@ -97,5 +97,15 @@ export function useInboxNavigation(
     KeyD: item ? () => detailsRef.current?.click() : undefined,
     KeyN: openCreate
   })
-  return { move, openFromBoard }
+  function openFromBrief(workId: string, documents: boolean) {
+    setBriefOpen(false)
+    setListCollapsed(false)
+    if (documents) {
+      showList()
+      command.openDocument(workId)
+    } else {
+      openFromBoard(workId)
+    }
+  }
+  return { move, openFromBoard, openFromBrief }
 }

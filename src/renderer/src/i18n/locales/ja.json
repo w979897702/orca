@@ -35676,6 +35676,10 @@
       "invalid": "親ディレクトリを含まないローカルの絶対パスを最大 12 個入力してください。"
     },
     "docWatch": {
+      "entry": "資料の更新 {{total}}",
+      "modified": "ドキュメントの更新日時が変更されました",
+      "more": "ほか {{total}} 件",
+      "return": "一覧に戻る",
       "both": "PRD と Figma に更新あり",
       "summary": "資料 {{total}} 件に更新あり",
       "title": "PRD / Figma の更新",

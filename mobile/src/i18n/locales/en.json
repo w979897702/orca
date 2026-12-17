@@ -10129,7 +10129,12 @@
     "direct": {
       "label": "Original directory"
     },
+    "schedule": {
+      "allVersions": "All versions"
+    },
     "docWatch": {
+      "entry": "Document updates {{total}}",
+      "modified": "Document modification time changed",
       "both": "PRD and Figma updated",
       "summary": "Updated documents: {{total}}",
       "title": "PRD / Figma updates",

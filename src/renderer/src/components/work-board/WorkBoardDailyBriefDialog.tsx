@@ -1,13 +1,17 @@
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { workDocUpdates } from '../../../../shared/work-items/doc-watch'
+import { docReasons } from '../../../../shared/work-items/doc-watch-labels'
 import type { BoardData } from './WorkBoardPage'
 import { trackBoardUsage, type Item } from './work-board-rpc'
 import type { ReviewWindow } from '../../../../shared/work-items/data-review'
 import {
+  ArrowLeft,
   BarChart3,
   CalendarClock,
   ChevronRight,
   CircleCheck,
   Copy,
+  FileDiff,
   Flag,
   ListChecks,
   TriangleAlert
@@ -23,6 +27,21 @@ import {
 } from '../../../../shared/work-items/daily-brief'
 import { Action, BoardDialog, updateBoardItem } from './work-board-actions'
 import { milestoneLabels } from './work-board-release-calendar'
+
+export function DocumentReturn({ close }: { close?: () => void }) {
+  const t = useTranslate()
+  return (
+    close && (
+      <div className="flex shrink-0 items-center gap-2 border-b px-3 py-1 text-xs text-muted-foreground">
+        {t('workFirst.documentsChanged', 'Updates')}
+        <Button size="xs" variant="ghost" onClick={close}>
+          <ArrowLeft />
+          {t('workBoard.docWatch.return', 'Back to list')}
+        </Button>
+      </div>
+    )
+  )
+}
 
 function BriefSection({
   icon,
@@ -60,8 +79,12 @@ export function WorkBoardDailyBriefDialog({
   openWork,
   data,
   refresh,
-  openSchedule
+  openSchedule,
+  docsOnly,
+  sourceError
 }: {
+  docsOnly: boolean
+  sourceError?: string
   runDataReview: (version: string, window: ReviewWindow) => Promise<void>
   ackDataReview: (version: string, window: ReviewWindow) => Promise<void>
   waitingList: ReactNode
@@ -75,6 +98,51 @@ export function WorkBoardDailyBriefDialog({
 }) {
   const t = useTranslate()
   const confirm = useConfirmationDialog()
+  const docsTitle = t('workBoard.docWatch.title', 'PRD / Figma updates')
+  const documents = (
+    <ul className="divide-y">
+      {brief.docUpdates.map((item) => {
+        const reasons = docReasons(workDocUpdates(item, data.docWatch), t)
+        return (
+          <li key={item.id}>
+            <button
+              type="button"
+              onClick={() => openWork(item.id)}
+              className="flex w-full min-w-0 items-center gap-2 rounded-sm px-1 py-2 text-left text-xs hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="grid min-w-0 flex-1 gap-1 break-words">
+                <span className="font-medium">
+                  <span className="mr-1.5 font-mono text-muted-foreground">{item.identifier}</span>
+                  {item.title}
+                </span>
+                <span className="flex items-start gap-1">
+                  <FileDiff className="size-3.5 shrink-0 text-status-warning" aria-hidden />
+                  {reasons.join(' · ')}
+                </span>
+              </span>
+              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+  if (docsOnly) {
+    return (
+      <BoardDialog
+        title={docsTitle}
+        description={t('workBoard.schedule.allVersions', 'All versions')}
+        close={close}
+      >
+        {sourceError && (
+          <p role="alert" className="text-sm text-destructive">
+            {sourceError}
+          </p>
+        )}
+        {documents}
+      </BoardDialog>
+    )
+  }
   const milestones = milestoneLabels(t)
   const reasons = {
     ci: t('workBoard.sentinel.ciFailed', 'CI failed'),
@@ -132,7 +200,12 @@ export function WorkBoardDailyBriefDialog({
       }
     >
       {waitingList}
-      {!brief.totalFocusCount ? (
+      {sourceError && (
+        <p role="alert" className="text-sm text-destructive">
+          {sourceError}
+        </p>
+      )}
+      {!brief.totalFocusCount && !sourceError ? (
         <div className="flex flex-col items-center gap-3 py-8 text-sm">
           <CircleCheck className="size-6 text-status-success" />
           {t('workBoard.brief.empty', 'All clear. No urgent blockers today.')}
@@ -236,10 +309,10 @@ export function WorkBoardDailyBriefDialog({
           {!!brief.docUpdates.length && (
             <BriefSection
               icon={<Flag className="size-4" />}
-              title={t('workBoard.docWatch.title', 'PRD / Figma updates')}
+              title={docsTitle}
               count={brief.docUpdates.length}
             >
-              <ul className="divide-y">{brief.docUpdates.map((item) => workRow(item))}</ul>
+              {documents}
             </BriefSection>
           )}
           <BriefSection

@@ -43,6 +43,7 @@ import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import { Action } from './work-board-actions'
 import { Cleanup } from './WorkBoardCleanup'
 import {
+  DocumentInboxButton,
   CommandSection,
   CommandRow,
   CommandRowContent,
@@ -83,6 +84,7 @@ export function WorkBoardCommandList({
   snapshot,
   refresh,
   groups,
+  documents,
   decisionCount,
   waitingList,
   pinnedCollapsed,
@@ -111,6 +113,7 @@ export function WorkBoardCommandList({
   refresh: () => Promise<void>
   groups: ReturnType<typeof filterCommandItems>['groups']
   waitingList: React.ReactNode
+  documents: { count: number; open: () => void }
   decisionCount: number
   pinnedCollapsed: boolean
   togglePinned: () => void
@@ -265,6 +268,7 @@ export function WorkBoardCommandList({
         </InboxButton>
         {actions}
       </header>
+      {documents.count > 0 && <DocumentInboxButton {...documents} />}
       {selectedVersion && (
         <div className="flex flex-wrap items-center gap-1 px-2 py-1.5">
           <span className="w-full truncate text-xs" title={versionContext}>

@@ -36313,6 +36313,10 @@
       "invalid": "Saisissez au plus 12 chemins locaux absolus sans référence au dossier parent."
     },
     "docWatch": {
+      "entry": "Documents mis à jour {{total}}",
+      "modified": "Date de modification du document modifiée",
+      "more": "{{total}} de plus",
+      "return": "Retour à la liste",
       "both": "PRD et Figma mis à jour",
       "summary": "Documents mis à jour : {{total}}",
       "title": "Mises à jour PRD / Figma",

@@ -142,7 +142,12 @@
     "direct": {
       "label": "Özgün dizin"
     },
+    "schedule": {
+      "allVersions": "Tüm sürümler"
+    },
     "docWatch": {
+      "entry": "Belge güncellemeleri {{total}}",
+      "modified": "Belgenin değiştirilme zamanı değişti",
       "both": "PRD ve Figma güncellendi",
       "summary": "Güncellenen belge sayısı: {{total}}",
       "title": "PRD / Figma güncellemeleri",

@@ -5,7 +5,7 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useUiStyles } from '../ui/theme/ui-theme'
 import { workBoardStylesSheet } from './work-board-styles'
 import { docWatchControls } from '../../../src/shared/work-items/doc-watch'
-import { docWatchStatus, docReasonLabel } from '../../../src/shared/work-items/doc-watch-labels'
+import { docWatchStatus, docReasons } from '../../../src/shared/work-items/doc-watch-labels'
 import type { MobileWorkBoardItem, MobileWorkBoardProps } from './work-board-model'
 
 export function MobileDocWatchCard({
@@ -37,7 +37,9 @@ export function MobileDocWatchCard({
   if (['done', 'canceled'].includes(item.status) || !entries.length) {
     return null
   }
-  const total = entries.filter((e) => e.hasUpdate && !e.muted).length
+  const changed = (e: (typeof entries)[number]) => e.hasUpdate && !e.muted && !e.unsupported
+  const total = entries.filter(changed).length
+  entries.sort((a, b) => Number(changed(b)) - Number(changed(a)))
   function button(label: string, op: Parameters<NonNullable<typeof action>>[1], url?: string) {
     return (
       <Button
@@ -86,12 +88,15 @@ export function MobileDocWatchCard({
         button(t('workBoard.docWatch.review', 'Ask coordinator to assess impact'), 'review')}
 
       {entries.map((e) => (
-        <View key={e.url} style={s.cardTop}>
-          <View style={{ flex: 1 }}>
+        <View key={e.url} style={s.deliveryRow}>
+          <View style={s.deliveryRow}>
+            {changed(e) && (
+              <Text selectable style={s.documentReason}>
+                {docReasons([e], t).join(' · ')}
+              </Text>
+            )}
             <Text selectable style={s.summaryLine}>
-              {[e.name, docWatchStatus(e, t), ...e.reasons.map((r) => docReasonLabel(r, t))].join(
-                ' · '
-              )}
+              {e.name} · {docWatchStatus(e, t)}
             </Text>
             {entries.some((other) => other.name === e.name && other.url !== e.url) && (
               <Text selectable numberOfLines={1} style={s.summaryLine}>

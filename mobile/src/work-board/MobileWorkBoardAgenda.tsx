@@ -1,3 +1,5 @@
+import { workDocUpdates } from '../../../src/shared/work-items/doc-watch'
+import { docReasons } from '../../../src/shared/work-items/doc-watch-labels'
 import { releaseProgress } from '../../../src/shared/work-items/release-workflow'
 import { workStageLabels } from './work-board-workflow'
 import type { DailyBrief } from '../../../src/shared/work-items/daily-brief'
@@ -30,6 +32,8 @@ export function MobileWorkBoardAgenda({
   waitingList,
   reviewActions,
   mode,
+  docWatch,
+  sourceError,
   close,
   today,
   versions,
@@ -42,7 +46,9 @@ export function MobileWorkBoardAgenda({
   reviewActions?: VersionReviewActions
   waitingList?: React.ReactNode
   brief: DailyBrief
-  mode: 'brief' | 'calendar'
+  mode: 'brief' | 'calendar' | 'docs'
+  docWatch: MobileWorkBoardProps['docWatch']
+  sourceError: string
   close: () => void
   today: string
   versions: ReleaseVersionEntry[]
@@ -145,6 +151,24 @@ export function MobileWorkBoardAgenda({
       onPress={() => open(item.id, target)}
     />
   )
+  const docsTitle = t('workBoard.docWatch.title', 'PRD / Figma updates')
+  const documents =
+    mode !== 'calendar' &&
+    section(
+      mode === 'docs' ? t('workBoard.schedule.allVersions', 'All versions') : docsTitle,
+      docItems.map((item) => (
+        <ListRow
+          key={item.id}
+          title={item.title}
+          wrapTitle
+          titlePrefix={item.identifier}
+          subtitle={docReasons(workDocUpdates(item, docWatch), t).join(' · ')}
+          subtitleLines={0}
+          navigates
+          onPress={() => open(item.id, 'details')}
+        />
+      ))
+    )
   return (
     <BottomDrawer visible onClose={close} surfaceColor={c.backgroundGrouped}>
       <View style={s.sheetContent}>
@@ -152,9 +176,11 @@ export function MobileWorkBoardAgenda({
           <View style={s.flex}>
             <Text style={s.summaryLine}>{today}</Text>
             <Text style={s.sheetTitle}>
-              {mode === 'brief'
-                ? t('workBoard.brief.title', 'Today’s focus')
-                : t('workBoard.calendar.title', 'Release calendar')}
+              {mode === 'docs'
+                ? docsTitle
+                : mode === 'brief'
+                  ? t('workBoard.brief.title', 'Today’s focus')
+                  : t('workBoard.calendar.title', 'Release calendar')}
             </Text>
           </View>
           <IconButton
@@ -164,20 +190,19 @@ export function MobileWorkBoardAgenda({
             onPress={close}
           />
         </View>
-        {!!error && (
+        {!!(error || sourceError) && (
           <Banner
             tone="danger"
             title={t('components.nativeScreenRecovery.title', 'Something went wrong')}
-            message={error}
+            message={error || sourceError}
           />
         )}
-        {mode === 'brief' ? (
+        {mode === 'docs' ? (
+          documents
+        ) : mode === 'brief' ? (
           <>
             {waitingList}
-            {section(
-              t('workBoard.docWatch.title', 'PRD / Figma updates'),
-              docItems.map((item) => workRow(item, 'details'))
-            )}
+            {documents}
             {dataReviews.length > 0 && (
               <>
                 <SectionHeader

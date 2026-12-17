@@ -4,7 +4,7 @@ import {
   type ReleaseVersionEntry
 } from '../../../src/shared/work-items/release-calendar'
 import { workDocUpdates, type DocWatchSnapshot } from '../../../src/shared/work-items/doc-watch'
-import { docKindLabel } from '../../../src/shared/work-items/doc-watch-labels'
+import { docSources, docUpdateLabel } from '../../../src/shared/work-items/doc-watch-labels'
 import {
   type GestureResponderEvent,
   ActivityIndicator,
@@ -13,7 +13,7 @@ import {
   Text,
   View
 } from 'react-native'
-import { ChevronDown, ChevronRight, Pin, Info } from 'lucide-react-native'
+import { ChevronDown, ChevronRight, FileDiff, Pin, Info } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useUiColors } from '../ui/theme/ui-theme'
 import { useWorkListStyles } from './work-board-styles'
@@ -92,13 +92,8 @@ function TaskCard({
     item.waiting && t('workBoard.native.waitingReply', 'Awaiting reply'),
     item.autoPilotUntil && t('workBoard.pilot.badge', 'Auto-advancing')
   ]
-  const kinds = tile ? [] : [...new Set(workDocUpdates(item, docWatch).map((e) => e.kind))]
-  const updateLabel =
-    kinds.length > 1
-      ? t('workBoard.docWatch.both', 'PRD and Figma updated')
-      : kinds.length
-        ? docKindLabel(kinds[0], t)
-        : null
+  const updates = workDocUpdates(item, docWatch)
+  const updateLabel = docSources(updates)
   const progress = workStageProgress(item, t, tile)
   const context =
     progress ||
@@ -117,7 +112,7 @@ function TaskCard({
           ...(item.running ? [t('workBoard.finish.running', 'Session running')] : []),
           status,
           ...(summary === status ? [] : [summary]),
-          ...(updateLabel ? [updateLabel] : [])
+          ...(updateLabel ? [docUpdateLabel(updates, t)] : [])
         ].join(' · ')}
         disabled={disabled && !historical}
         onLongPress={
@@ -151,12 +146,17 @@ function TaskCard({
               {tile ? summary : [versionLabel, summary].filter(Boolean).join(' · ')}
             </Text>
           </View>
-          {!tile && (updateLabel || alerts.length > 0) && (
+          {!!(updateLabel || alerts.length) && (
             <View style={s.summaryLineInset}>
-              {updateLabel && (
-                <Text numberOfLines={1} style={s.microSummary}>
-                  {updateLabel}
-                </Text>
+              {!!updateLabel && (
+                <View style={[s.documentTag, tile && s.documentTile]}>
+                  {!tile && (
+                    <View style={s.documentIcon}>
+                      <FileDiff color={c.warningText} size={13} />
+                    </View>
+                  )}
+                  <Text style={s.documentLabel}>{updateLabel}</Text>
+                </View>
               )}
               {alerts.some(({ pr }) => pr.ciState === 'failing') && (
                 <Text numberOfLines={1} style={[s.miniTag, s.dangerTag]}>

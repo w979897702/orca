@@ -3,7 +3,7 @@ import { useReleaseNavigation } from './use-release-navigation'
 import { useWorkBoardWorkspace, useBoardNavigation } from './use-work-board-workspace'
 import { versionReviewActions } from './version-review-actions'
 import { WorkWaitingList } from './WorkWaitingList'
-import { WorkBoardDailyBriefDialog } from './WorkBoardDailyBriefDialog'
+import { WorkBoardDailyBriefDialog, DocumentReturn } from './WorkBoardDailyBriefDialog'
 import { WorkBoardReleasesView } from './WorkBoardReleasesView'
 import { WorkBoardDirectoryDialog } from './WorkBoardDirectoryDialog'
 import { workSessionKey } from './work-board-session'
@@ -56,7 +56,7 @@ export default function WorkBoardPage(props: {
   const schedule = useScheduleSentinel(active)
   const [releaseOpen, setReleaseOpen] = useState(false)
   const [directory, setDirectory] = useState<'repositories' | 'workspaces'>()
-  const [briefOpen, setBriefOpen] = useState(false)
+  const [briefOpen, setBriefOpen] = useState<boolean | 'docs'>(false)
   const navigation = useBoardNavigation(setView)
   const { query, setQuery, decisionsOnly, history, setHistory } = navigation
   const { pinnedIds, pinError, receivePins, pinRevision, placePin, removePin } = usePinnedWork()
@@ -101,7 +101,7 @@ export default function WorkBoardPage(props: {
   const { needle, matching, groups, decisions, item } = command
   const openIntake = withBoardUsage('intake', () => setIntake(true))
   const openCreate = () => setCreate({ group: null, status: 'todo' })
-  const { move, openFromBoard } = useInboxNavigation(command, navigation, {
+  const { move, openFromBoard, openFromBrief } = useInboxNavigation(command, navigation, {
     active,
     cockpit,
     loaded: !!data,
@@ -220,6 +220,7 @@ export default function WorkBoardPage(props: {
             data ? (
               <WorkRowActionsProvider {...{ refresh, focusSession }} spaces={data.spaces}>
                 <WorkBoardCommandList
+                  documents={{ count: brief.docUpdates.length, open: () => setBriefOpen('docs') }}
                   snapshot={data.snapshot}
                   {...{ refresh, versions, version, waitingList }}
                   {...reviewActions}
@@ -276,6 +277,7 @@ export default function WorkBoardPage(props: {
             ) : (
               <>
                 {returnBar}
+                <DocumentReturn close={command.closeDocument} />
                 {item ? (
                   <WorkBoardWorkbench
                     key={item.id}
@@ -330,14 +332,12 @@ export default function WorkBoardPage(props: {
       )}
       {briefOpen && data && (
         <WorkBoardDailyBriefDialog
+          docsOnly={briefOpen === 'docs'}
+          sourceError={error}
           {...{ brief, viewVersion, refresh, data, waitingList }}
           {...reviewActions}
           close={() => setBriefOpen(false)}
-          openWork={(id) => {
-            setBriefOpen(false)
-            setListCollapsed(false)
-            openFromBoard(id)
-          }}
+          openWork={(id) => openFromBrief(id, briefOpen === 'docs')}
           openSchedule={openSchedule}
         />
       )}

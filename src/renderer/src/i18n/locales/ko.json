@@ -35676,6 +35676,10 @@
       "invalid": "상위 디렉터리 참조가 없는 로컬 절대 경로를 최대 12개 입력하세요."
     },
     "docWatch": {
+      "entry": "자료 업데이트 {{total}}",
+      "modified": "문서 수정 시간 변경",
+      "more": "외 {{total}}개",
+      "return": "목록으로 돌아가기",
       "both": "PRD 및 Figma 업데이트됨",
       "summary": "자료 {{total}}건 업데이트됨",
       "title": "PRD / Figma 업데이트",

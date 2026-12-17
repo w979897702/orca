@@ -4,8 +4,12 @@ import { WorkRowActions } from './WorkRowActions'
 import { useWorkVersionLabel } from './work-board-release-calendar'
 import { trackBoardUsage, type Item } from './work-board-rpc'
 import { workDocUpdates } from '../../../../shared/work-items/doc-watch'
-import { docKindLabel } from '../../../../shared/work-items/doc-watch-labels'
-import { ChevronDown, ChevronRight, Pin, PinOff } from 'lucide-react'
+import {
+  docSources,
+  docReasons,
+  docUpdateLabel
+} from '../../../../shared/work-items/doc-watch-labels'
+import { ChevronDown, ChevronRight, FileDiff, Pin, PinOff } from 'lucide-react'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import {
   ContextMenu,
@@ -39,14 +43,52 @@ type RowProps = {
   select: (id: string) => void
 }
 
+export function DocumentInboxButton({ count, open }: { count: number; open: () => void }) {
+  const t = useTranslate()
+  const all = t('workBoard.schedule.allVersions', 'All versions')
+  return (
+    <div data-work-docs="">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button size="xs" variant="ghost" onClick={open} aria-description={all}>
+            <FileDiff />
+            {t('workBoard.docWatch.entry', 'Document updates {{total}}', { total: count })}
+            <ChevronRight className="ml-auto" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{all}</TooltipContent>
+      </Tooltip>
+    </div>
+  )
+}
+
+function DocumentTag({ item }: { item: Item }) {
+  const t = useTranslate()
+  const updates = workDocUpdates(item, item.docWatch)
+  if (!updates.length) {
+    return null
+  }
+  const reasons = docReasons(updates, t).join(' · ')
+  return (
+    <span data-work-tag="docs" title={reasons}>
+      <FileDiff aria-hidden size={12} />
+      <span aria-hidden>{docSources(updates)}</span>
+      <span className="sr-only">{docUpdateLabel(updates, t)}</span>
+    </span>
+  )
+}
+
 export function PinnedContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>) {
   return (
     <>
       <span className="flex w-3 shrink-0 justify-center empty:hidden">
         <WorkBoardCommandStatus item={item} prs={prs} />
       </span>
-      <span data-work-tile-title="" className="min-w-0 line-clamp-2 break-all whitespace-normal">
-        {item.title}
+      <span data-work-tile-content="" className="grid min-w-0 flex-1 justify-items-start gap-0.5">
+        <span data-work-tile-title="" className="min-w-0 line-clamp-2 break-all whitespace-normal">
+          {item.title}
+        </span>
+        <DocumentTag item={item} />
       </span>
     </>
   )
@@ -58,13 +100,6 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
   const groupName = useWorkVersionLabel(item.groupName)
   const status = item.display?.status ?? item.status
   const stages = workStageIds(item)
-  const kinds = [...new Set(workDocUpdates(item, item.docWatch).map((e) => e.kind))]
-  const updateLabel =
-    kinds.length > 1
-      ? t('workBoard.docWatch.both', 'PRD and Figma updated')
-      : kinds.length
-        ? docKindLabel(kinds[0], t)
-        : null
   const attention = attentionPrs(item, prs)
   const activeStage = stages.length ? currentWorkStage(item) : undefined
   const label = item.directDirectory
@@ -102,22 +137,24 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
           {item.identifier}
         </span>
       </span>
-      <span data-work-meta="" title={[details, updateLabel].filter(Boolean).join(' · ')}>
-        <span className="truncate tabular-nums">
+      <span data-work-meta="" title={details}>
+        <DocumentTag item={item} />
+        <span className="min-w-0 grow basis-8 truncate tabular-nums">
           {alerts && !item.directDirectory ? groupName : details}
         </span>
-        {updateLabel && (
-          <span data-work-tag="docs" title={updateLabel}>
-            {alerts ? t('workFirst.documentsChanged', 'Updates') : updateLabel}
-          </span>
-        )}
-        {failed && <span data-work-tag="ci">{t('workBoard.sentinel.ciFailed', 'CI failed')}</span>}
-        {changes && (
-          <span
-            data-work-tag="review"
-            title={t('workBoard.sentinel.reviewChanges', 'Review changes requested')}
-          >
-            {t('workFirst.needsChanges', 'Changes')}
+        {alerts && (
+          <span className="flex max-w-full flex-wrap items-center gap-1">
+            {failed && (
+              <span data-work-tag="ci">{t('workBoard.sentinel.ciFailed', 'CI failed')}</span>
+            )}
+            {changes && (
+              <span
+                data-work-tag="review"
+                title={t('workBoard.sentinel.reviewChanges', 'Review changes requested')}
+              >
+                {t('workFirst.needsChanges', 'Changes')}
+              </span>
+            )}
           </span>
         )}
       </span>
@@ -173,7 +210,11 @@ export function CommandRow({
               <TooltipTrigger asChild>{row}</TooltipTrigger>
               <TooltipContent side="right" sideOffset={4} className="max-w-sm">
                 <span className="flex items-center gap-2">
-                  <span className="min-w-0 break-words">{item.title}</span>
+                  <span className="min-w-0 break-words">
+                    {[item.title, ...docReasons(workDocUpdates(item, item.docWatch), t)].join(
+                      ' · '
+                    )}
+                  </span>
                   {shortcut && (
                     <ShortcutKeyCombo size="compact" keys={shortcut} className="shrink-0" />
                   )}

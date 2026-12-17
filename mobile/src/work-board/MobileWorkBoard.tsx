@@ -115,7 +115,7 @@ function WorkBoardContent({
   const [decisionsOnly, setDecisionsOnly] = useState(false)
   const [query, setQuery] = useState('')
   const [version, setVersion] = useState<string | null>(null)
-  const [agenda, setAgenda] = useState<'brief' | 'calendar' | null>(null)
+  const [agenda, setAgenda] = useState<'brief' | 'calendar' | 'docs' | null>(null)
   const [pendingPins, setPendingPins] = useState<string[] | null>(null)
   const pins = pendingPins ?? pinnedWorkIds ?? NO_PINS
   const [openError, setOpenError] = useState('')
@@ -201,6 +201,7 @@ function WorkBoardContent({
       )}
       <View style={styles.controls}>
         <MobileWorkBoardFilters
+          documents={{ count: brief.docUpdates.length, open: () => setAgenda('docs') }}
           tools={
             <View style={styles.statusRow}>
               <View>
@@ -337,7 +338,7 @@ function WorkBoardContent({
       {agenda && (
         <MobileWorkBoardAgenda
           mode={agenda}
-          {...{ brief, today, versions: versionOptions, waitingList }}
+          {...{ brief, today, versions: versionOptions, waitingList, docWatch, sourceError }}
           reviewActions={disconnected ? undefined : reviewActions}
           close={() => setAgenda(null)}
           events={calendar?.events ?? []}

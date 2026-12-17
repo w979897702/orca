@@ -10,7 +10,7 @@ import {
   buildDocWatchReviewInstruction,
   formatBeijingDateTime
 } from '../../../../shared/work-items/doc-watch-instruction'
-import { docWatchStatus, docReasonLabel } from '../../../../shared/work-items/doc-watch-labels'
+import { docWatchStatus, docReasons } from '../../../../shared/work-items/doc-watch-labels'
 import { docWatchControls, workDocUpdates } from '../../../../shared/work-items/doc-watch'
 
 export async function reviewDocumentUpdates(item: Item, workspace?: Workspace) {
@@ -146,6 +146,7 @@ export function WorkBoardDocWatchBanner({
   const summary = t('workBoard.docWatch.summary', 'Updated documents: {{total}}', {
     total: updates.length
   })
+  const reasons = docReasons(updates, t)
   const review = t('workBoard.docWatch.review', 'Ask coordinator to assess impact')
   return (
     <section
@@ -154,11 +155,13 @@ export function WorkBoardDocWatchBanner({
     >
       <div className="flex min-w-0 items-center gap-1">
         <CircleAlert aria-hidden size={15} />
-        <span title={summary} className="mr-auto truncate font-medium tabular-nums">
+        <span className="min-w-0 flex-1 basis-52 py-1.5 font-medium tabular-nums">
           {summary}
-          <span className="font-normal text-muted-foreground">
-            {' '}
-            · {[...new Set(updates.map((e) => e.name))].join(' · ')}
+          <span className="font-normal">
+            {' · '}
+            {reasons.slice(0, 2).join(' · ')}
+            {reasons.length > 2 &&
+              ` · ${t('workBoard.docWatch.more', '{{total}} more', { total: reasons.length - 2 })}`}
           </span>
         </span>
         <Action
@@ -185,9 +188,12 @@ export function WorkBoardDocWatchBanner({
       <div data-work-disclosure="" hidden={!expanded} inert={!expanded}>
         {updates.map((e) => (
           <div key={e.url} className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="min-w-0 flex-1 truncate" title={e.url}>
-              {e.name} · {e.reasons.map((r) => docReasonLabel(r, t)).join(' · ')}
-              {e.updatedAt && ` · ${formatBeijingDateTime(e.updatedAt, true)}`}
+            <span className="grid min-w-0 flex-1 basis-52 gap-0.5 break-words" title={e.url}>
+              <span className="font-medium">{docReasons([e], t).join(' · ')}</span>
+              <span className="text-muted-foreground">
+                {e.name}
+                {e.updatedAt && ` · ${formatBeijingDateTime(e.updatedAt, true)}`}
+              </span>
             </span>
             <Action size="xs" variant="ghost" run={() => acknowledgeUpdates([e], refresh)}>
               {t('workBoard.docWatch.ack', 'Mark as synced')}

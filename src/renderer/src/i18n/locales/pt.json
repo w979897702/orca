@@ -36318,6 +36318,10 @@
       "invalid": "Use até 12 caminhos locais absolutos sem referências à pasta superior."
     },
     "docWatch": {
+      "entry": "Documentos atualizados {{total}}",
+      "modified": "Data de modificação do documento alterada",
+      "more": "Mais {{total}}",
+      "return": "Voltar à lista",
       "both": "PRD e Figma atualizados",
       "summary": "Documentos atualizados: {{total}}",
       "title": "Atualizações de PRD / Figma",

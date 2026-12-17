@@ -142,7 +142,12 @@
     "direct": {
       "label": "原目錄"
     },
+    "schedule": {
+      "allVersions": "所有版本"
+    },
     "docWatch": {
+      "entry": "資料更新 {{total}}",
+      "modified": "文件修改時間變更",
       "both": "PRD、Figma 有更新",
       "summary": "{{total}} 份資料有更新",
       "title": "PRD / Figma 更新",

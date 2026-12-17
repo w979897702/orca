@@ -35676,6 +35676,10 @@
       "invalid": "Üst dizin başvurusu içermeyen en çok 12 mutlak yerel yol girin."
     },
     "docWatch": {
+      "entry": "Belge güncellemeleri {{total}}",
+      "modified": "Belgenin değiştirilme zamanı değişti",
+      "more": "{{total}} tane daha",
+      "return": "Listeye dön",
       "both": "PRD ve Figma güncellendi",
       "summary": "Güncellenen belge sayısı: {{total}}",
       "title": "PRD / Figma güncellemeleri",

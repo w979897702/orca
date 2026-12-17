@@ -142,7 +142,12 @@
     "direct": {
       "label": "Исходная папка"
     },
+    "schedule": {
+      "allVersions": "Все версии"
+    },
     "docWatch": {
+      "entry": "Обновления материалов {{total}}",
+      "modified": "Изменилось время изменения документа",
       "both": "PRD и Figma обновлены",
       "summary": "Обновлено документов: {{total}}",
       "title": "Обновления PRD / Figma",

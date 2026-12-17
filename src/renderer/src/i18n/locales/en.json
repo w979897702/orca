@@ -35685,6 +35685,10 @@
       "invalid": "Use up to 12 absolute local paths without parent directory segments."
     },
     "docWatch": {
+      "entry": "Document updates {{total}}",
+      "modified": "Document modification time changed",
+      "more": "{{total}} more",
+      "return": "Back to list",
       "both": "PRD and Figma updated",
       "summary": "Updated documents: {{total}}",
       "title": "PRD / Figma updates",

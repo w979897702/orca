@@ -36313,6 +36313,10 @@
       "invalid": "Usa hasta 12 rutas locales absolutas sin referencias al directorio superior."
     },
     "docWatch": {
+      "entry": "Documentos actualizados {{total}}",
+      "modified": "Cambió la fecha de modificación del documento",
+      "more": "{{total}} más",
+      "return": "Volver a la lista",
       "both": "PRD y Figma actualizados",
       "summary": "Documentos actualizados: {{total}}",
       "title": "Cambios en PRD y Figma",

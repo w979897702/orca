@@ -1,12 +1,46 @@
-import type { DocWatchEntry, DocWatchChangeReason, DocWatchKind } from './doc-watch'
+import type { DocWatchEntry, DocWatchChangeReason } from './doc-watch'
 type Translate = (key: string, fallback: string) => string
 
-export function docKindLabel(kind: DocWatchKind, t: Translate) {
-  return kind === 'feishu'
+export function docSources(updates: DocWatchEntry[]) {
+  const kinds = new Set(updates.map((entry) => entry.kind))
+  return [kinds.has('feishu') && 'PRD', kinds.has('figma') && 'Figma'].filter(Boolean).join('·')
+}
+
+export function docUpdateLabel(updates: DocWatchEntry[], t: Translate) {
+  const first = updates[0]?.kind
+  if (!first) {
+    return ''
+  }
+  if (updates.some((entry) => entry.kind !== first)) {
+    return t('workBoard.docWatch.both', 'PRD and Figma updated')
+  }
+  return first === 'feishu'
     ? t('workBoard.docWatch.prd', 'PRD updated')
     : t('workBoard.docWatch.figma', 'Figma updated')
 }
-export function docReasonLabel(reason: DocWatchChangeReason, t: Translate) {
+
+export function docReasons(updates: DocWatchEntry[], t: Translate) {
+  const labels = new Map<DocWatchEntry['kind'], Set<string>>()
+  for (const entry of updates) {
+    const group = labels.get(entry.kind) ?? new Set<string>()
+    labels.set(entry.kind, group)
+    const source = entry.kind === 'feishu' ? 'PRD' : 'Figma'
+    for (const reason of entry.reasons) {
+      const byTime = reason === 'doc_revised' && entry.latest?.versionKind === 'latest_modify_time'
+      const label = byTime
+        ? t('workBoard.docWatch.modified', 'Document modification time changed')
+        : docReasonLabel(reason, t)
+      group.add(`${source} ${label}`)
+    }
+  }
+  // 折叠态先为每个来源保留一条原因。
+  const groups = [...labels.values()].map((group) => [...group])
+  return [...groups.map(([first]) => first), ...groups.flatMap((group) => group.slice(1))].filter(
+    Boolean
+  )
+}
+
+function docReasonLabel(reason: DocWatchChangeReason, t: Translate) {
   switch (reason) {
     case 'doc_revised':
       return t('workBoard.docWatch.revised', 'Document revised')

@@ -4,15 +4,17 @@ import { versionLabel } from './mobile-cockpit'
 import { useState } from 'react'
 import { IconButton } from '../ui/components/IconButton'
 import { Search01Icon } from '../ui/icons/icon-set'
-import { View, ScrollView } from 'react-native'
+import { ChevronRight, FileDiff } from 'lucide-react-native'
+import { Pressable, Text, View, ScrollView } from 'react-native'
 import { SearchField } from '../ui/components/SearchField'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { triggerSelection } from '../platform/haptics/haptics'
 
-import { useUiStyles } from '../ui/theme/ui-theme'
+import { useUiColors, useUiStyles } from '../ui/theme/ui-theme'
 import { workBoardStylesSheet } from './work-board-styles'
 
 export function MobileWorkBoardFilters({
+  documents,
   tools,
   query,
   setQuery,
@@ -29,6 +31,7 @@ export function MobileWorkBoardFilters({
   today,
   toggle
 }: {
+  documents: { count: number; open: () => void }
   tools: import('react').ReactNode
   query: string
   setQuery: (query: string) => void
@@ -47,6 +50,7 @@ export function MobileWorkBoardFilters({
 }) {
   const t = useMobileTranslation()
   const styles = useUiStyles(workBoardStylesSheet)
+  const colors = useUiColors()
 
   const [searchOpen, setSearchOpen] = useState(false)
   const expanded = searchOpen || !!query
@@ -127,6 +131,22 @@ export function MobileWorkBoardFilters({
           />
         ))}
       </ScrollView>
+      {documents.count > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint={t('workBoard.schedule.allVersions', 'All versions')}
+          onPress={documents.open}
+          style={({ pressed }) => [styles.documentInbox, pressed && styles.rowPressed]}
+        >
+          <FileDiff color={colors.warningText} size={16} />
+          <Text style={styles.documentEntry}>
+            {t('workBoard.docWatch.entry', 'Document updates {{total}}', {
+              total: documents.count
+            })}
+          </Text>
+          <ChevronRight color={colors.warningText} size={15} />
+        </Pressable>
+      )}
     </>
   )
 }

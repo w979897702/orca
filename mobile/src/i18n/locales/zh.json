@@ -10129,7 +10129,12 @@
     "direct": {
       "label": "原目录"
     },
+    "schedule": {
+      "allVersions": "全部版本"
+    },
     "docWatch": {
+      "entry": "资料更新 {{total}}",
+      "modified": "文档修改时间变化",
       "both": "PRD、Figma 有更新",
       "summary": "{{total}} 份资料有更新",
       "title": "PRD / Figma 更新",

@@ -142,7 +142,12 @@
     "direct": {
       "label": "元のディレクトリ"
     },
+    "schedule": {
+      "allVersions": "すべてのバージョン"
+    },
     "docWatch": {
+      "entry": "資料の更新 {{total}}",
+      "modified": "ドキュメントの更新日時が変更されました",
       "both": "PRD と Figma に更新あり",
       "summary": "資料 {{total}} 件に更新あり",
       "title": "PRD / Figma の更新",

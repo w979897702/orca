@@ -142,7 +142,12 @@
     "direct": {
       "label": "Directorio original"
     },
+    "schedule": {
+      "allVersions": "Todas las versiones"
+    },
     "docWatch": {
+      "entry": "Documentos actualizados {{total}}",
+      "modified": "Cambió la fecha de modificación del documento",
       "both": "PRD y Figma actualizados",
       "summary": "Documentos actualizados: {{total}}",
       "title": "Cambios en PRD y Figma",

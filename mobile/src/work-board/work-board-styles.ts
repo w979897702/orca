@@ -120,6 +120,34 @@ export const workBoardStylesSheet = uiStyleSheet(({ colors, scheme }) => ({
     paddingHorizontal: space[1],
     borderRadius: radius.sm
   },
+  documentTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: space[1],
+    borderRadius: radius.sm,
+    paddingHorizontal: space[1]
+  },
+  documentIcon: {
+    backgroundColor: colors.warningSubtle,
+    borderRadius: radius.sm,
+    padding: space[1]
+  },
+  documentTile: { backgroundColor: colors.warningSubtle },
+  documentLabel: {
+    ...textVariants.caption,
+    color: scheme === 'dark' ? colors.warningText : colors.foreground,
+    fontWeight: '600'
+  },
+  documentEntry: { ...textVariants.footnote, color: colors.foreground, fontWeight: '600', flex: 1 },
+  documentReason: { ...textVariants.footnote, color: colors.foreground, fontWeight: '600' },
+  documentInbox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    paddingHorizontal: space[2],
+    minHeight: hitTarget
+  },
   dangerTag: { color: colors.dangerText, backgroundColor: colors.dangerSubtle },
   warningTag: { color: colors.warningText, backgroundColor: colors.warningSubtle },
   infoTarget: {

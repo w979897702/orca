@@ -142,7 +142,12 @@
     "direct": {
       "label": "원래 디렉터리"
     },
+    "schedule": {
+      "allVersions": "모든 버전"
+    },
     "docWatch": {
+      "entry": "자료 업데이트 {{total}}",
+      "modified": "문서 수정 시간 변경",
       "both": "PRD 및 Figma 업데이트됨",
       "summary": "자료 {{total}}건 업데이트됨",
       "title": "PRD / Figma 업데이트",
