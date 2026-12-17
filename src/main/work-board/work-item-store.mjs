@@ -449,8 +449,8 @@ export class WorkItemStore {
     return this.getItem(id)
   }
 
-  getSnapshot({ summary = false } = {}) {
-    const items = summary ? boardSummaries(this.db) : boardItems(this)
+  getSnapshot({ summary = false, prBranches } = {}) {
+    const items = summary ? boardSummaries(this.db, prBranches) : boardItems(this)
     return {
       items,
       groupOrders: Object.fromEntries(

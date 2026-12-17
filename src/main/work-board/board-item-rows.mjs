@@ -5,9 +5,15 @@ const order = `ORDER BY CASE status WHEN 'todo' THEN 0 WHEN 'in_progress' THEN 1
   WHEN 'in_review' THEN 2 WHEN 'pending' THEN 3 WHEN 'done' THEN 4 ELSE 5 END,
   sort_order, created_at, id`
 
-export function boardSummaries(db) {
+export function boardSummaries(db, prBranches) {
+  // 仅在有待关联 PR 时随摘要读取分支，历史 Work 无需装配完整工作区。
+  const branches = prBranches
+    ? `(SELECT json_group_array(json_array(r.remote_url, COALESCE(NULLIF(wr.branch_name,''), w.branch_name)))
+      FROM workspace_repositories wr JOIN repositories r ON r.id=wr.repository_id
+      JOIN workspaces w ON w.id=wr.workspace_id WHERE wr.workspace_id=work_items.workspace_id)`
+    : 'NULL'
   return db
-    .prepare(`SELECT id, identifier, title, status, priority, group_name AS groupName,
+    .prepare(`SELECT ${branches} AS branches, id, identifier, title, status, priority, group_name AS groupName,
     workspace_id AS workspaceId, version, sort_order AS sortOrder, updated_at AS updatedAt,
     CASE WHEN json_extract(workflow_stages_json, '$."$meta".workflowPreset') = 'release'
       THEN workflow_stages_json END AS releaseStages,
@@ -16,22 +22,27 @@ export function boardSummaries(db) {
     json_extract(workflow_stages_json, '$."$meta".delivery.risks') AS risks
     FROM work_items WHERE deleted_at IS NULL ${order}`)
     .all()
-    .map(({ reviewStatus, prUrls, risks, releaseStages, ...row }) => ({
-      ...row,
-      summaryOnly: true,
-      ...(releaseStages && {
-        workflowPreset: 'release',
-        workflowStages: parseWorkflowState(releaseStages).workflowStages
-      }),
-      deliverySummary:
-        reviewStatus || prUrls || risks
-          ? {
-              ...(reviewStatus && { reviewStatus }),
-              ...(prUrls && { prUrls: JSON.parse(prUrls) }),
-              ...(risks && { risks: JSON.parse(risks) })
-            }
-          : null
-    }))
+    .map(({ branches, reviewStatus, prUrls, risks, releaseStages, ...row }) => {
+      if (branches && branches !== '[]') {
+        prBranches.set(row.id, JSON.parse(branches))
+      }
+      return {
+        ...row,
+        summaryOnly: true,
+        ...(releaseStages && {
+          workflowPreset: 'release',
+          workflowStages: parseWorkflowState(releaseStages).workflowStages
+        }),
+        deliverySummary:
+          reviewStatus || prUrls || risks
+            ? {
+                ...(reviewStatus && { reviewStatus }),
+                ...(prUrls && { prUrls: JSON.parse(prUrls) }),
+                ...(risks && { risks: JSON.parse(risks) })
+              }
+            : null
+      }
+    })
 }
 
 export function batches(ids, read) {

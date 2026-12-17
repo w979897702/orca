@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   installWindowVisibilityInterval,
   isWindowVisible
@@ -150,4 +150,36 @@ export function useDocWatchSentinel(active: boolean, refresh: () => Promise<void
     }
   }, [active, refresh])
   return error
+}
+
+export function useMyOpenPrsPoll(active: boolean, refresh: () => Promise<void>) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const pending = useRef(false)
+  const sync = useCallback(
+    async (force: boolean) => {
+      if (pending.current) {
+        return
+      }
+      pending.current = true
+      setBusy(true)
+      try {
+        await boardRpc('myOpenPrs.refresh', { force })
+        setError('')
+        await refresh()
+      } catch (cause) {
+        setError(String(cause))
+      }
+      pending.current = false
+      setBusy(false)
+    },
+    [refresh]
+  )
+  useEffect(() => {
+    if (!active) {
+      return
+    }
+    return installWindowVisibilityInterval({ intervalMs: 120000, run: () => void sync(false) })
+  }, [active, sync])
+  return { busy, error, refresh: () => void sync(true) }
 }

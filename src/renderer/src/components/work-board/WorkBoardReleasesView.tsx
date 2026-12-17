@@ -26,7 +26,6 @@ import { WorkBoardReleaseScheduleTab } from './WorkBoardReleaseScheduleTab'
 
 type ReleaseTab = 'timeline' | 'schedule'
 type Props = {
-  close: () => void
   state?: ReleaseCalendarState
   error: string
   updated: (next: ReleaseCalendarState) => void
@@ -47,7 +46,6 @@ type Props = {
   viewVersion: (version: string | null, workId?: string) => void
 }
 export function WorkBoardReleasesView({
-  close,
   state,
   error,
   updated,
@@ -127,12 +125,6 @@ export function WorkBoardReleasesView({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col">
-      <header className="flex h-10 shrink-0 items-center justify-between border-b px-3 text-sm font-medium">
-        {t('workBoard.toolbar.releases', 'Releases')}
-        <Button variant="ghost" size="sm" onClick={close}>
-          {t('workFirst.back', 'Return to Task Center')}
-        </Button>
-      </header>
       <Tabs
         value={tab}
         onValueChange={(v) => setTab(v === 'schedule' ? 'schedule' : 'timeline')}

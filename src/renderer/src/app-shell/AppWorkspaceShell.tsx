@@ -168,7 +168,7 @@ function WorkspaceFrame(props: {
 }): React.JSX.Element {
   const t = useTranslate()
   const { layout, floatingWorkspace, slots } = props
-  const { setInbox } = slots
+  const { setInbox, setTopBar } = slots
   const board = layout.activeView === 'work-board'
   const pending = useAppStoreKey('persistedUIReady') === false
   const drawer = useDrawerSlots()
@@ -238,6 +238,7 @@ function WorkspaceFrame(props: {
         data-workspace-window={layout.workspaceWindowMode ? '' : undefined}
         data-bot-window={layout.botWindowMode ? '' : undefined}
       >
+        {board && <div ref={setTopBar} data-work-top-bar="" />}
         {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
         <div className="flex flex-col flex-1 min-w-0 min-h-0">
           {/* Workspace tab groups reach the top; other pages retain the titlebar. */}

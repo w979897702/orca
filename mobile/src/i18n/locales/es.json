@@ -1,5 +1,28 @@
 {
   "workBoard": {
+    "myPrs": {
+      "nav": "Mis PR",
+      "title": "Mis PR abiertas",
+      "all": "Todas",
+      "attention": "Revisar",
+      "ready": "Listas",
+      "draft": "Borrador",
+      "passing": "CI correcta",
+      "failing": "CI fallida",
+      "pending": "CI en curso",
+      "changes": "Cambios solicitados",
+      "approved": "Aprobada",
+      "comments": "Comentarios: {{total}}",
+      "updated": "Actualizado {{time}}",
+      "empty": "No hay PR abiertas",
+      "noMatches": "No hay PR que coincidan",
+      "reset": "Restablecer filtros",
+      "truncated": "Se muestran las 100 PR actualizadas más recientemente.",
+      "auth": "Ejecuta gh auth login en el host. Se reintentará en 20 minutos.",
+      "limit": "Se alcanzó el límite de GitHub. Se reintentará en 20 minutos.",
+      "timeout": "GitHub tardó demasiado en responder. Actualiza para reintentar.",
+      "unavailable": "No se pudieron cargar las PR. Comprueba GitHub CLI y la red del host."
+    },
     "reply": {
       "outside": "Otras versiones: {{total}}",
       "title": "Esperan tu respuesta ({{total}})",

@@ -12,6 +12,8 @@ const operations = new Set([
   'docWatch.ack',
   'docWatch.setMuted',
   'docWatch.refresh',
+  'myOpenPrs.get',
+  'myOpenPrs.refresh',
   'pr.get',
   'pr.adopt',
   'pr.refresh',

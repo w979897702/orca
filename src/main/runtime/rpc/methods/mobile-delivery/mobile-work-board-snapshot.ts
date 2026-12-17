@@ -111,12 +111,13 @@ export async function readBoard(params: BoardPage | undefined, context: RpcConte
     qaDate: z.object({ from: z.string().optional(), to: z.string().optional() }).optional(),
     releaseDate: z.object({ from: z.string().optional(), to: z.string().optional() }).optional()
   })
-  const [snapshot, calendar, prStatuses, docWatch, changes] = await Promise.all([
+  const [snapshot, calendar, myOpenPrs, prStatuses, docWatch, changes] = await Promise.all([
     base ? Promise.resolve(base) : workBoardCall(context, 'list', { includeStageContext: true }),
     source('calendar', (v) => {
       sourceHealth.calendar = syncHealth(v)
       return mobileWorkBoardSnapshot.shape.calendar.unwrap().parse(v)
     }),
+    source('myOpenPrs', (v) => mobileWorkBoardSnapshot.shape.myOpenPrs.unwrap().parse(v)),
     source('pr', (v) => mobileWorkBoardSnapshot.shape.prStatuses.unwrap().parse(v)),
     source('docWatch', (v) => {
       const docs = mobileWorkBoardSnapshot.shape.docWatch.unwrap().parse(v)
@@ -212,6 +213,9 @@ export async function readBoard(params: BoardPage | undefined, context: RpcConte
       console.warn('任务中心刷新失败', name, error)
     )
   }
+  if (!(myOpenPrs?.retryAt && Date.now() < myOpenPrs.retryAt)) {
+    refresh('myOpenPrs', 'myOpenPrs.refresh', 120_000)
+  }
   refresh('pr', 'pr.refresh', params?.refresh ? 60_000 : 120_000, { urls: staleUrls })
   if (params?.refresh) {
     refresh('calendar', 'calendar.sync', 3600_000)
@@ -244,6 +248,7 @@ export async function readBoard(params: BoardPage | undefined, context: RpcConte
     pinnedWorkIds: board.pinnedWorkIds,
     calendar,
     prStatuses,
+    myOpenPrs,
     docWatch,
     scheduleChanges,
     scheduleUnreadCount: scheduleChanges.length,

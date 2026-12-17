@@ -11,6 +11,7 @@ import type {
   ReleaseScheduleState,
   ScheduleImportResult
 } from '../../../../shared/work-items/release-schedule'
+import type { MyOpenPrs } from '../../../../shared/work-items/my-open-prs'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import type { ReleaseCalendarState } from '../../../../shared/work-items/release-calendar'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
@@ -163,6 +164,8 @@ type BoardResults = {
   'docWatch.ack': { acked: boolean; stale: boolean; snapshot: DocWatchSnapshot }
   'docWatch.setMuted': DocWatchSnapshot
   'docWatch.refresh': DocWatchSnapshot
+  'myOpenPrs.get': MyOpenPrs
+  'myOpenPrs.refresh': MyOpenPrs
   'pr.get': WorkPrStatuses
   'pr.refresh': WorkPrStatuses
   'schedule.ackDiff': ReleaseScheduleState
@@ -190,6 +193,7 @@ type BoardResults = {
     settings: BoardResults['settings']
     repos: Repository[]
     sources: {
+      myOpenPrs?: { value?: MyOpenPrs; error?: string }
       pr: { value?: WorkPrStatuses; error?: string }
       docWatch: { value?: DocWatchSnapshot; error?: string }
     }
@@ -255,6 +259,8 @@ export async function loadBoard(page: BoardPage, directory: boolean) {
     repos,
     settings,
     prs,
+    myOpenPrs: sources.myOpenPrs?.value,
+    myOpenPrsError: sources.myOpenPrs?.error,
     docWatch
   }
 }

@@ -22,6 +22,7 @@ import path from 'node:path'
 import { workBoardPrefs } from './work-board-prefs-service.mjs'
 import { openWorkBoardDatabase } from './work-board-database.mjs'
 import { readRegisteredDeliveryImage } from './delivery-image.mjs'
+import { MyOpenPrsService } from './my-open-prs-service.mjs'
 import { PrStatusService } from './pr-status-service.mjs'
 import { ReleaseScheduleService } from './release-schedule-service.mjs'
 import { ReleaseCalendarService } from './release-calendar-service.mjs'
@@ -76,6 +77,7 @@ export async function openWorkBoard(
   })
   const directory = path.dirname(store.databasePath)
   const prefs = workBoardPrefs(directory, workItems)
+  const myOpenPrs = new MyOpenPrsService(directory)
   const pr = new PrStatusService(directory, workItems, undefined, store)
   const calendar = new ReleaseCalendarService(directory)
   const locks = new Map()
@@ -345,8 +347,8 @@ export async function openWorkBoard(
   const rows = () => localRows(host, { includeSidebarHidden: true })
   const docWatch = createDocWatch(userData, workItems, store)
   const schedule = new ReleaseScheduleService(directory, workItems, environments)
-  const deps = { items, prefs, workspaces, display, rows, pr, docWatch, calendar, schedule }
-  const reader = createBoardReader(deps)
+  const sources = { pr, myOpenPrs, docWatch, calendar, schedule }
+  const reader = createBoardReader({ items, prefs, workspaces, display, rows, ...sources })
   return {
     ...reader,
     maintenance: boardMaintenance({ items, git, display, rows, invalidate: reader.invalidate }),
@@ -402,13 +404,10 @@ export async function openWorkBoard(
     },
     usage,
     resource: workResources(workItems, workspaces),
-    docWatch,
-    pr,
+    ...sources,
     readDeliveryImage(id, filePath) {
       return readRegisteredDeliveryImage(workItems.getItem(id).item.deliverySummary, filePath)
     },
-    schedule,
-    calendar,
     store,
     workItems,
     workspaces,

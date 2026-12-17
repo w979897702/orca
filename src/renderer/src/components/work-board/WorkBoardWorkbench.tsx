@@ -36,6 +36,7 @@ import { WorkEnvironment } from './WorkBoardEnvironment'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
 import { useReadWorkUnread } from './work-board-unread'
 import { openWorkBoardSession, workSessionKey } from './work-board-session'
+import { createPortal } from 'react-dom'
 import { WorkHeader } from '@/work-first/WorkHeader'
 import { WorkScrollArea } from '@/work-first/WorkScrollArea'
 import { WorkDrawer } from '@/work-first/WorkDrawer'
@@ -48,6 +49,7 @@ import { useWorkStageActions } from './use-work-stage-actions'
 import { WorkBoardStageStrip } from './WorkBoardStageStrip'
 
 export function WorkBoardWorkbench({
+  header,
   item,
   startFirst,
   takeFirstStageRequest,
@@ -66,6 +68,7 @@ export function WorkBoardWorkbench({
   draftCache,
   refresh
 }: {
+  header: HTMLDivElement | null
   item: Item
   startFirst: boolean
   takeFirstStageRequest: () => boolean
@@ -151,20 +154,22 @@ export function WorkBoardWorkbench({
         primaryWorktreeId ? 'flex min-w-0 flex-col' : 'flex min-h-0 min-w-0 flex-1 flex-col'
       }
     >
-      <WorkHeader
-        primaryWorktreeId={primaryWorktreeId}
-        workspaceResources={workspace?.resources}
-        stage={drawer.stage}
-        stageActions={stageActions}
-        openStage={() => showStage(drawer.stage)}
-        openDelivery={() => showDetails('delivery')}
-        {...{ item, session, details, readOnly, openWorkspace, detailsRef, focusLocation }}
-        prs={data.prs}
-        toggleDetails={drawer.toggleDetails}
-        onStartCoordinator={primaryWorktreeId && !item.orcaCoordinator ? onStarted : undefined}
-        confirmDone={() => save({ status: 'done' })}
-        onDelete={() => setDeleting(true)}
-      />
+      {header &&
+        createPortal(
+          <WorkHeader
+            primaryWorktreeId={primaryWorktreeId}
+            workspaceResources={workspace?.resources}
+            stage={drawer.stage}
+            stageActions={stageActions}
+            openStage={() => showStage(drawer.stage)}
+            {...{ item, session, details, readOnly, openWorkspace, detailsRef }}
+            toggleDetails={drawer.toggleDetails}
+            onStartCoordinator={primaryWorktreeId && !item.orcaCoordinator ? onStarted : undefined}
+            confirmDone={() => save({ status: 'done' })}
+            onDelete={() => setDeleting(true)}
+          />,
+          header
+        )}
       <WorkBoardDocWatchBanner key={item.id} refresh={refresh} item={item} workspace={workspace} />
       {primaryWorktreeId ? (
         <WorkBoardNativeWorkspaceHost

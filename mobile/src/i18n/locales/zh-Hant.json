@@ -1,5 +1,28 @@
 {
   "workBoard": {
+    "myPrs": {
+      "nav": "我的 PR",
+      "title": "我的未合併 PR",
+      "all": "全部",
+      "attention": "需處理",
+      "ready": "可合併",
+      "draft": "草稿",
+      "passing": "CI 通過",
+      "failing": "CI 失敗",
+      "pending": "CI 進行中",
+      "changes": "需修改",
+      "approved": "已核准",
+      "comments": "{{total}} 則留言",
+      "updated": "上次更新 {{time}}",
+      "empty": "目前沒有未合併的 PR",
+      "noMatches": "沒有符合條件的 PR",
+      "reset": "重設篩選",
+      "truncated": "僅顯示最近更新的 100 筆 PR。",
+      "auth": "請在主機上執行 gh auth login 登入 GitHub。20 分鐘後自動重試。",
+      "limit": "GitHub 請求已達上限，20 分鐘後自動重試。",
+      "timeout": "GitHub 請求逾時，請重新整理。",
+      "unavailable": "無法取得 PR，請檢查主機的 GitHub CLI 和網路連線。"
+    },
     "reply": {
       "outside": "含其他版本 {{total}} 項",
       "title": "等你回覆 ({{total}})",

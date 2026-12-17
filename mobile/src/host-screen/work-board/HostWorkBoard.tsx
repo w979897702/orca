@@ -247,6 +247,13 @@ export default function HostWorkBoard({
             : undefined
         }
         onPage={setPage}
+        onRefreshPrs={
+          active
+            ? async () => {
+                await change('mobileRelay.workBoard.myOpenPrs.refresh', { force: true })
+              }
+            : undefined
+        }
         key={hostId}
         {...{ hostId, hostName, unreadIds, selectedItemId }}
         disconnected={!connected || blocked}

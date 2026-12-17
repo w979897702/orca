@@ -9,6 +9,7 @@ import { useWindowWidth } from '@/components/right-sidebar/layout/use-window-wid
 import { rememberWorkFocus, switchShell } from './shell-preferences'
 
 export function useWorkSlots() {
+  const [topBar, setTopBar] = useState<HTMLDivElement | null>(null)
   const [inbox, setInbox] = useState<HTMLDivElement | null>(null)
   const [menu, setMenu] = useState<HTMLDivElement | null>(null)
   const [drawer, setDrawer] = useState<HTMLDivElement | null>(null)
@@ -16,15 +17,18 @@ export function useWorkSlots() {
   const [taskView, setTaskView] = useState<{ workId: string; tab: string }>()
   const [overview, setOverview] = useState(false)
   const width = useWindowWidth() ?? 1280
-  const open = useAppStoreKey('workDrawerOpen') && !overview
+  const drawerOpen = useAppStoreKey('workDrawerOpen')
+  const open = drawerOpen && !overview
   const side = useAppStoreFields(['activityBarPosition', 'workDrawerSection'], (s) =>
     s.activityBarPosition === 'side' && s.workDrawerSection === 'code' ? 40 : 0
   )
-  const narrow = width < 552 + 274 + 18 + (open ? 320 + side : 0)
+  const narrow = width < 552 + 274 + 18 + (drawerOpen ? 320 + side : 0)
   const [expandedAt, expand] = useState<number | null>(null)
   const hidden = collapsed || (narrow && expandedAt !== width)
   const overlay = width < 552 + 320 + 18 + side
   return {
+    topBar,
+    setTopBar,
     menu,
     setMenu,
     inbox,

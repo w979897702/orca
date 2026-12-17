@@ -1,3 +1,4 @@
+import { associatePrs } from './my-open-prs-service.mjs'
 import { boardItems } from './board-item-rows.mjs'
 import { boardSpaces, inspectBoardSpaces } from './board-workspaces.mjs'
 import { normalizeVersionKey } from '../../shared/work-items/release-calendar.ts'
@@ -18,6 +19,7 @@ export function createBoardReader({
   display,
   rows,
   pr,
+  myOpenPrs,
   docWatch,
   calendar,
   schedule
@@ -43,7 +45,9 @@ export function createBoardReader({
     }
   }
   async function base() {
-    const snapshot = items.getSnapshot({ summary: true })
+    const mine = source(() => myOpenPrs.get())
+    const prBranches = mine.value?.items.length ? new Map() : undefined
+    const snapshot = items.getSnapshot({ summary: true, prBranches })
     const preferences = prefs.getBoardPreferences(snapshot.items)
     const pins = new Set(preferences.pinnedWorkIds)
     const ids = snapshot.items
@@ -53,6 +57,15 @@ export function createBoardReader({
     const hostRows = await rows()
     const spaces = boardSpaces(items.db, selected)
     const result = await hydrate(selected, hostRows, spaces)
+    if (prBranches) {
+      const active = new Map(result.full.map((item) => [item.id, item]))
+      mine.value = associatePrs(
+        mine.value,
+        snapshot.items.map((item) => active.get(item.id) ?? item),
+        prBranches,
+        spaces
+      )
+    }
     return {
       ...result,
       snapshot: { ...snapshot, ...preferences },
@@ -60,6 +73,7 @@ export function createBoardReader({
       repos: workspaces.listRepositories(),
       settings: workspaces.getSettings(),
       sources: {
+        myOpenPrs: mine,
         pr: source(() => pr.get()),
         docWatch: source(() => docWatch.get(selected, (id) => spaces.get(id))),
         calendar: source(() => calendar.get()),
@@ -165,7 +179,11 @@ export function createBoardReader({
       }
       return {
         ...result,
-        sources: { pr: metadata.sources.pr, docWatch: metadata.sources.docWatch },
+        sources: {
+          myOpenPrs: metadata.sources.myOpenPrs,
+          pr: metadata.sources.pr,
+          docWatch: metadata.sources.docWatch
+        },
         settings: metadata.settings,
         repos: metadata.repos,
         spaces: [...allSpaces.values()]

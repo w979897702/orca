@@ -1,5 +1,3 @@
-import { WorkDeliveryActions } from './WorkDeliveryActions'
-import type { WorkLocation } from './work-tab-memory'
 import { cockpitShortcutTitle } from '@/components/work-board/use-cockpit-shortcuts'
 import { useWorkVersionLabel } from '@/components/work-board/work-board-release-calendar'
 import {
@@ -40,7 +38,6 @@ import {
   trackingTrackStages,
   type WorkflowStageId
 } from '../../../shared/work-items/workflow-stages'
-import type { WorkPrStatuses } from '../../../shared/work-items/pr-status'
 import { useBoardLabels } from '@/components/work-board/work-board-labels'
 import { switchShell } from './shell-preferences'
 
@@ -120,9 +117,7 @@ function SpecButtons({ specs, label, pair }: { specs: Specs; label: string; pair
 export function WorkHeader({
   primaryWorktreeId,
   workspaceResources,
-  focusLocation,
   item,
-  prs,
   session,
   details,
   toggleDetails,
@@ -133,15 +128,12 @@ export function WorkHeader({
   openWorkspace,
   onStartCoordinator,
   confirmDone,
-  openDelivery,
   onDelete,
   detailsRef
 }: {
   primaryWorktreeId: string | null
   workspaceResources?: WorkResource[]
-  focusLocation: (location: WorkLocation) => void
   item: Item
-  prs: WorkPrStatuses
   session?: WorkBoardSession
   details: boolean
   readOnly: boolean
@@ -151,7 +143,6 @@ export function WorkHeader({
   toggleDetails: () => void
   onStartCoordinator?: (key: string) => Promise<void>
   openWorkspace: () => Promise<void>
-  openDelivery: () => void
   confirmDone: () => Promise<void>
   onDelete: () => void
   detailsRef: React.RefObject<HTMLButtonElement | null>
@@ -162,7 +153,7 @@ export function WorkHeader({
   const status = item.display?.status ?? item.status
   const detailsLabel = t('workBoard.native.details', 'Details')
   const workspaceLabel = t('workBoard.native.openInWorkspace', 'Open in workspace')
-  const ref = useRef<HTMLElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   useLayoutEffect(() => {
     const header = ref.current
@@ -213,10 +204,10 @@ export function WorkHeader({
     void action().catch((e) => toast.error(String(e)))
   }
   return (
-    <header
+    <div
       ref={ref}
-      data-work-header=""
-      className="flex h-10 min-w-0 shrink-0 items-center gap-1 whitespace-nowrap px-2"
+      data-work-current=""
+      className="flex min-w-0 flex-1 items-center gap-1 whitespace-nowrap"
     >
       <span title={statuses[status]} className="shrink-0 font-mono text-2xs text-muted-foreground">
         {item.identifier}
@@ -267,12 +258,6 @@ export function WorkHeader({
             {normal && <span className="tabular-nums">· {ratio}</span>}
           </Button>
         </WorkStagePopover>
-      )}
-      {!readOnly && (
-        <WorkDeliveryActions
-          {...{ item, workspace, focusLocation, prs, openDelivery }}
-          primary={primaryWorktreeId}
-        />
       )}
       <Button
         size="icon-sm"
@@ -330,6 +315,6 @@ export function WorkHeader({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-    </header>
+    </div>
   )
 }

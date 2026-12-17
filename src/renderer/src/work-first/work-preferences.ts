@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export type WorkPreference = 'warmup' | 'delivery' | 'quickDraft'
+export type WorkPreference = 'warmup' | 'quickDraft'
 const event = 'orca:work-preferences'
 function watch(notify: () => void) {
   window.addEventListener('storage', notify)

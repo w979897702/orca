@@ -1,3 +1,4 @@
+import { myOpenPrsSnapshot } from './my-open-prs'
 import { deliveryScopes } from './delivery-scope'
 import { docWatchSnapshot } from './doc-watch'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
@@ -246,6 +247,7 @@ export const mobileWorkBoardSnapshot = lazyZodSchema(() =>
       })
       .optional(),
     docWatch: docWatchSnapshot.optional(),
+    myOpenPrs: myOpenPrsSnapshot.optional(),
     prStatuses: z
       .record(
         z.string(),

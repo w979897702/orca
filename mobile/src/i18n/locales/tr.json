@@ -1,5 +1,28 @@
 {
   "workBoard": {
+    "myPrs": {
+      "nav": "PR’lerim",
+      "title": "Açık PR’lerim",
+      "all": "Tümü",
+      "attention": "İşlem gerek",
+      "ready": "Hazır",
+      "draft": "Taslak",
+      "passing": "CI başarılı",
+      "failing": "CI başarısız",
+      "pending": "CI sürüyor",
+      "changes": "Değişiklik istendi",
+      "approved": "Onaylandı",
+      "comments": "Yorumlar: {{total}}",
+      "updated": "Güncellendi {{time}}",
+      "empty": "Açık PR yok",
+      "noMatches": "Eşleşen PR yok",
+      "reset": "Filtreleri sıfırla",
+      "truncated": "Son güncellenen 100 PR gösteriliyor.",
+      "auth": "Ana makinede gh auth login komutunu çalıştırın. 20 dakika sonra yeniden denenecek.",
+      "limit": "GitHub istek sınırına ulaşıldı. 20 dakika sonra yeniden denenecek.",
+      "timeout": "GitHub zaman aşımına uğradı. Yeniden denemek için yenileyin.",
+      "unavailable": "PR’ler yüklenemedi. Ana makinedeki GitHub CLI ve ağ bağlantısını kontrol edin."
+    },
     "reply": {
       "outside": "Diğer sürümler: {{total}}",
       "title": "Yanıt bekliyor ({{total}})",

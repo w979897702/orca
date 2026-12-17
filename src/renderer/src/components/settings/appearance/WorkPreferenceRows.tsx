@@ -28,10 +28,6 @@ export function WorkPreferenceRows() {
         title={t('workFirst.warmup', 'Warm up existing Antigravity chats while typing')}
       />
       <Row
-        name="delivery"
-        title={t('workFirst.delivery', 'Show delivery actions in the Work header')}
-      />
-      <Row
         name="quickDraft"
         title={t('workFirst.quickDraft', 'Suggest draft replies for Antigravity display choices')}
       />

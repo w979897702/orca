@@ -11,6 +11,7 @@ type DocWatchMethod =
   | 'mobileRelay.workBoard.docWatch.setMuted'
   | 'mobileRelay.workBoard.docWatch.refresh'
 export type BoardChangeMethod =
+  | 'mobileRelay.workBoard.myOpenPrs.refresh'
   | 'mobileRelay.workBoard.update'
   | DocWatchMethod
   | 'mobileRelay.workBoard.runDataReview'
@@ -56,6 +57,7 @@ export function docWatchAction(
 }
 
 export type MobileSentinelActions = {
+  onRefreshPrs?: () => Promise<void>
   onDocAction?: DocWatchAction
   onRepair?: (
     item: MobileWorkBoardItem,

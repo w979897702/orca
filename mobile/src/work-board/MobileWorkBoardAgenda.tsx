@@ -1,3 +1,4 @@
+import { MobileMyOpenPrs } from './MobileMyOpenPrs'
 import { workDocUpdates } from '../../../src/shared/work-items/doc-watch'
 import { docReasons } from '../../../src/shared/work-items/doc-watch-labels'
 import { releaseProgress } from '../../../src/shared/work-items/release-workflow'
@@ -32,6 +33,8 @@ export function MobileWorkBoardAgenda({
   waitingList,
   reviewActions,
   mode,
+  myOpenPrs,
+  onRefreshPrs,
   docWatch,
   sourceError,
   close,
@@ -46,7 +49,9 @@ export function MobileWorkBoardAgenda({
   reviewActions?: VersionReviewActions
   waitingList?: React.ReactNode
   brief: DailyBrief
-  mode: 'brief' | 'calendar' | 'docs'
+  mode: 'brief' | 'calendar' | 'docs' | 'prs'
+  myOpenPrs?: MobileWorkBoardProps['myOpenPrs']
+  onRefreshPrs?: MobileWorkBoardProps['onRefreshPrs']
   docWatch: MobileWorkBoardProps['docWatch']
   sourceError: string
   close: () => void
@@ -174,13 +179,15 @@ export function MobileWorkBoardAgenda({
       <View style={s.sheetContent}>
         <View style={s.cardTop}>
           <View style={s.flex}>
-            <Text style={s.summaryLine}>{today}</Text>
+            {mode !== 'prs' && <Text style={s.summaryLine}>{today}</Text>}
             <Text style={s.sheetTitle}>
-              {mode === 'docs'
-                ? docsTitle
-                : mode === 'brief'
-                  ? t('workBoard.brief.title', 'Today’s focus')
-                  : t('workBoard.calendar.title', 'Release calendar')}
+              {mode === 'prs'
+                ? `${t('workBoard.myPrs.title', 'My open PRs')} · ${myOpenPrs?.issueCount ?? 0}`
+                : mode === 'docs'
+                  ? docsTitle
+                  : mode === 'brief'
+                    ? t('workBoard.brief.title', 'Today’s focus')
+                    : t('workBoard.calendar.title', 'Release calendar')}
             </Text>
           </View>
           <IconButton
@@ -190,14 +197,16 @@ export function MobileWorkBoardAgenda({
             onPress={close}
           />
         </View>
-        {!!(error || sourceError) && (
+        {mode !== 'prs' && !!(error || sourceError) && (
           <Banner
             tone="danger"
             title={t('components.nativeScreenRecovery.title', 'Something went wrong')}
             message={error || sourceError}
           />
         )}
-        {mode === 'docs' ? (
+        {mode === 'prs' ? (
+          <MobileMyOpenPrs snapshot={myOpenPrs} refresh={onRefreshPrs} open={open} />
+        ) : mode === 'docs' ? (
           documents
         ) : mode === 'brief' ? (
           <>

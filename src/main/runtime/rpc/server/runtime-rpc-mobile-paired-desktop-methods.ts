@@ -55,6 +55,8 @@ export const PAIRED_DESKTOP_METHODS = [
   'mobileRelay.workBoard.coordinatorChoices',
   'mobileRelay.workBoard.openCoordinator',
   'mobileRelay.workBoard.ackDataReview',
+  'mobileRelay.workBoard.myOpenPrs.get',
+  'mobileRelay.workBoard.myOpenPrs.refresh',
   'mobileRelay.workBoard.docWatch.get',
   'mobileRelay.workBoard.docWatch.ack',
   'mobileRelay.workBoard.docWatch.setMuted',

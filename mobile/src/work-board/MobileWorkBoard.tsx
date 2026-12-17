@@ -1,3 +1,4 @@
+import { MobileBoardTools } from './MobileBoardTools'
 import {
   useMobileCockpit,
   sourceWarning,
@@ -14,14 +15,6 @@ import { useBoardPage } from './use-board-page'
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { Banner } from '../ui/components/Banner'
-import { Badge } from '../ui/components/Badge'
-import { IconButton } from '../ui/components/IconButton'
-import {
-  Add01Icon,
-  Refresh01Icon,
-  Calendar03Icon,
-  CheckmarkCircle02Icon
-} from '../ui/icons/icon-set'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Inbox } from 'lucide-react-native'
 import { MobileWorkBoardFilters } from './MobileWorkBoardFilters'
@@ -74,6 +67,8 @@ function WorkBoardContent({
   items: allItems,
   unreadIds,
   calendar,
+  myOpenPrs,
+  onRefreshPrs,
   prStatuses = EMPTY_PR_STATUSES,
   scheduleUnreadCount = 0,
   scheduleChanges = NO_CHANGES,
@@ -115,7 +110,7 @@ function WorkBoardContent({
   const [decisionsOnly, setDecisionsOnly] = useState(false)
   const [query, setQuery] = useState('')
   const [version, setVersion] = useState<string | null>(null)
-  const [agenda, setAgenda] = useState<'brief' | 'calendar' | 'docs' | null>(null)
+  const [agenda, setAgenda] = useState<'brief' | 'calendar' | 'docs' | 'prs' | null>(null)
   const [pendingPins, setPendingPins] = useState<string[] | null>(null)
   const pins = pendingPins ?? pinnedWorkIds ?? NO_PINS
   const [openError, setOpenError] = useState('')
@@ -203,40 +198,12 @@ function WorkBoardContent({
         <MobileWorkBoardFilters
           documents={{ count: brief.docUpdates.length, open: () => setAgenda('docs') }}
           tools={
-            <View style={styles.statusRow}>
-              <View>
-                <IconButton
-                  variant="plain"
-                  icon={CheckmarkCircle02Icon}
-                  label={t('workBoard.brief.title', 'Today’s focus')}
-                  onPress={mobileUsageAction(usage, 'brief', () => setAgenda('brief'))}
-                />
-                <View pointerEvents="none" style={styles.badgeAnchor}>
-                  <Badge count={brief.totalFocusCount} onIcon />
-                </View>
-              </View>
-              <IconButton
-                variant="plain"
-                icon={Calendar03Icon}
-                label={t('workBoard.calendar.title', 'Release calendar')}
-                onPress={mobileUsageAction(usage, 'releases', () => setAgenda('calendar'))}
-              />
-              <IconButton
-                variant="filled"
-                inset
-                icon={Add01Icon}
-                label={t('workBoard.create', 'New Work')}
-                disabled={disconnected}
-                onPress={() => setCreating(true)}
-              />
-              <IconButton
-                variant="plain"
-                icon={Refresh01Icon}
-                label={t('common.refresh', 'Refresh')}
-                onPress={onRefresh}
-                disabled={loading}
-              />
-            </View>
+            <MobileBoardTools
+              {...{ loading, disconnected, onRefresh, setAgenda }}
+              create={() => setCreating(true)}
+              prCount={myOpenPrs?.issueCount ?? 0}
+              focusCount={brief.totalFocusCount}
+            />
           }
           showSearch={allItems.length > 0}
           {...{ history, historyCount, query, today, decisionsOnly }}
@@ -338,6 +305,7 @@ function WorkBoardContent({
       {agenda && (
         <MobileWorkBoardAgenda
           mode={agenda}
+          {...{ myOpenPrs, onRefreshPrs }}
           {...{ brief, today, versions: versionOptions, waitingList, docWatch, sourceError }}
           reviewActions={disconnected ? undefined : reviewActions}
           close={() => setAgenda(null)}
@@ -350,10 +318,15 @@ function WorkBoardContent({
             if (!item) {
               return
             }
-            if (target === 'details' || disconnected || isHistory(item)) {
+            if (
+              target === 'details' ||
+              disconnected ||
+              isHistory(item) ||
+              (agenda === 'prs' && !item.coordinator)
+            ) {
               details(item)
             } else {
-              void open(item)
+              void open(item, agenda === 'prs' ? { focusCoordinator: true } : undefined)
             }
           }}
           filter={(key) => {

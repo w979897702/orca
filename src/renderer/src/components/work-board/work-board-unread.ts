@@ -188,3 +188,11 @@ export function useReadWorkUnread(item: Item, session?: WorkBoardSession) {
     readWorkUnread(item)
   }, [item, session, focused, unread])
 }
+
+export function markAllWorkRead(items: Item[]) {
+  for (const row of items) {
+    if (hasWorkUnread(useAppStore.getState(), row)) {
+      readWorkUnread(row)
+    }
+  }
+}

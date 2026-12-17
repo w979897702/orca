@@ -19,6 +19,7 @@ export const WorkUnreadWatch = lazyZodSchema(() => z.object({ after: z.array(id)
 export const WorkId = lazyZodSchema(() => z.object({ id }))
 const resources = lazyZodSchema(() => z.array(z.object({ name: id, url: id })).optional())
 export const WorkAutoPilotSet = lazyZodSchema(() => WorkId.extend({ untilStage: id.nullable() }))
+export const MyOpenPrsRefresh = lazyZodSchema(() => z.object({ force: z.boolean().optional() }))
 export const WorkPrRefresh = lazyZodSchema(() =>
   z.object({ urls: z.array(id).optional(), workId: id.optional() })
 )

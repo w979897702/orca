@@ -13,7 +13,6 @@ export function useInboxNavigation(
     cockpit,
     loaded,
     setBriefOpen,
-    setReleaseOpen,
     setListCollapsed,
     showList,
     setFocusedChatWorkId,
@@ -25,7 +24,6 @@ export function useInboxNavigation(
     cockpit: boolean
     loaded: boolean
     setBriefOpen: (v: boolean) => void
-    setReleaseOpen: (v: boolean) => void
     setListCollapsed: (v: boolean) => void
     showList: () => void
     setFocusedChatWorkId: (id?: string) => void
@@ -57,7 +55,6 @@ export function useInboxNavigation(
   const jumpId = useAppStoreKey('pendingWorkBoardId')
   const jump = useEffectEvent((id: string) => {
     setBriefOpen(false)
-    setReleaseOpen(false)
     setListCollapsed(false)
     openFromBoard(id)
     useAppStore.setState({ pendingWorkBoardId: undefined })

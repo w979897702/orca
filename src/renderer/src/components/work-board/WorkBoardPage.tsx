@@ -1,4 +1,4 @@
-import { hasWorkUnread, readWorkUnread } from './work-board-unread'
+import { markAllWorkRead } from './work-board-unread'
 import { useReleaseNavigation } from './use-release-navigation'
 import { useWorkBoardWorkspace, useBoardNavigation } from './use-work-board-workspace'
 import { versionReviewActions } from './version-review-actions'
@@ -12,6 +12,8 @@ import { useInboxNavigation } from '@/work-first/use-inbox-navigation'
 import { VersionScope, useReleaseCalendar } from './work-board-release-calendar'
 import { WorkRunningPopover } from '@/work-first/WorkRunningPopover'
 import { WorkRowActionsProvider } from './WorkRowActions'
+import { WorkGlobalNav } from '@/work-first/WorkGlobalNav'
+import { useMyPrNavigation } from './use-my-pr-navigation'
 import { WorkInbox } from '@/work-first/WorkInbox'
 import { WorkFirstShell, useWorkShell } from '@/work-first/WorkFirstShell'
 import { restoreWorkFocus } from '@/work-first/shell-preferences'
@@ -46,15 +48,16 @@ export default function WorkBoardPage(props: {
 }) {
   const { active, onReady } = props
   const t = useTranslate()
-  const [view, setView] = useState('cockpit'),
-    [create, setCreate] = useState<{
-      directory?: string
-      group: string | null
-      status: Item['status']
-    }>()
+  const [view, setView] = useState('cockpit')
+  const [create, setCreate] = useState<{
+    status: Item['status']
+    group: string | null
+    directory?: string
+  }>()
   const calendar = useReleaseCalendar(active)
   const schedule = useScheduleSentinel(active)
-  const [releaseOpen, setReleaseOpen] = useState(false)
+  const [header, setHeader] = useState<HTMLDivElement | null>(null)
+  const releaseOpen = view === 'calendar'
   const [directory, setDirectory] = useState<'repositories' | 'workspaces'>()
   const [briefOpen, setBriefOpen] = useState<boolean | 'docs'>(false)
   const navigation = useBoardNavigation(setView)
@@ -65,7 +68,7 @@ export default function WorkBoardPage(props: {
   const detailsRef = useRef<HTMLButtonElement>(null)
   const { setListCollapsed, setOverview, setTaskView } = useWorkShell()
   const draftCache = useRef(new Map<string, WorkDescriptionDraft>())
-  const full = view !== 'cockpit' || !!directory
+  const full = view === 'board' || !!directory
   const pins = { receivePins, pinRevision }
   const { data, error, refresh, more } = useWorkBoardData(active, pins, navigation, directory, full)
   const [startWorkId, setStartWorkId] = useState<string>()
@@ -77,13 +80,9 @@ export default function WorkBoardPage(props: {
   const { chatContainer, mountChat } = useWorkBoardChatContainer()
   useEffect(onReady, [onReady])
   const prError = usePrPoll(active, data?.snapshot.items, data?.prs, refresh)
-  const cockpit = active && view === 'cockpit' && !releaseOpen
-  useLayoutEffect(() => {
-    setOverview(!cockpit)
-  }, [cockpit, setOverview])
+  const cockpit = active && view === 'cockpit'
   function showList() {
     setView('cockpit')
-    setReleaseOpen(false)
   }
   function search() {
     setListCollapsed(false)
@@ -106,7 +105,6 @@ export default function WorkBoardPage(props: {
     cockpit,
     loaded: !!data,
     setBriefOpen,
-    setReleaseOpen,
     setListCollapsed,
     showList,
     setFocusedChatWorkId,
@@ -126,11 +124,14 @@ export default function WorkBoardPage(props: {
     setFocusedChatWorkId(id)
   })
   const { session, focusSession } = selection
+  const links = { item, navigation, openFromBoard, focusSession }
+  const { prView, prReturn } = useMyPrNavigation({ data, active, refresh, view, setView, ...links })
   useLayoutEffect(() => {
+    setOverview(!cockpit)
     if (cockpit) {
       restoreWorkFocus()
     }
-  }, [cockpit])
+  }, [cockpit, setOverview])
   async function openImported(created: Item[], pin: boolean) {
     await refresh()
     if (pin) {
@@ -152,7 +153,7 @@ export default function WorkBoardPage(props: {
       versions,
       navigation,
       showList,
-      setReleaseOpen,
+      setReleaseOpen: () => setView('calendar'),
       setBriefOpen,
       setListCollapsed
     })
@@ -183,21 +184,9 @@ export default function WorkBoardPage(props: {
     >
       <WorkFirstShell>
         <WorkInbox
-          {...{ query, setQuery, searchRef, refresh }}
-          markAllRead={() => {
-            for (const row of items) {
-              if (hasWorkUnread(useAppStore.getState(), row)) {
-                readWorkUnread(row)
-              }
-            }
-          }}
+          {...{ query, setQuery, searchRef, refresh, view, setView, openCreate, openIntake }}
+          markAllRead={() => markAllWorkRead(items)}
           running={<WorkRunningPopover {...{ items, focusSession }} select={openFromBoard} />}
-          scheduleCount={scheduleDiffCount(schedule.state?.unreadDiff)}
-          view={releaseOpen ? 'calendar' : view}
-          setView={(v) => {
-            setReleaseOpen(false)
-            setView(v)
-          }}
           bindDirectory={() => {
             void window.api.repos.pickDirectory().then((directory) => {
               if (directory) {
@@ -206,15 +195,10 @@ export default function WorkBoardPage(props: {
             })
           }}
           loaded={!!data}
-          focusCount={brief.totalFocusCount}
-          openReleases={() => openReadiness()}
-          openBrief={() => setBriefOpen(true)}
           openDirectory={setDirectory}
           deviceCount={devices.onlineCount}
           openSettings={devices.open}
-          openIntake={openIntake}
           openImport={() => setImportOpen(true)}
-          openCreate={openCreate}
         >
           {(actions) =>
             data ? (
@@ -248,6 +232,16 @@ export default function WorkBoardPage(props: {
           }
         </WorkInbox>
       </WorkFirstShell>
+      <WorkGlobalNav
+        {...{ view, showList, setHeader }}
+        count={data?.myOpenPrs?.issueCount ?? 0}
+        focusCount={brief.totalFocusCount}
+        scheduleCount={scheduleDiffCount(schedule.state?.unreadDiff)}
+        loaded={!!data}
+        openPrs={() => setView('prs')}
+        openReleases={() => openReadiness()}
+        openBrief={() => setBriefOpen(true)}
+      />
       {(error || pinError || prError) && (
         <p role="alert" className="p-3 text-destructive">
           {error || pinError || prError}{' '}
@@ -256,7 +250,8 @@ export default function WorkBoardPage(props: {
           </Button>
         </p>
       )}
-      {!releaseOpen && (
+      {prView}
+      {!releaseOpen && view !== 'prs' && (
         <div
           className={
             view === 'cockpit'
@@ -276,10 +271,12 @@ export default function WorkBoardPage(props: {
               />
             ) : (
               <>
+                {prReturn}
                 {returnBar}
                 <DocumentReturn close={command.closeDocument} />
                 {item ? (
                   <WorkBoardWorkbench
+                    header={header}
                     key={item.id}
                     startFirst={item.id === startWorkId}
                     {...{ data, item, draftCache, detailsRef }}
@@ -321,7 +318,6 @@ export default function WorkBoardPage(props: {
       {releaseOpen && data && (
         <WorkBoardReleasesView
           prs={data.prs}
-          close={() => setReleaseOpen(false)}
           state={calendar.state}
           error={calendar.error}
           updated={calendar.updated}

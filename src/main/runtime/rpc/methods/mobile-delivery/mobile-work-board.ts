@@ -1,6 +1,7 @@
 import { readBoard, unreadScopes } from './mobile-work-board-snapshot'
 import { recordUsage } from '../work-board/record-usage'
 import { MobileWorkUsageTrack } from '../../../../../shared/work-items/feature-usage-params'
+import { MOBILE_MY_OPEN_PRS_METHODS } from '../work-board/work-board-pr-methods'
 import { MOBILE_DOC_WATCH_METHODS } from '../work-board/work-board-doc-watch-methods'
 import { MOBILE_WORK_BOARD_REVIEW_METHODS } from '../work-board/work-board-review-methods'
 
@@ -62,6 +63,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   }),
 
   ...MOBILE_DOC_WATCH_METHODS,
+  ...MOBILE_MY_OPEN_PRS_METHODS,
   defineMethod({
     name: 'mobileRelay.workBoard',
     permission: 'workspace',

@@ -5,13 +5,11 @@ import { appStoreActions } from '@/store/actions'
 import {
   CheckCheck,
   ChartBar,
-  Calendar,
   FolderInput,
   ChevronDown,
   Folder,
   Settings,
   Search,
-  Sparkles,
   MoreHorizontal,
   Kanban,
   MonitorSmartphone,
@@ -43,11 +41,7 @@ export function WorkInbox({
   searchRef,
   setQuery,
   children,
-  scheduleCount,
-  focusCount,
   deviceCount,
-  openReleases,
-  openBrief,
   bindDirectory,
   loaded,
   refresh,
@@ -65,11 +59,7 @@ export function WorkInbox({
   query: string
   setQuery: (query: string) => void
   children: (actions: ReactNode) => ReactNode
-  scheduleCount: number
   deviceCount: number
-  focusCount: number
-  openReleases: () => void
-  openBrief: () => void
   bindDirectory: () => void
   loaded: boolean
   refresh: () => Promise<void>
@@ -81,7 +71,6 @@ export function WorkInbox({
 }) {
   const [usage, setUsage] = useState(false)
   const t = useTranslate()
-  const calendarOpen = view === 'calendar' || view === 'releases'
   const boardTarget = view === 'board' ? 'cockpit' : 'board'
   const boardLabel =
     boardTarget === 'cockpit'
@@ -168,63 +157,40 @@ export function WorkInbox({
       </div>
       <div className="flex min-h-0 flex-1 flex-col">
         {children(
-          <>
-            <InboxButton
-              label={t('workBoard.brief.title', 'Today’s focus')}
-              disabled={!loaded}
-              onClick={withBoardUsage('brief', openBrief)}
-            >
-              <Sparkles />
-              {focusCount || null}
-            </InboxButton>
-            <InboxButton
-              label={`${t('workFirst.calendar', 'Release calendar')} (${scheduleCount})`}
-              pressed={calendarOpen}
-              onClick={
-                calendarOpen
-                  ? withBoardUsage('cockpit', () => setView('cockpit'))
-                  : withBoardUsage('releases', openReleases)
-              }
-            >
-              <Calendar />
-            </InboxButton>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={t('workBoard.native.more', 'More actions')}
-                >
-                  <MoreHorizontal />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent data-work-popup="" align="end">
-                <DropdownMenuItem
-                  onSelect={withBoardUsage(boardTarget, () => setView(boardTarget))}
-                >
-                  <Kanban />
-                  {boardLabel}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => {
-                    void refresh()
-                    trackBoardUsage('refresh')
-                  }}
-                >
-                  <RefreshCw />
-                  {t('workBoard.native.refresh', 'Refresh')}
-                </DropdownMenuItem>
-                <DropdownMenuItem disabled={!loaded} onSelect={markAllRead}>
-                  <CheckCheck />
-                  {t('workFirst.markAllRead', 'Mark all as read')}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setUsage(true)}>
-                  <ChartBar />
-                  {t('workBoard.usage.title', 'Usage statistics')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={t('workBoard.native.more', 'More actions')}
+              >
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent data-work-popup="" align="end">
+              <DropdownMenuItem onSelect={withBoardUsage(boardTarget, () => setView(boardTarget))}>
+                <Kanban />
+                {boardLabel}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() => {
+                  void refresh()
+                  trackBoardUsage('refresh')
+                }}
+              >
+                <RefreshCw />
+                {t('workBoard.native.refresh', 'Refresh')}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={!loaded} onSelect={markAllRead}>
+                <CheckCheck />
+                {t('workFirst.markAllRead', 'Mark all as read')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setUsage(true)}>
+                <ChartBar />
+                {t('workBoard.usage.title', 'Usage statistics')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
       <footer className="flex shrink-0 items-center justify-between p-2">

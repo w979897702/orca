@@ -1,5 +1,28 @@
 {
   "workBoard": {
+    "myPrs": {
+      "nav": "自分の PR",
+      "title": "自分の未マージ PR",
+      "all": "すべて",
+      "attention": "要対応",
+      "ready": "マージ可",
+      "draft": "下書き",
+      "passing": "CI 成功",
+      "failing": "CI 失敗",
+      "pending": "CI 実行中",
+      "changes": "要修正",
+      "approved": "承認済み",
+      "comments": "コメント {{total}} 件",
+      "updated": "最終更新 {{time}}",
+      "empty": "未マージの PR はありません",
+      "noMatches": "条件に一致する PR はありません",
+      "reset": "絞り込みを解除",
+      "truncated": "最近更新された 100 件の PR を表示しています。",
+      "auth": "ホストで gh auth login を実行してください。20 分後に再試行します。",
+      "limit": "GitHub のレート制限に達しました。20 分後に再試行します。",
+      "timeout": "GitHub の応答がタイムアウトしました。更新してください。",
+      "unavailable": "PR を取得できません。ホストの GitHub CLI とネットワークを確認してください。"
+    },
     "reply": {
       "outside": "他のバージョン {{total}} 件を含む",
       "title": "返信待ち ({{total}})",
