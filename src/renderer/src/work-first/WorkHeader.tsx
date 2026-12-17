@@ -191,7 +191,7 @@ export function WorkHeader({
   const labels = workStageLabels(t, item.workflowPreset)
   const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
   const progress =
-    item.workflowPreset === 'standard'
+    item.workflowPreset !== 'quick_fix'
       ? trackProgress(item, t)
       : `${stages.indexOf(stage) + 1}/${stages.length}`
   const track = isTrackingTrackStage(stage)

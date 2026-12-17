@@ -94,7 +94,7 @@ it('按节点和阻塞优先级汇总，排除已结束事项与 CI 失败的收
   ])
   expect(brief.readyToFinish.map((item) => item.id)).toEqual([])
   expect(brief.scheduleChanges).toEqual({ count: 2, added: 1, moved: 1, updated: 0 })
-  expect(brief.totalFocusCount).toBe(9)
+  expect(brief.totalFocusCount).toBe(10)
   expect(formatDailyBriefMarkdown(brief)).toEqual(
     [
       '## 今日焦点 · 2026-12-09',
@@ -115,7 +115,8 @@ it('按节点和阻塞优先级汇总，排除已结束事项与 CI 失败的收
       '- 2 项未读 · 新增 1 · 移期 1 · 更新 0',
       '',
       '### 上线后数据观察',
-      '- 2.1.8 · T+7 · 已上线 8 天'
+      '- 2.1.8 · T+7 · 已上线 8 天',
+      '- 2.1.9 · T+1 · 已上线 1 天'
     ].join('\n')
   )
 })
@@ -135,7 +136,7 @@ it('按自然日切换复盘主操作与提醒，只展示最近三十天的最�
   }
   expect(check('2026-11-30')).toEqual([false, []])
   expect(check(releaseDate)).toEqual([false, []])
-  expect(check('2026-12-02')).toEqual([true, []])
+  expect(check('2026-12-02')).toEqual([true, ['t1']])
   expect(check('2026-12-04')).toEqual([true, ['t3']])
   expect(check('2026-12-07', { t3: 'ack' })).toEqual([true, []])
   expect(check('2026-12-08', { t3: 'ack' })).toEqual([true, ['t7']])

@@ -1,3 +1,8 @@
+import {
+  reviewWindowLabel,
+  reviewWindows,
+  type ReviewWindow
+} from '../../../../shared/work-items/data-review'
 import { trackBoardUsage, withBoardUsage, boardRpc } from './work-board-rpc'
 import { useState } from 'react'
 import { WorkScrollArea } from '@/work-first/WorkScrollArea'
@@ -90,6 +95,7 @@ export function WorkBoardCommandList({
   versions,
   version,
   setVersion,
+  runDataReview,
   runFactAudit,
   runPreReviewRegression,
   openReadiness,
@@ -114,6 +120,7 @@ export function WorkBoardCommandList({
   decisionsOnly: boolean
   versions: ReturnType<typeof boardVersions>
   version: string | null
+  runDataReview: (version: string, window: ReviewWindow) => Promise<void>
   runFactAudit: (version: string) => Promise<void>
   runPreReviewRegression: (version: string) => Promise<void>
   openReadiness: (version: string) => void
@@ -273,6 +280,16 @@ export function WorkBoardCommandList({
           >
             {t('workBoard.calendar.preReviewRegression', 'Pre-submission regression')}
           </Action>
+          {reviewWindows.map((window) => (
+            <Action
+              key={window}
+              size="xs"
+              variant="ghost"
+              run={() => runDataReview(selectedVersion.label, window)}
+            >
+              {reviewWindowLabel(window)}
+            </Action>
+          ))}
           <Button
             size="xs"
             variant="outline"

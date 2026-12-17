@@ -45,7 +45,15 @@ export type WorkFinishBlocker =
   | { kind: 'pr_missing' | 'review_pending' | 'running' | 'waiting_reply' | 'not_in_review' }
 
 export function workFinishBlockers(item: FinishWork, prs: WorkPrStatuses): WorkFinishBlocker[] {
+  const preset = item.workflowPreset ?? 'standard'
+  const records = item.workflowStages ?? {}
+  const stages = mainTrackStages(preset, records).filter(
+    (id) => !['done', 'skipped'].includes(records[id]?.status)
+  )
   const missing: WorkFinishBlocker[] = []
+  if (preset === 'release') {
+    return stages.length ? [{ kind: 'main_stage', stages }] : []
+  }
   const status = item.display?.status ?? item.status
   if (
     status === 'done' ||
@@ -64,11 +72,6 @@ export function workFinishBlockers(item: FinishWork, prs: WorkPrStatuses): WorkF
     missing.push({ kind: 'todo', count: item.todoCount })
   }
 
-  const preset = item.workflowPreset ?? 'standard'
-  const records = item.workflowStages ?? {}
-  const stages = mainTrackStages(preset, records).filter(
-    (id) => !['done', 'skipped'].includes(records[id]?.status)
-  )
   if (stages.length) {
     missing.push({ kind: 'main_stage', stages })
   }

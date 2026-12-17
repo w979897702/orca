@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { ResourceLink, WorkResourceLinks } from './WorkResourceLinks'
+import { releaseSkills } from '../../../../shared/work-items/workflow-stage-actions'
 import { workStageResources } from '../../../../shared/work-items/quick-intake'
 import type {
   WorkflowStageId,
@@ -85,6 +86,30 @@ function StageContent({
     )
   }
   switch (stage) {
+    case 'fact_audit':
+      return (
+        <p>
+          {t('workBoard.calendar.runFactAudit', 'Version FACT audit')} · {releaseSkills.fact}
+        </p>
+      )
+    case 'pre_review_regression':
+      return (
+        <>
+          <p>
+            {releaseSkills.regression} ·{' '}
+            {t('workBoard.stages.releaseBuilds', 'Android and iOS Release builds')}
+          </p>
+          {simulators()}
+        </>
+      )
+    case 'data_review_t1':
+    case 'data_review_t3':
+    case 'data_review_t7':
+      return (
+        <p>
+          {t('workBoard.calendar.dataReview', 'Post-release data review')} · {releaseSkills.review}
+        </p>
+      )
     case 'prd_design_review':
     case 'tracking_implement':
     case 'tracking_review': {

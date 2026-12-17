@@ -28,10 +28,10 @@ export function WorkBoardCard({
     ['done', 'skipped'].includes(item.workflowStages[id]?.status)
   ).length
   const showProgress =
-    (stages.length > 0 && !item.directDirectory && item.workflowPreset === 'standard') ||
+    (stages.length > 0 && !item.directDirectory && item.workflowPreset !== 'quick_fix') ||
     stages.some((id) => item.workflowStages[id] && item.workflowStages[id].status !== 'idle')
   const progress =
-    item.workflowPreset === 'standard'
+    item.workflowPreset !== 'quick_fix'
       ? stageSubtitle(item, t)
       : activeStage
         ? `${labels[activeStage]} · ${stages.indexOf(activeStage) + 1}/${stages.length}`

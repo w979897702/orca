@@ -1,4 +1,3 @@
-import { normalizeVersionKey } from './release-calendar'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { deliveryFields, mobileWorkBoardItem } from './mobile-work-board'
@@ -53,7 +52,11 @@ export const WorkStageSet = lazyZodSchema(() =>
 export const MobileWorkStageRun = lazyZodSchema(() =>
   z.union([
     WorkId.extend({
-      stage: z.enum([...workflowStageIds.standard, ...workflowStageIds.quick_fix]),
+      stage: z.enum([
+        ...workflowStageIds.standard,
+        ...workflowStageIds.quick_fix,
+        ...workflowStageIds.release
+      ]),
       ifStageUpdatedAt: z.string().nullable()
     }),
     WorkId.extend({ action: z.literal('review_docs') }),
@@ -239,39 +242,16 @@ export type {
   ReleaseCalendarState,
   ReleaseVersionEntry
 } from './release-calendar'
-const releaseVersion = lazyZodSchema(() =>
-  z
-    .string()
-    .trim()
-    .max(64)
-    .refine((value) => normalizeVersionKey(value) !== null, '请输入版本号，例如 215 或 2.1.5')
-)
-export const ReleaseCalendarSync = lazyZodSchema(() => z.object({ calendarId: id.optional() }))
-export const DataReviewAck = lazyZodSchema(() =>
-  z.object({ version: releaseVersion, window: z.enum(['t3', 't7']) })
-)
-export const DataReviewRun = lazyZodSchema(() =>
-  z.union([DataReviewAck.partial({ window: true }).strict(), z.object({ workId: id }).strict()])
-)
-export const ReleaseCalendarVersion = lazyZodSchema(() => z.object({ version: releaseVersion }))
-export const PreReviewRegressionRun = lazyZodSchema(() => ReleaseCalendarVersion.strict())
-export const ReleaseCalendarSaveVersion = lazyZodSchema(() =>
-  ReleaseCalendarVersion.extend({
-    qaDate: z.iso.date().optional(),
-    freezeDate: z.iso.date().optional(),
-    releaseDate: z.iso.date().optional()
-  })
-)
-
-export const ReleaseScheduleSync = lazyZodSchema(() => z.object({ url: id.optional() }))
-export const ReleaseScheduleImport = lazyZodSchema(() =>
-  z.object({
-    recordIds: z.array(id).min(1).max(600),
-    groupStyle: z.enum(['normalized', 'raw']).optional(),
-    sourceUrl: id.optional()
-  })
-)
-
+export {
+  ReleaseCalendarSync,
+  DataReviewAck,
+  ReleaseActionRun,
+  DataReviewRun,
+  ReleaseCalendarVersion,
+  ReleaseCalendarSaveVersion,
+  ReleaseScheduleSync,
+  ReleaseScheduleImport
+} from './release-params'
 export const WorkDeviceTarget = lazyZodSchema(() =>
   z.object({ key: id, transport: z.string().regex(/^\d+$/).optional() })
 )

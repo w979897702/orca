@@ -1,3 +1,4 @@
+import type { ReviewWindow } from '../../shared/work-items/data-review'
 import type { ConsoleDevice } from '../../shared/work-items/device-console'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
@@ -208,7 +209,7 @@ export function auditWithWorkBoardWorker(
   runtime: Runtime,
   userData: string,
   operation: 'runFactAudit' | 'runDataReview' | 'runPreReviewRegression',
-  input: { version?: string; window?: 't3' | 't7'; workId?: string },
+  input: { version?: string; window?: ReviewWindow; workId?: string },
   actor: { actorType: string; threadId?: string },
   dispatch: (id: string, instruction: string) => Promise<WorkBoardSession>
 ): Promise<unknown> {

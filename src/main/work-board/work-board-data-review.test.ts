@@ -36,8 +36,8 @@ it('版本复盘复用独立工作区，投递后等待确认；单需求复用�
     const first = await board.runDataReview(request, {}, dispatch)
     const ctx = board.environments.getContext(first.workId)
     expect(ctx.item).toMatchObject({
-      title: '2.1.5 版本上线数据复盘',
-      workflowPreset: 'quick_fix',
+      title: '2.1.5 版本总控',
+      workflowPreset: 'release',
       status: 'in_progress'
     })
     expect(ctx.workspace.repositories).toEqual([])

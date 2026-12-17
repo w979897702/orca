@@ -70,6 +70,9 @@ async function read(ctx: HandlerContext, method: 'get' | 'context') {
 
 async function write(ctx: HandlerContext, create: boolean) {
   const changes = workItemChanges(ctx, create)
+  if (create && changes.workflowPreset === 'release' && !changes.group) {
+    invalid('版本总控需要用 --group 指定版本号')
+  }
   if (create || ctx.flags.has('title')) {
     required(ctx, 'title')
   }

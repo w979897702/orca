@@ -13,6 +13,7 @@ import {
 
 import path from 'node:path'
 import { isUiEvidencePath, maxUiEvidenceImages } from '../../shared/work-items/workflow-delivery.ts'
+import { rowPreset } from './work-item-row.mjs'
 import { autoPilotStageIds } from '../../shared/work-items/workflow-stages.ts'
 
 const MAX_TITLE = 500
@@ -139,15 +140,12 @@ export class WorkItemService {
   setAutoPilot(id, { untilStage }) {
     return this.syncItem(
       this.store.updateWorkflowMeta(id, (meta, item) => {
+        const preset = rowPreset(item, meta)
         // 兼容旧版客户端保存的两个埋点截止值。
         const legacy =
-          item.workflow_preset === 'standard' &&
+          preset === 'standard' &&
           (untilStage === 'tracking_review' || untilStage === 'tracking_verify')
-        if (
-          untilStage !== null &&
-          !legacy &&
-          !autoPilotStageIds[item.workflow_preset].includes(untilStage)
-        ) {
+        if (untilStage !== null && !legacy && !autoPilotStageIds[preset].includes(untilStage)) {
           throw new Error('自动驾驶的截止阶段不属于当前预设')
         }
         meta.autoPilotUntil = untilStage

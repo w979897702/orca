@@ -73,7 +73,7 @@ export function CommandRowContent({ item, prs }: Pick<RowProps, 'item' | 'prs'>)
       ? statuses[status]
       : item.autoPilotUntil
         ? t('workBoard.cockpit.autoPilot', 'Auto-pilot')
-        : item.workflowPreset === 'standard'
+        : item.workflowPreset !== 'quick_fix'
           ? trackProgress(item, t)
           : activeStage
             ? `${workStageLabels(t, item.workflowPreset)[activeStage]} · ${stages.indexOf(activeStage) + 1}/${stages.length}`

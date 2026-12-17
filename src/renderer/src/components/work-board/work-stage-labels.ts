@@ -1,3 +1,4 @@
+import { releaseProgress } from '../../../../shared/work-items/release-workflow'
 import type { Item } from './work-board-rpc'
 import type { Translate } from '@/i18n/use-translate'
 import type { WorkflowPreset } from '../../../../shared/work-items/workflow-preset'
@@ -10,6 +11,11 @@ import {
 
 export function workStageLabels(t: Translate, preset: WorkflowPreset) {
   return {
+    fact_audit: t('workBoard.stages.factAudit', 'FACT audit'),
+    pre_review_regression: t('workBoard.calendar.preReviewRegression', 'Pre-submission regression'),
+    data_review_t1: t('workBoard.stages.dataReview', 'T+{{day}} data review', { day: 1 }),
+    data_review_t3: t('workBoard.stages.dataReview', 'T+{{day}} data review', { day: 3 }),
+    data_review_t7: t('workBoard.stages.dataReview', 'T+{{day}} data review', { day: 7 }),
     prd_design_review: t('workBoard.stages.prd', 'PRD / design review'),
     tracking_review: t('workBoard.stages.trackingReview', 'Tracking review'),
     tech_design: t('workBoard.stages.techDesign', 'Technical design'),
@@ -51,6 +57,9 @@ export function stageSubtitle(item: Item, t: Translate) {
 export function trackProgress(item: Item, t: Translate) {
   if (!workStageIds(item).length) {
     return ''
+  }
+  if (item.workflowPreset === 'release') {
+    return `${t('workBoard.native.presetRelease', 'Release management')} · ${releaseProgress(item.workflowStages)}`
   }
   return standardProgress(
     item.workflowStages,

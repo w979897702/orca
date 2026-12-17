@@ -167,7 +167,9 @@ export function WorkBoardDailyBriefDialog({
                     <Action
                       size="xs"
                       variant="default"
-                      run={() => runDataReview(v.label, v.window)}
+                      run={async () =>
+                        v.dispatch ? openWork(v.dispatch.workId) : runDataReview(v.label, v.window)
+                      }
                     >
                       {v.dispatch
                         ? t('workBoard.calendar.viewReview', 'View review')

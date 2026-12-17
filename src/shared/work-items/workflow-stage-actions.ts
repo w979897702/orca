@@ -24,7 +24,32 @@ export const registerDesign =
 export const featureChecklist =
   '测试前用 `orca work resource list <WORK-ID>` 查阅关联的 PRD 和技术方案，逐条执行方案中已确认的「验收与走查清单」。用真实构建在真实 PPE 验证核心流程、边界异常和回归影响面，不新增单测。记录构建版本或 commit、逐条通过证据（截图、录屏、抓包或服务端日志）和未通过项。'
 
+export const releaseRepositoryHint =
+  '源仓只读。需要构建或经确认修改代码、FACT 时，主控先用 orca work repo list <WORK-ID> --full --json 核对仓库，再用 orca work repo add <WORK-ID> --repository-id <ID> --base-branch <版本分支> --json 领入 mobile，等待 ready 后只在返回的工作树内操作。'
+export const releaseSkills = {
+  fact: 'mobile-fact-audit',
+  regression: 'release-pre-review-regression',
+  review: 'release-data-review'
+} as const
+const reviewSkill = `用 ${releaseSkills.review} Skill 做版本复盘，无需领仓或设备。`
 export const instructions = {
+  fact_audit: [
+    'FACT 核对',
+    `用 ${releaseSkills.fact} Skill 按 release 模式只读核对版本分支和双端实现，先输出体检表，等用户确认再修复。`
+  ],
+  pre_review_regression: [
+    '提审前回归',
+    `用 ${releaseSkills.regression} Skill 汇聚版本改动，领取设备，核验 Android 和 iOS 的版本与构建类型，只用 Release 包实机回归并截图或录屏留证，禁止用 Debug 包替代。`
+  ],
+  data_review_t1: [
+    'T+1 数据复盘',
+    `${reviewSkill}发版次日核对新功能曝光、触发和核心大盘异常，列出需立即止损的问题。`
+  ],
+  data_review_t3: ['T+3 数据复盘', `${reviewSkill}核对三日留存和新功能转化，分析异常原因。`],
+  data_review_t7: [
+    'T+7 数据复盘',
+    `${reviewSkill}汇总七日完整周期数据，给出效果结论、局限和后续建议。`
+  ],
   prd_design_review: [
     'PRD / 设计评审',
     '评审前按 work-wiki Skill 只读检索 `chenhai-work-wiki/wiki/index.md`，核对相关历史业务决策、跨仓边界和避坑点（未命中跳过，冲突时以最新代码和本次 PRD 为准）。使用 review-prd 核对 PRD、设计稿、已有实现和验收条件。需要产品决定的取舍用 grilling 逐项确认。'

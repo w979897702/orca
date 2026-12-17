@@ -65,9 +65,16 @@ export function MobileWorkBoardCreateSheet({
     ['GitHub 链接', t('workBoard.intake.github', 'GitHub link')]
   ])
   const suggestion = hasLinks ? (resourceLabels.get(parsed.title) ?? parsed.title) : ''
-  const title = titleOverride.trim() ? titleOverride : suggestion
   const workflowPreset = presetOverride ?? (hasLinks ? parsed.workflowPreset : 'quick_fix')
-  const crossReviewMode = reviewOverride ?? defaultCrossReviewMode(workflowPreset)
+  const release = workflowPreset === 'release'
+  const title = titleOverride.trim()
+    ? titleOverride
+    : release && group.trim()
+      ? `${group.trim()} ${workPresetLabels(t).release}`
+      : suggestion
+  const crossReviewMode = release
+    ? 'off'
+    : (reviewOverride ?? defaultCrossReviewMode(workflowPreset))
   const [visible, setVisible] = useState(true)
   const createdId = useRef<string | null>(null)
   const close = () => setVisible(false)
@@ -86,7 +93,7 @@ export function MobileWorkBoardCreateSheet({
       return
     }
     const version = parseWorkVersionInput(group, versionOptions)
-    if (version === undefined) {
+    if (version === undefined || (release && !version)) {
       setError(t('workBoard.versionPicker.invalid', 'Enter a version such as 2.4.0 or 240.'))
       return
     }
@@ -98,7 +105,7 @@ export function MobileWorkBoardCreateSheet({
         title: title.trim(),
         group: version,
         priority,
-        deliveryScope,
+        deliveryScope: release ? 'client' : deliveryScope,
         workflowPreset,
         crossReviewMode,
         description: description.trim()
@@ -165,23 +172,27 @@ export function MobileWorkBoardCreateSheet({
             selected={workflowPreset}
             onSelect={setPresetOverride}
           />
-          <ChoiceRow
-            label={t('workBoard.native.deliveryScope', 'Delivery scope')}
-            options={workScopeOptions(t)}
-            disabled={busy}
-            selected={deliveryScope}
-            onSelect={setScope}
-          />
-          <ChoiceRow
-            disabled={busy}
-            label={t('workBoard.native.crossReviewMode', 'Cross-review')}
-            options={crossReviewModes.map((value) => ({
-              value,
-              label: workReviewLabels(t)[value]
-            }))}
-            selected={crossReviewMode}
-            onSelect={setReviewOverride}
-          />
+          {!release && (
+            <>
+              <ChoiceRow
+                label={t('workBoard.native.deliveryScope', 'Delivery scope')}
+                options={workScopeOptions(t)}
+                disabled={busy}
+                selected={deliveryScope}
+                onSelect={setScope}
+              />
+              <ChoiceRow
+                disabled={busy}
+                label={t('workBoard.native.crossReviewMode', 'Cross-review')}
+                options={crossReviewModes.map((value) => ({
+                  value,
+                  label: workReviewLabels(t)[value]
+                }))}
+                selected={crossReviewMode}
+                onSelect={setReviewOverride}
+              />
+            </>
+          )}
           <ChoiceRow
             disabled={busy}
             label={t('workBoard.detail.priority', 'Priority')}

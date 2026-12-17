@@ -12,7 +12,7 @@ import type { WorkDeliverySummary } from './workflow-delivery'
 
 export type ReleaseWork = Pick<
   MobileWorkBoardItem,
-  'identifier' | 'title' | 'status' | 'waiting' | 'prDiscovery'
+  'workflowPreset' | 'identifier' | 'title' | 'status' | 'waiting' | 'prDiscovery'
 > & {
   groupName: string | null
   display?: { status: MobileWorkBoardItem['status'] }
@@ -25,8 +25,8 @@ export type BoardVersion<T extends ReleaseWork = ReleaseWork> = {
   entry?: ReleaseVersionEntry
   items: T[]
   requirements: T[]
-  fact?: T
-  regression?: T
+  release?: T
+  legacy: T[]
   total: number
   done: number
   decisions: number
@@ -45,6 +45,7 @@ export function emptyBoardVersion<T extends ReleaseWork>(
     label,
     items: [],
     requirements: [],
+    legacy: [],
     total: 0,
     done: 0,
     decisions: 0,
@@ -53,6 +54,19 @@ export function emptyBoardVersion<T extends ReleaseWork>(
     withRisks: 0,
     activeWork: false
   }
+}
+
+export function legacyReleaseAction(title: string) {
+  if (title.endsWith(' 版本 Fact 核对')) {
+    return 'fact'
+  }
+  if (title.endsWith(' 版本提审前回归')) {
+    return 'regression'
+  }
+  if (isPostReleaseDataReviewWork({ title })) {
+    return 'review'
+  }
+  return undefined
 }
 
 export function boardVersions<T extends ReleaseWork>(items: T[], calendar: ReleaseVersionEntry[]) {
@@ -75,15 +89,17 @@ export function boardVersions<T extends ReleaseWork>(items: T[], calendar: Relea
     }
     const row = versionRow(label.replaceAll('.', ''), label)
     row.items.push(item)
-    if (item.status === 'canceled' || isPostReleaseDataReviewWork(item)) {
+    if (item.status === 'canceled') {
       continue
     }
-    if (item.title.endsWith(' 版本 Fact 核对')) {
-      row.fact ??= item
+    if (item.workflowPreset === 'release') {
+      row.release ??= item
+      row.activeWork ||= item.status !== 'done'
       continue
     }
-    if (item.title.endsWith(' 版本提审前回归')) {
-      row.regression ??= item
+    const legacy = legacyReleaseAction(item.title)
+    if (legacy) {
+      row.legacy.push(item)
       continue
     }
     row.requirements.push(item)
@@ -162,7 +178,7 @@ export function gateLabel(work: ReleaseWork | undefined, t: Translate) {
 }
 export function reviewGateLabel(
   review: { dispatch?: unknown } | undefined,
-  ack: { t3?: string; t7?: string } | undefined,
+  ack: { t1?: string; t3?: string; t7?: string } | undefined,
   t: Translate
 ) {
   if (review?.dispatch) {
@@ -171,7 +187,7 @@ export function reviewGateLabel(
   if (review) {
     return t('workBoard.sentinel.due', 'Due')
   }
-  return ack?.t3 || ack?.t7
+  return ack?.t1 || ack?.t3 || ack?.t7
     ? t('workBoard.sentinel.seen', 'Observed')
     : t('workBoard.sentinel.notDue', 'Not due')
 }

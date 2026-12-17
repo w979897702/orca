@@ -13,16 +13,16 @@ type DocWatchMethod =
 export type BoardChangeMethod =
   | 'mobileRelay.workBoard.update'
   | DocWatchMethod
+  | 'mobileRelay.workBoard.runDataReview'
+  | 'mobileRelay.workBoard.ackDataReview'
+  | 'mobileRelay.workBoard.runFactAudit'
+  | 'mobileRelay.workBoard.release.runPreReviewRegression'
   | 'mobileRelay.workBoard.todos.change'
   | 'mobileRelay.workBoard.stage.set'
   | 'mobileRelay.workBoard.stage.run'
   | 'mobileRelay.workBoard.autoPilot.set'
 export type BoardRequestMethod =
   | 'mobileRelay.workBoard.todos.list'
-  | 'mobileRelay.workBoard.runDataReview'
-  | 'mobileRelay.workBoard.ackDataReview'
-  | 'mobileRelay.workBoard.runFactAudit'
-  | 'mobileRelay.workBoard.release.runPreReviewRegression'
   | 'mobileRelay.workBoard.read'
   | 'mobileRelay.workBoard.pins.set'
   | 'mobileRelay.workBoard.create'

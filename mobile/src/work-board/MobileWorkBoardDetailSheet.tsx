@@ -103,19 +103,21 @@ export function MobileWorkBoardDetailSheet({
         watch={docWatch}
         action={onDocAction}
       />
-      {tree && !item.stageContext?.archived && (
-        <View style={styles.sectionBleed}>
-          <ListSection variant="insetGrouped">
-            <ListRow
-              title={t('workFirst.viewChanges', 'View changes')}
-              detail={repos.join(' · ')}
-              variant="navigation"
-              disabled={!onOpenChanges}
-              onPress={() => onOpenChanges?.(tree)}
-            />
-          </ListSection>
-        </View>
-      )}
+      {tree &&
+        (item.workflowPreset !== 'release' || repos.length > 0) &&
+        !item.stageContext?.archived && (
+          <View style={styles.sectionBleed}>
+            <ListSection variant="insetGrouped">
+              <ListRow
+                title={t('workFirst.viewChanges', 'View changes')}
+                detail={repos.join(' · ')}
+                variant="navigation"
+                disabled={!onOpenChanges}
+                onPress={() => onOpenChanges?.(tree)}
+              />
+            </ListSection>
+          </View>
+        )}
       <DetailActions
         key={item.id}
         item={item}

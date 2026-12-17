@@ -52,10 +52,13 @@ export function WorkBoardCreateDialog({
     limitError,
     links
   } = useIntakeLinks(description, setDesc, repositories.length)
-  const title = titleOverride ?? suggestion
   const workflowPreset =
     presetOverride ?? (parsed.resources.length ? parsed.workflowPreset : 'standard')
-  const crossReviewMode = reviewOverride ?? defaultCrossReviewMode(workflowPreset)
+  const release = workflowPreset === 'release' && !directory.trim()
+  const title = titleOverride ?? (release && group ? `${group} ${presets.release}` : suggestion)
+  const crossReviewMode = release
+    ? 'off'
+    : (reviewOverride ?? defaultCrossReviewMode(workflowPreset))
   return (
     <BoardDialog
       flush
@@ -150,30 +153,39 @@ export function WorkBoardCreateDialog({
               </label>
             ) : (
               <div className="grid grid-cols-3 gap-3">
-                <FieldSelect
-                  label={t('workBoard.native.deliveryScope', 'Delivery scope')}
-                  value={deliveryScope}
-                  change={changeScope}
-                  options={scopes}
-                />
+                {!release && (
+                  <FieldSelect
+                    label={t('workBoard.native.deliveryScope', 'Delivery scope')}
+                    value={deliveryScope}
+                    change={changeScope}
+                    options={scopes}
+                  />
+                )}
                 <FieldSelect
                   label={t('workBoard.native.workflowPreset', 'Workflow preset')}
                   value={workflowPreset}
                   options={presets}
                   change={setPreset}
                 />
-                <FieldSelect
-                  label={t('workBoard.native.crossReviewMode', 'Cross-review')}
-                  value={crossReviewMode}
-                  options={reviews}
-                  change={setReviewOverride}
-                />
+                {!release && (
+                  <FieldSelect
+                    label={t('workBoard.native.crossReviewMode', 'Cross-review')}
+                    value={crossReviewMode}
+                    options={reviews}
+                    change={setReviewOverride}
+                  />
+                )}
               </div>
             )}
           </fieldset>
           {!directory.trim() && (
             <>
-              <ScopeRepositories {...picker} />
+              {!release && <ScopeRepositories {...picker} />}
+              {release && !group && (
+                <p className="text-xs text-muted-foreground">
+                  {t('workBoard.versionPicker.invalid', 'Enter a version such as 2.4.0 or 240.')}
+                </p>
+              )}
               {limitError && (
                 <p role="alert" className="text-xs text-destructive">
                   {limitError}
@@ -196,7 +208,7 @@ export function WorkBoardCreateDialog({
           </Button>
           <Action
             variant="default"
-            disabled={!title.trim() || (!directory.trim() && !!limitError)}
+            disabled={!title.trim() || (release && !group) || (!directory.trim() && !!limitError)}
             run={async () => {
               const item =
                 created ??
@@ -210,19 +222,22 @@ export function WorkBoardCreateDialog({
                     ? { directDirectory: directory.trim() }
                     : {
                         group: workVersionLabel(group, versionOptions),
-                        deliveryScope,
+                        deliveryScope: release ? 'client' : deliveryScope,
                         workflowPreset,
                         crossReviewMode
                       })
                 }))
-              if (!directory.trim() && (repositories.length || parsed.resources.length)) {
+              if (
+                !directory.trim() &&
+                ((!release && repositories.length) || parsed.resources.length)
+              ) {
                 setCreated(item)
                 const current = created ? (await boardRpc('get', { id: item.id })).item : item
                 if (!current.workspaceId) {
                   await boardRpc('workspace.prepare', {
                     id: item.id,
                     ifVersion: current.version,
-                    repositories,
+                    repositories: release ? [] : repositories,
                     resources: parsed.resources
                   })
                 }

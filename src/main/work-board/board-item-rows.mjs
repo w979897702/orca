@@ -1,3 +1,4 @@
+import { parseWorkflowState } from '../../shared/work-items/workflow-delivery.ts'
 import { mapItem } from './work-item-row.mjs'
 
 const order = `ORDER BY CASE status WHEN 'todo' THEN 0 WHEN 'in_progress' THEN 1
@@ -8,14 +9,20 @@ export function boardSummaries(db) {
   return db
     .prepare(`SELECT id, identifier, title, status, priority, group_name AS groupName,
     workspace_id AS workspaceId, version, sort_order AS sortOrder, updated_at AS updatedAt,
+    CASE WHEN json_extract(workflow_stages_json, '$."$meta".workflowPreset') = 'release'
+      THEN workflow_stages_json END AS releaseStages,
     json_extract(workflow_stages_json, '$."$meta".delivery.reviewStatus') AS reviewStatus,
     json_extract(workflow_stages_json, '$."$meta".delivery.prUrls') AS prUrls,
     json_extract(workflow_stages_json, '$."$meta".delivery.risks') AS risks
     FROM work_items WHERE deleted_at IS NULL ${order}`)
     .all()
-    .map(({ reviewStatus, prUrls, risks, ...row }) => ({
+    .map(({ reviewStatus, prUrls, risks, releaseStages, ...row }) => ({
       ...row,
       summaryOnly: true,
+      ...(releaseStages && {
+        workflowPreset: 'release',
+        workflowStages: parseWorkflowState(releaseStages).workflowStages
+      }),
       deliverySummary:
         reviewStatus || prUrls || risks
           ? {

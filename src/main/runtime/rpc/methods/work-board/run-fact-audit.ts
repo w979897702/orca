@@ -1,3 +1,4 @@
+import type { ReviewWindow } from '../../../../../shared/work-items/data-review'
 import * as z from 'zod'
 import type { RpcContext } from '../../core'
 import { mobileWorkBoardItem } from '../../../../../shared/work-items/mobile-work-board'
@@ -16,7 +17,7 @@ export function runPreReviewRegression(input: { version: string }, c: RpcContext
 }
 
 export function runDataReview(
-  input: { version?: string; window?: 't3' | 't7'; workId?: string },
+  input: { version?: string; window?: ReviewWindow; workId?: string },
   c: RpcContext
 ) {
   return runInstruction('runDataReview', input, c)

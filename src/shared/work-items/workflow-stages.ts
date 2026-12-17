@@ -5,7 +5,8 @@ import {
   stageCollaboration,
   type WorkflowStageId
 } from './workflow-stage-actions'
-export { quickFixChecks, type WorkflowStageId } from './workflow-stage-actions'
+export { quickFixChecks, type WorkflowStageId }
+import { releaseInstruction, releaseStages } from './release-workflow'
 import { workStageResources } from './quick-intake'
 import {
   effectiveDeliveryScope,
@@ -39,11 +40,13 @@ export const standardTrackingTrackStages = [
 ] as const
 export const workflowStageIds = {
   standard: [...standardMainTrackStages, ...standardTrackingTrackStages],
+  release: releaseStages,
   quick_fix: ['implement', 'verify', 'review_deliver']
 } as const satisfies Record<WorkflowPreset, readonly WorkflowStageId[]>
 export const autoPilotStageIds = {
   standard: standardMainTrackStages,
-  quick_fix: workflowStageIds.quick_fix
+  quick_fix: workflowStageIds.quick_fix,
+  release: []
 }
 
 export function hasLegacyMainTrackWithoutFeatureTest(records?: WorkflowStages): boolean {
@@ -64,7 +67,7 @@ export function mainTrackStages(
     return standardMainTrackStages.filter((id) => id !== 'feature_test')
   }
 
-  return autoPilotStageIds[preset]
+  return preset === 'release' ? workflowStageIds.release : autoPilotStageIds[preset]
 }
 export function trackingTrackStages(preset: WorkflowPreset) {
   return preset === 'standard' ? standardTrackingTrackStages : ([] as const)
@@ -151,6 +154,7 @@ type AutoPilotItem = {
   autoPilotUntil?: WorkflowStageId | null
 }
 
+const isMobile = (repo: { name: string }) => repo.name.toLowerCase() === 'mobile'
 export function shouldUseMobileWorkflow(
   repositories?: { name: string }[],
   scope?: DeliveryScope,
@@ -162,9 +166,7 @@ export function shouldUseMobileWorkflow(
   if (scope !== 'custom' && startedMobileWorkflow !== undefined) {
     return startedMobileWorkflow
   }
-  return repositories?.length
-    ? repositories.some((repo) => repo.name.toLowerCase() === 'mobile')
-    : scope !== 'custom'
+  return repositories?.length ? repositories.some(isMobile) : scope !== 'custom'
 }
 
 type StageRepo = { name: string; status?: string }
@@ -222,6 +224,7 @@ export function workflowStageInstruction(
     title: string
     description: string
     crossReviewMode: CrossReviewMode
+    groupName?: string | null
     workspaceId?: string | null
   },
   stage: WorkflowStageId,
@@ -235,6 +238,9 @@ export function workflowStageInstruction(
   } | null,
   tracking?: { sourcePath?: string; error?: string; mobileWorkflow?: boolean }
 ): string {
+  if (item.workflowPreset === 'release') {
+    return releaseInstruction(item, stage)
+  }
   const scope = effectiveDeliveryScope(item.deliveryScope, workspace?.repositories)
   const mobileWorkflow = shouldUseMobileWorkflow(
     workspace?.repositories,

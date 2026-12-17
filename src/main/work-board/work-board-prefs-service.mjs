@@ -1,3 +1,4 @@
+import { reviewWindows } from '../../shared/work-items/data-review.ts'
 import { normalizeVersionKey } from '../../shared/work-items/release-calendar.ts'
 import path from 'node:path'
 import { cachedJson } from './board-file-cache.mjs'
@@ -35,7 +36,7 @@ export function workBoardPrefs(directory, workItems) {
     setDataReviewDispatch(version, window, workId, session) {
       const key = normalizeVersionKey(version)
       const { dataReviewDispatches = {}, dataReviewAcks = {} } = read()
-      if (!key || !['t3', 't7'].includes(window)) {
+      if (!key || !reviewWindows.includes(window)) {
         throw new Error('版本或观察窗口无效')
       }
       if (dataReviewAcks[key]?.[window]) {
@@ -49,7 +50,7 @@ export function workBoardPrefs(directory, workItems) {
     },
     setDataReviewAck(version, window) {
       const key = normalizeVersionKey(version)
-      if (!key || !['t3', 't7'].includes(window)) {
+      if (!key || !reviewWindows.includes(window)) {
         throw new Error('版本或观察窗口无效')
       }
       const { dataReviewAcks = {}, dataReviewDispatches = {} } = read()

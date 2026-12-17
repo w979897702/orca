@@ -1,5 +1,14 @@
 import { parseWorkflowState } from '../../shared/work-items/workflow-delivery.ts'
 
+// 旧库的 CHECK 只允许两种预设。扩展预设写入既有阶段元数据，旧客户端按日常小改读取。
+export function storedPreset(preset) {
+  return preset === 'release' ? 'quick_fix' : preset
+}
+
+export function rowPreset(row, meta = JSON.parse(row.workflow_stages_json).$meta) {
+  return meta?.workflowPreset === 'release' ? 'release' : row.workflow_preset
+}
+
 export function mapItem(row, threadIds = [], workspaceBinding = 'none') {
   if (!row) {
     return null

@@ -1,3 +1,4 @@
+import { releaseProgress } from '../../../src/shared/work-items/release-workflow'
 import { workFinishBlockers } from '../../../src/shared/work-items/work-finish-blockers'
 import { pendingTodoIds } from '../../../src/shared/work-items/mobile-work-board'
 import { PlayIcon } from '../ui/icons/icon-set'
@@ -189,12 +190,14 @@ export function MobileWorkBoardWorkflow({
           <>
             <View style={styles.trackHeading}>
               <Text style={[styles.deliveryLabel, styles.flex]}>
-                {preset === 'standard'
-                  ? t('workBoard.stages.feature', 'Feature')
-                  : t('workBoard.stages.label', 'Workflow stages')}{' '}
-                · {stages.length}
+                {preset === 'release'
+                  ? t('workBoard.native.presetRelease', 'Release management')
+                  : preset === 'standard'
+                    ? t('workBoard.stages.feature', 'Feature')
+                    : t('workBoard.stages.label', 'Workflow stages')}{' '}
+                · {preset === 'release' ? releaseProgress(item.workflowStages) : stages.length}
               </Text>
-              {shortcut(stages)}
+              {preset !== 'release' && shortcut(stages)}
             </View>
             {strip(stages)}
             {preset === 'standard' && (

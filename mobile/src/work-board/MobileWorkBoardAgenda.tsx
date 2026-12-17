@@ -1,7 +1,9 @@
-import { gateLabel, reviewGateLabel } from '../../../src/shared/work-items/release-readiness'
+import { releaseProgress } from '../../../src/shared/work-items/release-workflow'
+import { workStageLabels } from './work-board-workflow'
 import type { DailyBrief } from '../../../src/shared/work-items/daily-brief'
-import { daysSinceRelease } from '../../../src/shared/work-items/data-review'
-import { useState, useRef, useEffect } from 'react'
+import { daysSinceRelease, reviewWindows } from '../../../src/shared/work-items/data-review'
+import { useState } from 'react'
+import { useAgendaAction } from './use-agenda-action'
 import { Text, View } from 'react-native'
 import { MobileWorkBoardMonthGrid } from './MobileWorkBoardMonthGrid'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
@@ -61,91 +63,57 @@ export function MobileWorkBoardAgenda({
   const [month, setMonth] = useState(today.slice(0, 7)),
     [list, setList] = useState(false),
     [selection, select] = useState<ReleaseCalendarEvent | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const request = useRef<symbol | null>(null)
-  useEffect(
-    () => () => {
-      request.current = null
-    },
-    []
-  )
-  function actionButton(
-    label: string,
-    action?: (current: () => boolean) => Promise<void>,
-    active = false
-  ) {
-    return (
-      <Button
-        size="sm"
-        variant={active ? 'primary' : 'secondary'}
-        label={label}
-        disabled={!action || busy}
-        onPress={async () => {
-          if (!action || request.current) {
-            return
-          }
-          const token = Symbol()
-          request.current = token
-          const current = () => request.current === token
-          setBusy(true)
-          setError('')
-          try {
-            await action(current)
-          } catch (cause) {
-            if (current()) {
-              setError(cause instanceof Error ? cause.message : String(cause))
-            }
-          } finally {
-            if (current()) {
-              request.current = null
-              setBusy(false)
-            }
-          }
-        }}
-      />
-    )
-  }
+  const { actionButton, error } = useAgendaAction()
   function versionActions(version: string, releaseDate?: string) {
     const key = normalizeVersionKey(version) ?? ''
     const row = brief.versions.find((v) => v.version === key)
-    const review =
-      dataReviews.find((r) => r.version === key && r.dispatch) ??
-      dataReviews.find((r) => r.version === key)
     const released = daysSinceRelease(releaseDate, today) >= 1
+    const stages = workStageLabels(t, 'release')
+    const release = row?.release
+    const heading = `${t('workBoard.native.presetRelease', 'Release management')} · ${releaseProgress(release?.workflowStages)}`
     return (
       <View style={s.actionInsets}>
+        {release ? (
+          actionButton(`${heading} · ${release.identifier}`, async () =>
+            open(release.id, 'details')
+          )
+        ) : (
+          <Text style={s.deliveryLabel}>{heading}</Text>
+        )}
         {actionButton(
-          t('workBoard.calendar.runFactAudit', 'FACT audit') + ' · ' + gateLabel(row?.fact, t),
-          row?.fact
-            ? async () => open(row.fact!.id)
-            : onRunFactAudit && ((current) => onRunFactAudit(version, current, close)),
+          stages.fact_audit,
+          onRunFactAudit && ((current) => onRunFactAudit(version, current, close)),
           !released
         )}
         {actionButton(
-          t('workBoard.calendar.preReviewRegression', 'Pre-submission regression') +
-            ' · ' +
-            gateLabel(row?.regression, t),
-          row?.regression
-            ? async () => open(row.regression!.id)
-            : onRunPreReviewRegression &&
-                ((current) => onRunPreReviewRegression(version, current, close))
+          stages.pre_review_regression,
+          onRunPreReviewRegression &&
+            ((current) => onRunPreReviewRegression(version, current, close))
         )}
-        {actionButton(
-          (review?.dispatch
-            ? t('workBoard.calendar.viewReview', 'View review')
-            : t('workBoard.calendar.dataReview', 'Data review')) +
-            ' · ' +
-            reviewGateLabel(review, brief.dataReviewAcks[key], t),
-          onRunDataReview &&
-            ((current) => onRunDataReview(version, current, close, review?.window)),
-          released
-        )}
-        {review?.dispatch &&
-          actionButton(
-            t('workBoard.calendar.observed', 'Mark observed'),
-            onAckDataReview && (() => onAckDataReview(review.label, review.window))
-          )}
+        {reviewWindows.map((window) => {
+          const review = dataReviews.find((r) => r.version === key && r.window === window)
+          const observed = brief.dataReviewAcks[key]?.[window]
+          const label = stages[`data_review_${window}`]
+          return (
+            <View key={window} style={s.formChips}>
+              {actionButton(
+                observed ? label + ' · ' + t('workBoard.sentinel.seen', 'Observed') : label,
+                onRunDataReview && ((current) => onRunDataReview(version, current, close, window)),
+                !!review && !review.dispatch
+              )}
+              {review &&
+                actionButton(
+                  t('workBoard.calendar.observed', 'Mark observed'),
+                  onAckDataReview && (() => onAckDataReview(version, window))
+                )}
+            </View>
+          )
+        })}
+        {row?.legacy.map((work) => (
+          <View key={work.id}>
+            {actionButton(work.title, async () => open(work.id, 'details'))}
+          </View>
+        ))}
       </View>
     )
   }
@@ -239,8 +207,10 @@ export function MobileWorkBoardAgenda({
                           v.dispatch
                             ? t('workBoard.calendar.viewReview', 'View review')
                             : t('workBoard.calendar.startReview', 'Start review'),
-                          onRunDataReview &&
-                            ((current) => onRunDataReview(v.label, current, close, v.window)),
+                          v.dispatch
+                            ? async () => open(v.dispatch!.workId)
+                            : onRunDataReview &&
+                                ((current) => onRunDataReview(v.label, current, close, v.window)),
                           true
                         )}
                         {actionButton(

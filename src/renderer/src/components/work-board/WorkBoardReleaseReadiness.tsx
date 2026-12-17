@@ -6,23 +6,14 @@ import {
   type WorkPrStatus,
   type WorkPrStatuses
 } from '../../../../shared/work-items/pr-status'
-import {
-  boardVersions,
-  gateLabel,
-  reviewGateLabel,
-  type BoardVersion
-} from '../../../../shared/work-items/release-readiness'
-import type { ReviewWindow } from '../../../../shared/work-items/data-review'
-import type { DailyBrief } from '../../../../shared/work-items/daily-brief'
-import { daysSinceRelease } from '../../../../shared/work-items/data-review'
-import { BarChart3, ListChecks, ExternalLink, Pencil, ShieldCheck } from 'lucide-react'
+import { boardVersions, type BoardVersion } from '../../../../shared/work-items/release-readiness'
+import { ExternalLink, Pencil } from 'lucide-react'
+import { ReleaseWorkActions, type ReleaseActions } from './ReleaseWorkActions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { ReleaseFilters, useReleaseFilters } from './ReleaseFilters'
-import { releaseCalendarDay } from '../../../../shared/work-items/release-calendar'
 import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
-import { Action } from './work-board-actions'
 import { reviewStatuses } from './WorkBoardDeliveryTab'
 import { useBoardLabels } from './work-board-labels'
 import { boardRpc, type Item } from './work-board-rpc'
@@ -87,29 +78,17 @@ export function WorkBoardReleaseReadiness({
   runDataReview,
   runFactAudit,
   runPreReviewRegression
-}: {
-  row: BoardVersion<Item>
+}: ReleaseActions & {
   prs: WorkPrStatuses
-  dataReviewAcks: DailyBrief['dataReviewAcks']
-  dataReviews: DailyBrief['dataReviews']
-  ackDataReview: (version: string, window: ReviewWindow) => Promise<void>
-  runDataReview: (version: string, window?: ReviewWindow) => Promise<void>
-  runFactAudit: (version: string) => Promise<void>
-  runPreReviewRegression: (version: string) => Promise<void>
   viewVersion: () => void
   editing: boolean
   toggleEdit: () => void
   editor: React.ReactNode
   openPr: (item: Item, url: string, external: boolean) => void
-  openWork: (id: string) => void
 }) {
   const t = useTranslate()
   const { row, error } = useReleaseDetails(summary)
   const { statuses } = useBoardLabels()
-  const isPostRelease = daysSinceRelease(row.entry?.releaseDate, releaseCalendarDay()) >= 1
-  const review =
-    dataReviews.find((v) => v.version === row.version && v.dispatch) ??
-    dataReviews.find((v) => v.version === row.version)
   function prLabel(pr?: WorkPrStatus) {
     if (!pr || pr.error) {
       return '—'
@@ -142,44 +121,6 @@ export function WorkBoardReleaseReadiness({
           {t('workBoard.calendar.readinessTitle', 'Release readiness overview')}
         </h5>
         <div className="flex flex-wrap gap-1">
-          <Action
-            size="xs"
-            variant={isPostRelease ? 'outline' : 'default'}
-            run={async () =>
-              row.fact ? openWork(row.fact.id) : runFactAudit(row.label || row.version)
-            }
-          >
-            <ShieldCheck />
-            {t('workBoard.calendar.runFactAudit', 'Version FACT audit')} · {gateLabel(row.fact, t)}
-          </Action>
-          <Action
-            size="xs"
-            run={async () =>
-              row.regression
-                ? openWork(row.regression.id)
-                : runPreReviewRegression(row.label || row.version)
-            }
-          >
-            <ListChecks />
-            {t('workBoard.calendar.preReviewRegression', 'Pre-submission regression')} ·{' '}
-            {gateLabel(row.regression, t)}
-          </Action>
-          <Action
-            size="xs"
-            variant={isPostRelease ? 'default' : 'outline'}
-            run={() => runDataReview(row.label || row.version, review?.window)}
-          >
-            <BarChart3 />
-            {review?.dispatch
-              ? t('workBoard.calendar.viewReview', 'View review')
-              : t('workBoard.calendar.dataReview', 'Post-release data review')}{' '}
-            · {reviewGateLabel(review, dataReviewAcks[row.version], t)}
-          </Action>
-          {review?.dispatch && (
-            <Action size="xs" run={() => ackDataReview(review.label, review.window)}>
-              {t('workBoard.calendar.observed', 'Mark observed')}
-            </Action>
-          )}
           <Button size="xs" variant="outline" onClick={viewVersion}>
             {t('workBoard.calendar.view', 'View in cockpit')}
           </Button>
@@ -189,6 +130,18 @@ export function WorkBoardReleaseReadiness({
           </Button>
         </div>
       </header>
+      <ReleaseWorkActions
+        {...{
+          row,
+          openWork,
+          runDataReview,
+          runFactAudit,
+          runPreReviewRegression,
+          dataReviews,
+          dataReviewAcks,
+          ackDataReview
+        }}
+      />
       {editor}
       {error && (
         <p role="alert" className="text-xs text-destructive">

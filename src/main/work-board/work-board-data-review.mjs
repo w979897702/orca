@@ -1,18 +1,15 @@
 import {
   prepareFactAudit,
   preparePreReviewRegression,
-  regressionSuffix
+  releaseScope
 } from './work-board-fact-audit.mjs'
 import {
   normalizeVersionKey,
-  releaseCalendarDay,
-  releaseVersionLabel
+  releaseCalendarDay
 } from '../../shared/work-items/release-calendar.ts'
-import {
-  DATA_REVIEW_TITLE_SUFFIX,
-  daysSinceRelease,
-  pendingDataReviews
-} from '../../shared/work-items/data-review.ts'
+import { daysSinceRelease, reviewWindowForDay } from '../../shared/work-items/data-review.ts'
+
+import { workflowStageInstruction } from '../../shared/work-items/workflow-stages.ts'
 
 const skill =
   '先读取并遵循 release-data-review Skill，按需联动 analysis-skill、query-skill 和 omini-ab。'
@@ -42,66 +39,11 @@ function context(calendar, version, today, window) {
   ].join('\n')
 }
 
-export function prepareVersionDataReview(
-  { workItems, calendar, store },
-  { version, window, today = releaseCalendarDay() },
-  actor
-) {
-  const key = normalizeVersionKey(version)
-  const label = releaseVersionLabel(version)
-  if (!key || !label) {
-    throw new Error('请输入有效版本号')
-  }
-  const related = workItems
-    .getSnapshot()
-    .items.filter(
-      (item) => item.status !== 'canceled' && normalizeVersionKey(item.groupName ?? '') === key
-    )
-  let review = related.find((item) => {
-    if (
-      item.title !== item.groupName + DATA_REVIEW_TITLE_SUFFIX ||
-      item.workflowPreset !== 'quick_fix'
-    ) {
-      return false
-    }
-    if (!item.workspaceId) {
-      return true
-    }
-    const workspace = store.getWorkspace(item.workspaceId)
-    return (
-      item.workspaceBinding === 'exclusive' &&
-      workspace?.branchName &&
-      !workspace.repositories.length
-    )
-  })
-  if (!review) {
-    review = workItems.createItem(
-      {
-        title: label + DATA_REVIEW_TITLE_SUFFIX,
-        groupName: label,
-        workflowPreset: 'quick_fix',
-        status: 'in_progress'
-      },
-      actor
-    )
-  } else if (review.status !== 'in_progress') {
-    review = workItems.updateItem(
-      review.id,
-      { status: 'in_progress', ifVersion: review.version },
-      actor
-    )
-  }
-  const works = related.filter(
-    (item) =>
-      item.id !== review.id &&
-      item.title !== item.groupName + regressionSuffix &&
-      item.title !== `${item.groupName} 版本 Fact 核对`
-  )
+function prepareVersionDataReview(calendar, { label, works }, window, today) {
   return {
-    workId: review.id,
     instruction: [
       skill,
-      context(calendar, version, today, window),
+      context(calendar, label, today, window),
       '使用 release 模式，先按端输出核心指标基线，再逐项分析本版本需求的功能数据表现与归因。列出证据、观察局限和下一步动作。',
       '本版本需求与交付摘要：',
       JSON.stringify(works.map(summarize), null, 2)
@@ -127,15 +69,13 @@ export function prepareWorkDataReview(
 
 export function workBoardReviewActions({ workItems, store, calendar, prefs }) {
   const pending = new Map()
-  async function send(identity, workId, instruction, dispatch, confirm) {
-    const key = JSON.stringify(identity)
+  async function send(workId, stage, instruction, dispatch, confirm) {
+    const key = JSON.stringify([workId, stage])
     if (pending.has(key)) {
       return pending.get(key)
     }
     const result = dispatch(workId, instruction).then((session) => {
-      if (confirm) {
-        confirm(session)
-      }
+      confirm?.(session)
       return { workId, session }
     })
     pending.set(key, result)
@@ -145,56 +85,95 @@ export function workBoardReviewActions({ workItems, store, calendar, prefs }) {
       pending.delete(key)
     }
   }
+
+  function runRelease(input, stage, actor, dispatch, window) {
+    const scope = releaseScope(workItems, input.version, input.target, stage)
+    const { key, label, release } = scope
+    if (window && !input.target) {
+      const prior = prefs.getBoardPreferences().dataReviewDispatches[key]?.[window]
+      // 历史分散 Work、已取消或已删除的总控不参与新投递。
+      if (
+        prior &&
+        release?.id === prior.workId &&
+        release.orcaCoordinator === `orca:chat:${prior.session?.sessionId}` &&
+        ['in_progress', 'done'].includes(release.workflowStages[stage]?.status)
+      ) {
+        return { workId: release.id, session: prior.session }
+      }
+    }
+    const { instruction } = window
+      ? prepareVersionDataReview(calendar, scope, window, input.today)
+      : stage === 'fact_audit'
+        ? prepareFactAudit(store, scope)
+        : preparePreReviewRegression(store, scope)
+    let item = release
+    if (!item) {
+      item = workItems.createItem(
+        {
+          title: `${label} 版本总控`,
+          groupName: label,
+          workflowPreset: 'release',
+          status: 'in_progress'
+        },
+        actor
+      )
+    } else if (item.status !== 'in_progress') {
+      item = workItems.updateItem(
+        item.id,
+        { status: 'in_progress', ifVersion: item.version },
+        actor
+      )
+    }
+    const previous = item.workflowStages[stage]?.updatedAt ?? null
+    return send(
+      item.id,
+      stage,
+      [workflowStageInstruction(item, stage), instruction].join('\n\n'),
+      dispatch,
+      (session) => {
+        // 回执到达前，主控可能已经完成阶段。保留期间产生的新状态。
+        const current = workItems.getItem(item.id).item
+        if (
+          current.workflowPreset !== 'release' ||
+          ['done', 'canceled'].includes(current.status) ||
+          normalizeVersionKey(current.groupName ?? '') !== key
+        ) {
+          return
+        }
+        if ((current.workflowStages[stage]?.updatedAt ?? null) === previous) {
+          workItems.setStage(item.id, {
+            stage,
+            status: 'in_progress',
+            incrementRunCount: true,
+            ifStageUpdatedAt: previous
+          })
+        }
+        if (window) {
+          prefs.setDataReviewDispatch(label, window, item.id, session)
+        }
+      }
+    )
+  }
   return {
     async runDataReview(input, actor, dispatch) {
       const today = input.today ?? releaseCalendarDay()
-      const { dataReviewAcks, dataReviewDispatches } = prefs.getBoardPreferences()
-      const key = input.version && normalizeVersionKey(input.version)
-      const window =
-        input.version &&
-        (input.window ??
-          pendingDataReviews(
-            calendar.get().versions,
-            dataReviewAcks,
-            today,
-            dataReviewDispatches
-          ).find((v) => v.version === normalizeVersionKey(input.version))?.window)
-      if (key && window) {
-        const prior = dataReviewDispatches[key]?.[window]
-        if (prior) {
-          workItems.getItem(prior.workId)
-          return { workId: prior.workId, session: prior.session }
-        }
-        if (dataReviewAcks[key]?.[window]) {
-          throw new Error('本次观察已确认，请刷新任务中心')
-        }
+      if (input.workId) {
+        const { workId, instruction } = prepareWorkDataReview(
+          { workItems, calendar },
+          { ...input, today }
+        )
+        return send(workId, 'work', instruction, dispatch)
       }
-      const { workId, instruction } = input.workId
-        ? prepareWorkDataReview({ workItems, calendar }, { ...input, today })
-        : prepareVersionDataReview(
-            { workItems, calendar, store },
-            { ...input, today, window },
-            actor
-          )
-      return send(
-        ['review', workId, window],
-        workId,
-        instruction,
-        dispatch,
-        window && ((session) => prefs.setDataReviewDispatch(input.version, window, workId, session))
-      )
+      const key = normalizeVersionKey(input.version)
+      const entry = calendar.get().versions.find((v) => v.version === key)
+      const window = input.window ?? reviewWindowForDay(daysSinceRelease(entry?.releaseDate, today))
+      return runRelease({ ...input, today }, `data_review_${window}`, actor, dispatch, window)
     },
-    async runPreReviewRegression({ version }, actor, dispatch) {
-      const { workId, instruction } = preparePreReviewRegression(
-        { workItems, store },
-        version,
-        actor
-      )
-      return send(['regression', workId], workId, instruction, dispatch)
+    async runPreReviewRegression(input, actor, dispatch) {
+      return runRelease(input, 'pre_review_regression', actor, dispatch)
     },
-    async runFactAudit({ version }, actor, dispatch) {
-      const { workId, instruction } = prepareFactAudit({ workItems, store }, version, actor)
-      return send(['audit', workId], workId, instruction, dispatch)
+    async runFactAudit(input, actor, dispatch) {
+      return runRelease(input, 'fact_audit', actor, dispatch)
     }
   }
 }

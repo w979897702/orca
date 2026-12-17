@@ -2,10 +2,9 @@ import { recordUsage } from '../work-board/record-usage'
 import { defineMethod } from '../../core'
 import { workBoardCall } from './host-work-board'
 import {
-  PreReviewRegressionRun,
+  ReleaseActionRun,
   DataReviewRun,
-  DataReviewAck,
-  ReleaseCalendarVersion
+  DataReviewAck
 } from '../../../../../shared/work-items/work-board-params'
 export const WORK_BOARD_REVIEW_METHODS = [
   defineMethod({
@@ -32,7 +31,7 @@ export const WORK_BOARD_REVIEW_METHODS = [
     name: 'workBoard.release.runPreReviewRegression',
     permission: 'workspace',
     share: 'not-shared',
-    params: PreReviewRegressionRun,
+    params: ReleaseActionRun,
     handler: recordUsage(
       'desktop',
       () => 'regression',
@@ -43,7 +42,7 @@ export const WORK_BOARD_REVIEW_METHODS = [
     name: 'workBoard.runFactAudit',
     permission: 'workspace',
     share: 'not-shared',
-    params: ReleaseCalendarVersion,
+    params: ReleaseActionRun,
     handler: recordUsage(
       'desktop',
       () => 'fact',
@@ -79,7 +78,7 @@ export const MOBILE_WORK_BOARD_REVIEW_METHODS = [
     name: 'mobileRelay.workBoard.release.runPreReviewRegression',
     permission: 'workspace',
     share: 'not-shared',
-    params: PreReviewRegressionRun,
+    params: ReleaseActionRun,
     handler: recordUsage(
       'mobile',
       () => 'regression',
@@ -90,7 +89,7 @@ export const MOBILE_WORK_BOARD_REVIEW_METHODS = [
     name: 'mobileRelay.workBoard.runFactAudit',
     permission: 'workspace',
     share: 'not-shared',
-    params: ReleaseCalendarVersion,
+    params: ReleaseActionRun,
     handler: recordUsage(
       'mobile',
       () => 'fact',

@@ -45,6 +45,14 @@ export function buildDailyBrief({
     today,
     dataReviewDispatches
   )
+  for (const review of dataReviews) {
+    if (
+      review.dispatch &&
+      !docItems.some((i) => i.id === review.dispatch?.workId && i.status !== 'canceled')
+    ) {
+      delete review.dispatch
+    }
+  }
   const versions = boardVersions(docItems, calendar?.versions ?? [])
   const urgentVersions = versions
     .flatMap((row) => {

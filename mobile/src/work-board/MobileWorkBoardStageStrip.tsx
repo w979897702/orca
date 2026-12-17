@@ -31,58 +31,65 @@ export function MobileWorkBoardStageStrip({
     done: [Check, colors.successText, t('workBoard.status.done', 'Done')],
     skipped: [CircleMinus, colors.mutedForeground, t('workBoard.stages.skipped', 'Skipped')]
   } as const
-  return (
+  const release = item.workflowPreset === 'release'
+  const chips = ids.map((id, index) => {
+    const status = item.workflowStages?.[id]?.status ?? 'idle'
+    const [Icon, stateColor, statusName] = states[status]
+    const selected = selectedStage === id
+    const color = selected
+      ? colors.brandForeground
+      : status === 'idle'
+        ? colors.foreground
+        : stateColor
+    return (
+      <Pressable
+        key={id}
+        accessibilityRole="button"
+        disabled={busy}
+        accessibilityState={{ disabled: busy, expanded: selectedStage === id }}
+        accessibilityLabel={`${index + 1}. ${names[id]} · ${statusName}`}
+        style={styles.stageTouch}
+        onPress={() => {
+          if (selectedStage !== id) {
+            usage('panel')
+          }
+          toggle(id)
+        }}
+      >
+        <View
+          style={[
+            styles.stageChip,
+            status === 'done' && styles.doneStage,
+            status === 'in_progress' && styles.currentStage,
+            selected && styles.selectedStage
+          ]}
+        >
+          {status === 'idle' || (release && status !== 'done') ? (
+            <Text style={[styles.summaryLine, { color }]}>{index + 1}</Text>
+          ) : (
+            <Icon size={13} color={color} />
+          )}
+          <Text
+            style={[styles.summaryLine, { color }, status === 'skipped' && styles.skippedStage]}
+          >
+            {names[id]}
+          </Text>
+          {release && status === 'in_progress' && (
+            <Text style={[styles.summaryLine, { color }]}>{statusName}</Text>
+          )}
+        </View>
+      </Pressable>
+    )
+  })
+  return release ? (
+    <View style={styles.formChips}>{chips}</View>
+  ) : (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.stageStrip}
     >
-      {ids.map((id, index) => {
-        const status = item.workflowStages?.[id]?.status ?? 'idle'
-        const [Icon, stateColor, statusName] = states[status]
-        const selected = selectedStage === id
-        const color = selected
-          ? colors.brandForeground
-          : status === 'idle'
-            ? colors.foreground
-            : stateColor
-        return (
-          <Pressable
-            key={id}
-            accessibilityRole="button"
-            disabled={busy}
-            accessibilityState={{ disabled: busy, expanded: selectedStage === id }}
-            accessibilityLabel={`${index + 1}. ${names[id]} · ${statusName}`}
-            style={styles.stageTouch}
-            onPress={() => {
-              if (selectedStage !== id) {
-                usage('panel')
-              }
-              toggle(id)
-            }}
-          >
-            <View
-              style={[
-                styles.stageChip,
-                status === 'done' && styles.doneStage,
-                status === 'in_progress' && styles.currentStage,
-                selected && styles.selectedStage
-              ]}
-            >
-              {status === 'idle' ? (
-                <Text style={[styles.summaryLine, { color }]}>{index + 1}</Text>
-              ) : (
-                <Icon size={13} color={color} />
-              )}
-              <Text
-                style={[styles.summaryLine, { color }, status === 'skipped' && styles.skippedStage]}
-              >
-                {names[id]}
-              </Text>
-            </View>
-          </Pressable>
-        )
-      })}
+      {chips}
     </ScrollView>
   )
 }

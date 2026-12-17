@@ -6,69 +6,44 @@ import { quotePosixShellUnlessPlain } from '../../shared/shell/launch/shell-argu
 import { normalizeGitRemoteUrl } from '../../shared/git/remotes/git-remote-identity.ts'
 import { parseGitHubPrUrl } from '../../shared/work-items/pr-status.ts'
 import { isWorkspaceDirectory } from './workspace-directory.mjs'
-import { isPostReleaseDataReviewWork } from '../../shared/work-items/data-review.ts'
+import { legacyReleaseAction } from '../../shared/work-items/release-readiness.ts'
 
-const auditSuffix = ' 版本 Fact 核对'
-export const regressionSuffix = ' 版本提审前回归'
-
-function prepareVersionScope({ workItems, store }, version, actor, suffix) {
+export function releaseScope(workItems, version, target, stage) {
   const key = normalizeVersionKey(version)
   const label = releaseVersionLabel(version)
   if (!key || !label) {
     throw new Error('请输入版本号，例如 215 或 2.1.5')
-  }
-  const mobile = store.listRepositories().find((repo) => repo.name.toLowerCase() === 'mobile')
-  if (!mobile || !isWorkspaceDirectory(mobile.sourcePath)) {
-    throw new Error('未在仓库配置中找到本地 mobile 仓库，请先在仓库页登记')
   }
   const related = workItems
     .getSnapshot()
     .items.filter(
       (item) => item.status !== 'canceled' && normalizeVersionKey(item.groupName ?? '') === key
     )
-  let audit = related.find((item) => {
-    if (item.title !== item.groupName + suffix || item.workflowPreset !== 'quick_fix') {
-      return false
-    }
-    if (!item.workspaceId) {
-      return true
-    }
-    const workspace = store.getWorkspace(item.workspaceId)
-    return (
-      item.workspaceBinding === 'exclusive' &&
-      workspace?.branchName &&
-      !workspace.repositories.length
-    )
-  })
-  if (!audit) {
-    audit = workItems.createItem(
-      {
-        title: label + suffix,
-        groupName: label,
-        workflowPreset: 'quick_fix',
-        status: 'in_progress'
-      },
-      actor
-    )
-  } else if (audit.status !== 'in_progress') {
-    audit = workItems.updateItem(
-      audit.id,
-      { status: 'in_progress', ifVersion: audit.version },
-      actor
-    )
+  const release = related.find((item) => item.workflowPreset === 'release')
+  if (
+    target &&
+    (release?.id !== target.id ||
+      release.status === 'done' ||
+      (release.workflowStages[stage]?.updatedAt ?? null) !== target.ifStageUpdatedAt)
+  ) {
+    throw new Error('版本总控或阶段状态已变化，请刷新后重试')
   }
+  const works = related.filter(
+    (item) => item.workflowPreset !== 'release' && !legacyReleaseAction(item.title)
+  )
+  return { key, label, works, release }
+}
 
+function prepareVersionScope(store, { label, works }, regression) {
+  const mobile = store.listRepositories().find((repo) => repo.name.toLowerCase() === 'mobile')
+  if (!mobile || !isWorkspaceDirectory(mobile.sourcePath)) {
+    return '未登记可用的本地 mobile 源仓。按 Skill 先确认只读版本来源，无法核实的范围标为受阻，不要代报通过。'
+  }
   const mobileRemote = normalizeGitRemoteUrl(mobile.remoteUrl ?? '')
     ?.toLowerCase()
     .replace(/^ssh\.github\.com\//, 'github.com/')
   const branches = new Set()
   const prs = new Set()
-  const works = related.filter(
-    (item) =>
-      item.id !== audit.id &&
-      (suffix !== regressionSuffix ||
-        (!isPostReleaseDataReviewWork(item) && item.title !== item.groupName + regressionSuffix))
-  )
   for (const work of works) {
     const workspace = work.workspaceId && store.getWorkspace(work.workspaceId)
     for (const repo of workspace?.repositories ?? []) {
@@ -82,7 +57,7 @@ function prepareVersionScope({ workItems, store }, version, actor, suffix) {
       }
     }
     for (const pr of work.deliverySummary?.prUrls ?? []) {
-      if (suffix === regressionSuffix) {
+      if (regression) {
         const target = parseGitHubPrUrl(pr)
         if (!target || mobileRemote !== `github.com/${target.owner}/${target.repo}`.toLowerCase()) {
           continue
@@ -101,18 +76,13 @@ function prepareVersionScope({ workItems, store }, version, actor, suffix) {
   const command = `python3 ~/.agents/skills/mobile-fact-audit/scripts/collect_fact_scope.py ${args
     .map(quotePosixShellUnlessPlain)
     .join(' ')}`
-  return { workId: audit.id, command, label, works }
+  return command
 }
 
-export function preparePreReviewRegression(services, version, actor) {
-  const { workId, label, command, works } = prepareVersionScope(
-    services,
-    version,
-    actor,
-    regressionSuffix
-  )
+export function preparePreReviewRegression(store, scope) {
+  const { label, works } = scope
+  const command = prepareVersionScope(store, scope, true)
   return {
-    workId,
     instruction: [
       `先读取并遵循 release-pre-review-regression Skill，为 ${label} 做提审前回归。运行以下命令汇聚本版本改动，核对 release/feature 分支及尚未合入的 Work 分支与 PR。`,
       command,
@@ -135,15 +105,15 @@ export function preparePreReviewRegression(services, version, actor) {
   }
 }
 
-export function prepareFactAudit(services, version, actor) {
-  const { workId, command, label } = prepareVersionScope(services, version, actor, auditSuffix)
+export function prepareFactAudit(store, scope) {
+  const { label } = scope
+  const command = prepareVersionScope(store, scope, false)
   return {
-    workId,
     instruction: [
       `按 mobile-fact-audit Skill 对 ${label} 执行 release 模式版本级 FACT 核对，检查对应 release/* 和 feature/* 分支。`,
       command,
       '以预检结果为范围，按专题并行核对 Android↔iOS、Android→FACT、iOS→FACT、FACT→代码，并检查 docs/releases/ 版本记录。',
-      '在当前体检 Work 输出分层体检表，分别列出文档缺口、双端实现差异和已一致项。本次只读核对，等待用户确认后再派工修复。'
+      '在当前版本总控 Work 输出分层体检表，分别列出文档缺口、双端实现差异和已一致项。本次只读核对，等待用户确认后再派工修复。'
     ].join('\n\n')
   }
 }

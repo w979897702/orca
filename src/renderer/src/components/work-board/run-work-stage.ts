@@ -2,6 +2,7 @@ import { boardRpc, type Item } from './work-board-rpc'
 import { loadWorkChatSender, workSessionKey } from './work-board-session'
 import type { Translate } from '@/i18n/use-translate'
 import type { StagePanelContext } from './WorkBoardStagePanel'
+import { releaseStageRequest } from '../../../../shared/work-items/release-workflow'
 import type { WorkflowStageId } from '../../../../shared/work-items/workflow-stages'
 export async function runWorkStage(
   item: Item,
@@ -10,6 +11,12 @@ export async function runWorkStage(
   selectChat: StagePanelContext['selectChat'],
   refresh: () => Promise<void>
 ) {
+  if (item.workflowPreset === 'release') {
+    const { method, params } = releaseStageRequest(item, stage)
+    const { session } = await boardRpc(method, params)
+    selectChat(workSessionKey(session))
+    return session
+  }
   let context = await boardRpc('get', { id: item.id })
   const bound = context.item.orcaSessions?.find(
     (s) => workSessionKey(s) === context.item.orcaCoordinator

@@ -61,8 +61,10 @@ export function WorkBoardStageStrip({
   const tracking = trackingTrackStages(item.workflowPreset)
   const standard = item.workflowPreset === 'standard'
   const skipped = isTrackingTrackSkipped(item.workflowStages)
-  const [featureOpen, setFeatureOpen] = useState(() =>
-    stages.some((id) => item.workflowStages[id]?.status === 'in_progress')
+  const [featureOpen, setFeatureOpen] = useState(
+    () =>
+      item.workflowPreset === 'release' ||
+      stages.some((id) => item.workflowStages[id]?.status === 'in_progress')
   )
   const [trackingOpen, setTrackingOpen] = useState(false)
   const strip = useRef<HTMLDivElement>(null)
@@ -273,7 +275,7 @@ export function WorkBoardStageStrip({
                   </span>
                 </Button>
               )}
-              {!isTracking && (
+              {!isTracking && item.workflowPreset !== 'release' && (
                 <Select
                   disabled={disabled}
                   value={item.autoPilotUntil ?? 'off'}

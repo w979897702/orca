@@ -197,11 +197,22 @@ export const mobileWorkBoardSnapshot = lazyZodSchema(() =>
     dataReviewDispatches: z
       .record(
         z.string(),
-        z.object({ t3: dispatchRecord.optional(), t7: dispatchRecord.optional() })
+        z.object({
+          t1: dispatchRecord.optional(),
+          t3: dispatchRecord.optional(),
+          t7: dispatchRecord.optional()
+        })
       )
       .optional(),
     dataReviewAcks: z
-      .record(z.string(), z.object({ t3: z.string().optional(), t7: z.string().optional() }))
+      .record(
+        z.string(),
+        z.object({
+          t1: z.string().optional(),
+          t3: z.string().optional(),
+          t7: z.string().optional()
+        })
+      )
       .optional(),
     pinnedWorkIds: z.array(z.string()).optional(),
     items: z.array(mobileWorkBoardItem),

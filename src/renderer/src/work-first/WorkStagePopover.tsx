@@ -43,6 +43,8 @@ export function WorkStagePopover({
       ? []
       : trackingTrackStages(workflowPreset)
   const dual = tracking.length > 0
+  const release = workflowPreset === 'release'
+  const rows = release ? main : tracking
   const last = main.at(-1)
   // 顶栏可能指向最近启动的埋点阶段，功能区始终操作主轨。
   const current =
@@ -66,19 +68,36 @@ export function WorkStagePopover({
       </h3>
     )
   }
-  const align = dual ? 'min-w-0 justify-start' : undefined
+  const align = dual || release ? 'min-w-0 justify-start' : undefined
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent data-work-popup="" align="end" tone="menu" className={dual ? 'w-72' : 'w-64'}>
+      <PopoverContent
+        data-work-popup=""
+        align="end"
+        tone="menu"
+        onInteractOutside={(event) => {
+          // 重置确认框通过 Portal 挂载，确认后仍留在当前阶段列表。
+          if (
+            release &&
+            event.target instanceof Element &&
+            event.target.closest('[role="dialog"][data-size="confirm"]')
+          ) {
+            event.preventDefault()
+          }
+        }}
+        className={dual || release ? 'w-72' : 'w-64'}
+      >
         <div className="grid gap-1">
-          {dual ? (
+          {release ? (
+            heading(t('workBoard.native.presetRelease', 'Release management'), main)
+          ) : dual ? (
             heading(t('workBoard.stages.feature', 'Feature'), main)
           ) : (
             <h3 className="px-2 py-1 text-xs font-medium text-muted-foreground">{label}</h3>
           )}
           {dual && readOnly && <span className="px-2 py-1 text-xs">{label}</span>}
-          {!readOnly && (
+          {!readOnly && !release && (
             <>
               <Button
                 size="menu"
@@ -109,11 +128,15 @@ export function WorkStagePopover({
               </Button>
             </>
           )}
-          {dual && (
+          {!!rows.length && (
             <>
-              <Separator />
-              {heading(t('workBoard.stages.tracking', 'Tracking'), tracking)}
-              {tracking.map((id) => {
+              {dual && (
+                <>
+                  <Separator />
+                  {heading(t('workBoard.stages.tracking', 'Tracking'), tracking)}
+                </>
+              )}
+              {rows.map((id) => {
                 const state = workflowStages[id]?.status
                 const done = state === 'done'
                 const Icon = done
@@ -168,7 +191,7 @@ export function WorkStagePopover({
               <Separator />
             </>
           )}
-          {!readOnly && (
+          {!readOnly && !release && (
             <Button
               size="menu"
               variant="ghost"

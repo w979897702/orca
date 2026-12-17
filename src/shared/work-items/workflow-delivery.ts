@@ -38,12 +38,14 @@ export function parseWorkflowState(json: string) {
     ...workflowStages
   }: WorkflowStages & {
     $meta?: {
+      workflowPreset?: 'release'
       deliveryScope?: DeliveryScope
       autoPilotUntil?: WorkflowStageId | null
       delivery?: WorkDeliverySummary
     }
   } = JSON.parse(json)
   return {
+    ...($meta?.workflowPreset === 'release' && { workflowPreset: $meta.workflowPreset }),
     workflowStages,
     deliveryScope: normalizeDeliveryScope($meta?.deliveryScope),
     autoPilotUntil: $meta?.autoPilotUntil ?? null,

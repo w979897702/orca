@@ -144,9 +144,11 @@ export function WorkBoardDeliveryTab({
         <div className="mb-2 flex items-center justify-between">
           <h3 className="font-semibold">{t('workBoard.delivery.stages', 'Stage checklist')}</h3>
           <div className="flex flex-wrap gap-1">
-            <Action size="xs" variant="outline" run={runDataReview}>
-              {t('workBoard.calendar.workData', 'View release data')}
-            </Action>
+            {item.workflowPreset !== 'release' && (
+              <Action size="xs" variant="outline" run={runDataReview}>
+                {t('workBoard.calendar.workData', 'View release data')}
+              </Action>
+            )}
             <Action
               size="xs"
               variant="ghost"

@@ -3,9 +3,30 @@ import {
   workflowStageIds,
   workflowStageStatuses
 } from '../../shared/work-items/workflow-stages.ts'
+import { normalizeVersionKey } from '../../shared/work-items/release-calendar.ts'
+import { rowPreset, storedPreset } from './work-item-row.mjs'
 import { randomUUID } from 'node:crypto'
 const WORK_ITEM_UNDO_WINDOW_MS = 10000
 const now = () => new Date().toISOString()
+
+function checkReleaseGroup(store, id, preset, group, status) {
+  if (preset !== 'release' || status === 'canceled') {
+    return
+  }
+  const key = normalizeVersionKey(group ?? '')
+  if (!key) {
+    throw new Error('版本总控需要指定版本号，例如 2.2.0')
+  }
+  const existing = store.db
+    .prepare(`SELECT identifier, group_name FROM work_items
+    WHERE deleted_at IS NULL AND status <> 'canceled' AND id <> ?
+    AND json_extract(workflow_stages_json, '$."$meta".workflowPreset') = 'release'`)
+    .all(id)
+    .find((row) => normalizeVersionKey(row.group_name ?? '') === key)
+  if (existing) {
+    throw new Error(`该版本已有版本总控，请使用 ${existing.identifier}`)
+  }
+}
 
 export function createItem(store, input, { actorType, creationId } = {}) {
   if (input.workspaceId != null) {
@@ -24,6 +45,7 @@ export function createItem(store, input, { actorType, creationId } = {}) {
     return store.getItem(id)
   }
   store.transaction(() => {
+    checkReleaseGroup(store, id, input.workflowPreset, input.groupName, input.status)
     const sortOrder = Number(
       store.db
         .prepare(
@@ -46,9 +68,14 @@ export function createItem(store, input, { actorType, creationId } = {}) {
         input.status,
         input.priority,
         input.assignee,
-        input.workflowPreset,
+        storedPreset(input.workflowPreset),
         input.crossReviewMode,
-        JSON.stringify({ $meta: { deliveryScope: input.deliveryScope } }),
+        JSON.stringify({
+          $meta: {
+            deliveryScope: input.deliveryScope,
+            workflowPreset: input.workflowPreset === 'release' ? 'release' : undefined
+          }
+        }),
         input.groupName,
         input.workspaceId,
         sortOrder,
@@ -101,10 +128,11 @@ export function updateItem(
     if (bodyChanged) {
       store.contexts.record(item, undefined, { actorType, threadId })
     }
-    if (
-      changes.deliveryScope ||
-      (changes.workflowPreset && changes.workflowPreset !== item.workflow_preset)
-    ) {
+    const preset = rowPreset(item)
+    const nextPreset = changes.workflowPreset ?? preset
+    const nextGroup = Object.hasOwn(changes, 'groupName') ? changes.groupName : item.group_name
+    checkReleaseGroup(store, item.id, nextPreset, nextGroup, changes.status ?? item.status)
+    if (changes.deliveryScope || nextPreset !== preset) {
       const stages = JSON.parse(item.workflow_stages_json)
       if (
         changes.workflowPreset &&
@@ -112,6 +140,10 @@ export function updateItem(
         !workflowStageIds[changes.workflowPreset].includes(stages.$meta.autoPilotUntil)
       ) {
         stages.$meta.autoPilotUntil = null
+      }
+      if (nextPreset !== preset) {
+        stages.$meta ??= {}
+        stages.$meta.workflowPreset = nextPreset === 'release' ? 'release' : undefined
       }
       if (changes.deliveryScope) {
         stages.$meta = { ...stages.$meta, deliveryScope: changes.deliveryScope }
@@ -133,9 +165,9 @@ export function updateItem(
         nextStatus,
         changes.priority ?? item.priority,
         changes.assignee ?? item.assignee,
-        Object.hasOwn(changes, 'groupName') ? changes.groupName : item.group_name,
+        nextGroup,
         Object.hasOwn(changes, 'workspaceId') ? changes.workspaceId : item.workspace_id,
-        changes.workflowPreset ?? item.workflow_preset,
+        storedPreset(nextPreset),
         changes.crossReviewMode ?? item.cross_review_mode,
         nextStatus === 'done' ? item.completed_at || timestamp : null,
         timestamp,
@@ -209,6 +241,7 @@ export function moveItem(
     store.assertAgentWrite(item, { actorType, threadId }, targetStatus)
     store.assertTodoCompletion(item, targetStatus, confirmedTodoIds)
     const groupName = targetGroupName === undefined ? item.group_name : targetGroupName
+    checkReleaseGroup(store, item.id, rowPreset(item), groupName, targetStatus)
     const targetIds = store.orderedItemIds(targetStatus, item.id)
     let index = targetIds.length
     if (beforeItemId !== null) {
@@ -310,6 +343,7 @@ export function undoDeleteItem(store, id) {
       throw new Error('原目录已绑定其他 Work，无法撤销删除')
     }
     const ids = store.orderedItemIds(item.status, item.id)
+    checkReleaseGroup(store, item.id, rowPreset(item), item.group_name, item.status)
     const index = Math.min(Math.max(Number(item.sort_order), 0), ids.length)
     ids.splice(index, 0, item.id)
     store.db
@@ -333,13 +367,11 @@ export function setStage(store, id, { stage, status, incrementRunCount, ifStageU
     if (['done', 'canceled'].includes(item.status)) {
       throw new Error('已结束的工作项只能查看阶段进度')
     }
-    if (
-      !workflowStageIds[item.workflow_preset].includes(stage) ||
-      !workflowStageStatuses.includes(status)
-    ) {
+    const stages = JSON.parse(item.workflow_stages_json)
+    const preset = rowPreset(item, stages.$meta)
+    if (!workflowStageIds[preset].includes(stage) || !workflowStageStatuses.includes(status)) {
       throw new Error('当前工作项的阶段或阶段状态无效')
     }
-    const stages = JSON.parse(item.workflow_stages_json)
     const previous = stages[stage]
     if (ifStageUpdatedAt !== undefined && ifStageUpdatedAt !== (previous?.updatedAt ?? null)) {
       throw new Error('阶段状态已变化，请刷新后重试')
@@ -354,7 +386,7 @@ export function setStage(store, id, { stage, status, incrementRunCount, ifStageU
     }
     // 用写入前的进度识别旧单，避免新单跳到验收或交付后漏掉功能测试。
     if (
-      item.workflow_preset === 'standard' &&
+      preset === 'standard' &&
       (stage === 'ui_acceptance' || stage === 'review_deliver') &&
       !stages.feature_test &&
       !hasLegacyMainTrackWithoutFeatureTest(stages)

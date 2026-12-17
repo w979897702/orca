@@ -1,6 +1,8 @@
 import { effectiveDeliveryScope, scopeBoundary } from '../../shared/work-items/delivery-scope.ts'
 import { defaultRoleRouting, isMobileWorkspace } from '../../shared/work-items/role-routing.ts'
 import {
+  instructions,
+  releaseRepositoryHint,
   deviceHandoff,
   registerDesign,
   stageAction,
@@ -10,6 +12,7 @@ import {
 } from '../../shared/work-items/workflow-stage-actions.ts'
 import { hasMediaPrep } from './workspace-media-prep.mjs'
 import {
+  workflowStageIds,
   trackingSourceHint,
   quickFixChecks,
   autoPilotInstruction,
@@ -262,6 +265,21 @@ function renderWorkItem(item, routes, workspace) {
     /<!-- codex-control-center:/g,
     '&lt;!-- codex-control-center:'
   )
+  if (item.workflowPreset === 'release') {
+    return [
+      WORK_ITEM_START_MARKER,
+      `# ${inline(item.identifier)} · ${inline(item.groupName)} 版本总控（release）`,
+      requirement,
+      '',
+      '本版本共用当前主控和独占工作区，默认空仓。按用户选择独立执行阶段，可任意排序。全部完成或跳过后即可结单。',
+      ...workflowStageIds.release.map(
+        (id) => `- ${id} · ${instructions[id][0]}：${instructions[id][1]}`
+      ),
+      releaseRepositoryHint.replaceAll('<WORK-ID>', item.identifier),
+      `按实际结果运行 orca work stage set ${item.identifier} <stage> done，跳过时使用 skipped。`,
+      WORK_ITEM_END_MARKER
+    ].join('\n')
+  }
   return [
     WORK_ITEM_START_MARKER,
     `# ${inline(item.identifier)} ${inline(item.title)}`,
@@ -372,7 +390,7 @@ export function syncWorkspaceWorkItemAgents(
       workspace,
       filePath,
       item.deliveryScope,
-      trackingSourcePath
+      item.workflowPreset === 'release' ? undefined : trackingSourcePath
     )
     const range = workItemRange(existing, filePath)
     const block = renderWorkItem(item, routes, workspace)

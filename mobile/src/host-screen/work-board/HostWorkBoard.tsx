@@ -1,3 +1,4 @@
+import { releaseStageRequest } from '../../../../src/shared/work-items/release-workflow'
 import { useWorkInboxCache } from '../../work-first/work-inbox-cache'
 import { useMobileWorkTodos } from '../../work-board/use-mobile-work-todos'
 import {
@@ -353,6 +354,17 @@ export default function HostWorkBoard({
             })
           },
           runStage: async (item, stage, current) => {
+            if (item.workflowPreset === 'release') {
+              const { method, params } = releaseStageRequest(
+                { ...item, groupName: item.group },
+                stage
+              )
+              const result = mobileWorkBoardReviewResult.parse(
+                await change(`mobileRelay.workBoard.${method}`, params)
+              )
+              await revealCoordinator(result.session, current)
+              return
+            }
             const result = stageResult.parse(
               await change('mobileRelay.workBoard.stage.run', {
                 id: item.id,

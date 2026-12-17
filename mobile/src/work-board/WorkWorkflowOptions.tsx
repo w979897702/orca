@@ -54,38 +54,42 @@ export function WorkWorkflowOptions({
         options={workflowPresets.map((value) => ({ value, label: presets[value] }))}
         onSelect={(value) => update({ workflowPreset: value })}
       />
-      <ChoiceRow
-        label={t('workBoard.native.deliveryScope', 'Delivery scope')}
-        options={workScopeOptions(t)}
-        disabled={disabled}
-        selected={normalizeDeliveryScope(item.deliveryScope)}
-        onSelect={(value) => update({ deliveryScope: value })}
-      />
-      <ChoiceRow
-        label={t('workBoard.native.crossReviewMode', 'Cross-review')}
-        disabled={disabled}
-        selected={item.crossReviewMode ?? defaultCrossReviewMode(preset)}
-        options={crossReviewModes.map((value) => ({ value, label: reviews[value] }))}
-        onSelect={(value) => update({ crossReviewMode: value })}
-      />
-      <ChoiceRow
-        label={t('workBoard.autoPilot', 'Auto-pilot')}
-        disabled={disabled}
-        selected={until ?? 'off'}
-        selectedLabel={
-          until && !stages.includes(until)
-            ? t('workBoard.pilot.until', 'Auto to {{stage}}', { stage: names[until] })
-            : undefined
-        }
-        options={[
-          { value: 'off' as const, label: off },
-          ...stages.map((value) => ({
-            value,
-            label: t('workBoard.pilot.until', 'Auto to {{stage}}', { stage: names[value] })
-          }))
-        ]}
-        onSelect={(value) => setPilot(value === 'off' ? null : value)}
-      />
+      {preset !== 'release' && (
+        <>
+          <ChoiceRow
+            label={t('workBoard.native.deliveryScope', 'Delivery scope')}
+            options={workScopeOptions(t)}
+            disabled={disabled}
+            selected={normalizeDeliveryScope(item.deliveryScope)}
+            onSelect={(value) => update({ deliveryScope: value })}
+          />
+          <ChoiceRow
+            label={t('workBoard.native.crossReviewMode', 'Cross-review')}
+            disabled={disabled}
+            selected={item.crossReviewMode ?? defaultCrossReviewMode(preset)}
+            options={crossReviewModes.map((value) => ({ value, label: reviews[value] }))}
+            onSelect={(value) => update({ crossReviewMode: value })}
+          />
+          <ChoiceRow
+            label={t('workBoard.autoPilot', 'Auto-pilot')}
+            disabled={disabled}
+            selected={until ?? 'off'}
+            selectedLabel={
+              until && !stages.includes(until)
+                ? t('workBoard.pilot.until', 'Auto to {{stage}}', { stage: names[until] })
+                : undefined
+            }
+            options={[
+              { value: 'off' as const, label: off },
+              ...stages.map((value) => ({
+                value,
+                label: t('workBoard.pilot.until', 'Auto to {{stage}}', { stage: names[value] })
+              }))
+            ]}
+            onSelect={(value) => setPilot(value === 'off' ? null : value)}
+          />
+        </>
+      )}
     </View>
   )
 }

@@ -21,6 +21,7 @@ export function useBoardLabels() {
   } satisfies Record<MobileWorkBoardItem['priority'], string>
   const presets = {
     standard: t('workBoard.native.presetStandard', 'Standard request'),
+    release: t('workBoard.native.presetRelease', 'Release management'),
     quick_fix: t('workBoard.native.presetQuickFix', 'Quick fix')
   } satisfies Record<WorkflowPreset, string>
   const reviews = {

@@ -1,3 +1,4 @@
+import { releaseProgress } from '../../../src/shared/work-items/release-workflow'
 import type { WorkTodoActions } from './use-mobile-work-todos'
 import { deliveryScopes, type DeliveryScope } from '../../../src/shared/work-items/delivery-scope'
 import type { Translate } from '../i18n/mobile-i18n'
@@ -17,6 +18,11 @@ import type {
 
 export function workStageLabels(t: Translate, preset: WorkflowPreset) {
   return {
+    fact_audit: t('workBoard.stages.factAudit', 'FACT audit'),
+    pre_review_regression: t('workBoard.calendar.preReviewRegression', 'Pre-submission regression'),
+    data_review_t1: t('workBoard.stages.dataReview', 'T+{{day}} data review', { day: 1 }),
+    data_review_t3: t('workBoard.stages.dataReview', 'T+{{day}} data review', { day: 3 }),
+    data_review_t7: t('workBoard.stages.dataReview', 'T+{{day}} data review', { day: 7 }),
     prd_design_review: t('workBoard.stages.prd', 'PRD / design review'),
     tracking_review: t('workBoard.stages.trackingReview', 'Tracking review'),
     tech_design: t('workBoard.stages.techDesign', 'Technical design'),
@@ -45,6 +51,7 @@ export function workScopeOptions(t: Translate) {
 export function workPresetLabels(t: Translate) {
   return {
     standard: t('workBoard.native.presetStandard', 'Standard request'),
+    release: t('workBoard.native.presetRelease', 'Release management'),
     quick_fix: t('workBoard.native.presetQuickFix', 'Quick fix')
   }
 }
@@ -60,6 +67,9 @@ export function workStageProgress(item: MobileWorkBoardItem, t: Translate, tile 
   const preset = item.workflowPreset ?? 'standard'
   const stages: readonly WorkflowStageId[] = workflowStageIds[preset]
   const records = item.workflowStages
+  if (preset === 'release') {
+    return `${workPresetLabels(t).release} · ${releaseProgress(records)}`
+  }
   if (preset === 'standard' && !item.directDirectory && item.workflowPreset) {
     const labels = workStageLabels(t, preset)
     const active = activeWorkStages({ workflowPreset: preset, workflowStages: records ?? {} })

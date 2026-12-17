@@ -1,3 +1,4 @@
+import { rowPreset } from './work-item-row.mjs'
 import { parseWorkflowState } from '../../shared/work-items/workflow-delivery.ts'
 import { createHash } from 'node:crypto'
 
@@ -51,7 +52,7 @@ export class WorkOperationBaselines {
       status: ['in_progress', 'in_review'].includes(row.status) ? 'active' : row.status,
       priority: row.priority,
       assignee: row.assignee,
-      workflowPreset: row.workflow_preset,
+      workflowPreset: rowPreset(row),
       deliveryScope: parseWorkflowState(row.workflow_stages_json).deliveryScope,
       crossReviewMode: row.cross_review_mode,
       groupName: row.group_name,

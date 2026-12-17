@@ -73,6 +73,14 @@ export function MobileWorkBoardStageSummary({
   }
   function lines() {
     switch (stage) {
+      case 'fact_audit':
+        return [`${t('workBoard.calendar.runFactAudit', 'FACT audit')} · mobile-fact-audit`]
+      case 'pre_review_regression':
+        return ['release-pre-review-regression · Android / iOS Release', ...simulators()]
+      case 'data_review_t1':
+      case 'data_review_t3':
+      case 'data_review_t7':
+        return [`${t('workBoard.calendar.dataReview', 'Data review')} · release-data-review`]
       case 'prd_design_review':
         return [
           context?.description || item.title,
