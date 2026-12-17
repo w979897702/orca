@@ -2,6 +2,7 @@ import { workRunning } from './work-theme'
 import type { MobileWorkBoardStatus } from './work-board-model'
 import type { StatusLabelTone } from '../ui/components/Badge'
 import { useSyncExternalStore } from 'react'
+import { StyleSheet } from 'react-native'
 import { uiStyleSheet, useUiStyles } from '../ui/theme/ui-theme'
 import { radius, space, hitTarget, borderWidth } from '../ui/theme/tokens'
 import { textVariants } from '../ui/theme/typography'
@@ -161,6 +162,7 @@ export const workBoardStylesSheet = uiStyleSheet(({ colors, scheme }) => ({
   detailContent: { gap: space[2], paddingBottom: space[5] },
   dot: { width: 7, height: 7, borderRadius: radius.full },
   sheetContent: { gap: space[3], paddingBottom: space[3] },
+  prTarget: { ...StyleSheet.absoluteFill, borderRadius: radius.lg },
   deliverySurface: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,

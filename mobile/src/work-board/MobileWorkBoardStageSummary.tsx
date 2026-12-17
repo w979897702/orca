@@ -1,8 +1,9 @@
-import { Linking, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import type { WorkflowStageId } from '../../../src/shared/work-items/workflow-stages'
 import { defaultCrossReviewMode } from '../../../src/shared/work-items/workflow-preset'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useUiStyles } from '../ui/theme/ui-theme'
+import { openWorkBoardLink } from './open-work-board-link'
 import { workBoardStylesSheet } from './work-board-styles'
 import type { MobileWorkBoardItem } from './work-board-model'
 import { workReviewLabels, workStageLabels } from './work-board-workflow'
@@ -175,7 +176,7 @@ export function MobileWorkBoardStageSummary({
               key={url}
               accessibilityRole="link"
               style={styles.deliveryLink}
-              onPress={() => void Linking.openURL(url).catch((error) => onError(String(error)))}
+              onPress={() => void openWorkBoardLink(url, t, onError)}
             >
               {name === '飞书文档'
                 ? t('workBoard.intake.feishu', 'Feishu document')

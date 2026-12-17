@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Linking, Pressable, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import {
   matchesPrFilter,
   type MyOpenPrs,
@@ -11,6 +11,7 @@ import { Button } from '../ui/components/Button'
 import { SegmentedControl } from '../ui/components/SegmentedControl'
 import { Refresh01Icon } from '../ui/icons/icon-set'
 import { useUiStyles } from '../ui/theme/ui-theme'
+import { openWorkBoardLink } from './open-work-board-link'
 import { workBoardStylesSheet } from './work-board-styles'
 
 export function MobileMyOpenPrs({
@@ -90,8 +91,14 @@ export function MobileMyOpenPrs({
         const work = pr.work
         return (
           <View key={pr.url} style={s.deliverySurface}>
-            <View style={s.cardTop}>
-              <Text numberOfLines={1} style={[s.eyebrow, s.flex]}>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={`${pr.repository} #${pr.number} · ${pr.title}`}
+              style={({ pressed }) => [s.prTarget, pressed && s.rowPressed]}
+              onPress={() => void openWorkBoardLink(pr.url, t, setError)}
+            />
+            <View pointerEvents="box-none" style={s.cardTop}>
+              <Text pointerEvents="none" numberOfLines={1} style={[s.eyebrow, s.flex]}>
                 {pr.repository} #{pr.number}
               </Text>
               {work && (
@@ -103,17 +110,13 @@ export function MobileMyOpenPrs({
                 />
               )}
             </View>
-            <Pressable
-              accessibilityRole="link"
-              style={s.filterTouch}
-              onPress={() => void Linking.openURL(pr.url).catch((cause) => setError(String(cause)))}
-            >
+            <View pointerEvents="none" style={s.filterTouch}>
               <Text style={s.cardTitle}>{pr.title}</Text>
               <Text style={s.summaryLine} numberOfLines={1}>
                 {pr.headRefName} · {new Date(pr.updatedAt).toLocaleDateString(locale)}
               </Text>
-            </Pressable>
-            <View style={s.formChips}>
+            </View>
+            <View pointerEvents="none" style={s.formChips}>
               {prLabels(pr, t).map(({ variant, label }) => (
                 <Text
                   key={label}
