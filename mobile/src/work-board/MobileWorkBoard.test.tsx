@@ -68,16 +68,14 @@ it('待拍板和今日焦点计入固定项，今日焦点不受筛选影响', (
   }
   try {
     const focus = () => view.root.findByType(Badge)
-    expect(focus().props.count).toBe(3)
+    expect(focus().props.count).toBe(2)
     act(() =>
       view.root
         .findAllByType(IconButton)
         .find((button) => button.props.label === 'Today’s focus')!
         .props.onPress()
     )
-    expect(view.root.findByType(MobileWorkBoardAgenda).props.brief.decisions).toHaveLength(
-      props.items.length
-    )
+    expect(view.root.findByType(MobileWorkBoardAgenda).props.brief.decisions).toHaveLength(2)
     expectCount(2)
     act(() => filters().pickVersion('217'))
     expectCount(1)

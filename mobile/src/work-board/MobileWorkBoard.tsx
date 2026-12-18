@@ -136,6 +136,10 @@ function WorkBoardContent({
     disconnected
   })
   const sourceError = sourceWarning(sourceHealth)
+  const focusChanges = useMemo(
+    () => scheduleChanges.filter(({ workItemId }) => !workItemId || !pins.includes(workItemId)),
+    [scheduleChanges, pins]
+  )
   const { today, versionOptions, brief, entries, filteredDecisionsCount, historyCount } =
     useMobileCockpit({
       items: allItems,
@@ -144,7 +148,7 @@ function WorkBoardContent({
       docWatch,
       dataReviewAcks,
       dataReviewDispatches,
-      scheduleUnreadCount,
+      scheduleUnreadCount: scheduleChanges.length ? focusChanges.length : scheduleUnreadCount,
       query,
       pins,
       version,
@@ -156,17 +160,18 @@ function WorkBoardContent({
     setSelectedItemId(item.id)
   )
   const waitingRows = useMemo(() => workWaitingRows(allItems, pins), [allItems, pins])
-  const waitingList = waitingRows.length ? (
-    <MobileWaitingList
-      rows={waitingRows}
-      disabled={disabled}
-      version={version}
-      onOpen={(item, targetSession) => {
-        setAgenda(null)
-        void open(item, { targetSession })
-      }}
-    />
-  ) : null
+  const renderWaitingList = (rows: typeof waitingRows) =>
+    rows.length ? (
+      <MobileWaitingList
+        rows={rows}
+        disabled={disabled}
+        version={version}
+        onOpen={(item, targetSession) => {
+          setAgenda(null)
+          void open(item, { targetSession })
+        }}
+      />
+    ) : null
   async function togglePin(id: string) {
     if (pendingPins || !pinnedWorkIds || disconnected) {
       return
@@ -196,7 +201,7 @@ function WorkBoardContent({
       )}
       <View style={styles.controls}>
         <MobileWorkBoardFilters
-          documents={{ count: brief.docUpdates.length, open: () => setAgenda('docs') }}
+          documents={{ count: brief.allDocUpdates.length, open: () => setAgenda('docs') }}
           tools={
             <MobileBoardTools
               {...{ loading, disconnected, onRefresh, setAgenda }}
@@ -285,12 +290,12 @@ function WorkBoardContent({
               bottomInset={insets.bottom}
             />
           )
-        ) : !entries.length && !waitingList ? (
+        ) : !entries.length && !waitingRows.length ? (
           <MobileNoMatchState onClear={clearFilters} bottomInset={insets.bottom} />
         ) : (
           <MobileWorkBoardList
             more={history && !loading ? loadMore : undefined}
-            waitingList={waitingList}
+            waitingList={renderWaitingList(waitingRows)}
             {...{ entries, pinnedCollapsed, togglePinned, unreadIds, docWatch, versionOptions }}
             prs={prStatuses}
             open={(item) => void open(item)}
@@ -306,12 +311,13 @@ function WorkBoardContent({
         <MobileWorkBoardAgenda
           mode={agenda}
           {...{ myOpenPrs, onRefreshPrs }}
-          {...{ brief, today, versions: versionOptions, waitingList, docWatch, sourceError }}
+          {...{ brief, today, versions: versionOptions, docWatch, sourceError }}
+          waitingList={renderWaitingList(waitingRows.filter((row) => !row.pinned))}
           reviewActions={disconnected ? undefined : reviewActions}
           close={() => setAgenda(null)}
           events={calendar?.events ?? []}
-          count={scheduleUnreadCount}
-          changes={scheduleChanges}
+          count={brief.scheduleChanges.count}
+          changes={focusChanges}
           open={(id, target) => {
             setAgenda(null)
             const item = allItems.find((i) => i.id === id)

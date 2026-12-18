@@ -63,7 +63,8 @@ export function MobileWorkBoardAgenda({
   open: (id: string, target?: 'details') => void
   filter: (version: string) => void
 }) {
-  const { dataReviews, docUpdates: docItems, readyToFinish } = brief
+  const { dataReviews, readyToFinish } = brief
+  const docItems = mode === 'docs' ? brief.allDocUpdates : brief.docUpdates
   const decisions = brief.decisionRows
   const alerts = brief.prBlockers
   const { onRunFactAudit, onRunPreReviewRegression, onRunDataReview, onAckDataReview } =

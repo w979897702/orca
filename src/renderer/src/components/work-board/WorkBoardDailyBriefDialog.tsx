@@ -99,9 +99,10 @@ export function WorkBoardDailyBriefDialog({
   const t = useTranslate()
   const confirm = useConfirmationDialog()
   const docsTitle = t('workBoard.docWatch.title', 'PRD / Figma updates')
+  const docItems = docsOnly ? brief.allDocUpdates : brief.docUpdates
   const documents = (
     <ul className="divide-y">
-      {brief.docUpdates.map((item) => {
+      {docItems.map((item) => {
         const reasons = docReasons(workDocUpdates(item, data.docWatch), t)
         return (
           <li key={item.id}>

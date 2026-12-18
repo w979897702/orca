@@ -234,6 +234,7 @@ export function useMobileCockpit({
     () =>
       buildDailyBrief({
         items: allItems.map(briefItem),
+        pinnedIds: pins,
         calendar,
         prStatuses,
         docWatch,
@@ -244,6 +245,7 @@ export function useMobileCockpit({
       }),
     [
       allItems,
+      pins,
       calendar,
       prStatuses,
       docWatch,

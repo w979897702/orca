@@ -164,9 +164,9 @@ export default function WorkBoardPage(props: {
   if (!active) {
     return devices.dialog
   }
-  const waitingList = (
+  const renderWaitingList = (rows: typeof waitingRows) => (
     <WorkWaitingList
-      rows={waitingRows}
+      rows={rows}
       prs={data?.prs}
       version={version}
       closeBrief={setBriefOpen}
@@ -204,9 +204,13 @@ export default function WorkBoardPage(props: {
             data ? (
               <WorkRowActionsProvider {...{ refresh, focusSession }} spaces={data.spaces}>
                 <WorkBoardCommandList
-                  documents={{ count: brief.docUpdates.length, open: () => setBriefOpen('docs') }}
+                  documents={{
+                    count: brief.allDocUpdates.length,
+                    open: () => setBriefOpen('docs')
+                  }}
                   snapshot={data.snapshot}
-                  {...{ refresh, versions, version, waitingList }}
+                  {...{ refresh, versions, version }}
+                  waitingList={renderWaitingList(waitingRows)}
                   {...reviewActions}
                   openReadiness={openReadiness}
                   setVersion={(key) => {
@@ -330,7 +334,8 @@ export default function WorkBoardPage(props: {
         <WorkBoardDailyBriefDialog
           docsOnly={briefOpen === 'docs'}
           sourceError={error}
-          {...{ brief, viewVersion, refresh, data, waitingList }}
+          {...{ brief, viewVersion, refresh, data }}
+          waitingList={renderWaitingList(waitingRows.filter((row) => !row.pinned))}
           {...reviewActions}
           close={() => setBriefOpen(false)}
           openWork={(id) => openFromBrief(id, briefOpen === 'docs')}

@@ -5,7 +5,6 @@ import { workPrUrls, workPrStatus, type WorkPrStatuses } from './pr-status'
 import { releaseCountdown, type ReleaseCalendarState } from './release-calendar'
 import { boardVersions, type ReleaseWork } from './release-readiness'
 import type { ReleaseScheduleState } from './release-schedule'
-import { scheduleDiffCount } from './release-schedule-diff'
 import { workPriorityRank, needsReply, needsWorkDecision } from './work-board-decisions'
 
 type BriefWork = ReleaseWork &
@@ -19,6 +18,7 @@ type BlockReason = keyof typeof reasonRank
 export function buildDailyBrief({
   items,
   docItems = items,
+  pinnedIds,
   calendar,
   prStatuses,
   schedule,
@@ -30,6 +30,7 @@ export function buildDailyBrief({
 }: {
   items: BriefWork[]
   docItems?: BriefWork[]
+  pinnedIds?: readonly string[]
   calendar?: Pick<ReleaseCalendarState, 'versions'>
   prStatuses: WorkPrStatuses
   docWatch?: DocWatchSnapshot
@@ -89,9 +90,11 @@ export function buildDailyBrief({
       ]
     })
     .sort((a, b) => a.days - b.days)
+  const pinned = new Set(pinnedIds ?? [])
+  const focusItems = items.filter((item) => !pinned.has(item.id))
   const blockers: { item: BriefWork; reason: BlockReason }[] = []
   const readyToFinish: BriefWork[] = []
-  for (const item of items) {
+  for (const item of focusItems) {
     const status = item.display?.status ?? item.status
     if (status === 'done' || status === 'canceled') {
       continue
@@ -117,17 +120,26 @@ export function buildDailyBrief({
   blockers.sort((a, b) => reasonRank[a.reason] - reasonRank[b.reason] || byPriority(a.item, b.item))
   readyToFinish.sort(byPriority)
   const diff = schedule?.unreadDiff
+  const inFocus = ({ workItemId }: { workItemId?: string }) =>
+    !workItemId || !pinned.has(workItemId)
+  const added = diff?.added.length ?? 0
+  const moved = diff?.versionChanged.filter(inFocus).length ?? 0
+  const updated =
+    (diff?.updated.filter(inFocus).length ?? 0) + (diff?.deleted?.filter(inFocus).length ?? 0)
   const scheduleChanges = {
-    count: scheduleUnreadCount ?? scheduleDiffCount(diff),
-    added: diff?.added.length ?? 0,
-    moved: diff?.versionChanged.length ?? 0,
-    updated: (diff?.updated.length ?? 0) + (diff?.deleted?.length ?? 0)
+    count: scheduleUnreadCount ?? added + moved + updated,
+    added,
+    moved,
+    updated
   }
-  const docUpdates = docItems
+  const allDocUpdates = docItems
     .filter((item) => workDocUpdates(item, docWatch).length)
     .sort(byPriority)
+  const docUpdates = allDocUpdates.filter((item) => !pinned.has(item.id))
   const covered = new Set([...blockers.map((b) => b.item.id), ...readyToFinish.map((i) => i.id)])
-  const decisions = items.filter((i) => needsWorkDecision(i) && !covered.has(i.id)).sort(byPriority)
+  const decisions = focusItems
+    .filter((i) => needsWorkDecision(i) && !covered.has(i.id))
+    .sort(byPriority)
   const focusIds = new Set([
     ...covered,
     ...decisions.map((i) => i.id),
@@ -143,6 +155,7 @@ export function buildDailyBrief({
     ].sort(byPriority),
     prBlockers: blockers.filter((b) => b.reason !== 'waiting'),
     docUpdates,
+    allDocUpdates,
     today,
     dataReviews,
     urgentVersions,

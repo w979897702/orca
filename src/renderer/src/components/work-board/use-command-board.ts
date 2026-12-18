@@ -33,6 +33,7 @@ export function useCommandBoard(
     () =>
       buildDailyBrief({
         items,
+        pinnedIds,
         docWatch: data?.docWatch,
         calendar,
         dataReviewDispatches,
@@ -43,6 +44,7 @@ export function useCommandBoard(
       }),
     [
       items,
+      pinnedIds,
       data?.docWatch,
       data?.prs,
       dataReviewDispatches,
