@@ -100,7 +100,7 @@ export async function workBoardRunning(rows, boundRows, host) {
   }
 
   const restartPrompts = await restartPromptsByAgent(host, owners)
-  return (matching, sessions, collectPrompts) => {
+  return (matching, sessions, collectPrompts, collectMembers = false) => {
     const scope = new Set(matching)
     const agents = new Set()
     let active = false
@@ -181,13 +181,16 @@ export async function workBoardRunning(rows, boundRows, host) {
     for (const agent of agents) {
       if (active || isAgentRunning(agent)) {
         active = true
-        break
+        if (!collectMembers) {
+          break
+        }
       }
       for (const worker of workers.get(agent.paneKey) ?? []) {
         agents.add(worker)
       }
     }
     return {
+      ...(collectMembers && { scope, agents }),
       linkedWorkers,
       workspaceRunning: active || (confirmed ? false : null),
       waitingPrompts: sortedWaitingPrompts(prompts)

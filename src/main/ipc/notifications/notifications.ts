@@ -1,4 +1,5 @@
-import { Notification, ipcMain, powerMonitor } from 'electron'
+import { completionGate } from '../../notifications/agent-completion-notification-gate'
+import { app, Notification, ipcMain, powerMonitor } from 'electron'
 import { readDesktopAwayState } from '../../notifications/desktop-away-state'
 import { closeDesktopNotification } from '../../notifications/desktop-notification'
 import type { Store } from '../../persistence/loading-store/store'
@@ -14,12 +15,13 @@ import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { setTrayAttention } from '../../tray/system-tray'
 import {
   findNotificationTargetWindow,
+  isNotificationActive,
   scopeNotificationRequestToOwner
 } from './notification-owner-routing'
 import { isMainWindowVisible } from '../../window/visibility/main-window-visibility'
 import { activeNotificationsById } from './native-notification-lifecycle'
 import { removeReadMacosNotifications } from './macos-notification-center'
-import type { createNotificationDeliveryService } from '../../notifications/notification-delivery-service'
+import type { NotificationDeliveryService } from '../../notifications/notification-delivery-service'
 import {
   createAnnouncedNotificationRegistry,
   type AnnouncedNotification
@@ -34,6 +36,7 @@ const NOTIFICATION_PERMISSION_IPC_CHANNELS = [
   'notifications:probeDelivery'
 ] as const
 
+let stopCompletionGate: (() => void) | undefined
 let stopRuntimeAttentionEvents: (() => void) | undefined
 let stopSettledPromptEvents: (() => void) | undefined
 
@@ -49,6 +52,13 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
     registerNotificationPermissionHandlers(store, ipc)
   })
 
+  const gate = runtime && completionGate(runtime)
+  stopCompletionGate?.()
+  stopCompletionGate = function stop() {
+    app.off('will-quit', stop)
+    gate?.dispose('desktop')
+  }
+  app.once('will-quit', stopCompletionGate)
   const announced = createAnnouncedNotificationRegistry()
 
   const closeNativeAnnouncements = (entries: readonly AnnouncedNotification[]): number => {
@@ -81,6 +91,7 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
       paneKeys.map((paneKey) => [paneKey, []])
     )
     for (const entry of retired) {
+      gate?.dismiss(entry.id)
       if (entry.paneKey && !entry.pendingOnly) {
         const entries = byPane.get(entry.paneKey) ?? []
         entries.push(entry)
@@ -178,9 +189,8 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
     }
   )
 
-  let deliveryServicePromise: Promise<ReturnType<typeof createNotificationDeliveryService>> | null =
-    null
-  const getDeliveryService = (): Promise<ReturnType<typeof createNotificationDeliveryService>> => {
+  let deliveryServicePromise: Promise<NotificationDeliveryService> | null = null
+  const getDeliveryService = (): Promise<NotificationDeliveryService> => {
     if (!deliveryServicePromise) {
       deliveryServicePromise = Promise.all([
         import('../../notifications/notification-delivery-service'),
@@ -206,14 +216,14 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
         ]) => {
           const botLookup = createBotLookupIndex(() => store.getBots())
           return createService({
+            completionGate: gate,
             readNotificationSettings: () => store.getSettings().notifications,
             findActiveWindow: (request) => findNotificationTargetWindow(request, runtime),
+            isActiveWorktree: (request, win) => isNotificationActive(request, win, runtime),
             isWindowVisible: isMainWindowVisible,
             setTrayAttention,
             isNotificationSupported: () => Notification.isSupported(),
-            dispatchMobileNotification: runtime
-              ? (payload) => runtime.dispatchMobileNotification(payload)
-              : null,
+            dispatchMobileNotification: runtime?.dispatchMobileNotification ?? null,
             readAuthorizationStatus: readNotificationAuthorizationStatus,
             recordDeliveryOutcome: recordNotificationDeliveryOutcome,
             deliverNative: (args, notificationOptions, settings) =>

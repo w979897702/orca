@@ -55,6 +55,7 @@ export abstract class OrcaRuntimeWithOnPtyExit extends RuntimeTerminalWorkerMode
     } = {}
   ): Promise<void> {
     const pty = this.ptysById.get(ptyId)
+    let wasWorking = pty?.connected && pty.lastAgentStatus === 'working'
     const pending = this.pendingPtyRegistrationIncarnations.get(ptyId)
     const candidateIncarnation = pending ? pending.incarnationId : pty?.incarnationId
     if (exitIncarnationId && candidateIncarnation && exitIncarnationId !== candidateIncarnation) {
@@ -128,9 +129,7 @@ export abstract class OrcaRuntimeWithOnPtyExit extends RuntimeTerminalWorkerMode
       )
     }
     const incarnationId =
-      exitIncarnationId ??
-      pty?.incarnationId ??
-      `runtime:${this.runtimeId}:${this.getPtyLifecycleGeneration(ptyId)}`
+      exitIncarnation ?? `runtime:${this.runtimeId}:${this.getPtyLifecycleGeneration(ptyId)}`
     this.advancePtyLifecycleGeneration(ptyId)
     let retirement: Promise<void> | undefined
     // Why all kinds: a sleep keeps its wake hint, and a restart's replacement takes the pane.
@@ -295,6 +294,7 @@ export abstract class OrcaRuntimeWithOnPtyExit extends RuntimeTerminalWorkerMode
     const exitedSurfaces: { handle: string; paneKey: string | null }[] = []
     for (const leaf of this.getLeavesForPty(ptyId)) {
       this.detachedPreAllocatedLeaves.delete(ptyId)
+      wasWorking ||= leaf.connected && leaf.lastAgentStatus === 'working'
       this.terminalIdentity.updateLeafConnected(leaf, false)
       leaf.writable = false
       leaf.lastExitCode = exitCode
@@ -304,6 +304,9 @@ export abstract class OrcaRuntimeWithOnPtyExit extends RuntimeTerminalWorkerMode
       if (leafHandle) {
         exitedSurfaces.push({ handle: leafHandle, paneKey: `${leaf.tabId}:${leaf.leafId}` })
       }
+    }
+    if (wasWorking) {
+      this.onTitleAgentStatusChanged()
     }
     // Tab close can remove graph leaves before exit; settle dispatches through surviving PTY handle/pane identity too (STA-4603).
     const handle = this.handleByPtyId.get(ptyId)

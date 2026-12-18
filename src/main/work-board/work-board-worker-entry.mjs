@@ -1,6 +1,7 @@
 import { createFeatureUsageService } from './feature-usage-service.mjs'
 import { parentPort, workerData } from 'node:worker_threads'
-import { readArchivedWorkspaces } from './work-board-database.mjs'
+import { notificationScopes } from './notification-scopes.mjs'
+import { readArchivedWorkspaces, readNotificationBindings } from './work-board-database.mjs'
 import { openWorkBoard } from './work-board-service.mjs'
 import { answerWorkBoardPort, callWorkBoardPort } from './work-board-worker-port.mjs'
 
@@ -113,6 +114,12 @@ parentPort.on('message', (request) => {
   }
   void answerWorkBoardPort(request, async () => {
     const { operation, args } = request
+    if (operation === 'notificationScopes') {
+      const { worktrees } = await host.getWorktreePs(10000, true, false, undefined, {
+        includeSidebarHidden: true
+      })
+      return notificationScopes(worktrees, readNotificationBindings(workerData.userData))
+    }
     const readOnly = readOnlyBeforeOpen.get(operation)
     if (readOnly) {
       return readOnly(workerData.userData, ...args)

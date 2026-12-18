@@ -38,6 +38,26 @@ function boardDatabasePath(userData) {
   )
 }
 
+// 通知不应触发看板初始化或迁移，尚未创建看板时仍按普通工作区合并。
+export function readNotificationBindings(userData) {
+  const filename = boardDatabasePath(userData)
+  if (!existsSync(filename)) {
+    return []
+  }
+  const db = new DatabaseSync(filename, { readOnly: true, timeout: 0 })
+  try {
+    return db
+      .prepare(`SELECT i.id, w.workspace_path AS directory, s.worktree_id AS worktreeId,
+      s.kind, s.session_id AS sessionId
+      FROM work_items i LEFT JOIN workspaces w ON w.id=i.workspace_id
+      LEFT JOIN work_item_orca_sessions s ON s.work_item_id=i.id
+      WHERE i.deleted_at IS NULL ORDER BY i.updated_at DESC, i.id`)
+      .all()
+  } finally {
+    db.close()
+  }
+}
+
 // 归档判定不能触发看板初始化、数据库迁移或后台维护。
 export function readArchivedWorkspaces(userData, sessionId, tree) {
   const db = new DatabaseSync(boardDatabasePath(userData), { readOnly: true, timeout: 0 })

@@ -38,6 +38,19 @@ export function resolveNotificationWorkspace(
     : workspaceIdentityFor(worktreeId, hint)
 }
 
+export function isNotificationActive(
+  request: NotificationDispatchRequest,
+  window: BrowserWindow,
+  runtime?: OrcaRuntimeService
+): boolean | undefined {
+  const owner = windowOfSender(window.webContents)
+  const active = owner && runtime?.windowOwnership.activeWorkspaceOf(owner.windowKey)
+  const target = resolveNotificationWorkspace(request, runtime)
+  return active && target
+    ? workspaceIdentityFor(active.workspaceKey, active.hostId) === target
+    : undefined
+}
+
 export function findNotificationTargetWindow(
   request: NotificationDispatchRequest | undefined,
   runtime?: NotificationWorkspaceRuntime

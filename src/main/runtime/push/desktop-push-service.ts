@@ -4,6 +4,7 @@ import type {
   MobilePushRegisterInput,
   MobilePushRegisterResult
 } from '../../../shared/notifications/mobile-push-contract'
+import { completionGate } from '../../notifications/agent-completion-notification-gate'
 import { runKeyedSerializedOperation } from '../../../shared/concurrency/keyed-serialized-operations'
 import type { DeviceRegistry } from '../rpc/server/pairing/device-registry'
 import type { OrcaRuntimeService } from '../orca-runtime'
@@ -106,9 +107,9 @@ export class DesktopPushService {
     this.stopped = false
     this.dispatcher.start()
     this.runtime.setMobilePushRegistrar(this)
-    this.unsubscribe = this.runtime.onNotificationDispatched((event) => {
+    this.unsubscribe = completionGate(this.runtime).subscribePush((event) =>
       this.dispatcher.enqueue(event)
-    })
+    )
     if (this.deliveryMode !== 'disabled') {
       this.badgeSync.start()
     }

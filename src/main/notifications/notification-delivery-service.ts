@@ -1,4 +1,5 @@
 // Set tray attention before gates and fan out to phones before desktop early returns.
+import type { AgentCompletionNotificationGate } from './agent-completion-notification-gate'
 import type { BrowserWindow } from 'electron'
 import type {
   NotificationDispatchRequest,
@@ -29,8 +30,13 @@ type NativeNotificationReservation = {
 }
 
 export type NotificationDeliveryDependencies = {
+  completionGate?: AgentCompletionNotificationGate
   readNotificationSettings: () => NotificationSettings
   findActiveWindow: (request?: NotificationDispatchRequest) => BrowserWindow | null
+  isActiveWorktree?: (
+    request: NotificationDispatchRequest,
+    window: BrowserWindow
+  ) => boolean | undefined
   isWindowVisible: (window: BrowserWindow | null) => boolean
   setTrayAttention: (attention: boolean) => void
   isNotificationSupported: () => boolean
@@ -61,6 +67,7 @@ export type NotificationDeliveryDependencies = {
 }
 
 export type NotificationDeliveryService = {
+  dispose: () => void
   dispatch: (
     request: NotificationDispatchRequest
   ) => NotificationDispatchResult | Promise<NotificationDispatchResult>
@@ -102,8 +109,9 @@ export function createNotificationDeliveryService(
   }
 
   return {
-    dispatch: (request) => {
-      if (request.executionHost && request.notificationId) {
+    dispose: () => deps.completionGate?.dispose('desktop'),
+    dispatch: function dispatch(request, released = false) {
+      if (!released && request.executionHost && request.notificationId) {
         request = {
           ...request,
           notificationId: notificationDeliveryId(request.notificationId, request.executionHost)
@@ -135,7 +143,10 @@ export function createNotificationDeliveryService(
         return { delivered: false, reason: 'quiet-bot-reply' }
       }
       // Desktop gates must not suppress tray attention.
-      if (request.source === 'agent-task-complete' || request.source === 'terminal-bell') {
+      if (
+        !released &&
+        (request.source === 'agent-task-complete' || request.source === 'terminal-bell')
+      ) {
         if (!deps.isWindowVisible(deps.findActiveWindow(request))) {
           deps.setTrayAttention(true)
         }
@@ -172,15 +183,21 @@ export function createNotificationDeliveryService(
         return notificationOptions
       }
 
+      if (!released) {
+        deps.completionGate?.observeInput('desktop', request)
+      }
       // Desktop focus need not silence phones; execution hosts retire their own delivered alerts.
       // A viewed prompt the user already read alerts only this desktop, never phones.
       if (
+        !released &&
         !request.mobileDeliveredByHost &&
         !alreadyRead &&
         deps.dispatchMobileNotification &&
         request.source !== 'test'
       ) {
         if (
+          // 挂起时保留最新正文，实际推送仍由 PushDispatcher 执行冷却。
+          deps.completionGate?.willDefer(request) ||
           reserveNotificationCooldown(
             recentMobileNotifications,
             JSON.stringify([desktopAllowed, request.source, alertState, dedupeKeyFor(request)]),
@@ -236,11 +253,25 @@ export function createNotificationDeliveryService(
       const browserWindow = deps.findActiveWindow(request)
       if (
         settings.suppressWhenFocused &&
-        request.isActiveWorktree &&
         browserWindow &&
-        browserWindow.isFocused()
+        browserWindow.isFocused() &&
+        (released
+          ? (deps.isActiveWorktree?.(request, browserWindow) ?? request.isActiveWorktree)
+          : request.isActiveWorktree)
       ) {
         return { delivered: false, reason: 'suppressed-focus' }
+      }
+
+      const pending = !released && deps.completionGate?.defer('desktop', request)
+      if (pending) {
+        const reservation = deps.reserveNative?.(request)
+        return pending.then((deliver) => {
+          const current = reservation?.isCurrent() !== false
+          reservation?.release()
+          return deliver && current
+            ? dispatch(request, true)
+            : ({ delivered: false, reason: 'already-read' } as const)
+        })
       }
 
       // Explicit Settings tests bypass burst deduplication.
