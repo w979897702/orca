@@ -1,3 +1,4 @@
+import { byRecentWorkActivity } from '../../../src/shared/work-items/work-board-session'
 import { buildDailyBrief } from '../../../src/shared/work-items/daily-brief'
 import { isHistory } from './work-board-model'
 import { useMemo, useState } from 'react'
@@ -271,7 +272,7 @@ export function useMobileCockpit({
     const entries = cockpitEntries(pinned, pinnedCollapsed, regular, prStatuses, decisionsOnly)
     const past = matches.filter((i) => isHistory(i) && inVersion(i))
     if (history && past.length) {
-      entries.push({ group: 'history', count: past.length }, ...past)
+      entries.push({ group: 'history', count: past.length }, ...past.sort(byRecentWorkActivity))
     }
     return { entries, filteredDecisionsCount, historyCount: past.length }
   }, [matches, pins, version, decisionsOnly, pinnedCollapsed, prStatuses, history])

@@ -1,6 +1,7 @@
 // Bounded roster of active Antigravity child sessions with retired transcript cursors for wakeups.
 
 import type { NativeChatSubagentState } from '../../shared/native-chat/native-chat-types'
+import { ChildBackgroundSteps } from './antigravity-child-background-steps'
 import {
   emptyFileTail,
   isSafeAntigravityConversationId,
@@ -9,6 +10,7 @@ import {
 import {
   hasPendingChildEmit,
   isTerminalChildState,
+  markSubagentStopped,
   type TrackedAntigravityChild
 } from './antigravity-child-state'
 
@@ -74,6 +76,7 @@ export class AntigravityChildRoster {
       repliedToParent: false,
       needsPostReplyDrain: false,
       turnEnded: false,
+      runningSteps: new ChildBackgroundSteps(),
       needsFinalDrain: false,
       finalDrainFailures: 0,
       pendingForceStarted: false,
@@ -157,6 +160,7 @@ export class AntigravityChildRoster {
   }
 
   resetForWork(child: TrackedAntigravityChild): void {
+    child.runningSteps.clear()
     child.repliedToParent = false
     child.needsPostReplyDrain = false
     child.turnEnded = false
@@ -166,6 +170,7 @@ export class AntigravityChildRoster {
   }
 
   markCompleted(child: TrackedAntigravityChild, drained = true): void {
+    child.runningSteps.clear()
     child.state = 'completed'
     child.finalDrainFailures = 0
     child.needsFinalDrain = !drained || child.tail.offset < child.tail.size
@@ -266,7 +271,7 @@ export class AntigravityChildRoster {
     if (!child || child.kind !== 'swarm' || isTerminalChildState(child.state)) {
       return null
     }
-    this.markStopped(child)
+    markSubagentStopped(child)
     return child
   }
 
@@ -275,19 +280,13 @@ export class AntigravityChildRoster {
     this.retiredCursors.clear()
   }
 
-  private markStopped(child: TrackedAntigravityChild): void {
-    child.state = 'stopped'
-    child.needsFinalDrain = true
-    child.finalDrainFailures = 0
-  }
-
   private stopMatching(
     matches: (child: TrackedAntigravityChild) => boolean
   ): TrackedAntigravityChild[] {
     const stopped: TrackedAntigravityChild[] = []
     for (const child of this.children.values()) {
       if (matches(child)) {
-        this.markStopped(child)
+        markSubagentStopped(child)
         stopped.push(child)
       }
     }

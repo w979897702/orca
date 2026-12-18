@@ -18,7 +18,7 @@ import { compareReleaseVersions } from '../../../../shared/work-items/release-ca
 import { scheduleIncludesUser } from '../../../../shared/work-items/release-schedule'
 import type { useScheduleSentinel } from './work-board-sentinels'
 import { WorkBoardScheduleDiff } from './WorkBoardScheduleDiff'
-import { withBoardActionCleanup } from './work-board-actions'
+import { boardSelectPosition, withBoardActionCleanup } from './work-board-actions'
 import { boardRpc } from './work-board-rpc'
 import { useBoardLabels } from './work-board-labels'
 
@@ -246,7 +246,7 @@ export function WorkBoardReleaseScheduleTab({
           <SelectTrigger aria-label={t('workBoard.calendar.version', 'Version')} size="sm">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent {...boardSelectPosition}>
             <SelectItem value='""'>
               {t('workBoard.schedule.allVersions', 'All versions')}
             </SelectItem>

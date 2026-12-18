@@ -40,7 +40,7 @@ import type { BoardData } from './WorkBoardPage'
 import { detect } from './WorkBoardDragTargets'
 import { resolveCommandListMove, type CommandStatus } from './work-board-drop'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
-import { Action } from './work-board-actions'
+import { Action, boardSelectPosition } from './work-board-actions'
 import { Cleanup } from './WorkBoardCleanup'
 import {
   DocumentInboxButton,
@@ -249,7 +249,7 @@ export function WorkBoardCommandList({
           >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent {...boardSelectPosition}>
             <SelectItem value="*">{t('workBoard.calendar.all', 'All')}</SelectItem>
             {activeVersions.map((row) => (
               <SelectItem key={row.version} value={row.version}>

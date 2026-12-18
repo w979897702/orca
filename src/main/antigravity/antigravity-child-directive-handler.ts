@@ -171,7 +171,10 @@ export async function applyAntigravityParentDirective(
         child = ctx.roster.reopenSubagent(snap.id)
       }
     }
-    if (child && child.state !== 'working') {
+    if (child?.state === 'working') {
+      child.repliedToParent = false
+      child.turnEnded = false
+    } else if (child) {
       startWorking(ctx, child)
     }
     return

@@ -1,5 +1,7 @@
 import { associatePrs } from './my-open-prs-service.mjs'
-import { boardItems } from './board-item-rows.mjs'
+import { byRecentWorkActivity } from '../../shared/work-items/work-board-session.ts'
+import { addSessionTimes } from './work-board-session-activity.mjs'
+import { boardItems, historySessions } from './board-item-rows.mjs'
 import { boardSpaces, inspectBoardSpaces } from './board-workspaces.mjs'
 import { normalizeVersionKey } from '../../shared/work-items/release-calendar.ts'
 
@@ -13,6 +15,7 @@ function source(read) {
 
 // 实例属于单个 runtime。只有 workspace 权限且禁止共享的两个入口可以取基础数据。
 export function createBoardReader({
+  host,
   items,
   prefs,
   workspaces,
@@ -93,6 +96,26 @@ export function createBoardReader({
     pending = { key, promise }
     return promise
   }
+  async function orderHistory(rows, hostRows) {
+    const start = rows.findIndex((item) => item.status === 'done' || item.status === 'canceled')
+    if (start === -1) {
+      return rows
+    }
+    // 仅展开历史时批量读绑定。绑定时间不代表对话时间，缺少活动记录时沿用 Work 更新时间。
+    const sessions = historySessions(items.db)
+    await addSessionTimes(host, hostRows, sessions)
+    const latest = new Map()
+    for (const { workId, updatedAt } of sessions) {
+      if (updatedAt && updatedAt > (latest.get(workId) ?? '')) {
+        latest.set(workId, updatedAt)
+      }
+    }
+    const history = rows.slice(start).map((item) => {
+      const at = latest.get(item.id)
+      return { ...item, historySortAt: at > item.updatedAt ? at : item.updatedAt }
+    })
+    return [...rows.slice(0, start), ...history.sort(byRecentWorkActivity)]
+  }
   async function snapshot({
     refresh,
     target,
@@ -123,7 +146,12 @@ export function createBoardReader({
       const allSpaces = new Map(spaces.map((space) => [space.id, space]))
       const extra = []
       let count = 0
-      for (const item of summary.items) {
+      const ordered =
+        historyLimit > 0 || search ? await orderHistory(summary.items, hostRows) : summary.items
+      if (ordered !== summary.items && stamp() !== key) {
+        continue
+      }
+      for (const item of ordered) {
         if (byId.has(item.id)) {
           continue
         }
@@ -149,7 +177,13 @@ export function createBoardReader({
           allSpaces.set(space.id, space)
         }
       }
-      const projected = summary.items.map((i) => byId.get(i.id) ?? i)
+      const projected = ordered.map((item) => {
+        const detail = byId.get(item.id)
+        if (!detail) {
+          return item
+        }
+        return item.historySortAt ? { ...detail, historySortAt: item.historySortAt } : detail
+      })
       if (palette) {
         const names = Map.groupBy(
           items.db

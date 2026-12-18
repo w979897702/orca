@@ -1,5 +1,8 @@
 import { normalizeVersionKey } from '../../../../shared/work-items/release-calendar'
-import { workWaitingRows } from '../../../../shared/work-items/work-board-session'
+import {
+  byRecentWorkActivity,
+  workWaitingRows
+} from '../../../../shared/work-items/work-board-session'
 import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
 import {
   workPrUrls,
@@ -56,6 +59,7 @@ export function groupCommandItems(items: Item[], prs: WorkPrStatuses) {
       groups[commandNeedsDecision(item, prs) ? 'in_review' : status].push(item)
     }
   }
+  groups.history.sort(byRecentWorkActivity)
   groups.in_review.sort((a, b) => Number(!!b.waiting) - Number(!!a.waiting))
   return groups
 }

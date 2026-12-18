@@ -4,11 +4,8 @@ import { basename } from 'node:path'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import type { ToolKind } from '../acp/generated/acp-protocol.generated'
-import {
-  readAppendedLinesResult,
-  type FileTail,
-  type FileTailReadStatus
-} from './antigravity-brain-paths'
+import type { ChildTranscriptDrain, TrackedAntigravityChild } from './antigravity-child-state'
+import { readAppendedLinesResult, type FileTail } from './antigravity-brain-paths'
 
 const MAX_TITLE_PREVIEW_CHARS = 80
 // Line-anchored so a file view or grep hit quoting the phrase is not read as a spawn.
@@ -77,10 +74,7 @@ export function parseTranscriptLine(line: string): TranscriptLine | null {
 }
 
 export function parseTranscriptLines(lines: readonly string[]): TranscriptLine[] {
-  return lines.flatMap((line) => {
-    const entry = parseTranscriptLine(line)
-    return entry ? [entry] : []
-  })
+  return lines.map(parseTranscriptLine).filter((entry) => entry !== null)
 }
 
 export function unquoteTranscriptArg(value: unknown): string {
@@ -295,30 +289,35 @@ export async function drainChildTranscript(
   transcriptPath: string,
   childId: string,
   tail: FileTail,
-  stepCursor: number
-): Promise<{
-  addedTokens: number
-  nextStepCursor: number
-  updates: Record<string, unknown>[]
-  turnEnded?: boolean
-  readStatus: FileTailReadStatus
-}> {
+  nextStepCursor: number,
+  runningSteps?: TrackedAntigravityChild['runningSteps']
+): Promise<ChildTranscriptDrain> {
+  const previousOffset = tail.offset
   const { lines, status: readStatus } = await readAppendedLinesResult(transcriptPath, tail)
   let addedTokens = 0
-  let nextStepCursor = stepCursor
+  let plannerStatus: string | undefined
   let turnEnded: boolean | undefined
+  if (tail.offset < previousOffset) {
+    runningSteps?.clear()
+    turnEnded = false
+  }
   const updates: Record<string, unknown>[] = []
   for (const entry of parseTranscriptLines(lines)) {
     addedTokens +=
       (entry.input_tokens ?? 0) + (entry.cache_read_tokens ?? 0) + (entry.output_tokens ?? 0)
+    runningSteps?.observe(entry)
     if (entry.type !== 'PLANNER_RESPONSE') {
-      turnEnded = false
+      if (entry.type === 'USER_INPUT' || entry.type === 'SYSTEM_MESSAGE') {
+        turnEnded = false
+      }
       continue
     }
     const stepIndex = entry.step_index ?? nextStepCursor
     nextStepCursor = Math.max(nextStepCursor, stepIndex + 1)
-    turnEnded = entry.status !== 'RUNNING' && (!entry.tool_calls || entry.tool_calls.length === 0)
+    plannerStatus = entry.status
+    turnEnded =
+      (plannerStatus === 'DONE' || plannerStatus === undefined) && !entry.tool_calls?.length
     updates.push(...buildChildStepUpdates(childId, stepIndex, entry))
   }
-  return { addedTokens, nextStepCursor, updates, turnEnded, readStatus }
+  return { addedTokens, nextStepCursor, updates, turnEnded, readStatus, plannerStatus }
 }

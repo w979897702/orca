@@ -1,7 +1,8 @@
 // Child-session tracking state and completion/emit predicates shared by the Antigravity roster and emitter.
 
 import type { NativeChatSubagentState } from '../../shared/native-chat/native-chat-types'
-import type { FileTail } from './antigravity-brain-paths'
+import type { ChildBackgroundSteps } from './antigravity-child-background-steps'
+import type { FileTail, FileTailReadStatus } from './antigravity-brain-paths'
 import type { SubagentKilledStat } from './antigravity-subagent-metadata'
 
 export type PendingChildEmit = {
@@ -9,6 +10,12 @@ export type PendingChildEmit = {
   index: number
   addedTokens: number
   turnEnded?: boolean
+}
+
+export type ChildTranscriptDrain = Omit<PendingChildEmit, 'index'> & {
+  nextStepCursor: number
+  readStatus: FileTailReadStatus
+  plannerStatus?: string
 }
 
 export type TrackedAntigravityChild = {
@@ -24,6 +31,7 @@ export type TrackedAntigravityChild = {
   repliedToParent: boolean
   needsPostReplyDrain: boolean
   turnEnded: boolean
+  runningSteps: ChildBackgroundSteps
   needsFinalDrain: boolean
   finalDrainFailures: number
   pendingEmit?: PendingChildEmit
@@ -43,6 +51,7 @@ export const shouldCompleteRepliedSubagent = (child: TrackedAntigravityChild): b
   child.state === 'working' &&
   child.repliedToParent &&
   child.turnEnded &&
+  child.runningSteps.size === 0 &&
   !child.needsPostReplyDrain &&
   child.tail.offset >= child.tail.size &&
   child.tail.remainder.length === 0
@@ -56,4 +65,11 @@ export function hasPendingChildEmit(child: TrackedAntigravityChild): boolean {
     child.reportedLabel !== child.label ||
     (child.tokens > 0 && child.reportedTokens !== child.tokens)
   )
+}
+
+export function markSubagentStopped(child: TrackedAntigravityChild): void {
+  child.runningSteps.clear()
+  child.state = 'stopped'
+  child.needsFinalDrain = true
+  child.finalDrainFailures = 0
 }

@@ -18,6 +18,7 @@ import {
   type PrFilter
 } from '../../../../shared/work-items/my-open-prs'
 import { prFilters, prLabels, prErrorLabel } from '../../../../shared/work-items/my-open-pr-labels'
+import { boardSelectPosition } from './work-board-actions'
 
 export function WorkBoardMyPrsView({
   snapshot,
@@ -70,7 +71,7 @@ export function WorkBoardMyPrsView({
           <SelectTrigger size="xs" className="max-w-56" aria-label={allRepos}>
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent {...boardSelectPosition}>
             <SelectItem value="*">{allRepos}</SelectItem>
             {repos.map((name) => (
               <SelectItem key={name} value={name}>

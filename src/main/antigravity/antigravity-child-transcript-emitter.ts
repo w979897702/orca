@@ -6,11 +6,13 @@ import type { AntigravityChildRoster } from './antigravity-child-roster'
 import {
   hasPendingChildEmit,
   isTerminalChildState,
+  markSubagentStopped,
   shouldCompleteRepliedSubagent,
   type PendingChildEmit,
   type TrackedAntigravityChild
 } from './antigravity-child-state'
 import { drainChildTranscript } from './antigravity-child-transcript-codec'
+import { readAntigravitySubagentKilled } from './antigravity-subagent-metadata'
 
 export { hasPendingChildEmit, type PendingChildEmit }
 
@@ -117,13 +119,33 @@ export function createAntigravityChildTranscriptEmitter(deps: {
     if (child.pendingEmit && !flushPendingEmit(child)) {
       return false
     }
+    if (child.kind === 'subagent' && child.state === 'working') {
+      const result = await readAntigravitySubagentKilled(
+        brainDir,
+        providerSessionId,
+        child.id,
+        child.subagentKilledStat
+      )
+      if (isDisposed()) {
+        return false
+      }
+      child.subagentKilledStat = result.stat
+      if (result.killed) {
+        markSubagentStopped(child)
+        emitStatus(child)
+      }
+      if (isDisposed() || isPaused()) {
+        return false
+      }
+    }
     let drained
     try {
       drained = await drainChildTranscript(
         antigravityTranscriptPath(brainDir, child.id),
         child.id,
         child.tail,
-        child.stepCursor
+        child.stepCursor,
+        child.kind === 'subagent' && child.state === 'working' ? child.runningSteps : undefined
       )
     } catch {
       // Bound final-drain retries so a permanently unreadable file cannot spin active polling forever.
@@ -132,6 +154,12 @@ export function createAntigravityChildTranscriptEmitter(deps: {
     }
     if (isDisposed()) {
       return false
+    }
+    if (child.kind === 'subagent' && child.state === 'working') {
+      const status = drained.plannerStatus
+      if (status === 'CANCELED' || status === 'CANCELLED' || status === 'STOPPED') {
+        markSubagentStopped(child)
+      }
     }
     if (drained.readStatus !== 'observed') {
       const neverExisted =

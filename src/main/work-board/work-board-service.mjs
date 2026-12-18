@@ -348,7 +348,7 @@ export async function openWorkBoard(
   const docWatch = createDocWatch(userData, workItems, store)
   const schedule = new ReleaseScheduleService(directory, workItems, environments)
   const sources = { pr, myOpenPrs, docWatch, calendar, schedule }
-  const reader = createBoardReader({ items, prefs, workspaces, display, rows, ...sources })
+  const reader = createBoardReader({ host, items, prefs, workspaces, display, rows, ...sources })
   return {
     ...reader,
     maintenance: boardMaintenance({ items, git, display, rows, invalidate: reader.invalidate }),

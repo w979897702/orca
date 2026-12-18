@@ -33,6 +33,9 @@ export type Item = Pick<
   MobileWorkBoardItem,
   | 'id'
   | 'identifier'
+  | 'updatedAt'
+  | 'createdAt'
+  | 'historySortAt'
   | 'title'
   | 'priority'
   | 'status'
@@ -54,7 +57,6 @@ export type Item = Pick<
   directDirectory?: boolean
   liveSummary?: string
   crossReviewMode: CrossReviewMode
-  updatedAt?: string
   version: number
   workspaceId: string | null
   contextSyncWarning?: string

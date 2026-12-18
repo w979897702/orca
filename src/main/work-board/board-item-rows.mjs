@@ -2,7 +2,10 @@ import { parseWorkflowState } from '../../shared/work-items/workflow-delivery.ts
 import { mapItem } from './work-item-row.mjs'
 
 const order = `ORDER BY CASE status WHEN 'todo' THEN 0 WHEN 'in_progress' THEN 1
-  WHEN 'in_review' THEN 2 WHEN 'pending' THEN 3 WHEN 'done' THEN 4 ELSE 5 END,
+  WHEN 'in_review' THEN 2 WHEN 'pending' THEN 3 ELSE 4 END,
+  CASE WHEN status IN ('done','canceled') THEN updated_at END DESC,
+  CASE WHEN status IN ('done','canceled') THEN created_at END DESC,
+  CASE WHEN status IN ('done','canceled') THEN id END DESC,
   sort_order, created_at, id`
 
 export function boardSummaries(db, prBranches) {
@@ -43,6 +46,14 @@ export function boardSummaries(db, prBranches) {
             : null
       }
     })
+}
+
+export function historySessions(db) {
+  return db
+    .prepare(`SELECT s.work_item_id AS workId, s.kind, s.session_id AS sessionId, s.worktree_id AS worktreeId
+      FROM work_item_orca_sessions s JOIN work_items i ON i.id=s.work_item_id
+      WHERE i.deleted_at IS NULL AND i.status IN ('done','canceled')`)
+    .all()
 }
 
 export function batches(ids, read) {

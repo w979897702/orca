@@ -155,6 +155,15 @@ export function BoardDialog({
   )
 }
 
+export const boardSelectPosition = {
+  position: 'popper',
+  side: 'bottom',
+  align: 'start',
+  sideOffset: 4,
+  // 避开工作项标题栏（--wf-header），上下额外预留 SelectContent 的 4px 位移。
+  collisionPadding: { top: 52 + 4 + 8, right: 8, bottom: 4 + 8, left: 8 }
+} as const
+
 export function FieldSelect<T extends string>({
   label,
   value,
@@ -183,7 +192,7 @@ export function FieldSelect<T extends string>({
         <SelectTrigger aria-label={label}>
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent {...boardSelectPosition}>
           {Object.entries<string>(options).map(([key, label]) => (
             <SelectItem key={key} value={JSON.stringify(key)}>
               {label}
