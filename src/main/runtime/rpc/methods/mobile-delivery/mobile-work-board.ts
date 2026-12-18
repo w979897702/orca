@@ -145,6 +145,13 @@ export const MOBILE_WORK_BOARD_METHODS = [
     )
   }),
   defineMethod({
+    name: 'mobileRelay.workBoard.workspace.restore',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkId,
+    handler: async (p, c) => workBoardCall(c, 'restoreWorkspace', p.id)
+  }),
+  defineMethod({
     name: 'mobileRelay.workBoard.todos.list',
     permission: 'workspace',
     share: 'not-shared',

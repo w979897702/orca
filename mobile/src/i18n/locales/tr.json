@@ -236,7 +236,12 @@
       "invalid": "2.4.0 veya 240 gibi bir sürüm girin.",
       "none": "Sürüm yok"
     },
-    "searchPlaceholder": "Kimlik, başlık, sürüm veya depo ara"
+    "searchPlaceholder": "Kimlik, başlık, sürüm veya depo ara",
+    "detail": {
+      "reopen": "Görevi yeniden aç",
+      "restoreWorkspace": "Çalışma alanını geri yükle",
+      "refreshTask": "Görevi yenileyip tekrar deneyin."
+    }
   },
   "workspaceCoordinator": {
     "create": "Yeni ana sohbet",

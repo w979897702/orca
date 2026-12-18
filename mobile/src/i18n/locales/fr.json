@@ -236,7 +236,12 @@
       "invalid": "Saisissez une version comme 2.4.0 ou 240.",
       "none": "Sans version"
     },
-    "searchPlaceholder": "Rechercher par ID, titre, version ou dépôt"
+    "searchPlaceholder": "Rechercher par ID, titre, version ou dépôt",
+    "detail": {
+      "reopen": "Rouvrir la tâche",
+      "restoreWorkspace": "Restaurer l’espace de travail",
+      "refreshTask": "Actualisez la tâche et réessayez."
+    }
   },
   "workspaceCoordinator": {
     "create": "Nouvelle conversation principale",

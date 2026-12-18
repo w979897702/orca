@@ -48,7 +48,7 @@ export default function MobileWorkQuickActions({
   const version = item.version
   const current = workVersionLabel(item.group, versions)
   async function save(patch: WorkBoardPatch) {
-    if (!actions || !version || busy) {
+    if (!actions || busy) {
       return
     }
     setBusy(true)
@@ -83,7 +83,7 @@ export default function MobileWorkQuickActions({
       icon: ListChecks,
       label: statusLabel,
       navigates: true,
-      disabled: !actions || !item.version,
+      disabled: !actions,
       skipAutoClose: true,
       onPress: () => setPage('status')
     },

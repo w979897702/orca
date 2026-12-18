@@ -2309,6 +2309,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'mobileRelay.workBoard.update': WorkUpdate,
   'mobileRelay.workBoard.usage.get': null,
   'mobileRelay.workBoard.usage.track': MobileWorkUsageTrack,
+  'mobileRelay.workBoard.workspace.restore': WorkId,
   'mobileWeb.bundle.brotliRange': MobileWebBundleChunkParamsSchema,
   'mobileWeb.bundle.chunk': MobileWebBundleChunkParamsSchema,
   'mobileWeb.bundle.localeCatalog': MobileWebBundleLocaleCatalogParamsSchema,

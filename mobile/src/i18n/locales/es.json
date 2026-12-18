@@ -236,7 +236,12 @@
       "invalid": "Introduce una versión como 2.4.0 o 240.",
       "none": "Sin versión"
     },
-    "searchPlaceholder": "Buscar por ID, título, versión o repositorio"
+    "searchPlaceholder": "Buscar por ID, título, versión o repositorio",
+    "detail": {
+      "reopen": "Reabrir tarea",
+      "restoreWorkspace": "Restaurar espacio de trabajo",
+      "refreshTask": "Actualiza la tarea e inténtalo de nuevo."
+    }
   },
   "workspaceCoordinator": {
     "create": "Nueva conversación principal",

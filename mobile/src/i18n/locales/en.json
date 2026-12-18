@@ -10095,6 +10095,9 @@
       "none": "None"
     },
     "detail": {
+      "reopen": "Reopen task",
+      "restoreWorkspace": "Restore workspace",
+      "refreshTask": "Refresh the task and try again.",
       "coordinatorClosed": "The coordinator tab is no longer open.",
       "properties": "Details",
       "priority": "Priority",

@@ -47,6 +47,7 @@ export const PAIRED_DESKTOP_METHODS = [
   'mobileRelay.workBoard.read',
   'mobileRelay.workBoard.unread.watch',
   'mobileRelay.workBoard.update',
+  'mobileRelay.workBoard.workspace.restore',
   'mobileRelay.workBoard.todos.change',
   'mobileRelay.workBoard.todos.list',
   'mobileRelay.workBoard.stage.set',

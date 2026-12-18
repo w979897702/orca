@@ -236,7 +236,12 @@
       "invalid": "2.4.0 또는 240과 같은 버전을 입력하세요.",
       "none": "버전 없음"
     },
-    "searchPlaceholder": "ID, 제목, 버전 또는 저장소 검색"
+    "searchPlaceholder": "ID, 제목, 버전 또는 저장소 검색",
+    "detail": {
+      "reopen": "작업 다시 열기",
+      "restoreWorkspace": "작업 공간 복원",
+      "refreshTask": "작업을 새로 고친 후 다시 시도하세요."
+    }
   },
   "workspaceCoordinator": {
     "create": "새 주 대화",

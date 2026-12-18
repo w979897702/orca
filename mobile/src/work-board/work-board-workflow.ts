@@ -108,9 +108,10 @@ export type WorkBoardWorkflowActions = {
   todos?: WorkTodoActions
   update: (
     id: string,
-    version: number,
+    version: number | undefined,
     patch: WorkBoardPatch
   ) => Promise<{ confirmation?: string[]; contextSyncWarning?: string | null }>
+  restoreWorkspace: (workspaceId: string) => Promise<void>
   setStage: (
     item: MobileWorkBoardItem,
     id: WorkflowStageId,

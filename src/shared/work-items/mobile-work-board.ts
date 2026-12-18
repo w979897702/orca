@@ -97,6 +97,7 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
     originalStatus: workStatus.optional(),
     priority: z.enum(['none', 'low', 'medium', 'high', 'urgent']),
     group: z.string().nullable(),
+    workspaceId: z.string().min(1).nullish(),
     workspaceBinding: z.enum(['none', 'exclusive', 'legacy-shared']).optional(),
     hasHistorySessions: z.boolean().optional(),
     version: z.number().int().positive().optional(),

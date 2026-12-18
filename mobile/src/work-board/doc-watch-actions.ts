@@ -13,6 +13,7 @@ type DocWatchMethod =
 export type BoardChangeMethod =
   | 'mobileRelay.workBoard.myOpenPrs.refresh'
   | 'mobileRelay.workBoard.update'
+  | 'mobileRelay.workBoard.workspace.restore'
   | DocWatchMethod
   | 'mobileRelay.workBoard.runDataReview'
   | 'mobileRelay.workBoard.ackDataReview'
@@ -23,6 +24,7 @@ export type BoardChangeMethod =
   | 'mobileRelay.workBoard.stage.run'
   | 'mobileRelay.workBoard.autoPilot.set'
 export type BoardRequestMethod =
+  | 'mobileRelay.workBoard'
   | 'mobileRelay.workBoard.todos.list'
   | 'mobileRelay.workBoard.read'
   | 'mobileRelay.workBoard.pins.set'

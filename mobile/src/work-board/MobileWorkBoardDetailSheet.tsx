@@ -24,6 +24,7 @@ import { useUiStyles, useUiColors } from '../ui/theme/ui-theme'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import {
+  isHistory,
   normalizeRepos,
   workBoardPriorityLabel,
   workBoardStatusLabel,
@@ -80,6 +81,17 @@ export function MobileWorkBoardDetailSheet({
   const tree = item?.primaryWorktreeId ?? item?.coordinator?.worktreeId
   const details = item && (
     <>
+      <DetailActions
+        key={item.id}
+        item={item}
+        onChoices={onChoices}
+        open={onOpenCoordinator}
+        actions={workflowActions}
+        pinned={pinned}
+        togglePin={togglePin}
+        properties={properties}
+        toggleProperties={() => setExpandedItem(expanded ? null : item.id)}
+      />
       {itemPrs(item, prStatuses ?? {})
         .filter(({ url }) => item.prDiscovery?.urls.includes(url))
         .map(({ url, pr }) => (
@@ -118,16 +130,6 @@ export function MobileWorkBoardDetailSheet({
             </ListSection>
           </View>
         )}
-      <DetailActions
-        key={item.id}
-        item={item}
-        onChoices={onChoices}
-        open={onOpenCoordinator}
-        pinned={pinned}
-        togglePin={togglePin}
-        properties={properties}
-        toggleProperties={() => setExpandedItem(expanded ? null : item.id)}
-      />
       {workflowActions?.todos && (
         <MobileWorkBoardTodos
           key={item.id + '-todos'}
@@ -237,6 +239,7 @@ function DetailActions({
   togglePin,
   properties,
   toggleProperties,
+  actions,
   open
 }: {
   item: MobileWorkBoardItem
@@ -245,6 +248,7 @@ function DetailActions({
   togglePin?: (id: string) => void
   properties: string
   toggleProperties: () => void
+  actions?: MobileWorkBoardProps['workflowActions']
   open?: OpenWorkBoardCoordinator
 }) {
   const t = useMobileTranslation()
@@ -259,12 +263,14 @@ function DetailActions({
     []
   )
   const [choices, setChoices] = useState<CoordinatorChoice[] | null>(null)
+  const history = isHistory(item)
+  const archived = item.workspaceBinding === 'exclusive' && item.stageContext?.archived
   const press = async (
-    pick: boolean,
+    action: 'recover' | 'pick' | 'open',
     selected?: string,
     targetSession?: MobileWorkBoardItem['coordinator']
   ) => {
-    if (!open || request.current) {
+    if (request.current) {
       return
     }
     const token = Symbol()
@@ -273,12 +279,25 @@ function DetailActions({
     setBusy(true)
     setError(undefined)
     try {
-      if (pick && !item.coordinator && item.hasHistorySessions) {
+      if (action === 'recover' && actions) {
+        if (history) {
+          const result = await actions.update(item.id, item.version, { status: 'in_review' })
+          if (current() && result.contextSyncWarning) {
+            setError(result.contextSyncWarning)
+          }
+        } else if (item.workspaceId) {
+          await actions.restoreWorkspace(item.workspaceId)
+        } else {
+          throw new Error(
+            t('components.protocolBlockScreen.updateDesktopTitle', 'Update Orca on this host')
+          )
+        }
+      } else if (action === 'pick' && !item.coordinator && item.hasHistorySessions) {
         const rows = await onChoices(item.id)
         if (current()) {
           setChoices(rows)
         }
-      } else {
+      } else if (open) {
         await open(
           item,
           current,
@@ -300,7 +319,18 @@ function DetailActions({
   return (
     <View style={styles.sessionActions}>
       <ListSection variant="insetGrouped">
-        {item.status !== 'done' && item.status !== 'canceled' && (
+        {history || archived ? (
+          <ListRow
+            title={
+              history
+                ? t('workBoard.detail.reopen', 'Reopen task')
+                : t('workBoard.detail.restoreWorkspace', 'Restore workspace')
+            }
+            variant="action"
+            disabled={!actions || busy}
+            onPress={() => void press('recover')}
+          />
+        ) : (
           <ListRow
             title={
               item.coordinator
@@ -312,7 +342,7 @@ function DetailActions({
             variant="navigation"
             detail={busy ? '…' : undefined}
             disabled={!open || busy}
-            onPress={() => void press(true)}
+            onPress={() => void press('pick')}
           />
         )}
         {choices && !item.coordinator ? (
@@ -324,14 +354,14 @@ function DetailActions({
                 variant="twoLine"
                 subtitle={formatAgentTypeLabel(choice.agent)}
                 disabled={!open || busy}
-                onPress={() => void press(false, choice.key)}
+                onPress={() => void press('open', choice.key)}
               />
             ))}
             <ListRow
               title={t('workBoard.newGemini', 'New Gemini coordinator')}
               variant="action"
               disabled={!open || busy}
-              onPress={() => void press(false)}
+              onPress={() => void press('open')}
             />
           </>
         ) : null}
@@ -352,7 +382,7 @@ function DetailActions({
       <WorkSessionList
         item={item}
         disabled={!open || busy}
-        select={(s) => void press(false, undefined, s)}
+        select={(s) => void press('open', undefined, s)}
       />
       {error && (
         <View style={styles.controls}>

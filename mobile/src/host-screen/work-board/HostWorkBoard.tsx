@@ -8,7 +8,8 @@ import {
 } from '../../work-board/doc-watch-actions'
 import { versionReviewActions } from '../../work-board/version-review-actions'
 import * as z from 'zod'
-import { coordinator, stageResult, mutationResult } from './work-board-results'
+import { workBoardMutations } from './work-board-mutations'
+import { coordinator, stageResult } from './work-board-results'
 import { mobileStructuredSessionOpenMessage } from '../../session/native-chat/agent-session/mobile-structured-session-open-message'
 import { structuredSessionOpenFailure } from '../../../../src/shared/agent-session/view/open-structured-agent-session'
 import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane-address'
@@ -344,22 +345,7 @@ export default function HostWorkBoard({
         }}
         workflowActions={{
           todos,
-          update: async (id, ifVersion, patch) =>
-            mutationResult.parse(
-              await change('mobileRelay.workBoard.update', { id, ifVersion, ...patch })
-            ),
-          setPilot: async (id, untilStage) =>
-            mutationResult.parse(
-              await change('mobileRelay.workBoard.autoPilot.set', { id, untilStage })
-            ),
-          setStage: async (item, stage, status) => {
-            await change('mobileRelay.workBoard.stage.set', {
-              id: item.id,
-              stage,
-              status,
-              ifStageUpdatedAt: item.workflowStages?.[stage]?.updatedAt ?? null
-            })
-          },
+          ...workBoardMutations(request, change, inbox?.items, board.refetch, t),
           runStage: async (item, stage, current) => {
             if (item.workflowPreset === 'release') {
               const { method, params } = releaseStageRequest(

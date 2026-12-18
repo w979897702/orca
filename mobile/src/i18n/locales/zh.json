@@ -10095,6 +10095,9 @@
       "none": "无优先级"
     },
     "detail": {
+      "reopen": "重新打开任务",
+      "restoreWorkspace": "恢复工作区",
+      "refreshTask": "请刷新任务后重试。",
       "coordinatorClosed": "主控标签已关闭。",
       "properties": "任务属性",
       "priority": "优先级",

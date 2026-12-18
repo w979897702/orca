@@ -236,7 +236,12 @@
       "invalid": "2.4.0 または 240 のようにバージョンを入力してください。",
       "none": "バージョンなし"
     },
-    "searchPlaceholder": "ID、タイトル、バージョン、リポジトリで検索"
+    "searchPlaceholder": "ID、タイトル、バージョン、リポジトリで検索",
+    "detail": {
+      "reopen": "タスクを再開",
+      "restoreWorkspace": "ワークスペースを復元",
+      "refreshTask": "タスクを更新してから、もう一度お試しください。"
+    }
   },
   "workspaceCoordinator": {
     "create": "メイン会話を作成",

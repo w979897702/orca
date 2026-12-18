@@ -1126,6 +1126,7 @@
     "mobileRelay.workBoard.read",
     "mobileRelay.workBoard.unread.watch",
     "mobileRelay.workBoard.update",
+    "mobileRelay.workBoard.workspace.restore",
     "mobileWeb.bundle.brotliRange",
     "mobileWeb.bundle.chunk",
     "mobileWeb.bundle.localeCatalog",
