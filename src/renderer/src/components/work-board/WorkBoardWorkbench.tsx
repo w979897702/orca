@@ -12,14 +12,13 @@ import type { WorkLocation } from '@/work-first/work-tab-memory'
 import { useState, type RefCallback } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
+import { WorkDescriptionDialog } from './WorkDescriptionDialog'
 import { WorkFacts, WorkInspectorNav } from '@/work-first/WorkInspector'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
 import { WorkItemProperties, type WorkPatch } from './WorkItemProperties'
 import { AttachedWorkResources, WorkLinkSource, useWorkLinkSource } from './WorkResourceLinks'
-import { useWorkDraft, WorkDescriptionView, type WorkDescriptionDraft } from './WorkDescriptionView'
+import { WorkDescriptionView, type WorkDescriptionDraft } from './WorkDescriptionView'
 import { WorkBoardDeleteDialog } from './WorkBoardDeleteDialog'
 import { Action, updateBoardItem } from './work-board-actions'
 import type { BoardData } from './WorkBoardPage'
@@ -124,7 +123,10 @@ export function WorkBoardWorkbench({
   async function save(patch: WorkPatch) {
     await updateBoardItem(current, patch, t, refresh, data.prs, confirm)
   }
-  const { draft, setDraft, editDescription, saveDraft } = useWorkDraft(item, draftCache, save)
+  const [editing, setEditing] = useState(false)
+  function editDescription() {
+    setEditing(true)
+  }
   const linked = async () => {
     if (workspace) {
       const key = await newWorkSession(item, workspace, t)
@@ -162,7 +164,7 @@ export function WorkBoardWorkbench({
             stage={drawer.stage}
             stageActions={stageActions}
             openStage={() => showStage(drawer.stage)}
-            {...{ item, session, details, readOnly, openWorkspace, detailsRef }}
+            {...{ item, session, details, readOnly, openWorkspace, detailsRef, editDescription }}
             toggleDetails={drawer.toggleDetails}
             onStartCoordinator={primaryWorktreeId && !item.orcaCoordinator ? onStarted : undefined}
             confirmDone={() => save({ status: 'done' })}
@@ -207,15 +209,7 @@ export function WorkBoardWorkbench({
               <span className="font-mono">{item.identifier}</span>
             </h3>
             <header data-work-card="summary" className="grid min-w-0 gap-1.5">
-              {draft && !readOnly ? (
-                <Input
-                  aria-label={t('workBoard.native.title', 'Title')}
-                  value={draft.title}
-                  onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                />
-              ) : (
-                <h2 className="text-sm font-semibold">{item.title}</h2>
-              )}
+              <h2 className="text-sm font-semibold">{item.title}</h2>
               <WorkUpdated item={item} />
               <WorkItemProperties {...{ item, save, readOnly }} forceOpen={simulatorsOpen}>
                 <WorkItemSimulators
@@ -257,6 +251,7 @@ export function WorkBoardWorkbench({
                     }
                     if (action === 'description') {
                       editDescription()
+                      return
                     }
 
                     showDetails(nextTab)
@@ -273,42 +268,17 @@ export function WorkBoardWorkbench({
                     <h2 className="text-xs font-semibold text-muted-foreground">
                       {t('workBoard.native.requirements', 'Requirements and linked documents')}
                     </h2>
-                    {draft && !readOnly ? (
-                      <div className="flex gap-1">
-                        <Button size="xs" variant="ghost" onClick={() => setDraft(null)}>
-                          {t('workBoard.native.cancelDialog', 'Cancel')}
-                        </Button>
-                        <Action
-                          size="xs"
-                          variant="secondary"
-                          disabled={!draft.title.trim()}
-                          run={saveDraft}
-                        >
-                          {t('workBoard.native.save', 'Save')}
-                        </Action>
-                      </div>
-                    ) : (
-                      !readOnly && (
-                        <Button size="xs" variant="ghost" onClick={editDescription}>
-                          {t('workBoard.native.editDescription', 'Edit description')}
-                        </Button>
-                      )
+                    {!readOnly && (
+                      <Button size="xs" variant="ghost" onClick={editDescription}>
+                        {t('workBoard.native.editDescription', 'Edit description')}
+                      </Button>
                     )}
                   </header>
                   <AttachedWorkResources
                     description={item.description}
                     resources={workspace?.resources}
                   />
-                  {draft && !readOnly ? (
-                    <Textarea
-                      aria-label={t('workBoard.native.description', 'Description')}
-                      className="min-h-40"
-                      value={draft.description}
-                      onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-                    />
-                  ) : (
-                    <WorkDescriptionView description={item.description} />
-                  )}
+                  <WorkDescriptionView description={item.description} />
                 </section>
                 <fieldset disabled={readOnly}>
                   <WorkBoardDocWatchBanner controls {...{ item, workspace, refresh }} />
@@ -366,6 +336,9 @@ export function WorkBoardWorkbench({
           </WorkScrollArea>
         </Tabs>
       </WorkDrawer>
+      {editing && !readOnly && (
+        <WorkDescriptionDialog {...{ item, draftCache, save }} close={() => setEditing(false)} />
+      )}
       {deleting && (
         <WorkBoardDeleteDialog
           item={item}

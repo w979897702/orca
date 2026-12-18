@@ -35940,6 +35940,11 @@
     },
     "native": {
       "editConflict": "Titel oder Beschreibung wurde geändert. Öffne den Editor erneut, um die aktuelle Version zu laden.",
+      "editDescription": "Beschreibung bearbeiten",
+      "title": "Titel",
+      "description": "Beschreibung",
+      "cancelDialog": "Abbrechen",
+      "editTitleAndDescription": "Titel und Beschreibung bearbeiten",
       "removeDevice": "{{name}} entfernen",
       "history": "Verlauf",
       "collapsedSessions": "Eingeklappt ({{count}})",
@@ -35984,7 +35989,7 @@
     "panel": {
       "rerun": "Erneut ausführen",
       "noLinks": "Noch keine PRD- oder Figma-Links.",
-      "addLinks": "Links in der Übersicht ergänzen",
+      "addLinks": "Links hinzufügen",
       "prdHint": "Anforderungen, Entwürfe und Abnahmekriterien mit review-prd prüfen.",
       "trackingHint": "Ereignisnamen, Felder, Auslösezeitpunkte, Duplikate und fehlende Ereignisse prüfen.",
       "overview": "Übersicht öffnen",

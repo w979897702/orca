@@ -35943,6 +35943,11 @@
     },
     "native": {
       "editConflict": "標題或描述已變更。請重新開啟編輯器以載入最新版本。",
+      "editDescription": "編輯描述",
+      "title": "標題",
+      "description": "描述",
+      "cancelDialog": "取消",
+      "editTitleAndDescription": "編輯標題與描述",
       "removeDevice": "移除 {{name}}",
       "history": "歷史",
       "collapsedSessions": "已收合（{{count}}）",
@@ -35989,7 +35994,7 @@
     "panel": {
       "rerun": "重新執行",
       "noLinks": "尚未關聯 PRD 或 Figma 連結",
-      "addLinks": "在概覽中補上連結",
+      "addLinks": "補上連結",
       "prdHint": "使用 review-prd 核對需求、設計稿與驗收條件。",
       "trackingHint": "核對事件名稱、欄位與觸發時機，檢查是否重複回報或漏報。",
       "overview": "查看概覽",

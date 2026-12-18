@@ -6,7 +6,14 @@ import {
   boardRpc,
   type Item
 } from '@/components/work-board/work-board-rpc'
-import { ArrowUpRight, ChevronDown, FileText, MoreHorizontal, PanelRight } from 'lucide-react'
+import {
+  ArrowUpRight,
+  ChevronDown,
+  FileText,
+  MoreHorizontal,
+  PanelRight,
+  Pencil
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -121,6 +128,7 @@ export function WorkHeader({
   session,
   details,
   toggleDetails,
+  editDescription,
   stage,
   stageActions,
   openStage,
@@ -141,6 +149,7 @@ export function WorkHeader({
   stageActions: WorkStageActions
   openStage: () => void
   toggleDetails: () => void
+  editDescription: () => void
   onStartCoordinator?: (key: string) => Promise<void>
   openWorkspace: () => Promise<void>
   confirmDone: () => Promise<void>
@@ -151,6 +160,7 @@ export function WorkHeader({
   const { statuses } = useBoardLabels()
   const groupName = useWorkVersionLabel(item.directDirectory ? null : item.groupName)
   const status = item.display?.status ?? item.status
+  const editLabel = t('workBoard.native.editTitleAndDescription', 'Edit title and description')
   const detailsLabel = t('workBoard.native.details', 'Details')
   const workspaceLabel = t('workBoard.native.openInWorkspace', 'Open in workspace')
   const ref = useRef<HTMLDivElement>(null)
@@ -226,6 +236,23 @@ export function WorkHeader({
       {normal && specs.length > 0 && (
         <SpecButtons specs={specs} label={specLabel} pair={full && (!child || width >= 1100)} />
       )}
+      {normal && !readOnly && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost-muted"
+              size="icon-xs"
+              aria-label={editLabel}
+              onClick={editDescription}
+            >
+              <Pencil />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={4}>
+            {editLabel}
+          </TooltipContent>
+        </Tooltip>
+      )}
       {child ? (
         <Badge
           variant="compactOutline"
@@ -288,6 +315,12 @@ export function WorkHeader({
               <SpecMenuItems specs={specs} />
               <DropdownMenuSeparator />
             </>
+          )}
+          {!normal && !readOnly && (
+            <DropdownMenuItem onSelect={editDescription}>
+              <Pencil />
+              {t('workBoard.native.editDescription', 'Edit description')}
+            </DropdownMenuItem>
           )}
           {onStartCoordinator && (
             <DropdownMenuItem onSelect={() => run(start)}>

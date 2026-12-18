@@ -128,7 +128,7 @@ function StageContent({
                   disabled={readOnly}
                   onClick={() => openDetails('overview', 'description')}
                 >
-                  {t('workBoard.panel.addLinks', 'Add links in Overview')}
+                  {t('workBoard.panel.addLinks', 'Add links')}
                 </Button>
               </>
             )}

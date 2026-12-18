@@ -35998,6 +35998,7 @@
       "duplicateDevice": "该设备已在名单中。",
       "edit": "编辑",
       "editConflict": "标题或描述已更新，请取消编辑后重新打开。",
+      "editTitleAndDescription": "编辑标题与描述",
       "editDescription": "编辑描述",
       "editRepo": "编辑仓库",
       "editRepoHint": "修改展示名称和默认分支。",
@@ -36150,7 +36151,7 @@
     "panel": {
       "rerun": "重新执行",
       "noLinks": "尚未关联 PRD 或 Figma 链接",
-      "addLinks": "在概览中补充链接",
+      "addLinks": "补充链接",
       "prdHint": "使用 review-prd 核对需求、设计稿和验收条件。",
       "trackingHint": "核对事件名、字段和触发时机，检查是否重复上报或漏报。",
       "overview": "查看概览",

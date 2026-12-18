@@ -56,7 +56,7 @@ description: 使用 Orca 读取工作项、准备专属仓库和领取设备。�
 - `pre_review_regression` 用 release-pre-review-regression 汇总改动并领取设备，用 Android 和 iOS Release 包实机回归留证。仅在构建或获准修改代码、FACT 时，按需用 `orca work repo add` 领入对应版本的 mobile 仓。
 - `data_review_t1`、`data_review_t3`、`data_review_t7` 用 release-data-review 依次关注次日异常、三日留存与转化、七日效果。无需领仓或设备。
 
-创建和更新都支持 `--preset standard|quick_fix|release` 和 `--cross-review auto|required|off`。新建时默认使用标准需求和按需复核，日常小改和版本总控默认关闭复核。创建和更新还支持 `--delivery-scope client|fullstack|server|custom`，分别对应仅客户端（默认）、客户端 + 服务端、仅服务端、按所选仓库。仅客户端时禁止修改 platform。选择 `custom` 时仅改当前 Work 关联的仓库，按各仓规范验证和交付。无需补齐 mobile 或 platform，只有明确关联 mobile 才启用移动流程。数据库变更须在编写代码或迁移脚本前单独取得用户确认。更新时各属性独立保存。主控按专属工作区根目录 `AGENTS.md` 中的当前预设和复核规则执行。
+创建和更新都支持 `--preset standard|quick_fix|release` 和 `--cross-review auto|required|off`。复核模式只控制提 PR 前的独立预审。新建时默认使用标准需求，按需预审。日常小改和版本总控默认关闭预审。创建和更新还支持 `--delivery-scope client|fullstack|server|custom`，分别对应仅客户端（默认）、客户端 + 服务端、仅服务端、按所选仓库。仅客户端时禁止修改 platform。选择 `custom` 时仅改当前 Work 关联的仓库，按各仓规范验证和交付。无需补齐 mobile 或 platform，只有明确关联 mobile 才启用移动流程。数据库变更须在编写代码或迁移脚本前单独取得用户确认。更新时各属性独立保存。主控按专属工作区根目录 `AGENTS.md` 中的当前预设和复核规则执行。
 
 派工时从工作区 `AGENTS.md` 的角色表读取 agent、模型、推理档位和任务标题。任务中心数据目录的 `config.json` 可按角色覆盖默认路由，例如 `{"roleRouting":{"code":{"agent":"codex","model":"gpt-6.2-sol","effort":"high"}}}`。修改配置后重新启动 Orca。
 
@@ -85,5 +85,7 @@ description: 使用 Orca 读取工作项、准备专属仓库和领取设备。�
 在任务中心点「快速开工」，粘贴资料或填写需求，检查标题、场景和仓库后即可创建 Work。勾选「创建后立即启动主控并开跑第 1 步」再点「立即开工」，工作台会启动主控并执行第一阶段。
 
 用 `ORCA work autopilot set WORK-12 review_deliver` 将自动推进的终点设为复核与交付，用 `ORCA work autopilot set WORK-12 off` 关闭。自动驾驶遵守上述返工和暂停条件。主控每完成一阶段并通过检查就回写进度，再按最新设置执行下一未跳过的阶段。
+
+每次创建 PR（含埋点 YAML）或向 PR 推送实质修复后，主控须并行新开 Gemini 和 Codex 两个独立只读会话交叉复核该 PR 最新 diff，禁止原编码会话自审，待主控汇总结论、确认阻断项已修复复验且双方均无阻断后，才能在交付单写入 `--review-status passed`、交付或合入。
 
 收尾时用 `ORCA work delivery set WORK-12 --pr <URL> --review-status passed --review <复核结论> --ui <UI验收摘要> --tracking <埋点验收摘要> --risk <未决风险>` 回填交付单。复核状态可选 `pending`、`passed`、`changes_requested`、`skipped`。`--pr` 和 `--risk` 可重复，分别替换对应列表。回填前先用 `ORCA work get WORK-12 --json` 读取最新交付单，合并仍需保留的记录，避免覆盖。用可重复的 `--ui-image "/本机绝对路径/验收图.png|说明"` 替换 UI 验收图列表，说明可省略。每份交付单最多登记 12 张 PNG、JPEG、WebP 或 GIF，每张不超过 15 MiB。用 `--clear-ui-images` 清空图片。省略的字段保留原值。用户在工作台「交付单」核对阶段、仓库和摘要后，可确认交付或打回执行中。

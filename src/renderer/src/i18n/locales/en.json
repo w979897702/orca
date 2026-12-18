@@ -36045,6 +36045,7 @@
       "duplicateDevice": "This device is already on the list.",
       "edit": "Edit",
       "editConflict": "The title or description has changed. Reopen the editor to use the latest version.",
+      "editTitleAndDescription": "Edit title and description",
       "editDescription": "Edit description",
       "editRepo": "Edit repository",
       "editRepoHint": "Update the display name and default branch.",
@@ -36159,7 +36160,7 @@
     "panel": {
       "rerun": "Run again",
       "noLinks": "No PRD or Figma links yet.",
-      "addLinks": "Add links in Overview",
+      "addLinks": "Add links",
       "prdHint": "Use review-prd to check requirements, designs and acceptance criteria.",
       "trackingHint": "Check event names, fields, timing, duplicates and missing events.",
       "overview": "View overview",

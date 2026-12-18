@@ -2,27 +2,30 @@ import type { WorkflowPreset } from './workflow-preset'
 import type { DeliveryScope } from './delivery-scope'
 
 export const stageCollaboration = [
-  '- 派工注明工作树路径、可改目录、共享文件和契约归属、验证证据、提交和推进权限。续派补充目标、上次验证的 commit、后续改动与未获准操作。',
+  '- 派工写明工作树路径、可改目录、共享文件及契约归属、验证证据和提交推进权限。续派补目标、已验 commit、后续改动及未授权操作。',
   '- 独立只读可并行。同树不按平台并写，须先定契约、隔离目录并由一人管共享文件、暂存和提交。',
-  '- worker_done succeeded 仅表示已执行，主控确认复核及验收通过才放行。验收、复验注明 commit、工作树状态或构建版本。需求或代码变更后复验受影响部分。',
-  '- 独立交叉复核未通过、功能测试失败、UI 或埋点验收发现差异或检查失败，仅在本阶段获准写入且有 PRD、Figma、埋点 YAML、契约或既有检查依据时，带复现条件、期望、证据和版本交原实现者按范围修复，原评审或验收方复验。仅验收时只报告。',
-  '- 每阶段最多返工 2 轮，记录轮次、版本、复验结论和遗留项。两轮未过或同一问题复发无新证据时等用户决定。',
-  '- 方案歧义、关键方案取舍、范围变化时，以及数据库变更、git merge 或 PR 合入前等用户决定。回填 --pr 或 --risk 前先读最新交付单并合并原记录。',
+  '- worker_done succeeded 仅指已执行。主控确认复核、验收通过才放行。验收、复验注明 commit、工作树状态或构建版本，变更后复验受影响部分。',
+  '- 独立交叉复核未通过、测试或检查失败、UI 或埋点验收发现差异，须有本阶段写入授权及 PRD、Figma、埋点 YAML、契约或检查依据，才交原实现者按范围修复，附复现条件、期望、证据、版本。原评审或验收方复验。仅验收时只报告。',
+  '- 每阶段最多返工 2 轮，记轮次、版本、复验结论及遗留项。两轮未过或复发无新证据等用户决定。',
+  '- 方案歧义、关键方案取舍、范围变化及数据库变更、git merge、PR 合入前等用户决定。回填 --pr 或 --risk 前读最新交付单合并原记录。',
   '- 仅当前设备无可用账号或需人工验证时，暂停请用户协助登录。'
 ].join('\n')
 
 export const deviceHandoff =
   '验收保留可续派会话 ID，回报设备保留原因和模拟器启动者。主控确认已 push 且无需等待确认或复验后优先续派原持有人 release。断连或结果未知先查 orca work simulator status（不传平台查双端），仅确认原会话已停止且可归还时主控精确 reclaim。'
 
-export const trackingReviewCompletion =
-  '提 PR 后保持 in_progress，禁止自动完成。DA review、PR 合入且用户明确确认（含手动完成）后才能标为 done。'
+export const prReview =
+  '复核模式仅控制提 PR 前的预审。每次提 PR 或推送实质修复后，主控须并行新开 Gemini、Codex 独立只读会话交叉复核该 PR 最新 diff，禁止原编码会话自审。主控汇总双方结论，阻断项须修复并复验。双方均无阻断才可标复核通过、交付或合入。'
+export const trackingReviewStatus =
+  '提 PR 后保持 in_progress，禁止自动完成。经 DA review、合入和用户明确确认（含手动完成）才可标 done。'
+export const trackingReviewCompletion = prReview + trackingReviewStatus
 
 const designWikiCheck =
   '设计前按 work-wiki Skill 只读查阅相关历史主题页和跨仓契约，避免与既有约束冲突（未命中跳过，以最新代码和事实源为准）。'
 export const registerDesign =
   '创建或更新飞书技术方案后必须立即运行 `orca work resource add <WORK-ID> --name "<文档标题>" --url "<飞书链接>"`。全栈分别登记客户端和服务端方案。'
 export const featureChecklist =
-  '测试前用 `orca work resource list <WORK-ID>` 查阅关联的 PRD 和技术方案，逐条执行方案中已确认的「验收与走查清单」。用真实构建在真实 PPE 验证核心流程、边界异常和回归影响面，不新增单测。记录构建版本或 commit、逐条通过证据（截图、录屏、抓包或服务端日志）和未通过项。'
+  '测试前用 `orca work resource list <WORK-ID>` 查 PRD 和技术方案。用真实构建在真实 PPE 逐条执行已确认的「验收与走查清单」，覆盖核心流程、边界异常和回归，不新增单测。记录构建版本或 commit、逐条证据（截图、录屏、抓包或服务端日志）和未通过项。'
 
 export const releaseRepositoryHint =
   '源仓只读。需要构建或经确认修改代码、FACT 时，主控先用 orca work repo list <WORK-ID> --full --json 核对仓库，再用 orca work repo add <WORK-ID> --repository-id <ID> --base-branch <版本分支> --json 领入 mobile，等待 ready 后只在返回的工作树内操作。'
@@ -81,7 +84,7 @@ export const instructions = {
   ],
   review_deliver: [
     '复核与交付',
-    '按当前交叉复核模式使用 orchestration 组织需要的独立复核，交付本次改动、验证证据与未决项。'
+    `按工作区规则用 orchestration 派工。${prReview}交付改动、验证证据与未决项。`
   ],
   verify: [
     '验证验收',
@@ -138,18 +141,21 @@ const scopedActions: Record<DeliveryScope, Partial<Record<WorkflowStageId, strin
   }
 }
 
+export function customStageAction(stage: WorkflowStageId, mobile?: boolean) {
+  const action = scopedActions.custom[stage]
+  return action && stage === 'review_deliver' && mobile ? action + mobileFactAudit : action
+}
+
 export function stageAction(
   scope: DeliveryScope,
   stage: WorkflowStageId,
   mediaPrep?: boolean,
   mobile?: boolean
 ) {
-  const action = scopedActions[scope][stage]
+  const action = scope === 'custom' ? customStageAction(stage, mobile) : scopedActions[scope][stage]
   if (scope === 'custom' && action) {
-    if (stage === 'review_deliver' && mobile) {
-      return action + mobileFactAudit
-    }
-    return action
+    const review = stage === 'review_deliver' || stage === 'tracking_review' ? prReview : ''
+    return action + review
   }
   if (scope === 'server') {
     if (stage === 'feature_test') {
@@ -158,8 +164,10 @@ export function stageAction(
     if (stage === 'verify') {
       return serverChecks
     }
+    if (stage === 'tracking_review') {
+      return serverSkip + prReview
+    }
     if (
-      stage === 'tracking_review' ||
       stage === 'tracking_implement' ||
       stage === 'tracking_verify' ||
       stage === 'ui_acceptance'

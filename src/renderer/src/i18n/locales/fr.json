@@ -36580,6 +36580,11 @@
     },
     "native": {
       "editConflict": "Le titre ou la description a changé. Rouvrez l’éditeur pour utiliser la dernière version.",
+      "editDescription": "Modifier la description",
+      "title": "Titre",
+      "description": "Description",
+      "cancelDialog": "Annuler",
+      "editTitleAndDescription": "Modifier le titre et la description",
       "removeDevice": "Retirer {{name}}",
       "history": "Historique",
       "collapsedSessions": "Repliées ({{count}})",
@@ -36624,7 +36629,7 @@
     "panel": {
       "rerun": "Relancer",
       "noLinks": "Aucun lien vers un PRD ou Figma pour le moment.",
-      "addLinks": "Ajouter des liens dans la vue d’ensemble",
+      "addLinks": "Ajouter des liens",
       "prdHint": "Utilisez review-prd pour vérifier les exigences, les maquettes et les critères de recette.",
       "trackingHint": "Vérifiez les noms, les champs et le déclenchement des événements, ainsi que les doublons et les omissions.",
       "overview": "Voir la synthèse",

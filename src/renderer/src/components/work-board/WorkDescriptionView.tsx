@@ -109,35 +109,38 @@ export function useWorkDraft(
   save: (value: Pick<Item, 'title' | 'description'>) => Promise<void>
 ) {
   const t = useTranslate()
-  const [draft, updateDraft] = useState(() => cache.current.get(item.id))
-  function setDraft(value: WorkDescriptionDraft | null) {
-    if (value) {
+  const [draft, updateDraft] = useState(() => {
+    const original = { title: item.title, description: item.description }
+    return cache.current.get(item.id) ?? { ...original, original }
+  })
+  function changed(value: WorkDescriptionDraft) {
+    return value.title !== value.original.title || value.description !== value.original.description
+  }
+  function discardDraft() {
+    cache.current.delete(item.id)
+  }
+  function setDraft(value: WorkDescriptionDraft) {
+    if (changed(value)) {
       cache.current.set(item.id, value)
     } else {
-      cache.current.delete(item.id)
+      discardDraft()
     }
-    updateDraft(value ?? undefined)
+    updateDraft(value)
   }
-  function editDescription() {
-    if (!draft) {
-      const original = { title: item.title, description: item.description }
-      setDraft({ ...original, original })
-    }
-  }
-  async function saveDraft() {
-    if (!draft) {
-      return
-    }
-    if (item.title !== draft.original.title || item.description !== draft.original.description) {
-      throw new Error(
-        t(
+  const conflict =
+    item.title !== draft.original.title || item.description !== draft.original.description
+      ? t(
           'workBoard.native.editConflict',
           'The title or description has changed. Reopen the editor to use the latest version.'
         )
-      )
+      : null
+  const canSave = !conflict && !!draft.title.trim() && changed(draft)
+  async function saveDraft() {
+    if (!canSave) {
+      return
     }
     await save({ title: draft.title, description: draft.description })
-    setDraft(null)
+    discardDraft()
   }
-  return { draft, setDraft, editDescription, saveDraft }
+  return { draft, setDraft, discardDraft, conflict, canSave, saveDraft }
 }

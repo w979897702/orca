@@ -88,6 +88,7 @@ export function BoardDialog({
   title,
   description,
   flush,
+  busy,
   width,
   footer,
   security,
@@ -109,6 +110,7 @@ export function BoardDialog({
     | 'environment'
   footer?: ReactNode
   flush?: boolean
+  busy?: boolean
   onKeyDownCapture?: React.KeyboardEventHandler<HTMLDivElement>
   onOpenAutoFocus?: (event: Event) => void
   security?: boolean
@@ -125,6 +127,7 @@ export function BoardDialog({
       }}
     >
       <DialogContent
+        busy={busy}
         onOpenAutoFocus={onOpenAutoFocus}
         onKeyDownCapture={onKeyDownCapture}
         surface={security ? 'security' : undefined}

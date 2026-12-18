@@ -35943,6 +35943,11 @@
     },
     "native": {
       "editConflict": "タイトルまたは説明が変更されました。エディターを開き直して最新版を使用してください。",
+      "editDescription": "説明を編集",
+      "title": "タイトル",
+      "description": "説明",
+      "cancelDialog": "キャンセル",
+      "editTitleAndDescription": "タイトルと説明を編集",
       "removeDevice": "{{name}} を削除",
       "history": "履歴",
       "collapsedSessions": "折りたたみ済み（{{count}}）",
@@ -35987,7 +35992,7 @@
     "panel": {
       "rerun": "再実行",
       "noLinks": "PRD または Figma のリンクはまだありません。",
-      "addLinks": "概要でリンクを追加",
+      "addLinks": "リンクを追加",
       "prdHint": "review-prd を使って要件、デザイン、受け入れ条件を確認します。",
       "trackingHint": "イベント名、フィールド、発火タイミング、重複送信と送信漏れを確認します。",
       "overview": "概要を表示",
