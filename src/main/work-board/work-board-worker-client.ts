@@ -1,3 +1,6 @@
+import { commitWorkspaceSessionRekeys } from '../runtime/session-tabs/chat/migrated-folder-workspace-rekey'
+import { retryArchivedSessions } from './archived-session-wake'
+import { sameWorkspaceRoot } from './work-board-worktree-id'
 import type { ReviewWindow } from '../../shared/work-items/data-review'
 import type { ConsoleDevice } from '../../shared/work-items/device-console'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
@@ -32,6 +35,8 @@ type HostRequest = { reply: MessagePort } & (
   | { operation: 'getChatActivityTimes'; args: [WorkBoardSession[]] }
   | { operation: 'listRestartPrompts'; args: [] }
   | { operation: 'getSessionRecord'; args: [string] }
+  | { operation: 'rekeyWorkspace'; args: [string, string] }
+  | { operation: 'retryArchivedSessions'; args: [string] }
 )
 
 async function runHostRequest(runtime: Runtime, request: HostRequest) {
@@ -106,6 +111,37 @@ async function runHostRequest(runtime: Runtime, request: HostRequest) {
         times.set(worktreeId, workspace)
       }
       return times
+    }
+    case 'retryArchivedSessions':
+      return retryArchivedSessions({ workspace: request.args[0] })
+    case 'rekeyWorkspace': {
+      const [directory, target] = request.args
+      const store = await runtime.openAgentSessionRecordStore()
+      const previous = new Set<string>()
+      for (const { location } of store.listRecords()) {
+        if (
+          location.executionHostId === 'local' &&
+          location.wslDistro === null &&
+          location.workspaceId !== target &&
+          sameWorkspaceRoot(location.workspaceId, directory)
+        ) {
+          previous.add(location.workspaceId)
+        }
+      }
+      const { incomplete } = await commitWorkspaceSessionRekeys(
+        store,
+        Array.from(previous, (key) => [key, target] as const),
+        (workspaceId) => ({
+          workspaceId,
+          workspaceKind: 'git-worktree',
+          executionHostId: 'local',
+          wslDistro: null
+        })
+      )
+      if (incomplete) {
+        throw new Error('聊天记录为只读，无法恢复工作区会话')
+      }
+      return
     }
     case 'getSessionRecord': {
       const store = await runtime.openAgentSessionRecordStore()

@@ -470,7 +470,20 @@ export class WorkspaceService {
     const [repository] = await this.#normalizeRepositories([
       { ...input, baseBranch: input?.baseBranch || configuredBase }
     ])
-    if (workspace.repositories.some((item) => item.repositoryId === repository.id)) {
+    const linked = workspace.repositories.find((item) => item.repositoryId === repository.id)
+    if (linked?.status === 'cleaned') {
+      if (
+        (input.baseBranch && input.baseBranch !== linked.baseBranch) ||
+        (input.branchName && input.branchName !== (linked.branchName ?? workspace.branchName))
+      ) {
+        throw new Error('已清理的仓库只能恢复原工作分支')
+      }
+      return this.retryWorkspace(id, {
+        repositoryIds: [repository.id],
+        reuseExistingBranches: [repository.id]
+      })
+    }
+    if (linked) {
       throw new Error('仓库已在 Workspace 中')
     }
     const existing = this.store.getWorkspace(id).repositories

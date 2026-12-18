@@ -27,7 +27,8 @@ import { PrStatusService } from './pr-status-service.mjs'
 import { ReleaseScheduleService } from './release-schedule-service.mjs'
 import { ReleaseCalendarService } from './release-calendar-service.mjs'
 import { WorkItemService } from './work-item-service.mjs'
-import { WorkItemWorkspaceService, workItemProjectName } from './work-item-workspace-service.mjs'
+import { workspaceRecovery } from './work-board-recovery.mjs'
+import { WorkItemWorkspaceService } from './work-item-workspace-service.mjs'
 import { WorkspaceService } from './workspace-service.mjs'
 import { WorkspaceGitStatus } from './workspace-git-status.mjs'
 import { WorkItemCleanupService } from './work-item-cleanup-service.mjs'
@@ -94,7 +95,17 @@ export async function openWorkBoard(
       }
     }
   }
-  async function context(id, reviewCompletedWork = false) {
+  const { registerWorkspace, resolveLinked, restore, restoreWorkspace, mutate } = workspaceRecovery(
+    {
+      host,
+      items,
+      workspaces,
+      workItems,
+      environments,
+      withItem
+    }
+  )
+  async function context(id, reviewCompletedWork = false, opening = false) {
     let ctx = environments.getContext(id)
     if (ctx.workspace?.status === 'creating' && workspaces.jobs.has(ctx.workspace.id)) {
       await workspaces.jobs.get(ctx.workspace.id)
@@ -109,6 +120,15 @@ export async function openWorkBoard(
     }
     if (ctx.item.workspaceBinding === 'none') {
       ctx = await environments.prepare(id, { repositories: [], ifVersion: ctx.item.version })
+    }
+    if (
+      opening &&
+      ctx.item.status !== 'done' &&
+      ctx.item.workspaceBinding === 'exclusive' &&
+      ctx.workspace?.archivedAt
+    ) {
+      await restore(ctx.item, ctx.workspace)
+      ctx = environments.getContext(id)
     }
     const { workspace, item } = ctx
     if (
@@ -126,6 +146,9 @@ export async function openWorkBoard(
       await access(path.join(workspace.workspacePath, 'AGENTS.md'))
     }
     for (const repo of workspace.repositories) {
+      if (repo.status === 'cleaned') {
+        continue
+      }
       if (
         repo.status !== 'ready' ||
         !repo.worktreePath ||
@@ -306,35 +329,6 @@ export async function openWorkBoard(
     )
     return projectWorkItems(decorated, [], { orcaStates: states }).items
   }
-  async function registerWorkspace(item, directory, direct) {
-    const repo =
-      (await host.listVisibleRepos()).find(
-        (repo) =>
-          repo.path === directory &&
-          !repo.connectionId &&
-          (!repo.executionHostId || repo.executionHostId === 'local')
-      ) ?? (await host.addRepo(directory, 'folder', undefined, workItemProjectName(item)))
-    if ((!direct && repo.kind !== 'folder') || repo.path !== directory) {
-      throw new Error('Orca 项目与 Work 文件夹不匹配')
-    }
-    const worktreeId = `${repo.id}::${directory}`
-    const name = workItemProjectName(item)
-    if (!direct && repo.displayName !== name) {
-      await host.updateProjectHostSetup({
-        setupId: repo.id,
-        hostId: 'local',
-        updates: { displayName: name }
-      })
-    }
-    const root = await host.showManagedWorktree(`id:${worktreeId}`, 'local')
-    if (!direct && root.displayName !== name) {
-      await host.updateManagedWorktreeMeta(`id:${worktreeId}`, {
-        displayName: name,
-        displayNameIsPinned: true
-      })
-    }
-    return { ...root, worktreeId }
-  }
   function createDirectWork(input, actor) {
     return items.transaction(() => {
       const item = workItems.createItem(input, actor)
@@ -351,6 +345,8 @@ export async function openWorkBoard(
   const reader = createBoardReader({ host, items, prefs, workspaces, display, rows, ...sources })
   return {
     ...reader,
+    restoreWorkspace,
+    mutate,
     maintenance: boardMaintenance({ items, git, display, rows, invalidate: reader.invalidate }),
     devices: deviceConsole(store, config, host.focusSimulatorWindow),
     ...workBoardReviewActions({ workItems, store, calendar, prefs }),
@@ -448,21 +444,20 @@ export async function openWorkBoard(
     },
     openCoordinator(id, selected, launch, reviewCompletedWork = false) {
       return withItem(id, async (id) => {
-        const ctx = await context(id, reviewCompletedWork)
+        const ctx = await context(id, reviewCompletedWork, true)
         const workspace = ctx.workspace
         const rows = await localRows(host, { includeSidebarHidden: true })
         const directory = workspace.workspacePath
         const matchingRows = await indexWorkspacePaths(rows, [directory])
         const matching = matchingRows(directory)
         const direct = isDirectWorkspace(workspace)
-        const item = direct ? await inheritSessions(ctx.item, matching) : ctx.item
+        let item = direct ? await inheritSessions(ctx.item, matching) : ctx.item
         let row = coordinatorRow(matching)
-        if (!row) {
-          const linked = linkedSession(item, item.orcaCoordinator || selected)
-          if (linked) {
-            const root = await host.showManagedWorktree(`id:${linked.worktreeId}`, 'local')
-            row = { ...root, worktreeId: linked.worktreeId }
-          } else if (selected && !item.orcaCoordinator) {
+        const linked = linkedSession(item, item.orcaCoordinator || selected)
+        if (linked) {
+          ;({ item, row } = await resolveLinked(item, workspace, linked, row))
+        } else if (!row) {
+          if (selected && !item.orcaCoordinator) {
             throw new Error('请选择仍可打开的候选会话作为主控')
           } else {
             row = await registerWorkspace(item, directory, direct)

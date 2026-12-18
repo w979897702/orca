@@ -83,7 +83,7 @@ export default function MobileWorkQuickActions({
       icon: ListChecks,
       label: statusLabel,
       navigates: true,
-      disabled: locked,
+      disabled: !actions || !item.version,
       skipAutoClose: true,
       onPress: () => setPage('status')
     },
@@ -100,7 +100,7 @@ export default function MobileWorkQuickActions({
       label: item.coordinator
         ? t('workBoard.continue', 'Continue coordinator')
         : t('workBoard.start', 'Start coordinator'),
-      disabled: isHistory(item) || !!item.stageContext?.archived,
+      disabled: isHistory(item),
       onPress: start
     },
     {

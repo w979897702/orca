@@ -78,7 +78,7 @@ const operations = new Set([
   'workspaces.listWorkspaces',
   'workspaces.moveWorkspace',
   'workspaces.removeRepository',
-  'workspaces.restoreWorkspace',
+  'restoreWorkspace',
   'workspaces.retryWorkspace',
   'workspaces.setRepositoryBase',
   'workspaces.updateRepository',
@@ -88,6 +88,8 @@ const operations = new Set([
 ])
 const hostCall = (operation, ...args) => callWorkBoardPort(parentPort, operation, args)
 const host = {
+  rekeyWorkspace: (...args) => hostCall('rekeyWorkspace', ...args),
+  retryArchivedSessions: (id) => hostCall('retryArchivedSessions', id),
   focusSimulatorWindow: (key, devices) => hostCall('focusSimulatorWindow', key, devices),
   getWorktreePs: (...args) => hostCall('getWorktreePs', ...args),
   getChatActivityTimes: (sessions) => hostCall('getChatActivityTimes', sessions),
@@ -189,11 +191,8 @@ async function dispatch(board, operation, args, request) {
       reviewCompletedWork
     )
   }
-  if (operation === 'move') {
-    return board.environments.syncItem(board.workItems.moveItem(...args))
-  }
-  if (operation === 'update') {
-    return board.workItems.updateItem(...args)
+  if (operation === 'move' || operation === 'update') {
+    return board.mutate(operation, ...args)
   }
   if (!operations.has(operation)) {
     throw new Error('未知的任务中心操作')

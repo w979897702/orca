@@ -182,7 +182,7 @@ export function WorkEnvironment({
     )
   }
   const options = data.repos.filter(
-    (r) => !space?.repositories.some((s) => s.repositoryId === r.id)
+    (r) => !space?.repositories.some((s) => s.repositoryId === r.id && s.status !== 'cleaned')
   )
   return (
     <section className="grid min-w-0 gap-4">
@@ -312,7 +312,9 @@ export function WorkEnvironment({
                         onCheckedChange={(checked) => {
                           const next = { ...branches }
                           if (checked === true) {
-                            next[r.id] = r.defaultBranch
+                            next[r.id] =
+                              space.repositories.find((s) => s.repositoryId === r.id)?.baseBranch ??
+                              r.defaultBranch
                           } else {
                             delete next[r.id]
                           }

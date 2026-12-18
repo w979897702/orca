@@ -307,7 +307,7 @@ export default function HostWorkBoard({
             return revealCoordinator(options.targetSession, current, enter, true)
           }
           let target = item.coordinator
-          if (selected || !target) {
+          if (selected || !target || item.stageContext?.archived) {
             const opened = await request('mobileRelay.workBoard.openCoordinator', {
               id: item.id,
               selected,

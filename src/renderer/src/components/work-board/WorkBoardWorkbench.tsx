@@ -324,7 +324,10 @@ export function WorkBoardWorkbench({
               </TabsContent>
             )}
             <TabsContent value="environment">
-              <fieldset disabled={readOnly} className="min-w-0">
+              <fieldset
+                disabled={item.status === 'done' || item.status === 'canceled'}
+                className="min-w-0"
+              >
                 <WorkEnvironment item={item} workspace={workspace} data={data} refresh={refresh} />
               </fieldset>
               {(item.contextSyncWarning || workspace?.agentsError) && (

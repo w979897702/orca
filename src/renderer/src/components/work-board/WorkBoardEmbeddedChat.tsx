@@ -43,8 +43,10 @@ function ChatSlot({
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const { worktreeId, sessionId } = session
+  // 清理项目后旧标签页已不存在，历史视图只需要会话记录。
+  const historyAgent = readOnly ? (session.agent ?? tab?.agentSessionAgent) : undefined
   useEffect(() => {
-    if (!visible || tab?.agentSessionAgent) {
+    if (!visible || readOnly || tab?.agentSessionAgent) {
       return
     }
     const abort = new AbortController()
@@ -54,8 +56,8 @@ function ChatSlot({
       }
     })
     return () => abort.abort()
-  }, [visible, tab?.agentSessionAgent, session, attempt])
-  if (!tab?.agentSessionAgent) {
+  }, [visible, readOnly, tab?.agentSessionAgent, session, attempt])
+  if (!historyAgent && !tab?.agentSessionAgent) {
     if (!visible) {
       return null
     }
@@ -79,27 +81,28 @@ function ChatSlot({
       <LoadingChat />
     )
   }
+  const tabId = tab?.id ?? sessionId
   const conversation = `local:${sessionId}`
   return (
-    <NativeChatViewTabContext value={{ tabId: tab.id, worktreeId, conversation }}>
+    <NativeChatViewTabContext value={{ tabId, worktreeId, conversation }}>
       <NativeChatPaneLifetime conversationKey={conversation} isVisible={visible}>
         <NativeChatHostOutageOwner target={localChatTarget}>
           <NativeChatComposerEditorOwner>
             <ActivityPortalContainer visible={visible} parent={container}>
               <Activity mode={visible ? 'visible' : 'hidden'}>
                 <Suspense fallback={<LoadingChat />}>
-                  {readOnly ? (
+                  {historyAgent ? (
                     <WorkBoardHistoryChat
-                      tabId={tab.id}
+                      tabId={tabId}
                       sessionId={sessionId}
-                      agent={tab.agentSessionAgent}
+                      agent={historyAgent}
                       visible={visible}
                     />
-                  ) : (
+                  ) : tab?.agentSessionAgent ? (
                     <NativeChatWorkBoardContext value={true}>
                       <NativeChatView
                         mode="structured"
-                        tabId={tab.id}
+                        tabId={tabId}
                         groupId={tab.groupId}
                         sessionId={sessionId}
                         agent={tab.agentSessionAgent}
@@ -108,7 +111,7 @@ function ChatSlot({
                         isFocusedGroup={visible && focused}
                       />
                     </NativeChatWorkBoardContext>
-                  )}
+                  ) : null}
                 </Suspense>
               </Activity>
             </ActivityPortalContainer>
@@ -152,7 +155,10 @@ export function WorkBoardEmbeddedChat({
   const [recent, setRecent] = useState<{ session: WorkBoardSession; readOnly: boolean }[]>([])
   if (
     session &&
-    (recent[0]?.session.sessionId !== session.sessionId || recent[0]?.readOnly !== readOnly)
+    (recent[0]?.session.sessionId !== session.sessionId ||
+      recent[0]?.readOnly !== readOnly ||
+      recent[0]?.session.worktreeId !== session.worktreeId ||
+      recent[0]?.session.agent !== session.agent)
   ) {
     setRecent(
       [
