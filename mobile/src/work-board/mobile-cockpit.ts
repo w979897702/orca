@@ -15,7 +15,7 @@ import {
   type WorkPrStatus,
   type WorkPrStatuses
 } from '../../../src/shared/work-items/pr-status'
-import { needsWorkDecision } from '../../../src/shared/work-items/work-board-decisions'
+import { workBoardGroup } from '../../../src/shared/work-items/work-board-decisions'
 import type { Translate } from '../i18n/mobile-i18n'
 import type { MobileWorkBoardItem, MobileWorkBoardProps } from './work-board-model'
 
@@ -32,7 +32,7 @@ export function itemPrs(
   )
 }
 export function needsDecision(item: MobileWorkBoardItem, statuses: WorkPrStatuses) {
-  return needsWorkDecision(item) || itemPrs(item, statuses).some(({ pr }) => pr.needsAttention)
+  return workBoardGroup(item, statuses) === 'in_review'
 }
 export function searchBoardItems(items: readonly MobileWorkBoardItem[], query: string) {
   const needle = query.trim().toLowerCase()
@@ -166,9 +166,7 @@ export function cockpitEntries(
   )
   for (const group of ['in_review', 'in_progress', 'todo', 'pending'] as const) {
     const rows = regular.filter(
-      (i) =>
-        (needsDecision(i, prStatuses) ? 'in_review' : i.status) === group &&
-        (!decisionsOnly || group === 'in_review')
+      (i) => (!decisionsOnly || group === 'in_review') && workBoardGroup(i, prStatuses) === group
     )
     if (rows.length) {
       entries.push({ group, count: rows.length }, ...rows)

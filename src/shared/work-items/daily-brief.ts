@@ -139,7 +139,7 @@ export function buildDailyBrief({
     decisions,
     decisionRows: [
       ...decisions,
-      ...blockers.filter((b) => b.reason === 'waiting').map((b) => b.item)
+      ...blockers.filter((b) => needsReply(b.item)).map((b) => b.item)
     ].sort(byPriority),
     prBlockers: blockers.filter((b) => b.reason !== 'waiting'),
     docUpdates,

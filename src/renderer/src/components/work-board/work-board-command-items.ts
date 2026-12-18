@@ -3,7 +3,7 @@ import {
   byRecentWorkActivity,
   workWaitingRows
 } from '../../../../shared/work-items/work-board-session'
-import { needsWorkDecision } from '../../../../shared/work-items/work-board-decisions'
+import { workBoardGroup } from '../../../../shared/work-items/work-board-decisions'
 import {
   workPrUrls,
   workPrStatus,
@@ -33,7 +33,7 @@ export function commandIndicator(item: Item, _prs: WorkPrStatuses, unread: boole
 }
 
 export function commandNeedsDecision(item: Item, prs: WorkPrStatuses) {
-  return needsWorkDecision(item) || attentionPrs(item, prs).length > 0
+  return workBoardGroup(item, prs) === 'in_review'
 }
 
 export function commandOverview(items: Item[], pinnedIds: readonly string[], prs: WorkPrStatuses) {
@@ -52,11 +52,11 @@ export function groupCommandItems(items: Item[], prs: WorkPrStatuses) {
     history: []
   }
   for (const item of items) {
-    const status = item.display?.status ?? item.status
+    const status = workBoardGroup(item, prs)
     if (status === 'done' || status === 'canceled') {
       groups.history.push(item)
     } else {
-      groups[commandNeedsDecision(item, prs) ? 'in_review' : status].push(item)
+      groups[status].push(item)
     }
   }
   groups.history.sort(byRecentWorkActivity)

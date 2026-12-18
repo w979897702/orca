@@ -7,7 +7,7 @@ import {
   releaseMilestones,
   type ReleaseVersionEntry
 } from './release-calendar'
-import { needsWorkDecision } from './work-board-decisions'
+import { needsWorkDecision, workBoardGroup } from './work-board-decisions'
 import type { WorkDeliverySummary } from './workflow-delivery'
 
 export type ReleaseWork = Pick<
@@ -143,10 +143,7 @@ export function releaseProgressSummary(row: BoardVersion, today: string): string
     `**整体完成率** ${rate}（${row.done}/${row.total}） · 已过复核 ${row.reviewed} 项 · 有 PR ${row.withPr} 项 · 有未解决风险 ${row.withRisks} 项`
   )
   for (const [status, heading] of Object.entries(summaryGroups)) {
-    const items = row.items.filter(
-      (item) =>
-        (needsWorkDecision(item) ? 'in_review' : (item.display?.status ?? item.status)) === status
-    )
+    const items = row.items.filter((item) => workBoardGroup(item) === status)
     if (!items.length && !['done', 'in_progress', 'in_review'].includes(status)) {
       continue
     }
