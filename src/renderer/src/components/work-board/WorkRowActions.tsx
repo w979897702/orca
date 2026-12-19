@@ -105,6 +105,7 @@ export function WorkRowActions({ item, prs }: { item: Item; prs: WorkPrStatuses 
             onSelect={() =>
               void reviewDocumentUpdates(
                 item,
+                actions.refresh,
                 actions.spaces.find((s) => s.id === item.workspaceId)
               ).catch(report)
             }

@@ -4,12 +4,17 @@ import { stageCoordinator, stageResult } from '../host-screen/work-board/work-bo
 import { useEffect, useRef, useState } from 'react'
 import * as z from 'zod'
 import {
+  docWatchAckParams,
   docWatchSnapshot,
   type DocWatchEntry,
   type DocWatchSnapshot
 } from '../../../src/shared/work-items/doc-watch'
 import type { Translate } from '../i18n/mobile-i18n'
-import type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
+import type { QueryClient } from '@tanstack/react-query'
+import type {
+  MobileWorkBoardItem,
+  MobileWorkBoardSnapshot
+} from '../../../src/shared/work-items/mobile-work-board'
 
 type DocOperation =
   | { type: 'review' }
@@ -85,33 +90,68 @@ export function boardRequest(client: RpcClient | null, t: Translate) {
   }
 }
 
+export type DocReview = { workId: string; warning?: 'failed' | 'stale' }
+export type CachedWorkBoard = MobileWorkBoardSnapshot & { docReview?: DocReview }
+
+// 主控跳转后看板可能已暂停，只回写本次操作的 Work。
+export function updateDocWatchCache(
+  cache: QueryClient,
+  hostId: string,
+  id: string,
+  snapshot: DocWatchSnapshot,
+  review?: DocReview
+) {
+  cache.setQueryData<CachedWorkBoard>(['work-board', hostId], (board) =>
+    board?.docWatch
+      ? {
+          ...board,
+          docReview: review,
+          docWatch: {
+            entries: [
+              ...board.docWatch.entries.filter((entry) => entry.workId !== id),
+              ...snapshot.entries.filter((entry) => entry.workId === id)
+            ]
+          }
+        }
+      : board
+  )
+}
+
 export function docWatchAction(
   request: ReturnType<typeof boardRequest>,
   t: Translate,
-  refresh: (snapshot?: DocWatchSnapshot) => Promise<unknown> | void,
+  refresh: (snapshot?: DocWatchSnapshot, review?: DocReview) => Promise<unknown> | void,
   reveal?: (session: ReturnType<typeof stageCoordinator>, current: () => boolean) => Promise<void>
 ): DocWatchAction {
   return async (workId, op, current) => {
-    if (op.type === 'review') {
-      const result = await request('mobileRelay.workBoard.stage.run', {
-        id: workId,
-        action: 'review_docs'
-      }).finally(() => refresh())
-      const session = stageCoordinator(stageResult.parse(result), t)
-      return reveal?.(session, current)
-    }
     let snapshot: DocWatchSnapshot | undefined
+    let review: DocReview | undefined
     let stale = false
     try {
-      if (op.type === 'ack' || op.type === 'ackAll') {
+      if (op.type === 'review') {
+        const result = stageResult.parse(
+          await request('mobileRelay.workBoard.stage.run', {
+            id: workId,
+            action: 'review_docs'
+          })
+        )
+        const session = stageCoordinator(result, t)
+        if (result.outcome === 'recorded') {
+          snapshot = result.docWatch
+          review = {
+            workId,
+            warning: result.ackFailed ? 'failed' : result.stale ? 'stale' : undefined
+          }
+          // 先跳转再刷新，否则 Agenda 卡片卸载会取消跳转。
+          await reveal?.(session, current)
+          if (!snapshot && result.ackFailed) {
+            throw new Error(docReviewWarning('failed', t))
+          }
+        }
+      } else if (op.type === 'ack' || op.type === 'ackAll') {
         for (const entry of op.type === 'ack' ? [op.entry] : op.entries) {
           const result = ackResult.parse(
-            await request('mobileRelay.workBoard.docWatch.ack', {
-              workId,
-              url: entry.url,
-              expectedVersion: entry.latest?.version ?? null,
-              expectedComments: entry.latest?.comments ?? null
-            })
+            await request('mobileRelay.workBoard.docWatch.ack', docWatchAckParams(entry))
           )
           stale ||= result.stale
           snapshot = result.snapshot
@@ -126,14 +166,24 @@ export function docWatchAction(
         })
       }
     } finally {
-      await refresh(snapshot)
+      await refresh(snapshot, review)
     }
     if (stale) {
-      throw new Error(
-        t('workFirst.docsChanged', 'Some documents changed again. Review the remaining updates.')
-      )
+      throw new Error(docReviewWarning('stale', t))
     }
   }
+}
+
+export function docReviewWarning(warning: DocReview['warning'], t: Translate) {
+  if (warning === 'failed') {
+    return t(
+      'workFirst.docsSyncFailed',
+      'Instruction sent. Some updates could not be marked as synced.'
+    )
+  }
+  return warning === 'stale'
+    ? t('workFirst.docsChanged', 'Some documents changed again. Review the remaining updates.')
+    : ''
 }
 
 export function useDocAction(id: string, action?: DocWatchAction) {

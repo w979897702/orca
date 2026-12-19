@@ -309,6 +309,7 @@ function WorkBoardContent({
 
       {agenda && (
         <MobileWorkBoardAgenda
+          key={agenda}
           mode={agenda}
           items={allItems}
           onDocAction={disconnected || syncing ? undefined : onDocAction}
@@ -334,7 +335,10 @@ function WorkBoardContent({
             ) {
               details(item)
             } else {
-              void open(item, agenda === 'prs' ? { focusCoordinator: true } : undefined)
+              void open(
+                item,
+                target === 'session' || agenda === 'prs' ? { focusCoordinator: true } : undefined
+              )
             }
           }}
           filter={(key) => {

@@ -161,6 +161,21 @@ export const workBoardStylesSheet = uiStyleSheet(({ colors, scheme }) => ({
   repository: { width: '100%', textAlign: 'left' },
   detailContent: { gap: space[2], paddingBottom: space[5] },
   dot: { width: 7, height: 7, borderRadius: radius.full },
+  releaseOverlay: {
+    ...StyleSheet.absoluteFill,
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    padding: space[3],
+    backgroundColor: colors.overlay
+  },
+  releasePanel: {
+    width: '100%',
+    maxHeight: '90%',
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: space[4],
+    gap: space[3]
+  },
   sheetContent: { gap: space[3], paddingBottom: space[3] },
   prTarget: { ...StyleSheet.absoluteFill, borderRadius: radius.lg },
   deliverySurface: {

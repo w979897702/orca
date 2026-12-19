@@ -127,6 +127,12 @@
       "simulator": "{{platform}} シミュレーター · {{name}}"
     },
     "brief": {
+      "filterVersion": "作業台でこのバージョンに絞り込む",
+      "openRelease": "リリース管理を開く",
+      "createRelease": "いずれかのステージを開始すると、全ステージで共用するリリース管理用の Work が自動作成されます。",
+      "overdue": "{{days}} 日超過",
+      "completed": "完了 {{done}} / {{total}}",
+      "decisions": "判断待ち {{count}} 件",
       "ready": "完了候補",
       "prAlerts": "PR アラート",
       "schedule": "日程の変更",
@@ -10197,6 +10203,7 @@
   "workFirst": {
     "allSynced": "すべて同期済み",
     "syncAll": "すべて同期済みにする",
+    "docsSyncFailed": "指示を送信しました。一部の更新を同期済みにできませんでした。",
     "docsChanged": "一部の資料が再度変更されました。残りの更新を確認してください。",
     "changeStatus": "ステータスを変更",
     "changeVersion": "バージョンを変更",

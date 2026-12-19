@@ -19,6 +19,7 @@ import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion
 import { RouteShownContext, useRouteShown } from '../../navigation/route-shown'
 import { REDUCED_MOTION_FADE_MS } from '../motion/sheet-motion-values'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import type { MountedBottomDrawerProps } from './mounted-bottom-drawer'
 import { KeyedBottomDrawer } from './keyed-bottom-drawer'
 
 type Props = {
@@ -26,6 +27,7 @@ type Props = {
   onClose: () => void
   onAfterClose?: () => void
   children: ReactNode
+  subSheet?: MountedBottomDrawerProps['subSheet']
   /** False while a commit is in flight: no swipe, backdrop tap or Back closes it. */
   dismissible?: boolean
   dragContentToDismiss?: boolean

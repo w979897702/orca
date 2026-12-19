@@ -5,7 +5,8 @@ const link = lazyZodSchema(() => z.object({ workId: id, url: z.url() }))
 export const DocWatchLink = lazyZodSchema(() =>
   link.extend({
     expectedVersion: z.string().nullish(),
-    expectedComments: z.string().nullish()
+    expectedComments: z.string().nullish(),
+    automatic: z.boolean().optional()
   })
 )
 export const DocWatchMute = lazyZodSchema(() => link.extend({ muted: z.boolean() }))

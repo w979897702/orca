@@ -24,8 +24,17 @@ const designWikiCheck =
   '设计前按 work-wiki Skill 只读查阅相关历史主题页和跨仓契约，避免与既有约束冲突（未命中跳过，以最新代码和事实源为准）。'
 export const registerDesign =
   '创建或更新飞书技术方案后必须立即运行 `orca work resource add <WORK-ID> --name "<文档标题>" --url "<飞书链接>"`。全栈分别登记客户端和服务端方案。'
+const serverTests = '修改服务端代码（如 platform）时须同步编写或补齐对应测试用例并运行通过。'
+const clientTests = '客户端和前端不新增单测。'
+export const testPolicy = {
+  server: serverTests,
+  client: clientTests,
+  fullstack: serverTests + clientTests,
+  custom: serverTests + clientTests
+} satisfies Record<DeliveryScope, string>
+
 export const featureChecklist =
-  '测试前用 `orca work resource list <WORK-ID>` 查 PRD 和技术方案。用真实构建在真实 PPE 逐条执行已确认的「验收与走查清单」，覆盖核心流程、边界异常和回归，不新增单测。记录构建版本或 commit、逐条证据（截图、录屏、抓包或服务端日志）和未通过项。'
+  '测试前用 `orca work resource list <WORK-ID>` 查 PRD 和技术方案。用真实构建在真实 PPE 逐条执行已确认的「验收与走查清单」，覆盖核心流程、边界异常和回归。记录构建版本或 commit、逐条证据（截图、录屏、抓包或服务端日志）和未通过项。'
 
 export const releaseRepositoryHint =
   '源仓只读。需要构建或经确认修改代码、FACT 时，主控先用 orca work repo list <WORK-ID> --full --json 核对仓库，再用 orca work repo add <WORK-ID> --repository-id <ID> --base-branch <版本分支> --json 领入 mobile，等待 ready 后只在返回的工作树内操作。'
@@ -76,7 +85,7 @@ export const instructions = {
   ],
   tracking_implement: [
     '埋点开发',
-    '按工作区 AGENTS.md 的 code 路由派工，依据定稿事件契约接入埋点，不新增单测。'
+    '按工作区 AGENTS.md 的 code 路由派工，依据定稿事件契约接入埋点。'
   ],
   tracking_verify: [
     '埋点验收',
@@ -152,6 +161,24 @@ export function stageAction(
   mediaPrep?: boolean,
   mobile?: boolean
 ) {
+  const action = stageDetails(scope, stage, mediaPrep, mobile)
+  if (
+    stage === 'implement' ||
+    stage === 'feature_test' ||
+    stage === 'verify' ||
+    (stage === 'tracking_implement' && scope !== 'server')
+  ) {
+    return action + testPolicy[scope]
+  }
+  return action
+}
+
+function stageDetails(
+  scope: DeliveryScope,
+  stage: WorkflowStageId,
+  mediaPrep?: boolean,
+  mobile?: boolean
+) {
   const action = scope === 'custom' ? customStageAction(stage, mobile) : scopedActions[scope][stage]
   if (scope === 'custom' && action) {
     const review = stage === 'review_deliver' || stage === 'tracking_review' ? prReview : ''
@@ -199,7 +226,7 @@ function baseAction(stage: WorkflowStageId, mediaPrep?: boolean, mobileWorkflow?
     if (stage === 'tracking_implement') {
       return [
         '开工派工前必须实查本地 tracking 仓最新 main，按业务、模块和页面关键词跨版本检索 YAML，禁止只搜当前版本号目录或凭历史记录、旧印象跳过。',
-        '查到对应定稿 YAML（ready 或已合入的 spec）时，按工作区 AGENTS.md 的 code 路由派发 Android（android-tracking-dsl-v2）和 iOS（ios-tracking-dsl-v2）双端埋点接线，不新增单测。对应页面或入口代码已存在即可安排接线，无需等待功能开发标为 done。同一工作树内须满足并行写入条件。',
+        '查到对应定稿 YAML（ready 或已合入的 spec）时，按工作区 AGENTS.md 的 code 路由派发 Android（android-tracking-dsl-v2）和 iOS（ios-tracking-dsl-v2）双端埋点接线。对应页面或入口代码已存在即可安排接线，无需等待功能开发标为 done。同一工作树内须满足并行写入条件。',
         '只有实查确认无对应定稿 YAML 或用户明确豁免，才允许在未接埋点时将 tracking_implement 标为 done。无法核查时不得视为无定稿。'
       ].join('\n')
     }
@@ -208,7 +235,7 @@ function baseAction(stage: WorkflowStageId, mediaPrep?: boolean, mobileWorkflow?
     }
   }
   if (mobileWorkflow && stage === 'implement') {
-    return `${instructions.implement[1]}专注业务功能、UI 与接口联调，不新增单测。`
+    return `${instructions.implement[1]}专注业务功能、UI 与接口联调。`
   }
   const hint =
     mediaPrep && (stage === 'prd_design_review' || stage === 'ui_acceptance')

@@ -5,10 +5,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native'
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronUp, FileDiff } from 'lucide-react-native'
 import { workspaceCoordinatorKey } from '../../../src/shared/work-items/work-coordinator-key'
-import type {
-  MobileWorkBoardItem,
-  MobileWorkBoardSnapshot
-} from '../../../src/shared/work-items/mobile-work-board'
+import type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
 import { workDocUpdates, type DocWatchEntry } from '../../../src/shared/work-items/doc-watch'
 import { docReasons } from '../../../src/shared/work-items/doc-watch-labels'
 import { useWorkspaceOnPairedHost } from '../navigation/workspace-execution-host'
@@ -18,7 +15,16 @@ import { Button } from '../ui/components/Button'
 import { hitTarget, radius, space } from '../ui/theme/tokens'
 import { textVariants } from '../ui/theme/typography'
 import { uiStyleSheet, useUiColors, useUiStyles } from '../ui/theme/ui-theme'
-import { canActOnDocs, docWatchAction, useDocAction, boardRequest } from './doc-watch-actions'
+import {
+  type CachedWorkBoard,
+  type DocReview,
+  docReviewWarning,
+  updateDocWatchCache,
+  canActOnDocs,
+  docWatchAction,
+  useDocAction,
+  boardRequest
+} from './doc-watch-actions'
 
 type Host = { hostId: string; client: RpcClient | null }
 
@@ -38,7 +44,7 @@ export function MobileDocWatchBanner({
     queryKey: ['work-board', hostId],
     queryFn: skipToken,
     enabled: false,
-    select: (board: MobileWorkBoardSnapshot) => {
+    select: (board: CachedWorkBoard) => {
       if (
         !onPairedHost ||
         connState === 'auth-failed' ||
@@ -57,7 +63,8 @@ export function MobileDocWatchBanner({
         return null
       }
       const updates = workDocUpdates(item, board.docWatch)
-      return updates.length ? { id: item.id, updates } : null
+      const warning = board.docReview?.workId === item.id ? board.docReview.warning : undefined
+      return updates.length ? { id: item.id, updates, warning } : null
     }
   })
   return data ? (
@@ -67,6 +74,7 @@ export function MobileDocWatchBanner({
       client={client}
       id={data.id}
       updates={data.updates}
+      warning={data.warning}
     />
   ) : null
 }
@@ -75,33 +83,21 @@ function DocumentBanner({
   hostId,
   client,
   id,
+  warning,
   updates
-}: Host & { id: string; updates: DocWatchEntry[] }) {
+}: Host & { id: string; updates: DocWatchEntry[]; warning: DocReview['warning'] }) {
   const cache = useQueryClient()
   const t = useMobileTranslation()
   const c = useUiColors()
   const s = useUiStyles(sheet)
   const [expanded, setExpanded] = useState(false)
-  const action = docWatchAction(boardRequest(client, t), t, (snapshot) => {
-    // 聊天时看板可能已暂停，用最后一次确认的回执只更新当前 Work。
-    if (!snapshot) {
-      return
+  const action = docWatchAction(boardRequest(client, t), t, (snapshot, review) => {
+    if (snapshot) {
+      updateDocWatchCache(cache, hostId, id, snapshot, review)
     }
-    cache.setQueryData<MobileWorkBoardSnapshot>(['work-board', hostId], (board) =>
-      board?.docWatch
-        ? {
-            ...board,
-            docWatch: {
-              entries: [
-                ...board.docWatch.entries.filter((entry) => entry.workId !== id),
-                ...snapshot.entries.filter((entry) => entry.workId === id)
-              ]
-            }
-          }
-        : board
-    )
   })
-  const { control, error } = useDocAction(id, client ? action : undefined)
+  const { control, error: actionError } = useDocAction(id, client ? action : undefined)
+  const error = actionError || docReviewWarning(warning, t)
   const Chevron = expanded ? ChevronUp : ChevronDown
   const total = updates.length
   const reason = docReasons(updates, t)[0]

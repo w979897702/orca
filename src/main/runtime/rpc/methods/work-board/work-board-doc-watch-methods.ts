@@ -22,7 +22,7 @@ export const WORK_BOARD_DOC_WATCH_METHODS = [
     params: DocWatchLink,
     handler: recordUsage(
       'desktop',
-      () => 'ack',
+      (p) => (p.automatic ? undefined : 'ack'),
       async (p, c) => workBoardCall(c, 'docWatch.ack', p)
     )
   }),

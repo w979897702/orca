@@ -3,6 +3,7 @@ import { useWorkInboxCache } from '../../work-first/work-inbox-cache'
 import { useMobileWorkTodos } from '../../work-board/use-mobile-work-todos'
 import {
   docWatchAction,
+  updateDocWatchCache,
   boardRequest,
   type BoardChangeMethod
 } from '../../work-board/doc-watch-actions'
@@ -282,7 +283,19 @@ export default function HostWorkBoard({
           await revealCoordinator(target, current, enter)
         }}
         onDocAction={
-          active ? docWatchAction(request, t, () => board.refetch(), revealCoordinator) : undefined
+          active
+            ? docWatchAction(
+                request,
+                t,
+                (snapshot, review) => {
+                  if (snapshot && review) {
+                    return updateDocWatchCache(cache, hostId, review.workId, snapshot, review)
+                  }
+                  return board.refetch()
+                },
+                revealCoordinator
+              )
+            : undefined
         }
         onRepair={async (item, prUrl, action, current) => {
           const result = stageResult.parse(

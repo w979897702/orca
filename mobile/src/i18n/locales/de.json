@@ -127,6 +127,12 @@
       "simulator": "{{platform}}-Simulator · {{name}}"
     },
     "brief": {
+      "filterVersion": "Workbench nach dieser Version filtern",
+      "openRelease": "Release-Work öffnen",
+      "createRelease": "Beim Start der ersten Phase wird ein Release-Work erstellt. Alle Phasen verwenden dasselbe Work.",
+      "overdue": "{{days}} Tage überfällig",
+      "completed": "{{done}} / {{total}} abgeschlossen",
+      "decisions": "Entscheidung ausstehend: {{count}}",
       "ready": "Abschlussbereit",
       "prAlerts": "PR-Warnungen",
       "schedule": "Planänderungen",
@@ -10201,6 +10207,7 @@
   "workFirst": {
     "allSynced": "Alle synchronisiert",
     "syncAll": "Alle als synchronisiert markieren",
+    "docsSyncFailed": "Anweisung gesendet. Einige Änderungen konnten nicht als synchronisiert markiert werden.",
     "docsChanged": "Einige Dokumente wurden erneut geändert. Prüfe die übrigen Änderungen.",
     "changeStatus": "Status ändern",
     "changeVersion": "Version ändern",

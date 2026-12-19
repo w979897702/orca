@@ -35538,6 +35538,7 @@
     "reviewUpdates": "Koordinator um Prüfung der Änderungen bitten",
     "syncAll": "Alle als synchronisiert markieren",
     "allSynced": "Alle synchronisiert",
+    "docsSyncFailed": "Anweisung gesendet. Einige Änderungen konnten nicht als synchronisiert markiert werden.",
     "docsChanged": "Einige Dokumente wurden erneut geändert. Prüfe die übrigen Änderungen.",
     "changeStatus": "Status ändern",
     "changeVersion": "Version ändern",
@@ -35669,6 +35670,9 @@
       "empty": "Keine Arbeitsbereiche zum Importieren."
     },
     "brief": {
+      "filterVersion": "Workbench nach dieser Version filtern",
+      "openRelease": "Release-Work öffnen",
+      "createRelease": "Beim Start der ersten Phase wird ein Release-Work erstellt. Alle Phasen verwenden dasselbe Work.",
       "title": "Heute im Fokus",
       "versions": "Anstehende Releases",
       "blockers": "Dringende Blockaden",

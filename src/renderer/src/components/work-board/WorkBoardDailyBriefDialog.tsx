@@ -3,7 +3,8 @@ import { workDocUpdates } from '../../../../shared/work-items/doc-watch'
 import { docReasons } from '../../../../shared/work-items/doc-watch-labels'
 import type { BoardData } from './WorkBoardPage'
 import { trackBoardUsage, type Item } from './work-board-rpc'
-import type { ReviewWindow } from '../../../../shared/work-items/data-review'
+import { WorkBoardBriefVersions } from './WorkBoardBriefVersions'
+import type { ReleaseActions } from './ReleaseWorkActions'
 import {
   ArrowLeft,
   BarChart3,
@@ -26,7 +27,6 @@ import {
   type DailyBrief
 } from '../../../../shared/work-items/daily-brief'
 import { Action, BoardDialog, updateBoardItem } from './work-board-actions'
-import { milestoneLabels } from './work-board-release-calendar'
 
 export function DocumentReturn({ close }: { close?: () => void }) {
   const t = useTranslate()
@@ -72,26 +72,31 @@ function BriefSection({
 export function WorkBoardDailyBriefDialog({
   brief,
   waitingList,
+  runFactAudit,
+  runPreReviewRegression,
   runDataReview,
   ackDataReview,
   close,
   viewVersion,
   openWork,
+  focusSession,
   data,
   refresh,
   openSchedule,
   docsOnly,
   sourceError
-}: {
+}: Pick<
+  ReleaseActions,
+  'runFactAudit' | 'runPreReviewRegression' | 'runDataReview' | 'ackDataReview'
+> & {
   docsOnly: boolean
   sourceError?: string
-  runDataReview: (version: string, window: ReviewWindow) => Promise<void>
-  ackDataReview: (version: string, window: ReviewWindow) => Promise<void>
   waitingList: ReactNode
   brief: DailyBrief
   close: () => void
   viewVersion: (version: string) => void
   openWork: (id: string) => void
+  focusSession: (id: string, key: string) => void
   data: BoardData
   refresh: () => Promise<void>
   openSchedule: () => void
@@ -144,7 +149,6 @@ export function WorkBoardDailyBriefDialog({
       </BoardDialog>
     )
   }
-  const milestones = milestoneLabels(t)
   const reasons = {
     ci: t('workBoard.sentinel.ciFailed', 'CI failed'),
     review: t('workBoard.sentinel.reviewChanges', 'Review changes requested'),
@@ -266,37 +270,25 @@ export function WorkBoardDailyBriefDialog({
             title={t('workBoard.brief.versions', 'Upcoming releases')}
             count={brief.urgentVersions.length}
           >
-            <ul className="divide-y">
-              {brief.urgentVersions.map((v) => (
-                <li key={v.version} className="space-y-1 py-1.5">
-                  <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                    {v.label}
-                    <Badge variant="warning">
-                      {milestones[v.milestone]} · {v.date}
-                    </Badge>
-                    {v.days < 0 && (
-                      <Badge variant="warning">
-                        {t('workBoard.brief.overdue', '{{days}} days overdue', { days: -v.days })}
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {t('workBoard.calendar.completed', '{{done}} / {{total}} completed', {
-                      done: v.done,
-                      total: v.total
-                    })}
-                    {v.completionRate !== null && ` (${v.completionRate}%)`} ·{' '}
-                    {t('workBoard.calendar.decisions', 'Awaiting decision: {{count}}', {
-                      count: v.decisions
-                    })}
-                  </p>
-                  <Button size="xs" variant="outline" onClick={() => viewVersion(v.version)}>
-                    {t('workBoard.calendar.view', 'View in cockpit')}
-                    <ChevronRight />
-                  </Button>
-                </li>
-              ))}
-            </ul>
+            <WorkBoardBriefVersions
+              {...{
+                brief,
+                viewVersion,
+                runFactAudit,
+                runPreReviewRegression,
+                runDataReview,
+                ackDataReview
+              }}
+              openWork={(id) => {
+                openWork(id)
+                const coordinator = data.snapshot.items.find(
+                  (item) => item.id === id
+                )?.orcaCoordinator
+                if (coordinator) {
+                  focusSession(id, coordinator)
+                }
+              }}
+            />
           </BriefSection>
           {!!brief.decisionRows.length && (
             <BriefSection

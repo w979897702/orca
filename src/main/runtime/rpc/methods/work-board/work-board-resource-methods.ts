@@ -8,7 +8,17 @@ import { defineMethod, defineStreamingMethod, type RpcContext } from '../../core
 import { bindStructuredAgentSessionStream } from '../structured-sessions/subscriptions/structured-agent-session-status-stream'
 import { workActor, workBoardCall } from './host-work-board'
 
-const listeners = new WeakMap<RpcContext['runtime'], Set<() => void>>()
+const listeners = new WeakMap<RpcContext['runtime'], Set<(except?: string) => void>>()
+
+export function notifyWorkBoardResources(ctx: RpcContext, except?: string) {
+  listeners.get(ctx.runtime)?.forEach((refresh) => {
+    try {
+      refresh(except)
+    } catch (error) {
+      console.warn('[work-board] 资料更新通知失败', error)
+    }
+  })
+}
 
 export const WORK_BOARD_RESOURCE_METHODS = [
   defineMethod({
@@ -25,7 +35,7 @@ export const WORK_BOARD_RESOURCE_METHODS = [
     params: WorkResourceAdd,
     handler: async (p, c) => {
       const result = await workBoardCall(c, 'resource.add', p, workActor(c))
-      listeners.get(c.runtime)?.forEach((refresh) => refresh())
+      notifyWorkBoardResources(c)
       return result
     }
   }),
@@ -37,7 +47,11 @@ export const WORK_BOARD_RESOURCE_METHODS = [
     handler: async (_, ctx, emit) => {
       const subscribers = listeners.get(ctx.runtime) ?? new Set<() => void>()
       listeners.set(ctx.runtime, subscribers)
-      const refresh = () => emit({ type: 'changed' })
+      const refresh = (except?: string) => {
+        if (!except || except !== ctx.connectionId) {
+          emit({ type: 'changed' })
+        }
+      }
       const subscriptionId = randomUUID()
       const stream = bindStructuredAgentSessionStream(
         ctx,

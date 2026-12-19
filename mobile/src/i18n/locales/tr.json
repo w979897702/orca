@@ -127,6 +127,12 @@
       "simulator": "{{platform}} simülatörü · {{name}}"
     },
     "brief": {
+      "filterVersion": "Çalışma alanını bu sürüme göre filtrele",
+      "openRelease": "Sürüm Work kaydını aç",
+      "createRelease": "Herhangi bir aşamayı başlattığınızda tüm aşamaların kullanacağı bir sürüm Work kaydı oluşturulur.",
+      "overdue": "{{days}} gün gecikti",
+      "completed": "Tamamlanan: {{done}} / {{total}}",
+      "decisions": "Karar bekleyen: {{count}}",
       "ready": "Tamamlanmaya hazır",
       "prAlerts": "PR uyarıları",
       "schedule": "Takvim değişiklikleri",
@@ -10201,6 +10207,7 @@
   "workFirst": {
     "allSynced": "Tümü eşitlendi",
     "syncAll": "Tümünü eşitlendi olarak işaretle",
+    "docsSyncFailed": "Talimat gönderildi. Bazı güncellemeler eşitlendi olarak işaretlenemedi.",
     "docsChanged": "Bazı belgeler tekrar değişti. Kalan güncellemeleri inceleyin.",
     "changeStatus": "Durumu değiştir",
     "changeVersion": "Sürümü değiştir",

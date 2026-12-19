@@ -36178,6 +36178,7 @@
     "reviewUpdates": "Pedir al coordinador que revise las actualizaciones",
     "syncAll": "Marcar todo como sincronizado",
     "allSynced": "Todo sincronizado",
+    "docsSyncFailed": "Instrucción enviada. No se pudieron marcar algunas actualizaciones como sincronizadas.",
     "docsChanged": "Algunos documentos volvieron a cambiar. Revisa las actualizaciones pendientes.",
     "changeStatus": "Cambiar estado",
     "changeVersion": "Cambiar versión",
@@ -36309,6 +36310,9 @@
       "empty": "No hay espacios de trabajo para importar."
     },
     "brief": {
+      "filterVersion": "Filtrar el panel por esta versión",
+      "openRelease": "Abrir el Work de la versión",
+      "createRelease": "Al iniciar cualquier fase se crea un Work para la versión. Todas las fases usan el mismo Work.",
       "title": "Prioridades de hoy",
       "versions": "Próximas versiones",
       "blockers": "Bloqueos prioritarios",

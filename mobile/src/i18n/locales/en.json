@@ -10117,6 +10117,12 @@
       "simulator": "{{platform}} simulator · {{name}}"
     },
     "brief": {
+      "filterVersion": "Filter the workbench by this version",
+      "openRelease": "Open release Work",
+      "createRelease": "Start any stage to create the release Work. All stages use the same Work.",
+      "overdue": "{{days}} days overdue",
+      "completed": "{{done}} / {{total}} completed",
+      "decisions": "Awaiting decision: {{count}}",
       "ready": "Ready to finish",
       "prAlerts": "PR alerts",
       "schedule": "Schedule changes",
@@ -10251,6 +10257,7 @@
   "workFirst": {
     "allSynced": "All synced",
     "syncAll": "Mark all as synced",
+    "docsSyncFailed": "Instruction sent. Some updates could not be marked as synced.",
     "docsChanged": "Some documents changed again. Review the remaining updates.",
     "changeStatus": "Change status",
     "changeVersion": "Change version",

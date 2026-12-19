@@ -35541,6 +35541,7 @@
     "reviewUpdates": "코디네이터에게 업데이트 검토 요청",
     "syncAll": "모두 동기화됨으로 표시",
     "allSynced": "모두 동기화됨",
+    "docsSyncFailed": "지시를 보냈습니다. 일부 업데이트를 동기화됨으로 표시하지 못했습니다.",
     "docsChanged": "일부 문서가 다시 변경되었습니다. 남은 업데이트를 확인하세요.",
     "changeStatus": "상태 변경",
     "changeVersion": "버전 변경",
@@ -35672,6 +35673,9 @@
       "empty": "가져올 작업 공간이 없습니다."
     },
     "brief": {
+      "filterVersion": "작업대에서 이 버전만 보기",
+      "openRelease": "릴리스 관리 열기",
+      "createRelease": "단계를 시작하면 모든 단계에서 함께 사용할 릴리스 관리 Work가 자동으로 생성됩니다.",
       "title": "오늘의 주요 항목",
       "versions": "예정된 릴리스",
       "blockers": "우선 처리할 장애물",

@@ -127,6 +127,12 @@
       "simulator": "{{platform}} 시뮬레이터 · {{name}}"
     },
     "brief": {
+      "filterVersion": "작업대에서 이 버전만 보기",
+      "openRelease": "릴리스 관리 열기",
+      "createRelease": "단계를 시작하면 모든 단계에서 함께 사용할 릴리스 관리 Work가 자동으로 생성됩니다.",
+      "overdue": "{{days}}일 지연",
+      "completed": "완료 {{done}} / {{total}}",
+      "decisions": "결정 대기 {{count}}건",
       "ready": "완료 후보",
       "prAlerts": "PR 알림",
       "schedule": "일정 변경",
@@ -10197,6 +10203,7 @@
   "workFirst": {
     "allSynced": "모두 동기화됨",
     "syncAll": "모두 동기화됨으로 표시",
+    "docsSyncFailed": "지시를 보냈습니다. 일부 업데이트를 동기화됨으로 표시하지 못했습니다.",
     "docsChanged": "일부 문서가 다시 변경되었습니다. 남은 업데이트를 확인하세요.",
     "changeStatus": "상태 변경",
     "changeVersion": "버전 변경",

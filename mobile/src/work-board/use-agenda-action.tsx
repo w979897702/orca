@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
 import { Button } from '../ui/components/Button'
 
-export function useAgendaAction() {
-  const [busy, setBusy] = useState(false)
+export function useAgendaAction(showLoading = false) {
+  const [busy, setBusy] = useState<string>()
   const [error, setError] = useState('')
   const request = useRef<symbol | null>(null)
   useEffect(
@@ -21,7 +21,8 @@ export function useAgendaAction() {
         size="sm"
         variant={active ? 'primary' : 'secondary'}
         label={label}
-        disabled={!action || busy}
+        disabled={!action || !!busy}
+        loading={showLoading && busy === label}
         onPress={async () => {
           if (!action || request.current) {
             return
@@ -29,7 +30,7 @@ export function useAgendaAction() {
           const token = Symbol()
           request.current = token
           const current = () => request.current === token
-          setBusy(true)
+          setBusy(label)
           setError('')
           try {
             await action(current)
@@ -40,12 +41,20 @@ export function useAgendaAction() {
           } finally {
             if (current()) {
               request.current = null
-              setBusy(false)
+              setBusy(undefined)
             }
           }
         }}
       />
     )
   }
-  return { actionButton, error }
+  return {
+    actionButton,
+    error,
+    reset() {
+      request.current = null
+      setError('')
+      setBusy(undefined)
+    }
+  }
 }

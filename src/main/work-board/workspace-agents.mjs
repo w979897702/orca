@@ -7,6 +7,7 @@ import {
   registerDesign,
   customStageAction,
   featureChecklist,
+  testPolicy,
   prReview,
   stageCollaboration,
   trackingReviewStatus
@@ -282,6 +283,7 @@ function renderWorkItem(item, routes, workspace) {
     ...roleTable(routes),
     '',
     '业务与 UI 代码均派 code，模型不可用时报阻塞。',
+    ...(!item.autoPilotUntil ? [`- ${testPolicy[scope]}`] : []),
     ...(quickFix
       ? [
           '- **日常小改直跑模式**跳过方案拍板和访谈，直接派工实现并验证。扩大范围、影响共享契约或有关键取舍时暂停请用户确认。'

@@ -10117,6 +10117,12 @@
       "simulator": "{{platform}} 模拟器 · {{name}}"
     },
     "brief": {
+      "filterVersion": "在工作台筛选该版本",
+      "openRelease": "进入版本总控",
+      "createRelease": "启动任一阶段会自动创建版本总控 Work，后续阶段共用该 Work。",
+      "overdue": "逾期 {{days}} 天",
+      "completed": "已完成 {{done}} / {{total}}",
+      "decisions": "待拍板 {{count}} 项",
       "ready": "今日收口候选",
       "prAlerts": "PR 告警",
       "schedule": "排期新变动",
@@ -10230,6 +10236,7 @@
   "workFirst": {
     "allSynced": "全部已同步",
     "syncAll": "全部标为已同步",
+    "docsSyncFailed": "指令已发送，部分更新未能标记为已同步。",
     "docsChanged": "部分资料又有更新，请核对剩余更新。",
     "changeStatus": "改状态",
     "changeVersion": "改版本",

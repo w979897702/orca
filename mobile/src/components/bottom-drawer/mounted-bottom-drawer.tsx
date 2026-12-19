@@ -46,6 +46,8 @@ export type MountedBottomDrawerProps = {
   onClose: () => void
   onHidden: () => void
   children: ReactNode
+  // 在同一个 Modal 内覆盖抽屉，避开滚动容器的裁切。
+  subSheet?: { content: ReactNode; close: () => void }
   dragContentToDismiss?: boolean
   surfaceColor?: string
   contentScrollable?: boolean
@@ -66,6 +68,7 @@ export function MountedBottomDrawer({
   onClose,
   onHidden,
   children,
+  subSheet,
   dragContentToDismiss = true,
   surfaceColor,
   contentScrollable = true,
@@ -191,9 +194,13 @@ export function MountedBottomDrawer({
     if (!visible || !dismissible) {
       return
     }
+    if (subSheet) {
+      subSheet.close()
+      return
+    }
     Keyboard.dismiss()
     hideDrawer(motion, onClose)
-  }, [dismissible, onClose, motion, visible])
+  }, [dismissible, onClose, motion, visible, subSheet])
 
   // Top interactive sheet claims native/shell Back so Android closes drawer rather than screen; pinned-under sheet never owns key.
   useBackClaim(
@@ -297,6 +304,7 @@ export function MountedBottomDrawer({
       <GestureHandlerRootView style={styles.root}>
         {/* A pinned-under sheet keeps its dim, so a sheet stacked over it deepens the dim instead of flashing it. */}
         <Animated.View
+          aria-hidden={!!subSheet}
           style={[styles.backdrop, !dimsBackground && styles.backdropClear, backdropStyle]}
         >
           {/* Sheets carry no close button, so the dimmed backdrop is the screen reader's way out. */}
@@ -319,7 +327,8 @@ export function MountedBottomDrawer({
             isWideLayout && styles.anchorWide,
             { paddingLeft: insets.left, paddingRight: insets.right }
           ]}
-          pointerEvents="box-none"
+          aria-hidden={!!subSheet}
+          pointerEvents={subSheet ? 'none' : 'box-none'}
         >
           <Animated.View
             // Why: remount per window hand-back — see the windowEpoch effect.
@@ -355,6 +364,7 @@ export function MountedBottomDrawer({
             />
           </Animated.View>
         </View>
+        {subSheet?.content}
       </GestureHandlerRootView>
     </Animated.View>
   )

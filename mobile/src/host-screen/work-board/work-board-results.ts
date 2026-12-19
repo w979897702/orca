@@ -1,5 +1,6 @@
 import type { Translate } from '../../i18n/mobile-i18n'
 import * as z from 'zod'
+import { docWatchSnapshot } from '../../../../src/shared/work-items/doc-watch'
 import { mobileWorkBoardItem } from '../../../../src/shared/work-items/mobile-work-board'
 export const coordinator = mobileWorkBoardItem.shape.coordinator.unwrap()
 export const mutationResult = z.object({
@@ -7,7 +8,13 @@ export const mutationResult = z.object({
   contextSyncWarning: z.string().nullish()
 })
 export const stageResult = z.discriminatedUnion('outcome', [
-  z.object({ outcome: z.literal('recorded'), session: coordinator }),
+  z.object({
+    outcome: z.literal('recorded'),
+    session: coordinator,
+    docWatch: docWatchSnapshot.optional(),
+    stale: z.boolean().optional(),
+    ackFailed: z.boolean().optional()
+  }),
   z.object({ outcome: z.enum(['chatRequired', 'coordinatorChanged', 'unconfirmed']) }),
   z.object({ outcome: z.literal('sendFailed'), reason: z.string() })
 ])

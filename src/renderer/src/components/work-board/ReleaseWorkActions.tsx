@@ -13,8 +13,8 @@ import { Action } from './work-board-actions'
 import { workStageLabels } from './work-stage-labels'
 import type { Item } from './work-board-rpc'
 
-export type ReleaseActions = {
-  row: BoardVersion<Item>
+export type ReleaseActions<Row = BoardVersion<Item>> = {
+  row: Row
   openWork: (id: string) => void
   dataReviewAcks: DailyBrief['dataReviewAcks']
   dataReviews: DailyBrief['dataReviews']
@@ -32,7 +32,7 @@ export function ReleaseWorkActions({
   dataReviews,
   dataReviewAcks,
   ackDataReview
-}: ReleaseActions) {
+}: ReleaseActions<DailyBrief['versions'][number]>) {
   const t = useTranslate()
   const labels = workStageLabels(t, 'release')
   const title = t('workBoard.native.presetRelease', 'Release management')
@@ -56,6 +56,11 @@ export function ReleaseWorkActions({
             size="xs"
             variant="ghost"
             className="ml-auto max-w-full"
+            aria-label={[
+              t('workBoard.brief.openRelease', 'Open release Work'),
+              release.identifier,
+              release.title
+            ].join(' · ')}
             onClick={() => openWork(release.id)}
           >
             <span className="truncate">
@@ -70,7 +75,7 @@ export function ReleaseWorkActions({
           const window = reviewWindows.find((value) => stage === `data_review_${value}`)
           const due = reviews.find((v) => v.window === window)
           const observed = window && dataReviewAcks[row.version]?.[window]
-          const state = release?.workflowStages[stage]?.status ?? 'idle'
+          const state = release?.workflowStages?.[stage]?.status ?? 'idle'
           const Icon = window ? BarChart3 : stage === 'fact_audit' ? ShieldCheck : ListChecks
           return (
             <Action
@@ -115,8 +120,16 @@ export function ReleaseWorkActions({
         <div className="flex flex-wrap items-center gap-1 border-t pt-2 text-xs text-muted-foreground">
           {t('workBoard.native.history', 'History')}
           {row.legacy.map((work) => (
-            <Button key={work.id} size="xs" variant="ghost" onClick={() => openWork(work.id)}>
-              {work.identifier} · {work.title}
+            <Button
+              key={work.id}
+              size="xs"
+              variant="ghost"
+              className="max-w-full"
+              onClick={() => openWork(work.id)}
+            >
+              <span className="truncate">
+                {work.identifier} · {work.title}
+              </span>
             </Button>
           ))}
         </div>

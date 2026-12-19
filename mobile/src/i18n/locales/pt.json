@@ -127,6 +127,12 @@
       "simulator": "Simulador de {{platform}} · {{name}}"
     },
     "brief": {
+      "filterVersion": "Filtrar o painel por esta versão",
+      "openRelease": "Abrir o Work da versão",
+      "createRelease": "Inicie qualquer etapa para criar o Work da versão. Todas as etapas usam o mesmo Work.",
+      "overdue": "{{days}} dias de atraso",
+      "completed": "Concluídos: {{done}} / {{total}}",
+      "decisions": "Aguardando decisão: {{count}}",
       "ready": "Pronto para concluir",
       "prAlerts": "Alertas de PR",
       "schedule": "Alterações no cronograma",
@@ -10409,6 +10415,7 @@
   "workFirst": {
     "allSynced": "Tudo sincronizado",
     "syncAll": "Marcar tudo como sincronizado",
+    "docsSyncFailed": "Instrução enviada. Não foi possível marcar algumas atualizações como sincronizadas.",
     "docsChanged": "Alguns documentos mudaram novamente. Revise as atualizações restantes.",
     "changeStatus": "Alterar status",
     "changeVersion": "Alterar versão",

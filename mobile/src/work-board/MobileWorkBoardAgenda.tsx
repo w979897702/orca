@@ -1,11 +1,8 @@
 import { AgendaDocuments } from './MobileDocWatchCard'
 import { MobileMyOpenPrs } from './MobileMyOpenPrs'
-import { releaseProgress } from '../../../src/shared/work-items/release-workflow'
-import { workStageLabels } from './work-board-workflow'
 import type { DailyBrief } from '../../../src/shared/work-items/daily-brief'
-import { daysSinceRelease, reviewWindows } from '../../../src/shared/work-items/data-review'
 import { useEffect, useState } from 'react'
-import { useAgendaAction } from './use-agenda-action'
+import { useAgendaVersions } from './use-agenda-versions'
 import { Text, View } from 'react-native'
 import { MobileWorkBoardMonthGrid } from './MobileWorkBoardMonthGrid'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
@@ -19,10 +16,9 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useUiColors, useUiStyles } from '../ui/theme/ui-theme'
 import { workBoardStylesSheet } from './work-board-styles'
 import { shiftMonthKey } from '../../../src/shared/work-items/release-calendar-grid'
-import {
-  normalizeVersionKey,
-  type ReleaseCalendarEvent,
-  type ReleaseVersionEntry
+import type {
+  ReleaseCalendarEvent,
+  ReleaseVersionEntry
 } from '../../../src/shared/work-items/release-calendar'
 import { milestoneLabels, versionLabel } from './mobile-cockpit'
 import type { MobileWorkBoardItem, MobileWorkBoardProps } from './work-board-model'
@@ -63,7 +59,7 @@ export function MobileWorkBoardAgenda({
   events: ReleaseCalendarEvent[]
   changes: NonNullable<MobileWorkBoardProps['scheduleChanges']>
   count: number
-  open: (id: string, target?: 'details') => void
+  open: (id: string, target?: 'details' | 'session') => void
   filter: (version: string) => void
 }) {
   const { dataReviews, readyToFinish } = brief
@@ -77,70 +73,22 @@ export function MobileWorkBoardAgenda({
   }, [openedWithDocs, empty, docItems.length, sourceError, close])
   const decisions = brief.decisionRows
   const alerts = brief.prBlockers
-  const { onRunFactAudit, onRunPreReviewRegression, onRunDataReview, onAckDataReview } =
-    reviewActions ?? {}
+  const { onRunDataReview, onAckDataReview } = reviewActions ?? {}
   const t = useMobileTranslation(),
     c = useUiColors(),
     s = useUiStyles(workBoardStylesSheet)
   const [month, setMonth] = useState(today.slice(0, 7)),
     [list, setList] = useState(false),
     [selection, select] = useState<ReleaseCalendarEvent | null>(null)
-  const { actionButton, error } = useAgendaAction()
-  function versionActions(version: string, releaseDate?: string) {
-    const key = normalizeVersionKey(version) ?? ''
-    const row = brief.versions.find((v) => v.version === key)
-    const released = daysSinceRelease(releaseDate, today) >= 1
-    const stages = workStageLabels(t, 'release')
-    const release = row?.release
-    const heading = `${t('workBoard.native.presetRelease', 'Release management')} · ${releaseProgress(release?.workflowStages)}`
-    return (
-      <View style={s.actionInsets}>
-        {release ? (
-          actionButton(`${heading} · ${release.identifier}`, async () =>
-            open(release.id, 'details')
-          )
-        ) : (
-          <Text style={s.deliveryLabel}>{heading}</Text>
-        )}
-        {actionButton(
-          stages.fact_audit,
-          onRunFactAudit && ((current) => onRunFactAudit(version, current, close)),
-          !released
-        )}
-        {actionButton(
-          stages.pre_review_regression,
-          onRunPreReviewRegression &&
-            ((current) => onRunPreReviewRegression(version, current, close))
-        )}
-        {reviewWindows.map((window) => {
-          const review = dataReviews.find((r) => r.version === key && r.window === window)
-          const observed = brief.dataReviewAcks[key]?.[window]
-          const label = stages[`data_review_${window}`]
-          return (
-            <View key={window} style={s.formChips}>
-              {actionButton(
-                observed ? label + ' · ' + t('workBoard.sentinel.seen', 'Observed') : label,
-                onRunDataReview && ((current) => onRunDataReview(version, current, close, window)),
-                !!review && !review.dispatch
-              )}
-              {review &&
-                actionButton(
-                  t('workBoard.calendar.observed', 'Mark observed'),
-                  onAckDataReview && (() => onAckDataReview(version, window))
-                )}
-            </View>
-          )
-        })}
-        {row?.legacy.map((work) => (
-          <View key={work.id}>
-            {actionButton(work.title, async () => open(work.id, 'details'))}
-          </View>
-        ))}
-      </View>
-    )
-  }
-  const labels = milestoneLabels(t),
-    upcoming = brief.urgentVersions
+  const labels = milestoneLabels(t)
+  const { subSheet, versionActions, upcomingList, actionButton, error } = useAgendaVersions({
+    brief,
+    today,
+    reviewActions,
+    close,
+    open,
+    filter
+  })
   function moveMonth(offset: number) {
     setMonth(shiftMonthKey(month, offset))
     select(null)
@@ -178,7 +126,7 @@ export function MobileWorkBoardAgenda({
     </>
   )
   return (
-    <BottomDrawer visible onClose={close} surfaceColor={c.backgroundGrouped}>
+    <BottomDrawer visible subSheet={subSheet} onClose={close} surfaceColor={c.backgroundGrouped}>
       <View style={s.sheetContent}>
         <View style={s.cardTop}>
           <View style={s.flex}>
@@ -305,24 +253,7 @@ export function MobileWorkBoardAgenda({
                 </ListGroup>
               </>
             )}
-            {upcoming.length > 0 && (
-              <>
-                <SectionHeader
-                  title={t('workBoard.brief.versions', 'Upcoming releases')}
-                  count={upcoming.length}
-                />
-                <ListGroup style={{ backgroundColor: c.card }}>
-                  {upcoming.map((v) => (
-                    <ListRow
-                      key={v.version}
-                      title={[v.label, labels[v.milestone], v.date].join(' · ')}
-                      navigates
-                      onPress={() => filter(v.version)}
-                    />
-                  ))}
-                </ListGroup>
-              </>
-            )}
+            {upcomingList}
           </>
         ) : (
           <>

@@ -1,5 +1,10 @@
 import { buildDocWatchReviewInstruction } from '../../../../../shared/work-items/doc-watch-instruction'
-import { workDocUpdates, docWatchSnapshot } from '../../../../../shared/work-items/doc-watch'
+import { notifyWorkBoardResources } from '../work-board/work-board-resource-methods'
+import {
+  acknowledgeReviewedDocs,
+  workDocUpdates,
+  docWatchSnapshot
+} from '../../../../../shared/work-items/doc-watch'
 import { sendWorkInstruction } from '../work-board/send-work-instruction'
 import { buildPrActionInstruction, workPrStatus } from '../../../../../shared/work-items/pr-status'
 import * as z from 'zod'
@@ -61,6 +66,7 @@ export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, 
   if (!record || record.location.workspaceId !== session.worktreeId) {
     return { outcome: 'coordinatorChanged' }
   }
+  let updates: ReturnType<typeof workDocUpdates> | undefined
   let instruction: string
   let rollback: (() => Promise<unknown>) | undefined
   if ('prUrl' in p) {
@@ -80,10 +86,7 @@ export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, 
     }
     instruction = buildPrActionInstruction(item, pr, p.action)
   } else if ('action' in p && p.action === 'review_docs') {
-    const updates = workDocUpdates(
-      item,
-      docWatchSnapshot.parse(await workBoardCall(c, 'docWatch.get'))
-    )
+    updates = workDocUpdates(item, docWatchSnapshot.parse(await workBoardCall(c, 'docWatch.get')))
     if (!updates.length) {
       return { outcome: 'sendFailed', reason: '资料状态已变化，请刷新任务中心。' }
     }
@@ -120,5 +123,24 @@ export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, 
   if (result.outcome === 'sendFailed') {
     await rollback?.()
   }
-  return result.outcome === 'recorded' ? { ...result, session } : result
+  if (result.outcome !== 'recorded') {
+    return result
+  }
+  if (!updates) {
+    return { ...result, session }
+  }
+  const ackResult = z.object({ stale: z.boolean(), snapshot: docWatchSnapshot })
+  const sync = await acknowledgeReviewedDocs(updates, async (params) =>
+    ackResult.parse(await workBoardCall(c, 'docWatch.ack', params))
+  )
+  if (!sync.docWatch) {
+    try {
+      sync.docWatch = docWatchSnapshot.parse(await workBoardCall(c, 'docWatch.get'))
+    } catch (error) {
+      console.warn('[work-board] 核对指令已发送，读取资料状态失败', error)
+    }
+  }
+  // 发起端使用回执刷新，避免订阅抢先移除正在跳转的卡片。
+  notifyWorkBoardResources(c, c.connectionId)
+  return { ...result, session, ...sync }
 }

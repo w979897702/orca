@@ -35541,6 +35541,7 @@
     "reviewUpdates": "Koordinatörden güncellemeleri incelemesini iste",
     "syncAll": "Tümünü eşitlendi olarak işaretle",
     "allSynced": "Tümü eşitlendi",
+    "docsSyncFailed": "Talimat gönderildi. Bazı güncellemeler eşitlendi olarak işaretlenemedi.",
     "docsChanged": "Bazı belgeler tekrar değişti. Kalan güncellemeleri inceleyin.",
     "changeStatus": "Durumu değiştir",
     "changeVersion": "Sürümü değiştir",
@@ -35672,6 +35673,9 @@
       "empty": "İçe aktarılabilecek çalışma alanı yok."
     },
     "brief": {
+      "filterVersion": "Çalışma alanını bu sürüme göre filtrele",
+      "openRelease": "Sürüm Work kaydını aç",
+      "createRelease": "Herhangi bir aşamayı başlattığınızda tüm aşamaların kullanacağı bir sürüm Work kaydı oluşturulur.",
       "title": "Bugünün odağı",
       "versions": "Yaklaşan sürümler",
       "blockers": "Öncelikli engeller",

@@ -35541,6 +35541,7 @@
     "reviewUpdates": "請主控核對更新",
     "syncAll": "全部標為已同步",
     "allSynced": "全部已同步",
+    "docsSyncFailed": "指令已傳送，部分更新未能標記為已同步。",
     "docsChanged": "部分資料有新變動，請核對剩餘更新。",
     "changeStatus": "變更狀態",
     "changeVersion": "變更版本",
@@ -35672,6 +35673,9 @@
       "empty": "沒有可匯入的本機工作區。"
     },
     "brief": {
+      "filterVersion": "在工作台篩選此版本",
+      "openRelease": "進入版本總控",
+      "createRelease": "啟動任一階段會自動建立版本總控 Work，後續階段共用此 Work。",
       "title": "今日關注",
       "versions": "近期版本",
       "blockers": "高優先阻礙",

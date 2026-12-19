@@ -36178,6 +36178,7 @@
     "reviewUpdates": "Demander au coordinateur de vérifier les mises à jour",
     "syncAll": "Tout marquer comme synchronisé",
     "allSynced": "Tout est synchronisé",
+    "docsSyncFailed": "Instruction envoyée. Certaines mises à jour n’ont pas pu être marquées comme synchronisées.",
     "docsChanged": "Certains documents ont encore changé. Vérifiez les mises à jour restantes.",
     "changeStatus": "Changer le statut",
     "changeVersion": "Changer de version",
@@ -36309,6 +36310,9 @@
       "empty": "Aucun espace de travail à importer."
     },
     "brief": {
+      "filterVersion": "Filtrer le tableau par version",
+      "openRelease": "Ouvrir le Work de la version",
+      "createRelease": "Démarrez une étape pour créer le Work de la version. Toutes les étapes utilisent ce même Work.",
       "title": "Priorités du jour",
       "versions": "Versions à venir",
       "blockers": "Blocages prioritaires",

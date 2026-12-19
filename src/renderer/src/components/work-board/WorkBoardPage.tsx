@@ -339,6 +339,7 @@ export default function WorkBoardPage(props: {
           {...reviewActions}
           close={() => setBriefOpen(false)}
           openWork={(id) => openFromBrief(id, briefOpen === 'docs')}
+          focusSession={focusSession}
           openSchedule={openSchedule}
         />
       )}

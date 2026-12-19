@@ -11,16 +11,63 @@ import {
   formatBeijingDateTime
 } from '../../../../shared/work-items/doc-watch-instruction'
 import { docWatchStatus, docReasons } from '../../../../shared/work-items/doc-watch-labels'
-import { docWatchControls, workDocUpdates } from '../../../../shared/work-items/doc-watch'
+import {
+  acknowledgeReviewedDocs,
+  docWatchAckParams,
+  docWatchControls,
+  workDocUpdates
+} from '../../../../shared/work-items/doc-watch'
 
-export async function reviewDocumentUpdates(item: Item, workspace?: Workspace) {
-  const instruction = buildDocWatchReviewInstruction(
-    item,
-    workspace?.repositories.map((r) => r.name) ?? [],
-    workDocUpdates(item, item.docWatch)
+const reviewing = new Set<string>()
+
+export async function reviewDocumentUpdates(
+  item: Item,
+  refresh: () => Promise<void>,
+  workspace?: Workspace
+) {
+  const updates = workDocUpdates(item, item.docWatch)
+  if (!updates.length || reviewing.has(item.id)) {
+    return
+  }
+  reviewing.add(item.id)
+  try {
+    const instruction = buildDocWatchReviewInstruction(
+      item,
+      workspace?.repositories.map((r) => r.name) ?? [],
+      updates
+    )
+    await sendWorkCoordinatorInstruction(item.id, instruction)
+    trackBoardUsage('impact')
+    try {
+      const { stale, ackFailed } = await acknowledgeReviewedDocs(updates, (params) =>
+        boardRpc('docWatch.ack', { ...params, automatic: true })
+      )
+      if (ackFailed) {
+        throw new Error(
+          translate(
+            'workFirst.docsSyncFailed',
+            'Instruction sent. Some updates could not be marked as synced.'
+          )
+        )
+      }
+      if (stale) {
+        throw docsChanged()
+      }
+    } finally {
+      await refresh()
+    }
+  } finally {
+    reviewing.delete(item.id)
+  }
+}
+
+function docsChanged() {
+  return new Error(
+    translate(
+      'workFirst.docsChanged',
+      'Some documents changed again. Review the remaining updates.'
+    )
   )
-  await sendWorkCoordinatorInstruction(item.id, instruction)
-  trackBoardUsage('impact')
 }
 
 export async function acknowledgeUpdates(
@@ -30,24 +77,14 @@ export async function acknowledgeUpdates(
   let stale = false
   try {
     for (const entry of updates) {
-      const result = await boardRpc('docWatch.ack', {
-        workId: entry.workId,
-        url: entry.url,
-        expectedVersion: entry.latest?.version ?? null,
-        expectedComments: entry.latest?.comments ?? null
-      })
+      const result = await boardRpc('docWatch.ack', docWatchAckParams(entry))
       stale ||= result.stale
     }
   } finally {
     await refresh()
   }
   if (stale) {
-    throw new Error(
-      translate(
-        'workFirst.docsChanged',
-        'Some documents changed again. Review the remaining updates.'
-      )
-    )
+    throw docsChanged()
   }
 }
 
@@ -169,7 +206,7 @@ export function WorkBoardDocWatchBanner({
           variant="ghost"
           title={review}
           className="min-w-0 shrink"
-          run={() => reviewDocumentUpdates(item, workspace)}
+          run={() => reviewDocumentUpdates(item, refresh, workspace)}
         >
           <span className="truncate">{review}</span>
         </Action>

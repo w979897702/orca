@@ -35550,6 +35550,7 @@
     "reviewUpdates": "Ask coordinator to review updates",
     "syncAll": "Mark all as synced",
     "allSynced": "All synced",
+    "docsSyncFailed": "Instruction sent. Some updates could not be marked as synced.",
     "docsChanged": "Some documents changed again. Review the remaining updates.",
     "changeStatus": "Change status",
     "changeVersion": "Change version",
@@ -35681,6 +35682,9 @@
       "empty": "No workspaces available to import."
     },
     "brief": {
+      "filterVersion": "Filter the workbench by this version",
+      "openRelease": "Open release Work",
+      "createRelease": "Start any stage to create the release Work. All stages use the same Work.",
       "title": "Today’s focus",
       "versions": "Upcoming releases",
       "blockers": "Priority blockers",
