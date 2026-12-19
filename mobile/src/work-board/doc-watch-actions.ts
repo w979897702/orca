@@ -1,11 +1,36 @@
+import { isRpcDeliveryUnknown } from '../transport/rpc/rpc-delivery-ambiguity'
+import type { RpcClient } from '../transport/rpc/rpc-client-contract'
+import { stageCoordinator, stageResult } from '../host-screen/work-board/work-board-results'
+import { useEffect, useRef, useState } from 'react'
+import * as z from 'zod'
+import {
+  docWatchSnapshot,
+  type DocWatchEntry,
+  type DocWatchSnapshot
+} from '../../../src/shared/work-items/doc-watch'
+import type { Translate } from '../i18n/mobile-i18n'
 import type { MobileWorkBoardItem } from '../../../src/shared/work-items/mobile-work-board'
+
+type DocOperation =
+  | { type: 'review' }
+  | { type: 'refresh' }
+  | { type: 'mute' | 'unmute'; url: string }
+  | { type: 'ack'; entry: DocWatchEntry }
+  | { type: 'ackAll'; entries: DocWatchEntry[] }
+
 export type DocWatchAction = (
   id: string,
-  action: 'review' | 'refresh' | 'ack' | 'mute' | 'unmute',
-  url: string | undefined,
-  current: () => boolean,
-  latest?: { version: string; comments?: string }
+  operation: DocOperation,
+  current: () => boolean
 ) => Promise<void>
+
+export function canActOnDocs(item: MobileWorkBoardItem) {
+  return (
+    !item.stageContext?.archived &&
+    ![item.status, item.originalStatus].some((status) => status === 'done' || status === 'canceled')
+  )
+}
+
 type DocWatchMethod =
   | 'mobileRelay.workBoard.docWatch.ack'
   | 'mobileRelay.workBoard.docWatch.setMuted'
@@ -32,30 +57,128 @@ export type BoardRequestMethod =
   | BoardChangeMethod
   | 'mobileRelay.workBoard.coordinatorChoices'
   | 'mobileRelay.workBoard.openCoordinator'
-export function docWatchAction(
-  change: (method: DocWatchMethod, input: unknown) => Promise<unknown>,
-  review: (id: string, current: () => boolean) => Promise<void>
-): DocWatchAction {
-  return async (workId, action, url, current, latest) => {
-    if (action === 'review') {
-      await review(workId, current)
-    } else if (action === 'refresh') {
-      await change('mobileRelay.workBoard.docWatch.refresh', { targets: [workId], force: true })
-    } else if (action === 'ack') {
-      await change('mobileRelay.workBoard.docWatch.ack', {
-        workId,
-        url,
-        expectedVersion: latest?.version ?? null,
-        expectedComments: latest?.comments ?? null
-      })
-    } else {
-      await change('mobileRelay.workBoard.docWatch.setMuted', {
-        workId,
-        url,
-        muted: action === 'mute'
-      })
+
+const ackResult = z.object({ stale: z.boolean(), snapshot: docWatchSnapshot })
+
+export function boardRequest(client: RpcClient | null, t: Translate) {
+  return async (method: BoardRequestMethod, input: unknown) => {
+    if (!client) {
+      throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
+    }
+    try {
+      const reply = await client.sendRequest(method, input, { failWhenDisconnected: true })
+      if (!reply.ok) {
+        throw new Error(reply.error.message)
+      }
+      return reply.result
+    } catch (error) {
+      if (method === 'mobileRelay.workBoard.stage.run' && isRpcDeliveryUnknown(error)) {
+        throw new Error(
+          t(
+            'workBoard.stages.unconfirmed',
+            'Delivery is unconfirmed. Check the coordinator chat before retrying.'
+          )
+        )
+      }
+      throw error
     }
   }
+}
+
+export function docWatchAction(
+  request: ReturnType<typeof boardRequest>,
+  t: Translate,
+  refresh: (snapshot?: DocWatchSnapshot) => Promise<unknown> | void,
+  reveal?: (session: ReturnType<typeof stageCoordinator>, current: () => boolean) => Promise<void>
+): DocWatchAction {
+  return async (workId, op, current) => {
+    if (op.type === 'review') {
+      const result = await request('mobileRelay.workBoard.stage.run', {
+        id: workId,
+        action: 'review_docs'
+      }).finally(() => refresh())
+      const session = stageCoordinator(stageResult.parse(result), t)
+      return reveal?.(session, current)
+    }
+    let snapshot: DocWatchSnapshot | undefined
+    let stale = false
+    try {
+      if (op.type === 'ack' || op.type === 'ackAll') {
+        for (const entry of op.type === 'ack' ? [op.entry] : op.entries) {
+          const result = ackResult.parse(
+            await request('mobileRelay.workBoard.docWatch.ack', {
+              workId,
+              url: entry.url,
+              expectedVersion: entry.latest?.version ?? null,
+              expectedComments: entry.latest?.comments ?? null
+            })
+          )
+          stale ||= result.stale
+          snapshot = result.snapshot
+        }
+      } else if (op.type === 'refresh') {
+        await request('mobileRelay.workBoard.docWatch.refresh', { targets: [workId], force: true })
+      } else {
+        await request('mobileRelay.workBoard.docWatch.setMuted', {
+          workId,
+          url: op.url,
+          muted: op.type === 'mute'
+        })
+      }
+    } finally {
+      await refresh(snapshot)
+    }
+    if (stale) {
+      throw new Error(
+        t('workFirst.docsChanged', 'Some documents changed again. Review the remaining updates.')
+      )
+    }
+  }
+}
+
+export function useDocAction(id: string, action?: DocWatchAction) {
+  const [pending, setPending] = useState<string>()
+  const [error, setError] = useState('')
+  const request = useRef<symbol | null>(null)
+  useEffect(
+    () => () => {
+      request.current = null
+    },
+    []
+  )
+  function control(op: DocOperation, success?: () => void) {
+    const key = op.type + (op.type === 'ack' ? op.entry.url : 'url' in op ? op.url : '')
+    return {
+      disabled: !action || !!pending,
+      loading: pending === key,
+      onPress: async () => {
+        if (!action || request.current) {
+          return
+        }
+        const token = Symbol()
+        request.current = token
+        const current = () => request.current === token
+        setPending(key)
+        setError('')
+        try {
+          await action(id, op, current)
+          if (current()) {
+            success?.()
+          }
+        } catch (cause) {
+          if (current()) {
+            setError(cause instanceof Error ? cause.message : String(cause))
+          }
+        } finally {
+          if (current()) {
+            request.current = null
+            setPending(undefined)
+          }
+        }
+      }
+    }
+  }
+  return { control, error, pending }
 }
 
 export type MobileSentinelActions = {

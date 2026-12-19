@@ -169,6 +169,7 @@
       "allVersions": "Tüm sürümler"
     },
     "docWatch": {
+      "impact": "Etkiyi incele",
       "entry": "Belge güncellemeleri {{total}}",
       "modified": "Belgenin değiştirilme zamanı değişti",
       "both": "PRD ve Figma güncellendi",
@@ -10198,6 +10199,9 @@
     "piDialogTooLarge": "Pi çok büyük veya açık iletişim kutusu sınırını aşan bir iletişim kutusu istedi, bu nedenle Orca bunu iptal etti."
   },
   "workFirst": {
+    "allSynced": "Tümü eşitlendi",
+    "syncAll": "Tümünü eşitlendi olarak işaretle",
+    "docsChanged": "Bazı belgeler tekrar değişti. Kalan güncellemeleri inceleyin.",
     "changeStatus": "Durumu değiştir",
     "changeVersion": "Sürümü değiştir",
     "copyId": "Work kimliğini kopyala",

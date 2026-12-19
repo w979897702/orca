@@ -169,6 +169,7 @@
       "allVersions": "すべてのバージョン"
     },
     "docWatch": {
+      "impact": "影響を確認",
       "entry": "資料の更新 {{total}}",
       "modified": "ドキュメントの更新日時が変更されました",
       "both": "PRD と Figma に更新あり",
@@ -10194,6 +10195,9 @@
     "piDialogTooLarge": "Pi が大きすぎるダイアログ、または同時に開けるダイアログの上限を超える要求を行ったため、Orca がキャンセルしました。"
   },
   "workFirst": {
+    "allSynced": "すべて同期済み",
+    "syncAll": "すべて同期済みにする",
+    "docsChanged": "一部の資料が再度変更されました。残りの更新を確認してください。",
     "changeStatus": "ステータスを変更",
     "changeVersion": "バージョンを変更",
     "copyId": "Work ID をコピー",

@@ -310,6 +310,8 @@ function WorkBoardContent({
       {agenda && (
         <MobileWorkBoardAgenda
           mode={agenda}
+          items={allItems}
+          onDocAction={disconnected || syncing ? undefined : onDocAction}
           {...{ myOpenPrs, onRefreshPrs }}
           {...{ brief, today, versions: versionOptions, docWatch, sourceError }}
           waitingList={renderWaitingList(waitingRows.filter((row) => !row.pinned))}
@@ -361,6 +363,8 @@ function WorkBoardContent({
           menuItem && !disconnected && !syncing
             ? {
                 item: menuItem,
+                docWatch,
+                onDocAction,
                 pinned: pins.includes(menuItem.id),
                 pin: pinnedWorkIds && !pendingPins ? togglePin : undefined,
                 versions: versionOptions,
@@ -375,7 +379,7 @@ function WorkBoardContent({
         pinned={!!selectedItem && pins.includes(selectedItem.id)}
         togglePin={pendingPins || disconnected || !pinnedWorkIds ? undefined : togglePin}
         {...{ prStatuses, docWatch, versionOptions, onChoices, onOpenChanges }}
-        onDocAction={disconnected ? undefined : onDocAction}
+        onDocAction={disconnected || syncing ? undefined : onDocAction}
         onRepair={disconnected ? undefined : onRepair}
         workflowActions={disconnected ? undefined : workflowActions}
         onOpenCoordinator={disconnected ? undefined : onOpenCoordinator}

@@ -1,5 +1,16 @@
+import { workDocUpdates, type DocWatchSnapshot } from '../../../src/shared/work-items/doc-watch'
+import { canActOnDocs, useDocAction, type DocWatchAction } from './doc-watch-actions'
 import { useState } from 'react'
-import { Calendar, Copy, ListChecks, Pin, PinOff, Play } from 'lucide-react-native'
+import {
+  Calendar,
+  CheckCheck,
+  FileDiff,
+  Copy,
+  ListChecks,
+  Pin,
+  PinOff,
+  Play
+} from 'lucide-react-native'
 import { workFinishBlockers } from '../../../src/shared/work-items/work-finish-blockers'
 import type { WorkPrStatuses } from '../../../src/shared/work-items/pr-status'
 import {
@@ -20,6 +31,8 @@ import type { WorkBoardPatch, WorkBoardWorkflowActions } from './work-board-work
 
 export default function MobileWorkQuickActions({
   item,
+  docWatch,
+  onDocAction,
   versions,
   pinned,
   pin,
@@ -30,6 +43,8 @@ export default function MobileWorkQuickActions({
   close
 }: {
   item: MobileWorkBoardItem
+  docWatch?: DocWatchSnapshot
+  onDocAction?: DocWatchAction
   versions: ReleaseVersionEntry[]
   pinned: boolean
   pin?: (id: string) => Promise<void>
@@ -70,6 +85,25 @@ export default function MobileWorkQuickActions({
   }
   const statusLabel = t('workFirst.changeStatus', 'Change status')
   const versionLabel = t('workFirst.changeVersion', 'Change version')
+  const updates = workDocUpdates(item, docWatch)
+  const docs = useDocAction(item.id, onDocAction)
+  const documentActions: ActionSheetAction[] =
+    canActOnDocs(item) && updates.length
+      ? [
+          {
+            icon: FileDiff,
+            label: t('workBoard.docWatch.review', 'Ask coordinator to assess impact'),
+            skipAutoClose: true,
+            ...docs.control({ type: 'review' }, close)
+          },
+          {
+            icon: CheckCheck,
+            label: t('workFirst.syncAll', 'Mark all as synced'),
+            skipAutoClose: true,
+            ...docs.control({ type: 'ackAll', entries: updates }, close)
+          }
+        ]
+      : []
   const main: ActionSheetAction[] = [
     {
       icon: pinned ? PinOff : Pin,
@@ -103,6 +137,7 @@ export default function MobileWorkQuickActions({
       disabled: isHistory(item),
       onPress: start
     },
+    ...documentActions,
     {
       icon: Copy,
       label: t('workFirst.copyId', 'Copy Work ID'),
@@ -150,10 +185,10 @@ export default function MobileWorkQuickActions({
     <ActionSheetModal
       visible
       title={item.identifier}
-      message={message}
+      message={page === 'main' && docs.error ? docs.error : message}
       onClose={close}
       cancelLabel={t('common.cancel', 'Cancel')}
-      actions={busy ? choices.map((a) => ({ ...a, disabled: true })) : choices}
+      actions={busy || docs.pending ? choices.map((a) => ({ ...a, disabled: true })) : choices}
     />
   )
 }

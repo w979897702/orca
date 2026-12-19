@@ -1,11 +1,10 @@
+import { AgendaDocuments } from './MobileDocWatchCard'
 import { MobileMyOpenPrs } from './MobileMyOpenPrs'
-import { workDocUpdates } from '../../../src/shared/work-items/doc-watch'
-import { docReasons } from '../../../src/shared/work-items/doc-watch-labels'
 import { releaseProgress } from '../../../src/shared/work-items/release-workflow'
 import { workStageLabels } from './work-board-workflow'
 import type { DailyBrief } from '../../../src/shared/work-items/daily-brief'
 import { daysSinceRelease, reviewWindows } from '../../../src/shared/work-items/data-review'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAgendaAction } from './use-agenda-action'
 import { Text, View } from 'react-native'
 import { MobileWorkBoardMonthGrid } from './MobileWorkBoardMonthGrid'
@@ -30,6 +29,8 @@ import type { MobileWorkBoardItem, MobileWorkBoardProps } from './work-board-mod
 import type { VersionReviewActions } from './version-review-actions'
 export function MobileWorkBoardAgenda({
   brief,
+  items,
+  onDocAction,
   waitingList,
   reviewActions,
   mode,
@@ -48,6 +49,8 @@ export function MobileWorkBoardAgenda({
 }: {
   reviewActions?: VersionReviewActions
   waitingList?: React.ReactNode
+  items: MobileWorkBoardProps['items']
+  onDocAction?: MobileWorkBoardProps['onDocAction']
   brief: DailyBrief
   mode: 'brief' | 'calendar' | 'docs' | 'prs'
   myOpenPrs?: MobileWorkBoardProps['myOpenPrs']
@@ -65,6 +68,13 @@ export function MobileWorkBoardAgenda({
 }) {
   const { dataReviews, readyToFinish } = brief
   const docItems = mode === 'docs' ? brief.allDocUpdates : brief.docUpdates
+  const [openedWithDocs] = useState(docItems.length > 0)
+  const empty = mode === 'docs' || (mode === 'brief' && !brief.totalFocusCount && !waitingList)
+  useEffect(() => {
+    if (openedWithDocs && empty && !docItems.length && !sourceError) {
+      close()
+    }
+  }, [openedWithDocs, empty, docItems.length, sourceError, close])
   const decisions = brief.decisionRows
   const alerts = brief.prBlockers
   const { onRunFactAudit, onRunPreReviewRegression, onRunDataReview, onAckDataReview } =
@@ -158,23 +168,15 @@ export function MobileWorkBoardAgenda({
     />
   )
   const docsTitle = t('workBoard.docWatch.title', 'PRD / Figma updates')
-  const documents =
-    mode !== 'calendar' &&
-    section(
-      mode === 'docs' ? t('workBoard.schedule.allVersions', 'All versions') : docsTitle,
-      docItems.map((item) => (
-        <ListRow
-          key={item.id}
-          title={item.title}
-          wrapTitle
-          titlePrefix={item.identifier}
-          subtitle={docReasons(workDocUpdates(item, docWatch), t).join(' · ')}
-          subtitleLines={0}
-          navigates
-          onPress={() => open(item.id, 'details')}
-        />
-      ))
-    )
+  const documents = docItems.length > 0 && (
+    <>
+      <SectionHeader
+        title={mode === 'docs' ? t('workBoard.schedule.allVersions', 'All versions') : docsTitle}
+        count={docItems.length}
+      />
+      <AgendaDocuments {...{ items, docItems, docWatch, onDocAction, close, open }} />
+    </>
+  )
   return (
     <BottomDrawer visible onClose={close} surfaceColor={c.backgroundGrouped}>
       <View style={s.sheetContent}>

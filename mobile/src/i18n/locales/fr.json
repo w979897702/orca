@@ -169,6 +169,7 @@
       "allVersions": "Toutes les versions"
     },
     "docWatch": {
+      "impact": "Vérifier l’impact",
       "entry": "Documents mis à jour {{total}}",
       "modified": "Date de modification du document modifiée",
       "both": "PRD et Figma mis à jour",
@@ -10406,6 +10407,9 @@
     "piDialogTooLarge": "Pi a demandé une boîte de dialogue trop grande ou dépassant la limite de boîtes de dialogue ouvertes ; Orca l’a donc annulée."
   },
   "workFirst": {
+    "allSynced": "Tout est synchronisé",
+    "syncAll": "Tout marquer comme synchronisé",
+    "docsChanged": "Certains documents ont encore changé. Vérifiez les mises à jour restantes.",
     "changeStatus": "Changer le statut",
     "changeVersion": "Changer de version",
     "copyId": "Copier l’ID du Work",

@@ -10159,6 +10159,7 @@
       "allVersions": "全部版本"
     },
     "docWatch": {
+      "impact": "核对影响",
       "entry": "资料更新 {{total}}",
       "modified": "文档修改时间变化",
       "both": "PRD、Figma 有更新",
@@ -10227,6 +10228,9 @@
     }
   },
   "workFirst": {
+    "allSynced": "全部已同步",
+    "syncAll": "全部标为已同步",
+    "docsChanged": "部分资料又有更新，请核对剩余更新。",
     "changeStatus": "改状态",
     "changeVersion": "改版本",
     "copyId": "复制 Work 编号",

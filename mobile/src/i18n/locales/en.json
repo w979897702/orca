@@ -10159,6 +10159,7 @@
       "allVersions": "All versions"
     },
     "docWatch": {
+      "impact": "Check impact",
       "entry": "Document updates {{total}}",
       "modified": "Document modification time changed",
       "both": "PRD and Figma updated",
@@ -10248,6 +10249,9 @@
     "clean": "Clean"
   },
   "workFirst": {
+    "allSynced": "All synced",
+    "syncAll": "Mark all as synced",
+    "docsChanged": "Some documents changed again. Review the remaining updates.",
     "changeStatus": "Change status",
     "changeVersion": "Change version",
     "copyId": "Copy Work ID",

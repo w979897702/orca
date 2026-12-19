@@ -169,6 +169,7 @@
       "allVersions": "모든 버전"
     },
     "docWatch": {
+      "impact": "영향 확인",
       "entry": "자료 업데이트 {{total}}",
       "modified": "문서 수정 시간 변경",
       "both": "PRD 및 Figma 업데이트됨",
@@ -10194,6 +10195,9 @@
     "piDialogTooLarge": "Pi가 너무 크거나 열 수 있는 대화상자 제한을 초과하는 대화상자를 요청해 Orca가 취소했습니다."
   },
   "workFirst": {
+    "allSynced": "모두 동기화됨",
+    "syncAll": "모두 동기화됨으로 표시",
+    "docsChanged": "일부 문서가 다시 변경되었습니다. 남은 업데이트를 확인하세요.",
     "changeStatus": "상태 변경",
     "changeVersion": "버전 변경",
     "copyId": "Work ID 복사",

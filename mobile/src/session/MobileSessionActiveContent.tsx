@@ -1,3 +1,4 @@
+import { MobileDocWatchBanner } from '../work-board/MobileDocWatchBanner'
 import { useChatImageSource } from './native-chat/use-chat-image-source'
 import { MobileSessionBotIdentity } from './native-chat/MobileSessionBotIdentity'
 import { MobileBotCardHostProvider } from './native-chat/transcript/bot-cards/MobileBotCardHostProvider'
@@ -338,6 +339,7 @@ export function MobileSessionActiveContent(props: {
                 <MobileSessionBotIdentity controller={controller}>
                   <MobileNativeChatOverlay
                     controller={nativeChatController}
+                    workDocBanner={<MobileDocWatchBanner controller={controller} />}
                     imageSource={nativeChatImageSource}
                     hostId={hostId}
                     executionHost={executionHost}

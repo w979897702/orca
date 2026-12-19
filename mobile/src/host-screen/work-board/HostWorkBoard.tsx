@@ -3,13 +3,13 @@ import { useWorkInboxCache } from '../../work-first/work-inbox-cache'
 import { useMobileWorkTodos } from '../../work-board/use-mobile-work-todos'
 import {
   docWatchAction,
-  type BoardRequestMethod,
+  boardRequest,
   type BoardChangeMethod
 } from '../../work-board/doc-watch-actions'
 import { versionReviewActions } from '../../work-board/version-review-actions'
 import * as z from 'zod'
 import { workBoardMutations } from './work-board-mutations'
-import { coordinator, stageResult } from './work-board-results'
+import { coordinator, stageCoordinator, stageResult } from './work-board-results'
 import { mobileStructuredSessionOpenMessage } from '../../session/native-chat/agent-session/mobile-structured-session-open-message'
 import { structuredSessionOpenFailure } from '../../../../src/shared/agent-session/view/open-structured-agent-session'
 import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane-address'
@@ -25,7 +25,6 @@ import { useWorkBoardRefresh } from './use-work-board-refresh'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { mobileWorkBoardReviewResult } from '../../../../src/shared/work-items/mobile-work-board'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { isRpcDeliveryUnknown } from '../../transport/rpc/rpc-delivery-ambiguity'
 import { useBoardSnapshot } from './use-board-snapshot'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { MobileWorkBoard } from '../../work-board/MobileWorkBoard'
@@ -97,29 +96,10 @@ export default function HostWorkBoard({
   useWorkBoardRefresh(hostId, active && board.data ? client : null)
   const unreadIds = useMemo(() => new Set(unread.data), [unread.data])
 
-  async function request(method: BoardRequestMethod, input: unknown) {
-    if (!client || !connected) {
-      throw new Error(t('session.routeHelpers.disconnected', 'Disconnected'))
-    }
-    const reply = await client.sendRequest(method, input, { failWhenDisconnected: true })
-    if (!reply.ok) {
-      throw new Error(reply.error.message)
-    }
-    return reply.result
-  }
+  const request = boardRequest(connected ? client : null, t)
   async function change(method: BoardChangeMethod, input: unknown) {
     try {
       return await request(method, input)
-    } catch (error) {
-      if (method === 'mobileRelay.workBoard.stage.run' && isRpcDeliveryUnknown(error)) {
-        throw new Error(
-          t(
-            'workBoard.stages.unconfirmed',
-            'Delivery is unconfirmed. Check the coordinator chat before retrying.'
-          )
-        )
-      }
-      throw error
     } finally {
       await board.refetch()
     }
@@ -196,35 +176,7 @@ export default function HostWorkBoard({
     return reveal(target.worktreeId, paneKey)
   }
   async function finishInstruction(result: z.infer<typeof stageResult>, current: () => boolean) {
-    switch (result.outcome) {
-      case 'recorded':
-        await revealCoordinator(result.session, current)
-        return
-      case 'chatRequired':
-        throw new Error(
-          t(
-            'workBoard.stages.chatRequired',
-            'Choose a native chat as the coordinator to run a stage.'
-          )
-        )
-      case 'coordinatorChanged':
-        throw new Error(
-          t('workBoard.stages.coordinatorChanged', 'The coordinator changed. Run the stage again.')
-        )
-      case 'unconfirmed':
-        throw new Error(
-          t(
-            'workBoard.stages.unconfirmed',
-            'Delivery is unconfirmed. Check the coordinator chat before retrying.'
-          )
-        )
-      case 'sendFailed':
-        throw new Error(
-          [t('workBoard.stages.sendFailed', 'The stage instruction was not sent.'), result.reason]
-            .filter(Boolean)
-            .join(' ')
-        )
-    }
+    await revealCoordinator(stageCoordinator(result, t), current)
   }
   const canReview = active && client
   async function showReview(response: unknown, current: () => boolean, close: () => void) {
@@ -329,14 +281,9 @@ export default function HostWorkBoard({
           }
           await revealCoordinator(target, current, enter)
         }}
-        onDocAction={docWatchAction(change, async (id, current) =>
-          finishInstruction(
-            stageResult.parse(
-              await change('mobileRelay.workBoard.stage.run', { id, action: 'review_docs' })
-            ),
-            current
-          )
-        )}
+        onDocAction={
+          active ? docWatchAction(request, t, () => board.refetch(), revealCoordinator) : undefined
+        }
         onRepair={async (item, prUrl, action, current) => {
           const result = stageResult.parse(
             await change('mobileRelay.workBoard.stage.run', { id: item.id, prUrl, action })

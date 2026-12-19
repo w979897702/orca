@@ -169,6 +169,7 @@
       "allVersions": "所有版本"
     },
     "docWatch": {
+      "impact": "核對影響",
       "entry": "資料更新 {{total}}",
       "modified": "文件修改時間變更",
       "both": "PRD、Figma 有更新",
@@ -10194,6 +10195,9 @@
     "piDialogTooLarge": "Pi 要求的對話方塊過大，或超過可同時開啟的對話方塊上限，因此 Orca 已將其取消。"
   },
   "workFirst": {
+    "allSynced": "全部已同步",
+    "syncAll": "全部標為已同步",
+    "docsChanged": "部分資料有新變動，請核對剩餘更新。",
     "changeStatus": "變更狀態",
     "changeVersion": "變更版本",
     "copyId": "複製 Work 編號",

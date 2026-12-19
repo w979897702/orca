@@ -35,10 +35,12 @@ import type { MobileNativeChatImageSource } from './visual/mobile-native-chat-im
 import type { MobileNativeChatHostOutage } from './status/mobile-native-chat-host-outage'
 import { MobileMarkdownLinksContext } from '../../components/markdown/links/mobile-markdown-links-context'
 import type { ConnectionState } from '../../transport/connection/connection-state'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 
 export type MobileNativeChatOverlayProps = {
   controller: MobileNativeChatController
+  workDocBanner?: React.ReactNode
   imageSource?: MobileNativeChatImageSource
   hostId?: string
   executionHost?: string
@@ -83,6 +85,7 @@ export type MobileNativeChatOverlayProps = {
 
 export function MobileNativeChatOverlayContent({
   controller,
+  workDocBanner,
   imageSource,
   hostId,
   executionHost,
@@ -221,6 +224,7 @@ export function MobileNativeChatOverlayContent({
     runInTerminalRef.current = onRunInTerminal
   }, [onRunInTerminal])
   const runInTerminal = useCallback((command: string) => runInTerminalRef.current(command), [])
+  const colors = useMobileColors()
   const t = useMobileTranslation()
   const continuation = controller.nativeChatInterruptedContinue
   const agySheet = useMobileAntigravityChatAccountSheet(
@@ -270,15 +274,14 @@ export function MobileNativeChatOverlayContent({
   const chat = (
     <MobileNativeChatRowOverlaysHost
       conversation={{ surfaceId: sendSurfaceId, sessionId }}
-      imageSource={imageSource}
-      onOpenUrlInOrca={onOpenUrlInOrca}
-      linkOpenMode={linkOpenMode}
+      {...{ imageSource, onOpenUrlInOrca, linkOpenMode }}
       rewind={controller.nativeChatRewind}
       rewindUnavailable={controller.nativeChatRewindUnavailable}
     >
       <MobileMarkdownLinksContext.Provider value={markdownLinks}>
         <MobileQueuedMessageComposerContext.Provider value={queuedComposerContext}>
-          <View style={StyleSheet.absoluteFill}>
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.chatCanvas }]}>
+            {workDocBanner}
             <MobileNativeChatVisualContext.Provider value={visuals}>
               <MobileNativeChatRootItemSourceContext.Provider value={detailSource}>
                 <MobileNativeChatReplyRevealsContext.Provider value={replyReveals}>
@@ -340,8 +343,7 @@ export function MobileNativeChatOverlayContent({
                       olderPages={session.olderPages}
                       onLoadEarlier={session.loadEarlier}
                       onSend={images.sendNativeChat}
-                      sendSurfaceId={sendSurfaceId}
-                      sessionId={sessionId}
+                      {...{ sendSurfaceId, sessionId }}
                       pickedTargetSelection={controller.nativeChatPickedTargetSelection}
                       getSendCompletionGeneration={getSendCompletionGeneration}
                       getComposerEditGeneration={controller.getChatComposerEditGeneration}
@@ -366,10 +368,7 @@ export function MobileNativeChatOverlayContent({
                       attachments={images.attachments}
                       onRemoveAttachment={images.removeAttachment}
                       isAttaching={images.isAttaching}
-                      onMicPress={onMicPress}
-                      micActive={micActive}
-                      micStarting={micStarting}
-                      micProcessing={micProcessing}
+                      {...{ onMicPress, micActive, micStarting, micProcessing }}
                       dictationMode={dictationMode}
                       onMicPressIn={onMicPressIn}
                       onMicPressOut={onMicPressOut}
