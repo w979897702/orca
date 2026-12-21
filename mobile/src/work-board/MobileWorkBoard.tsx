@@ -1,5 +1,7 @@
 import { MobileBoardTools } from './MobileBoardTools'
 import {
+  ReleaseManagement,
+  useBoardFilters,
   useMobileCockpit,
   sourceWarning,
   usePinnedCollapse,
@@ -58,12 +60,15 @@ export function MobileWorkBoard(props: MobileWorkBoardProps) {
   const theme = workThemes[useMobileColorScheme()]
   return (
     <UiThemeContext.Provider value={theme}>
-      <WorkBoardContent {...props} />
+      <ReleaseManagement.Provider value={props.releaseManagementEnabled ?? true}>
+        <WorkBoardContent {...props} />
+      </ReleaseManagement.Provider>
     </UiThemeContext.Provider>
   )
 }
 
 function WorkBoardContent({
+  releaseManagementEnabled: releaseEnabled = true,
   items: allItems,
   unreadIds,
   calendar,
@@ -109,8 +114,7 @@ function WorkBoardContent({
   const [history, setHistory] = useState(false)
   const [decisionsOnly, setDecisionsOnly] = useState(false)
   const [query, setQuery] = useState('')
-  const [version, setVersion] = useState<string | null>(null)
-  const [agenda, setAgenda] = useState<'brief' | 'calendar' | 'docs' | 'prs' | null>(null)
+  const { version, setVersion, agenda, setAgenda } = useBoardFilters()
   const [pendingPins, setPendingPins] = useState<string[] | null>(null)
   const pins = pendingPins ?? pinnedWorkIds ?? NO_PINS
   const [openError, setOpenError] = useState('')
@@ -137,18 +141,25 @@ function WorkBoardContent({
   })
   const sourceError = sourceWarning(sourceHealth)
   const focusChanges = useMemo(
-    () => scheduleChanges.filter(({ workItemId }) => !workItemId || !pins.includes(workItemId)),
-    [scheduleChanges, pins]
+    () =>
+      !releaseEnabled
+        ? NO_CHANGES
+        : scheduleChanges.filter(({ workItemId }) => !workItemId || !pins.includes(workItemId)),
+    [scheduleChanges, pins, releaseEnabled]
   )
   const { today, versionOptions, brief, entries, filteredDecisionsCount, historyCount } =
     useMobileCockpit({
       items: allItems,
-      calendar,
+      calendar: releaseEnabled ? calendar : undefined,
       prStatuses,
       docWatch,
       dataReviewAcks,
       dataReviewDispatches,
-      scheduleUnreadCount: scheduleChanges.length ? focusChanges.length : scheduleUnreadCount,
+      scheduleUnreadCount: !releaseEnabled
+        ? 0
+        : scheduleChanges.length
+          ? focusChanges.length
+          : scheduleUnreadCount,
       query,
       pins,
       version,

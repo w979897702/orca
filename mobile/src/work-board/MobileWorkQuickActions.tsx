@@ -1,3 +1,4 @@
+import { useReleaseEnabled } from './mobile-cockpit'
 import { workDocUpdates, type DocWatchSnapshot } from '../../../src/shared/work-items/doc-watch'
 import { canActOnDocs, useDocAction, type DocWatchAction } from './doc-watch-actions'
 import { useState } from 'react'
@@ -54,9 +55,13 @@ export default function MobileWorkQuickActions({
   report: (message: string) => void
   close: () => void
 }) {
+  const releaseEnabled = useReleaseEnabled()
   const t = useMobileTranslation()
   const clipboard = useClipboardWriter()
   const [page, setPage] = useState<'main' | 'status' | 'version' | 'finish'>('main')
+  if (!releaseEnabled && page === 'version') {
+    setPage('main')
+  }
   const [todos, setTodos] = useState<string[]>()
   const [busy, setBusy] = useState(false)
   const locked = !actions || !item.version || !!item.stageContext?.archived
@@ -121,14 +126,18 @@ export default function MobileWorkQuickActions({
       skipAutoClose: true,
       onPress: () => setPage('status')
     },
-    {
-      icon: Calendar,
-      label: versionLabel,
-      navigates: true,
-      disabled: locked || isHistory(item),
-      skipAutoClose: true,
-      onPress: () => setPage('version')
-    },
+    ...(releaseEnabled
+      ? [
+          {
+            icon: Calendar,
+            label: versionLabel,
+            navigates: true,
+            disabled: locked || isHistory(item),
+            skipAutoClose: true,
+            onPress: () => setPage('version')
+          }
+        ]
+      : []),
     {
       icon: Play,
       label: item.coordinator

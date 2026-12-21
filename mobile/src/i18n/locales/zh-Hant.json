@@ -243,6 +243,7 @@
       "invalid": "請輸入有效版本號，例如 2.4.0 或 240。",
       "none": "無版本"
     },
+    "searchWithoutVersion": "搜尋編號、標題或儲存庫",
     "searchPlaceholder": "搜尋編號、標題、版本或儲存庫",
     "detail": {
       "reopen": "重新開啟任務",

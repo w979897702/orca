@@ -1,3 +1,4 @@
+import { useReleaseEnabled } from './mobile-cockpit'
 import {
   parseWorkVersionInput,
   type ReleaseVersionEntry
@@ -46,6 +47,7 @@ export function MobileWorkBoardCreateSheet({
   onCreated: (id: string) => void
   onClose: () => void
 }) {
+  const releaseEnabled = useReleaseEnabled()
   const t = useMobileTranslation()
   const colors = useUiColors()
   const styles = useUiStyles(workBoardStylesSheet)
@@ -65,7 +67,9 @@ export function MobileWorkBoardCreateSheet({
     ['GitHub 链接', t('workBoard.intake.github', 'GitHub link')]
   ])
   const suggestion = hasLinks ? (resourceLabels.get(parsed.title) ?? parsed.title) : ''
-  const workflowPreset = presetOverride ?? (hasLinks ? parsed.workflowPreset : 'quick_fix')
+  const selectedPreset = presetOverride ?? (hasLinks ? parsed.workflowPreset : 'quick_fix')
+  const workflowPreset =
+    !releaseEnabled && selectedPreset === 'release' ? 'quick_fix' : selectedPreset
   const release = workflowPreset === 'release'
   const title = titleOverride.trim()
     ? titleOverride
@@ -92,7 +96,7 @@ export function MobileWorkBoardCreateSheet({
     if (disconnected || !title.trim() || submitting.current) {
       return
     }
-    const version = parseWorkVersionInput(group, versionOptions)
+    const version = releaseEnabled ? parseWorkVersionInput(group, versionOptions) : null
     if (version === undefined || (release && !version)) {
       setError(t('workBoard.versionPicker.invalid', 'Enter a version such as 2.4.0 or 240.'))
       return
@@ -168,7 +172,9 @@ export function MobileWorkBoardCreateSheet({
           <ChoiceRow
             disabled={busy}
             label={t('workBoard.native.workflowPreset', 'Workflow preset')}
-            options={workflowPresets.map((value) => ({ value, label: workPresetLabels(t)[value] }))}
+            options={workflowPresets
+              .filter((value) => releaseEnabled || value !== 'release')
+              .map((value) => ({ value, label: workPresetLabels(t)[value] }))}
             selected={workflowPreset}
             onSelect={setPresetOverride}
           />
@@ -204,17 +210,19 @@ export function MobileWorkBoardCreateSheet({
             onSelect={setPriority}
           />
         </View>
-        <View style={styles.deliverySurface}>
-          <MobileWorkVersionPicker
-            value={group}
-            options={versionOptions}
-            change={(v) => {
-              setGroup(v)
-              setError('')
-            }}
-            disabled={busy}
-          />
-        </View>
+        {releaseEnabled && (
+          <View style={styles.deliverySurface}>
+            <MobileWorkVersionPicker
+              value={group}
+              options={versionOptions}
+              change={(v) => {
+                setGroup(v)
+                setError('')
+              }}
+              disabled={busy}
+            />
+          </View>
+        )}
         {error ? (
           <Text accessibilityRole="alert" style={styles.formError}>
             {error}

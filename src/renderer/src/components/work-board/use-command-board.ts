@@ -26,6 +26,7 @@ export function useCommandBoard(
     () => commandOverview(items, pinnedIds, data?.prs ?? {}),
     [items, pinnedIds, data?.prs]
   )
+  const releaseEnabled = data?.settings.releaseManagementEnabled ?? true
   const today = releaseCalendarDay()
   const dataReviewDispatches = data?.snapshot.dataReviewDispatches
   const dataReviewAcks = data?.snapshot.dataReviewAcks
@@ -40,6 +41,7 @@ export function useCommandBoard(
         dataReviewAcks,
         prStatuses: data?.prs ?? {},
         schedule,
+        scheduleUnreadCount: releaseEnabled ? undefined : 0,
         today
       }),
     [
@@ -51,14 +53,27 @@ export function useCommandBoard(
       dataReviewAcks,
       calendar,
       schedule,
+      releaseEnabled,
       today
     ]
   )
-  const versions = useMemo(() => boardVersions(items, calendar), [items, calendar])
+  const versions = useMemo(
+    () => (releaseEnabled ? boardVersions(items, calendar) : []),
+    [releaseEnabled, items, calendar]
+  )
   const version = versions.some((v) => v.version === versionFilter) ? versionFilter : null
   const { needle, matching, groups, decisions } = useMemo(
-    () => filterCommandItems(items, query, version, data?.prs ?? {}, pinnedIds, decisionsOnly),
-    [items, query, version, data?.prs, pinnedIds, decisionsOnly]
+    () =>
+      filterCommandItems(
+        items,
+        query,
+        version,
+        data?.prs ?? {},
+        pinnedIds,
+        decisionsOnly,
+        releaseEnabled
+      ),
+    [items, query, version, data?.prs, pinnedIds, decisionsOnly, releaseEnabled]
   )
   const visible = useMemo(
     () => visibleCommandItems(groups, decisionsOnly, history, pinnedCollapsed),

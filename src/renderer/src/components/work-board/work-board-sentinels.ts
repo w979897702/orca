@@ -118,7 +118,7 @@ export function useScheduleSentinel(active: boolean) {
       stop()
     }
   }, [active])
-  return { state, updated, error }
+  return { state: active ? state : undefined, updated, error }
 }
 
 export function useDocWatchSentinel(active: boolean, refresh: () => Promise<void>) {

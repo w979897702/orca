@@ -1,3 +1,4 @@
+import { useReleaseEnabled, useWorkVersionLabel } from './work-board-release-calendar'
 import { WorkBoardCommandStatus } from './WorkBoardCommandStatus'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import { Button } from '@/components/ui/button'
@@ -8,6 +9,11 @@ import {
   type WorkBoardSession
 } from '../../../../shared/work-items/work-board-session'
 import type { commandOverview } from './work-board-command-items'
+
+function WaitingVersion({ groupName }: { groupName: string | null }) {
+  const label = useWorkVersionLabel(groupName)
+  return label ? <>{label} </> : null
+}
 
 export function WorkWaitingList({
   rows,
@@ -23,13 +29,15 @@ export function WorkWaitingList({
   focus: (id: string, key: string, target: WorkBoardSession) => void
 }) {
   const t = useTranslate()
+  const releaseEnabled = useReleaseEnabled()
   if (!rows.length) {
     return null
   }
-  const other = version
-    ? rows.filter(({ item }) => item.groupName && normalizeVersionKey(item.groupName) !== version)
-        .length
-    : 0
+  const other =
+    releaseEnabled && version
+      ? rows.filter(({ item }) => item.groupName && normalizeVersionKey(item.groupName) !== version)
+          .length
+      : 0
   return (
     <section className="mb-3 min-w-0">
       <h3 className="flex flex-wrap items-baseline justify-between gap-1 py-1 pr-2 pl-6.5 text-2xs font-semibold tracking-wider text-muted-foreground uppercase tabular-nums">
@@ -64,7 +72,12 @@ export function WorkWaitingList({
               <span className="flex min-w-0 items-baseline gap-2">
                 <span className="truncate text-[13px] leading-5 font-medium">{item.title}</span>
                 <span className="ml-auto max-w-1/2 truncate text-2xs text-muted-foreground">
-                  {pinned ? t('workBoard.cockpit.pinned', 'Pinned') : item.groupName} {title}
+                  {pinned ? (
+                    <>{t('workBoard.cockpit.pinned', 'Pinned')} </>
+                  ) : (
+                    <WaitingVersion groupName={item.groupName} />
+                  )}
+                  {title}
                 </span>
               </span>
               <span className="truncate text-xs leading-4 text-muted-foreground">

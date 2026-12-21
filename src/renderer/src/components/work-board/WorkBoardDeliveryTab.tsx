@@ -1,3 +1,4 @@
+import { useReleaseEnabled } from './work-board-release-calendar'
 import { useRef, useState } from 'react'
 import { useKeepFloatingTerminalTriggerClear } from '@/components/floating-terminal/trigger/floating-terminal-trigger-keep-clear'
 import {
@@ -113,6 +114,7 @@ export function WorkBoardDeliveryTab({
   const [editing, setEditing] = useState(false)
   const openLink = useWorkLink()
   const stageLabels = workStageLabels(t, item.workflowPreset)
+  const releaseEnabled = useReleaseEnabled()
   const standard = item.workflowPreset === 'standard'
   const groups = [
     {
@@ -144,7 +146,7 @@ export function WorkBoardDeliveryTab({
         <div className="mb-2 flex items-center justify-between">
           <h3 className="font-semibold">{t('workBoard.delivery.stages', 'Stage checklist')}</h3>
           <div className="flex flex-wrap gap-1">
-            {item.workflowPreset !== 'release' && (
+            {releaseEnabled && item.workflowPreset !== 'release' && (
               <Action size="xs" variant="outline" run={runDataReview}>
                 {t('workBoard.calendar.workData', 'View release data')}
               </Action>

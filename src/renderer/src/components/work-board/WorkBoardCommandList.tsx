@@ -3,7 +3,7 @@ import {
   reviewWindows,
   type ReviewWindow
 } from '../../../../shared/work-items/data-review'
-import { trackBoardUsage, withBoardUsage, boardRpc } from './work-board-rpc'
+import { trackBoardUsage, withBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { useState } from 'react'
 import { WorkScrollArea } from '@/work-first/WorkScrollArea'
 import { createPortal } from 'react-dom'
@@ -22,7 +22,8 @@ import {
   releaseCalendarDay,
   releaseCountdown
 } from '../../../../shared/work-items/release-calendar'
-import { type boardVersions, countdownLabel } from './work-board-release-calendar'
+import { useReleaseEnabled, countdownLabel } from './work-board-release-calendar'
+import type { BoardVersion } from '../../../../shared/work-items/release-readiness'
 import { ChevronRight, ListFilter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { InboxButton } from '@/work-first/WorkInbox'
@@ -121,7 +122,7 @@ export function WorkBoardCommandList({
   removePin: (id: string) => void
   prs: WorkPrStatuses
   decisionsOnly: boolean
-  versions: ReturnType<typeof boardVersions>
+  versions: BoardVersion<Item>[]
   version: string | null
   runDataReview: (version: string, window: ReviewWindow) => Promise<void>
   runFactAudit: (version: string) => Promise<void>
@@ -139,6 +140,7 @@ export function WorkBoardCommandList({
 }) {
   const t = useTranslate()
   const { statuses } = useBoardLabels()
+  const releaseEnabled = useReleaseEnabled()
   const today = releaseCalendarDay()
   const activeVersions = versions.filter(
     (row) =>
@@ -235,29 +237,31 @@ export function WorkBoardCommandList({
       }}
     >
       <header data-work-filter="" className="flex shrink-0 items-center gap-0.5">
-        <Select
-          value={version ?? '*'}
-          onValueChange={(v) => {
-            trackBoardUsage('version')
-            setVersion(v === '*' ? null : v)
-          }}
-        >
-          <SelectTrigger
-            size="xs"
-            className="min-w-0 flex-1"
-            aria-label={t('workBoard.calendar.all', 'All')}
+        {releaseEnabled && (
+          <Select
+            value={version ?? '*'}
+            onValueChange={(v) => {
+              trackBoardUsage('version')
+              setVersion(v === '*' ? null : v)
+            }}
           >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent {...boardSelectPosition}>
-            <SelectItem value="*">{t('workBoard.calendar.all', 'All')}</SelectItem>
-            {activeVersions.map((row) => (
-              <SelectItem key={row.version} value={row.version}>
-                {row.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+            <SelectTrigger
+              size="xs"
+              className="min-w-0 flex-1"
+              aria-label={t('workBoard.calendar.all', 'All')}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent {...boardSelectPosition}>
+              <SelectItem value="*">{t('workBoard.calendar.all', 'All')}</SelectItem>
+              {activeVersions.map((row) => (
+                <SelectItem key={row.version} value={row.version}>
+                  {row.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         <InboxButton
           pressed={decisionsOnly}
           label={decisionLabel}
@@ -269,7 +273,7 @@ export function WorkBoardCommandList({
         {actions}
       </header>
       {documents.count > 0 && <DocumentInboxButton {...documents} />}
-      {selectedVersion && (
+      {releaseEnabled && selectedVersion && (
         <div className="flex flex-wrap items-center gap-1 px-2 py-1.5">
           <span className="w-full truncate text-xs" title={versionContext}>
             {versionContext}

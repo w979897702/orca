@@ -1,4 +1,4 @@
-import { WorkVersions } from './work-board-release-calendar'
+import { useReleaseEnabled, WorkVersions } from './work-board-release-calendar'
 import { workVersionLabel } from '../../../../shared/work-items/release-calendar'
 import { WorkBoardVersionPicker } from './WorkBoardVersionPicker'
 import { useIntakeLinks } from './WorkBoardQuickIntakeDialog'
@@ -30,6 +30,7 @@ export function WorkBoardCreateDialog({
   initial: { directory?: string; status: Item['status']; group: string | null }
 }) {
   const t = useTranslate()
+  const releaseEnabled = useReleaseEnabled()
   const versionOptions = useContext(WorkVersions)
   const { deliveryScope, changeScope, repositories, picker } = useScopeRepositories(repos)
 
@@ -52,8 +53,10 @@ export function WorkBoardCreateDialog({
     limitError,
     links
   } = useIntakeLinks(description, setDesc, repositories.length)
-  const workflowPreset =
+  const selectedPreset =
     presetOverride ?? (parsed.resources.length ? parsed.workflowPreset : 'standard')
+  const workflowPreset =
+    !releaseEnabled && selectedPreset === 'release' ? 'standard' : selectedPreset
   const release = workflowPreset === 'release' && !directory.trim()
   const title = titleOverride ?? (release && group ? `${group} ${presets.release}` : suggestion)
   const crossReviewMode = release
@@ -111,7 +114,7 @@ export function WorkBoardCreateDialog({
                 options={{ user: t('workBoard.native.user', 'User'), agent: 'Agent' }}
                 change={setAssignee}
               />
-              {!directory.trim() && (
+              {releaseEnabled && !directory.trim() && (
                 <div className="grid gap-1 text-sm">
                   {t('workBoard.calendar.version', 'Version')}
                   <WorkBoardVersionPicker value={group} change={setGroup} />
@@ -165,6 +168,7 @@ export function WorkBoardCreateDialog({
                   label={t('workBoard.native.workflowPreset', 'Workflow preset')}
                   value={workflowPreset}
                   options={presets}
+                  hiddenOption={releaseEnabled ? undefined : 'release'}
                   change={setPreset}
                 />
                 {!release && (
@@ -221,7 +225,7 @@ export function WorkBoardCreateDialog({
                   ...(directory.trim()
                     ? { directDirectory: directory.trim() }
                     : {
-                        group: workVersionLabel(group, versionOptions),
+                        group: releaseEnabled ? workVersionLabel(group, versionOptions) : null,
                         deliveryScope: release ? 'client' : deliveryScope,
                         workflowPreset,
                         crossReviewMode

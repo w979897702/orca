@@ -1,3 +1,4 @@
+import { useReleaseEnabled } from './work-board-release-calendar'
 import { WorkBoardVersionPicker } from './WorkBoardVersionPicker'
 import { ScopeRepositories, useScopeRepositories } from './WorkDeliveryScope'
 import { useState } from 'react'
@@ -97,7 +98,10 @@ export function WorkBoardQuickIntakeDialog({
     links
   } = useIntakeLinks(text, setText, repositories.length)
   const title = titleOverride ?? suggestion
-  const workflowPreset = presetOverride ?? parsed.workflowPreset
+  const releaseEnabled = useReleaseEnabled()
+  const selectedPreset = presetOverride ?? parsed.workflowPreset
+  const workflowPreset =
+    !releaseEnabled && selectedPreset === 'release' ? 'quick_fix' : selectedPreset
   const [group, setGroup] = useState(initialVersion)
   async function submit() {
     setBusy(true)
@@ -112,7 +116,7 @@ export function WorkBoardQuickIntakeDialog({
               description: text,
               workflowPreset,
               deliveryScope,
-              group
+              group: releaseEnabled ? group : null
             }))
           setCreated(item)
           if (parsed.resources.length || repositories.length) {
@@ -169,15 +173,23 @@ export function WorkBoardQuickIntakeDialog({
           onChange={(e) => setText(e.target.value)}
         />
         {links}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-3">
+        <div
+          className={
+            releaseEnabled
+              ? 'grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-3'
+              : 'grid grid-cols-[minmax(0,1fr)_auto_auto] gap-3'
+          }
+        >
           <label className="grid gap-1 text-sm">
             {t('workBoard.native.title', 'Title')}
             <Input value={title} maxLength={500} onChange={(e) => setTitle(e.target.value)} />
           </label>
-          <div className="grid gap-1 text-sm">
-            {t('workBoard.calendar.version', 'Version')}
-            <WorkBoardVersionPicker value={group} change={setGroup} />
-          </div>
+          {releaseEnabled && (
+            <div className="grid gap-1 text-sm">
+              {t('workBoard.calendar.version', 'Version')}
+              <WorkBoardVersionPicker value={group} change={setGroup} />
+            </div>
+          )}
           <FieldSelect
             label={t('workBoard.native.deliveryScope', 'Delivery scope')}
             value={deliveryScope}
@@ -189,6 +201,7 @@ export function WorkBoardQuickIntakeDialog({
             value={workflowPreset}
             change={setPreset}
             options={presets}
+            hiddenOption={releaseEnabled ? undefined : 'release'}
           />
         </div>
       </fieldset>

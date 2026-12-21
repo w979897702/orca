@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { ChevronDown } from 'lucide-react'
-import { useWorkVersionLabel } from './work-board-release-calendar'
+import { useReleaseEnabled, useWorkVersionLabel } from './work-board-release-calendar'
 import { WorkBoardVersionPicker } from './WorkBoardVersionPicker'
 import { normalizeDeliveryScope } from '../../../../shared/work-items/delivery-scope'
 import { useState, type ReactNode } from 'react'
@@ -36,12 +36,14 @@ export type WorkPatch = Partial<
 function PropertySelect<T extends string>({
   value,
   options,
+  hiddenOption,
   change,
   label,
   children
 }: {
   value: T
   options: Record<T, string>
+  hiddenOption?: T
   change: (v: T) => Promise<void>
   label: string
   children: ReactNode
@@ -71,11 +73,13 @@ function PropertySelect<T extends string>({
           </SelectValue>
         </SelectTrigger>
         <SelectContent position="popper" align="start">
-          {Object.entries<string>(options).map(([key, text]) => (
-            <SelectItem key={key} value={key}>
-              {text}
-            </SelectItem>
-          ))}
+          {Object.entries<string>(options)
+            .filter(([key]) => key !== hiddenOption)
+            .map(([key, text]) => (
+              <SelectItem key={key} value={key}>
+                {text}
+              </SelectItem>
+            ))}
         </SelectContent>
       </Select>
     </>
@@ -104,13 +108,14 @@ export function WorkItemProperties({
   const reviewLabel = t('workBoard.native.crossReviewMode', 'Cross-review')
   const [expanded, toggle] = useState(false)
   const open = expanded || forceOpen
+  const releaseEnabled = useReleaseEnabled()
   const version =
     useWorkVersionLabel(item.groupName) || t('workBoard.versionPicker.none', 'No version')
   const chips = item.directDirectory
     ? { status: statuses[status] }
     : {
         status: statuses[status],
-        version,
+        ...(releaseEnabled ? { version } : {}),
         scope: scopes[scope],
         preset: presets[item.workflowPreset]
       }
@@ -148,7 +153,7 @@ export function WorkItemProperties({
           >
             {statuses[status]}
           </PropertySelect>
-          {!item.directDirectory && (
+          {releaseEnabled && !item.directDirectory && (
             <>
               <span className="text-xs text-muted-foreground">
                 {t('workBoard.calendar.version', 'Version')}
@@ -184,6 +189,9 @@ export function WorkItemProperties({
                 label={presetLabel}
                 value={item.workflowPreset}
                 options={presets}
+                hiddenOption={
+                  releaseEnabled || item.workflowPreset === 'release' ? undefined : 'release'
+                }
                 change={(workflowPreset) => save({ workflowPreset })}
               >
                 {presets[item.workflowPreset]}

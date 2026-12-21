@@ -1,3 +1,4 @@
+import { useReleaseEnabled } from './mobile-cockpit'
 import { normalizeDeliveryScope } from '../../../src/shared/work-items/delivery-scope'
 import {
   crossReviewModes,
@@ -35,6 +36,7 @@ export function WorkWorkflowOptions({
   update: (patch: WorkBoardPatch) => void
   setPilot: (stage: WorkflowStageId | null) => void
 }) {
+  const releaseEnabled = useReleaseEnabled()
   const t = useMobileTranslation()
   const styles = useUiStyles(workBoardStylesSheet)
   const preset = item.workflowPreset ?? 'standard'
@@ -51,7 +53,9 @@ export function WorkWorkflowOptions({
         label={t('workBoard.native.workflowPreset', 'Workflow preset')}
         disabled={disabled}
         selected={preset}
-        options={workflowPresets.map((value) => ({ value, label: presets[value] }))}
+        options={workflowPresets
+          .filter((value) => releaseEnabled || value !== 'release' || preset === 'release')
+          .map((value) => ({ value, label: presets[value] }))}
         onSelect={(value) => update({ workflowPreset: value })}
       />
       {preset !== 'release' && (

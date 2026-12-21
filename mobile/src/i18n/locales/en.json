@@ -10075,6 +10075,7 @@
     "title": "Task Center",
     "loading": "Loading board…",
     "emptyTitle": "No tasks yet",
+    "searchWithoutVersion": "Search ID, title, or repo",
     "searchPlaceholder": "Search ID, title, version, or repo",
     "offlineTitle": "Host disconnected",
     "refreshFailed": "Refresh failed",

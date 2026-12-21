@@ -186,6 +186,7 @@ const dispatchRecord = lazyZodSchema(() =>
 )
 export const mobileWorkBoardSnapshot = lazyZodSchema(() =>
   z.object({
+    releaseManagementEnabled: z.boolean().optional(),
     sourceHealth: z
       .record(
         z.string(),

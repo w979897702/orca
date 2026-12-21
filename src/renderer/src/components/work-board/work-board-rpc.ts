@@ -208,7 +208,9 @@ type BoardResults = {
   'workspace.list': { active: Workspace[]; archived: Workspace[] }
   'repositories.list': Repository[]
   'workspace.update': Workspace
+  'settings.update': BoardResults['settings']
   settings: {
+    releaseManagementEnabled?: boolean
     homeDirectory: string
     simulatorColors?: Record<'android' | 'ios', Record<string, number>>
     simulators: { android: string[]; ios: string[] }
@@ -235,6 +237,8 @@ export function boardRpc<M extends Method>(
     args[0]
   )
 }
+
+export const boardSettingsChanged = 'work-board-settings-changed'
 
 export async function loadBoard(page: BoardPage, directory: boolean) {
   const [result, managed] = await Promise.all([

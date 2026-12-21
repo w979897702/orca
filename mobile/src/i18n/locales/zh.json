@@ -10075,6 +10075,7 @@
     "title": "任务中心",
     "loading": "正在加载任务看板…",
     "emptyTitle": "任务中心暂无任务",
+    "searchWithoutVersion": "搜索编号、标题或仓库",
     "searchPlaceholder": "搜索编号、标题、版本或仓库",
     "offlineTitle": "主机已断开连接",
     "refreshFailed": "刷新任务失败",

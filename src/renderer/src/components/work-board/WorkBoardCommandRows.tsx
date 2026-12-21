@@ -1,7 +1,7 @@
 import { pinnedShortcut } from './use-cockpit-shortcuts'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { WorkRowActions } from './WorkRowActions'
-import { useWorkVersionLabel } from './work-board-release-calendar'
+import { useReleaseEnabled, useWorkVersionLabel } from './work-board-release-calendar'
 import { trackBoardUsage, type Item } from './work-board-rpc'
 import { workDocUpdates } from '../../../../shared/work-items/doc-watch'
 import {
@@ -45,7 +45,10 @@ type RowProps = {
 
 export function DocumentInboxButton({ count, open }: { count: number; open: () => void }) {
   const t = useTranslate()
-  const all = t('workBoard.schedule.allVersions', 'All versions')
+  const releaseEnabled = useReleaseEnabled()
+  const all = releaseEnabled
+    ? t('workBoard.schedule.allVersions', 'All versions')
+    : t('workBoard.native.taskCenter', 'Task Center')
   return (
     <div data-work-docs="">
       <Tooltip>

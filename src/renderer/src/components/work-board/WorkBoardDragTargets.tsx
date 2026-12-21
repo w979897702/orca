@@ -98,14 +98,18 @@ export const detect: CollisionDetection = (args) => {
 export async function finishWorkBoardDrag(
   { active, over }: DragEndEvent,
   snapshot: BoardData['snapshot'],
-  refresh: () => Promise<void>
+  refresh: () => Promise<void>,
+  releaseEnabled = true
 ) {
   if (!over || active.id === over.id) {
     return
   }
   const rect = active.rect.current.translated
+  // 平铺排序使用同一个虚拟分组，写回时省略分组字段以保留原版本。
   const move = resolveWorkItemMove(
-    snapshot,
+    releaseEnabled
+      ? snapshot
+      : { ...snapshot, items: snapshot.items.map((item) => ({ ...item, groupName: null })) },
     active.data.current?.target,
     over.data.current?.target,
     !!rect && rect.top + rect.height / 2 > over.rect.top + over.rect.height / 2
@@ -121,7 +125,7 @@ export async function finishWorkBoardDrag(
               id: move.item.id,
               ifVersion: move.item.version,
               targetStatus: move.targetStatus,
-              targetGroupName: move.targetGroupName,
+              ...(releaseEnabled ? { targetGroupName: move.targetGroupName } : {}),
               beforeItemId: move.beforeItemId
             })
           : boardRpc('group.move', {

@@ -1,4 +1,9 @@
-import { syncHealth, batchHealth, type SourceHealth } from './mobile-work-source-health'
+import {
+  calendarSyncState,
+  syncHealth,
+  batchHealth,
+  type SourceHealth
+} from './mobile-work-source-health'
 import { projectSessions } from './mobile-work-sessions'
 import { workPrUrls, parseGitHubPrUrl } from '../../../../../shared/work-items/pr-status'
 import { isDeepStrictEqual } from 'node:util'
@@ -16,6 +21,10 @@ import { workBoardCall } from '../work-board/host-work-board'
 import * as z from 'zod'
 const displayedBoard = lazyZodSchema(() =>
   z.object({
+    sources: z
+      .record(z.string(), z.object({ value: z.unknown().optional(), error: z.string().optional() }))
+      .optional(),
+    releaseManagementEnabled: mobileWorkBoardSnapshot.shape.releaseManagementEnabled,
     mobilePinnedCollapsed: mobileWorkBoardSnapshot.shape.mobilePinnedCollapsed,
     dataReviewDispatches: mobileWorkBoardSnapshot.shape.dataReviewDispatches,
     dataReviewAcks: mobileWorkBoardSnapshot.shape.dataReviewAcks,
@@ -70,20 +79,16 @@ const attempts = new WeakMap<RpcContext['runtime'], Map<string, number>>()
 export async function readBoard(params: BoardPage | undefined, context: RpcContext) {
   const sourceHealth: SourceHealth = {}
 
-  const base = params?.mode
-    ? await workBoardCall(context, 'snapshot', { ...params, mobile: true })
-    : undefined
-  const sources = base
-    ? z
-        .object({
-          sources: z.record(
-            z.string(),
-            z.object({ value: z.unknown().optional(), error: z.string().optional() })
-          )
-        })
-        .parse(base).sources
-    : undefined
+  const board = displayedBoard.parse(
+    params?.mode
+      ? await workBoardCall(context, 'snapshot', { ...params, mobile: true })
+      : await workBoardCall(context, 'list', { includeStageContext: true })
+  )
+  const { sources, releaseManagementEnabled = true } = board
   async function source<T>(name: string, parse: (v: unknown) => T) {
+    if (!releaseManagementEnabled && (name === 'calendar' || name === 'schedule')) {
+      return undefined
+    }
     try {
       if (sources) {
         const { error, value } = sources[name]
@@ -111,10 +116,12 @@ export async function readBoard(params: BoardPage | undefined, context: RpcConte
     qaDate: z.object({ from: z.string().optional(), to: z.string().optional() }).optional(),
     releaseDate: z.object({ from: z.string().optional(), to: z.string().optional() }).optional()
   })
-  const [snapshot, calendar, myOpenPrs, prStatuses, docWatch, changes] = await Promise.all([
-    base ? Promise.resolve(base) : workBoardCall(context, 'list', { includeStageContext: true }),
+  let skipCalendarSync = false
+  const [calendar, myOpenPrs, prStatuses, docWatch, changes] = await Promise.all([
     source('calendar', (v) => {
-      sourceHealth.calendar = syncHealth(v)
+      const state = calendarSyncState(v)
+      sourceHealth.calendar = state.health
+      skipCalendarSync = state.skipAutoSync
       return mobileWorkBoardSnapshot.shape.calendar.unwrap().parse(v)
     }),
     source('myOpenPrs', (v) => mobileWorkBoardSnapshot.shape.myOpenPrs.unwrap().parse(v)),
@@ -167,7 +174,6 @@ export async function readBoard(params: BoardPage | undefined, context: RpcConte
       )
     })
   ])
-  const board = displayedBoard.parse(snapshot)
   // 历史 PR 缓存不代表活跃 Work 的健康状态。
   const urls = new Set(
     board.items
@@ -218,9 +224,11 @@ export async function readBoard(params: BoardPage | undefined, context: RpcConte
   }
   refresh('pr', 'pr.refresh', params?.refresh ? 60_000 : 120_000, { urls: staleUrls })
   if (params?.refresh) {
-    refresh('calendar', 'calendar.sync', 3600_000)
+    if (releaseManagementEnabled && !skipCalendarSync) {
+      refresh('calendar', 'calendar.sync', 3600_000)
+    }
     refresh('docWatch', 'docWatch.refresh', 60_000)
-    if (sourceHealth.schedule.status !== 'unconfigured') {
+    if (releaseManagementEnabled && sourceHealth.schedule.status !== 'unconfigured') {
       refresh('schedule', 'schedule.sync', 1800_000)
     }
   }
@@ -240,6 +248,7 @@ export async function readBoard(params: BoardPage | undefined, context: RpcConte
       : { targets, version: (prev?.version ?? 0) + 1 }
   unreadScopes.set(context.runtime, scope)
   return {
+    releaseManagementEnabled,
     sourceHealth,
     unreadScopeVersion: targets.length ? scope.version : undefined,
     mobilePinnedCollapsed: board.mobilePinnedCollapsed,

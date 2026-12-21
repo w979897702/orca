@@ -1,6 +1,7 @@
 import * as z from 'zod'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
+import type { OrcaSessionId } from '../../../../../shared/agent-session/identity/orca-session-address'
 import type { RpcContext } from '../../core'
 import type {
   WorkCoordinator,
@@ -18,7 +19,9 @@ const installedAgents = lazyZodSchema(() =>
     settings: z.object({ disabledTuiAgents: z.array(z.string()).optional() }).nullish()
   })
 )
-export function workActor(context: RpcContext) {
+export function workActor(
+  context: RpcContext
+): { actorType: 'user' } | { actorType: 'agent'; threadId: OrcaSessionId } {
   const threadId = context.orchestrationCaller?.orcaSessionId
   return threadId ? { threadId, actorType: 'agent' } : { actorType: 'user' }
 }

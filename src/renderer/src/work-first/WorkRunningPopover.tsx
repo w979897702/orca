@@ -3,7 +3,10 @@ import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinn
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
-import { WorkVersions } from '@/components/work-board/work-board-release-calendar'
+import {
+  useReleaseEnabled,
+  WorkVersions
+} from '@/components/work-board/work-board-release-calendar'
 import type { Item } from '@/components/work-board/work-board-rpc'
 import type { useCockpitSession } from '@/components/work-board/use-cockpit-session'
 import {
@@ -23,6 +26,7 @@ export function WorkRunningPopover({
 }) {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
+  const releaseEnabled = useReleaseEnabled()
   const versions = useContext(WorkVersions)
   const rows: { item: Item; session?: WorkBoardSession }[] = []
   for (const item of items) {
@@ -91,7 +95,7 @@ export function WorkRunningPopover({
                   <span className="truncate text-xs text-muted-foreground">
                     {[
                       item.identifier,
-                      workVersionLabel(item.groupName, versions),
+                      releaseEnabled && workVersionLabel(item.groupName, versions),
                       role,
                       session?.agent
                     ]

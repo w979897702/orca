@@ -171,11 +171,13 @@ export function FieldSelect<T extends string>({
   label,
   value,
   options,
+  hiddenOption,
   change
 }: {
   label: string
   value: T
   options: Record<T, string>
+  hiddenOption?: T
   change: (v: T) => void
 }) {
   return (
@@ -196,11 +198,13 @@ export function FieldSelect<T extends string>({
           <SelectValue />
         </SelectTrigger>
         <SelectContent {...boardSelectPosition}>
-          {Object.entries<string>(options).map(([key, label]) => (
-            <SelectItem key={key} value={JSON.stringify(key)}>
-              {label}
-            </SelectItem>
-          ))}
+          {Object.entries<string>(options)
+            .filter(([key]) => key !== hiddenOption)
+            .map(([key, label]) => (
+              <SelectItem key={key} value={JSON.stringify(key)}>
+                {label}
+              </SelectItem>
+            ))}
         </SelectContent>
       </Select>
     </label>

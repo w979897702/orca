@@ -6,7 +6,7 @@ import MobileWorkQuickActions from './MobileWorkQuickActions'
 import { WorkSessionList } from '../work-first/WorkSessionList'
 import { MobileWorkVersionEditor } from './MobileWorkVersionPicker'
 import { MobileWorkBoardTodos } from './MobileWorkBoardTodos'
-import { itemPrs, prStatusLabel } from './mobile-cockpit'
+import { useReleaseEnabled, itemPrs, prStatusLabel } from './mobile-cockpit'
 import { MobileDocWatchCard } from './MobileDocWatchCard'
 import { MobileWorkBoardWorkflow } from './MobileWorkBoardWorkflow'
 import { formatAgentTypeLabel } from '../../../src/shared/agent-status/presentation/agent-type-label'
@@ -65,6 +65,7 @@ export function MobileWorkBoardDetailSheet({
   item: MobileWorkBoardItem | null
   onClose: () => void
 }) {
+  const releaseEnabled = useReleaseEnabled()
   const t = useMobileTranslation()
   const colors = useUiColors()
   const styles = useUiStyles(workBoardStylesSheet)
@@ -76,7 +77,7 @@ export function MobileWorkBoardDetailSheet({
   const expanded = !!item && (item.version === undefined || expandedItem === item.id)
   const repos = item ? normalizeRepos(item.repos) : []
   const statusLabel = item ? workBoardStatusLabel(item.status, t) : ''
-  const versionLabel = item && workVersionLabel(item.group, versionOptions)
+  const versionLabel = releaseEnabled && item && workVersionLabel(item.group, versionOptions)
   const properties = t('workBoard.detail.properties', 'Details')
   const tree = item?.primaryWorktreeId ?? item?.coordinator?.worktreeId
   const details = item && (
@@ -153,12 +154,14 @@ export function MobileWorkBoardDetailSheet({
               {workBoardPriorityLabel(item.priority, t)}
             </Text>
           </View>
-          <MobileWorkVersionEditor
-            key={item.id}
-            item={item}
-            options={versionOptions}
-            actions={workflowActions}
-          />
+          {releaseEnabled && (
+            <MobileWorkVersionEditor
+              key={item.id}
+              item={item}
+              options={versionOptions}
+              actions={workflowActions}
+            />
+          )}
           <Text variant="footnote" tone="mutedForeground">
             {t('workBoard.detail.repos', 'Repositories')}
           </Text>

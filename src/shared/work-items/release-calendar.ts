@@ -33,6 +33,14 @@ export type ReleaseCalendarState = {
   events?: ReleaseCalendarEvent[]
 }
 
+export function isUnavailableEmptyCalendar(state: {
+  calendarId?: string
+  versions?: unknown[]
+  health?: { status: string }
+}) {
+  return state.health?.status === 'unavailable' && !state.calendarId && !state.versions?.length
+}
+
 const versionPattern = /(?:release\/)?v?(\d+(?:\.\d+)+|\d{3})(?![\d.])/i
 const inputPattern = new RegExp(`^${versionPattern.source}$`, 'i')
 const groupPattern = new RegExp(

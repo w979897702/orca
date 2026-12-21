@@ -106,28 +106,28 @@ export class ControlCenterStore {
     return Object.fromEntries(rows.map((row) => [row.key, row.value]))
   }
 
-  setWorkspaceRoot(workspaceRoot) {
+  #setSetting(key, value) {
     this.db
-      .prepare(`
-      INSERT INTO settings (key, value, updated_at) VALUES ('workspace_root', ?, ?)
-      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-    `)
-      .run(workspaceRoot, now())
+      .prepare(`INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
+      .run(key, value, now())
+  }
+
+  setReleaseManagementEnabled(enabled) {
+    this.#setSetting('release_management_enabled', enabled ? '1' : '0')
+  }
+
+  setWorkspaceRoot(workspaceRoot) {
+    this.#setSetting('workspace_root', workspaceRoot)
     return this.getSettings()
   }
 
   setAutoTrustWorkspaces(enabled) {
-    this.db
-      .prepare(`INSERT INTO settings (key, value, updated_at) VALUES ('auto_trust_workspaces', ?, ?)
-      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
-      .run(String(enabled), now())
+    this.#setSetting('auto_trust_workspaces', String(enabled))
   }
 
   setAutoTrustNativeProjects(enabled) {
-    this.db
-      .prepare(`INSERT INTO settings (key, value, updated_at) VALUES ('auto_trust_native_projects', ?, ?)
-      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
-      .run(String(enabled), now())
+    this.#setSetting('auto_trust_native_projects', String(enabled))
   }
 
   listRepositories() {

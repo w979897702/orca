@@ -1,3 +1,4 @@
+import { useReleaseEnabled } from './mobile-cockpit'
 import { useState, useRef, useEffect } from 'react'
 import { View, Text, Pressable } from 'react-native'
 import type {
@@ -81,9 +82,11 @@ export function MobileWaitingList({
 }) {
   const t = useMobileTranslation(),
     s = useWorkListStyles()
-  const other = version
-    ? rows.filter(({ item }) => item.group && normalizeVersionKey(item.group) !== version).length
-    : 0
+  const releaseEnabled = useReleaseEnabled()
+  const other =
+    releaseEnabled && version
+      ? rows.filter(({ item }) => item.group && normalizeVersionKey(item.group) !== version).length
+      : 0
   return (
     <View>
       <View style={s.groupHeader}>
@@ -116,9 +119,11 @@ export function MobileWaitingList({
                 <Text numberOfLines={1} style={s.rowTitle}>
                   {item.title}
                 </Text>
-                <Text numberOfLines={1} style={s.eyebrow}>
-                  {pinned ? t('workBoard.cockpit.pinned', 'Pinned') : item.group}
-                </Text>
+                {(pinned || (releaseEnabled && !!item.group)) && (
+                  <Text numberOfLines={1} style={s.eyebrow}>
+                    {pinned ? t('workBoard.cockpit.pinned', 'Pinned') : item.group}
+                  </Text>
+                )}
               </View>
               <View style={s.metaLine}>
                 <Text numberOfLines={1} style={s.microSummary}>

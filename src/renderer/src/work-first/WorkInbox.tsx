@@ -1,3 +1,4 @@
+import { useReleaseEnabled } from '@/components/work-board/work-board-release-calendar'
 import type { ReactNode } from 'react'
 import { rememberWorkFocus } from './shell-preferences'
 import { cockpitShortcutTitle } from '@/components/work-board/use-cockpit-shortcuts'
@@ -71,6 +72,10 @@ export function WorkInbox({
 }) {
   const [usage, setUsage] = useState(false)
   const t = useTranslate()
+  const releaseEnabled = useReleaseEnabled()
+  const searchLabel = releaseEnabled
+    ? t('workBoard.native.searchBoard', 'Search ID, title, version…')
+    : t('workBoard.native.searchWithoutVersion', 'Search ID, title…')
   const boardTarget = view === 'board' ? 'cockpit' : 'board'
   const boardLabel =
     boardTarget === 'cockpit'
@@ -83,19 +88,12 @@ export function WorkInbox({
           <Search aria-hidden size={14} />
           <Input
             ref={searchRef}
-            title={
-              view === 'cockpit'
-                ? cockpitShortcutTitle(
-                    t('workBoard.native.searchBoard', 'Search ID, title, version…'),
-                    'Slash'
-                  )
-                : undefined
-            }
+            title={view === 'cockpit' ? cockpitShortcutTitle(searchLabel, 'Slash') : undefined}
             density="compact"
             aria-label={t('workBoard.native.search', 'Search')}
             placeholder={
               view === 'board' || view === 'cockpit'
-                ? t('workBoard.native.searchBoard', 'Search ID, title, version…')
+                ? searchLabel
                 : t('workBoard.native.search', 'Search')
             }
             className="min-w-0 flex-1"

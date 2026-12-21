@@ -69,18 +69,23 @@ export function createBoardReader({
         spaces
       )
     }
+    const settings = workspaces.getSettings()
     return {
       ...result,
       snapshot: { ...snapshot, ...preferences },
       hostRows,
       repos: workspaces.listRepositories(),
-      settings: workspaces.getSettings(),
+      settings,
       sources: {
         myOpenPrs: mine,
         pr: source(() => pr.get()),
         docWatch: source(() => docWatch.get(selected, (id) => spaces.get(id))),
-        calendar: source(() => calendar.get()),
-        schedule: source(() => schedule.get(snapshot.items))
+        ...(settings.releaseManagementEnabled
+          ? {
+              calendar: source(() => calendar.get()),
+              schedule: source(() => schedule.get(snapshot.items))
+            }
+          : {})
       }
     }
   }
@@ -155,7 +160,10 @@ export function createBoardReader({
         if (byId.has(item.id)) {
           continue
         }
-        const visible = !version || normalizeVersionKey(item.groupName ?? '') === version
+        const visible =
+          !metadata.settings.releaseManagementEnabled ||
+          !version ||
+          normalizeVersionKey(item.groupName ?? '') === version
         if (
           search ||
           (visible && count++ < historyLimit) ||
@@ -201,7 +209,7 @@ export function createBoardReader({
               identifier,
               status,
               updatedAt,
-              groupName,
+              groupName: metadata.settings.releaseManagementEnabled ? groupName : null,
               repos: names.get(workspaceId)?.map((r) => r.name) ?? []
             })
           )
@@ -209,7 +217,11 @@ export function createBoardReader({
       }
       const result = { ...summary, items: projected, generation: key }
       if (mobile) {
-        return { ...result, sources: metadata.sources }
+        return {
+          ...result,
+          releaseManagementEnabled: metadata.settings.releaseManagementEnabled,
+          sources: metadata.sources
+        }
       }
       return {
         ...result,

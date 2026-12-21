@@ -13,7 +13,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { workPrUrls, type WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import { workVersionLabel } from '../../../../shared/work-items/release-calendar'
 import { workSessionKey } from './work-board-session'
-import { WorkVersions } from './work-board-release-calendar'
+import { useReleaseEnabled, WorkVersions } from './work-board-release-calendar'
 import { workDocUpdates } from '../../../../shared/work-items/doc-watch'
 import { acknowledgeUpdates, reviewDocumentUpdates } from './WorkBoardDocWatchBanner'
 import { readWorkUnread, useWorkUnread } from './work-board-unread'
@@ -63,6 +63,7 @@ export function WorkRowActionsProvider({
 export function WorkRowActions({ item, prs }: { item: Item; prs: WorkPrStatuses }) {
   const t = useTranslate()
   const actions = useContext(RowActions)!
+  const releaseEnabled = useReleaseEnabled()
   const versions = useContext(WorkVersions)
   const selected = workVersionLabel(item.groupName, versions)
   const { statuses } = useBoardLabels()
@@ -139,7 +140,7 @@ export function WorkRowActions({ item, prs }: { item: Item; prs: WorkPrStatuses 
           ))}
         </ContextMenuSubContent>
       </ContextMenuSub>
-      {!item.directDirectory && (
+      {releaseEnabled && !item.directDirectory && (
         <ContextMenuSub>
           <ContextMenuSubTrigger>
             <Tag />
