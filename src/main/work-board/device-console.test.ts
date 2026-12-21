@@ -41,18 +41,32 @@ describe('设备控制台', () => {
     expect(parseParamiaIdentity(file, crc, 90).did).toBe('456')
     expect(() => parseParamiaIdentity(file.subarray(0, 20), crc, 100)).toThrow()
   })
-  it('跨平台同名设备只关联本平台的锁和租约', () => {
+  it('跨平台同名设备只关联本平台的偏好和租约', () => {
     const cfg = {
-      simulators: { ios: ['Pixel'], android: ['Pixel'] },
-      simulatorPool: { android: ['Pixel'] }
+      simulators: { ios: ['Pixel'], android: ['Pixel'] }
     }
     const android = { platform: 'android', kind: 'avd', id: 'Pixel', name: 'Pixel', online: true }
     const ios = { platform: 'ios', kind: 'ios', id: 'abc', name: 'Pixel', online: false }
-    const lock = { platform: 'ios', simulator_id: 'abc', identifier: 'WORK-1', title: '验收' }
-    const lease = { platform: 'android', device: 'Pixel', selector: 'Pixel', leaseId: 'lease-1' }
-    const [a, i] = aggregateDevices([android, ios], cfg, [lock], [lease])
+    const preference = { ios_simulator: 'abc', identifier: 'WORK-1', title: '验收' }
+    const lease = {
+      platform: 'android',
+      kind: 'emulator',
+      source: 'botmux',
+      workId: null,
+      device: 'Pixel',
+      selector: 'Pixel',
+      leaseId: 'lease-1'
+    }
+    const [a, i] = aggregateDevices([android, ios], cfg, [preference], [lease], {
+      android: { physical: {}, emulators: ['Pixel'] },
+      ios: { simulators: [] }
+    })
     expect([a.lease, a.works, a.pool]).toEqual([lease, [], true])
-    expect([i.lease, i.works, i.binding]).toEqual([null, [lock], 'Pixel'])
+    expect([i.lease, i.works, i.binding]).toEqual([
+      null,
+      [{ identifier: 'WORK-1', title: '验收' }],
+      'Pixel'
+    ])
   })
   it('同型号 USB 真机分别使用序列号匹配的别名和黑鲨登记名', () => {
     const serials = ['11d820e', '910c57e', 'dfe4e5b1', 'other']
@@ -67,11 +81,13 @@ describe('设备控制台', () => {
     }))
     const blackSharkDevices = { 黑鲨一: serials[0], 黑鲨二: serials[1], 黑鲨三: serials[2] }
     const config = {
-      blackSharkDevices,
       simulators: { android: Object.keys(blackSharkDevices) },
       deviceAliases: { '910c57e': '测试机' }
     }
-    const devices = aggregateDevices(rows, config, [], [])
+    const devices = aggregateDevices(rows, config, [], [], {
+      android: { physical: blackSharkDevices, emulators: [] },
+      ios: { simulators: [] }
+    })
     expect(devices.map((d) => [d.key, d.alias || d.name])).toEqual([
       ['usb:11d820e', '黑鲨一'],
       ['usb:910c57e', '测试机'],
@@ -98,14 +114,19 @@ describe('设备控制台', () => {
     const file = path.join(root, 'local-config.json')
     await writeFile(
       file,
-      JSON.stringify({ simulators: { ios: ['旧设备'] }, extra: { keep: true } })
+      JSON.stringify({
+        simulators: { ios: ['旧设备'] },
+        simulatorPool: { android: ['test-me'] },
+        blackSharkDevices: { 旧设备: 'old' },
+        extra: { keep: true }
+      })
     )
     const d = { kind: 'usb', id: 'abc', platform: 'android', key: 'usb:abc', binding: 'USB-abc' }
-    saveDeviceConfig(file, d, { pool: true, alias: '验收机', favorite: true, hue: 250 })
+    saveDeviceConfig(file, d, { registered: true, alias: '验收机', favorite: true, hue: 250 })
     const loaded = readLocalConfig(file)
     expect(loaded).toMatchObject({
       simulators: { ios: ['旧设备'], android: ['USB-abc'] },
-      blackSharkDevices: { 'USB-abc': 'abc' },
+      blackSharkDevices: { 旧设备: 'old' },
       deviceAliases: { 'usb:abc': '验收机' },
       favoriteDevices: ['usb:abc']
     })
@@ -114,7 +135,8 @@ describe('设备控制台', () => {
     expect(readLocalConfig(file)).toMatchObject({
       simulators: { android: [] },
       simulatorColors: { android: {} },
-      blackSharkDevices: {}
+      blackSharkDevices: { 旧设备: 'old' },
+      simulatorPool: { android: ['test-me'] }
     })
   })
 })

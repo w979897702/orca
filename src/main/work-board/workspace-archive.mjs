@@ -1,13 +1,16 @@
+import { releaseDeviceLeases } from './device-lease-client.mjs'
 import { assertManagedDirectory } from './direct-workspace.mjs'
 import { rm } from 'node:fs/promises'
 import { assertWorkspaceRootDeletable } from './workspace-agents.mjs'
 
-export function archiveWorkspace(store, id) {
+export async function archiveWorkspace(store, id) {
   const workspace = store.getWorkspace(id)
   if (workspace.archivedAt) {
     return workspace
   }
-  return store.decorate(store.store.archiveWorkspace(id))
+  const archived = store.store.archiveWorkspace(id)
+  await releaseDeviceLeases(store.deviceLease, { workspaceId: id })
+  return store.decorate(archived)
 }
 
 export function restoreWorkspace(store, id) {
@@ -147,5 +150,6 @@ export async function deleteWorkspace(store, id, input) {
     await rm(workspace.workspacePath, { recursive: true, force: false })
   }
   store.store.deleteWorkspace(id)
+  await releaseDeviceLeases(store.deviceLease, { workspaceId: id })
   return { id, deleted: true }
 }

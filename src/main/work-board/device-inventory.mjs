@@ -155,7 +155,7 @@ export async function scanDevices() {
   }
 }
 
-export function aggregateDevices(rows, config, locks, leases) {
+export function aggregateDevices(rows, config, preferences, leases, pool) {
   const byKey = new Map()
   function add(row) {
     const key = `${row.kind}:${row.id}`
@@ -166,14 +166,11 @@ export function aggregateDevices(rows, config, locks, leases) {
     byKey.set(key, { ...previous, ...row, key })
   }
   rows.forEach(add)
-  const usbBindings = { ...config.usbDeviceBindings, ...config.blackSharkDevices }
+  const physical = pool.android.physical
+  const usbBindings = { ...physical, ...config.usbDeviceBindings }
   for (const lease of leases) {
-    const kind = lease.platform === 'ios' ? 'ios' : lease.device === lease.selector ? 'avd' : 'usb'
-    if (
-      ![...byKey.values()].some(
-        (d) => d.platform === lease.platform && [d.id, d.name].includes(lease.selector)
-      )
-    ) {
+    const kind = { usb: 'usb', emulator: 'avd', simulator: 'ios' }[lease.kind]
+    if (!byKey.has(`${kind}:${lease.selector}`)) {
       add({
         kind,
         platform: lease.platform,
@@ -184,19 +181,28 @@ export function aggregateDevices(rows, config, locks, leases) {
       })
     }
   }
-  for (const [platform, names] of Object.entries(config.simulators)) {
-    for (const name of names) {
+  for (const [name, serial] of Object.entries(physical)) {
+    if (!byKey.has(`usb:${serial}`)) {
+      add({ platform: 'android', kind: 'usb', id: serial, name, online: false })
+    }
+  }
+  for (const platform of ['android', 'ios']) {
+    const automatic = platform === 'android' ? pool.android.emulators : pool.ios.simulators
+    const registered = config.simulators[platform] ?? []
+    for (const name of new Set([...registered, ...automatic])) {
       const serial =
         platform === 'android' &&
-        (usbBindings[name] ?? (name.startsWith('USB-') ? name.slice(4) : undefined))
+        registered.includes(name) &&
+        (Object.hasOwn(usbBindings, name)
+          ? usbBindings[name]
+          : name.startsWith('USB-') && name.slice(4))
       if (serial && !byKey.has(`usb:${serial}`)) {
         add({ platform, kind: 'usb', id: serial, name, online: false })
-      } else if (
-        !serial &&
+      }
+      if (
+        (!serial || automatic.includes(name)) &&
         ![...byKey.values()].some(
-          (d) =>
-            d.platform === platform &&
-            (d.id === name || d.name === name || (d.kind === 'usb' && `USB-${d.id}` === name))
+          (d) => d.platform === platform && d.kind !== 'usb' && (d.id === name || d.name === name)
         )
       ) {
         add({
@@ -215,24 +221,25 @@ export function aggregateDevices(rows, config, locks, leases) {
     const uniqueName =
       rows.filter((r) => r.platform === d.platform && r.name === d.name && r.id !== d.id).length ===
       0
+    const poolAlias =
+      d.kind === 'usb' && Object.entries(physical).find(([, serial]) => serial === d.id)?.[0]
     const binding =
       d.kind === 'usb'
-        ? (Object.entries(usbBindings).find(([, s]) => s === d.id)?.[0] ?? `USB-${d.id}`)
+        ? (names.find((name) => usbBindings[name] === d.id || name === `USB-${d.id}`) ??
+          poolAlias ??
+          `USB-${d.id}`)
         : names.includes(d.id) || !uniqueName || !names.includes(d.name)
           ? d.id
           : d.name
-    const matches = (id) => [binding, d.id, ...(uniqueName ? [d.name] : [])].includes(id)
+    const matches = (id) =>
+      [
+        binding,
+        d.id,
+        ...(d.kind === 'usb' ? [poolAlias, `USB-${d.id}`] : uniqueName ? [d.name] : [])
+      ].includes(id)
     return {
       ...d,
-      name:
-        d.kind === 'usb'
-          ? (Object.entries(config.blackSharkDevices ?? {}).find(
-              ([, serial]) => serial === d.id
-            )?.[0] ??
-            d.model ??
-            d.name ??
-            d.id)
-          : d.name,
+      name: d.kind === 'usb' ? (poolAlias ?? d.model ?? d.name ?? d.id) : d.name,
       binding,
       registered: names.includes(binding),
       alias:
@@ -242,12 +249,19 @@ export function aggregateDevices(rows, config, locks, leases) {
       hue: config.simulatorColors?.[d.platform]?.[binding],
       pool:
         d.kind === 'usb'
-          ? !!config.blackSharkDevices?.[binding]
-          : (config.simulatorPool?.[d.platform]?.includes(binding) ?? false),
-      works: locks.filter((l) => l.platform === d.platform && matches(l.simulator_id)),
+          ? !!poolAlias
+          : (d.kind === 'avd' ? pool.android.emulators : pool.ios.simulators).some(
+              (id) => id === d.id || id === d.name
+            ),
+      works: preferences
+        .filter((w) => matches(w[`${d.platform}_simulator`]))
+        .map(({ identifier, title }) => ({ identifier, title })),
       lease:
         leases.find(
-          (l) => l.platform === d.platform && (matches(l.device) || l.selector === d.id)
+          (l) =>
+            l.platform === d.platform &&
+            l.selector === d.id &&
+            (l.kind === 'usb') === (d.kind === 'usb')
         ) ?? null
     }
   })

@@ -184,6 +184,9 @@ export const WorkCleanupPreview = lazyZodSchema(() =>
 export const WorkCleanupExecute = lazyZodSchema(() =>
   z.object({ previewId: id, forceWorkspaceIds: z.array(id) })
 )
+export const WorkSimulatorStatus = lazyZodSchema(() =>
+  z.object({ id: id.optional(), platform: z.enum(['android', 'ios']).optional() })
+)
 export const WorkSimulator = lazyZodSchema(() =>
   WorkId.extend({
     platform: z.enum(['android', 'ios']),
@@ -271,7 +274,9 @@ export const WorkDeviceClipboard = lazyZodSchema(() =>
       .optional()
   })
 )
-export const WorkDeviceRelease = lazyZodSchema(() => WorkDeviceTarget.extend({ leaseId: id }))
+export const WorkDeviceRelease = lazyZodSchema(() =>
+  WorkDeviceTarget.extend({ leaseId: id.optional() })
+)
 export const WorkDeviceConfig = lazyZodSchema(() =>
   WorkDeviceTarget.extend({
     patch: z

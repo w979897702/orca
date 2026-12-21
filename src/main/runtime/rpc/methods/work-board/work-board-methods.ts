@@ -23,6 +23,7 @@ import {
   WorkStageSet,
   WorkAutoPilotSet,
   WorkSimulator,
+  WorkSimulatorStatus,
   WorkTodoDraft,
   WorkTodo,
   WorkUpdate,
@@ -285,8 +286,7 @@ export const WORK_BOARD_METHODS = [
     name: 'workBoard.simulator.status',
     permission: 'workspace',
     share: 'not-shared',
-    params: WorkSimulator,
-    handler: async (p, c) =>
-      workBoardCall(c, 'simulator', 'status', p, c.orchestrationCaller?.orcaSessionId)
+    params: WorkSimulatorStatus,
+    handler: async (p, c) => workBoardCall(c, 'simulator', 'status', p)
   })
 ]

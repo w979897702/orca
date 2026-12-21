@@ -35,7 +35,7 @@ export function readLocalConfig(filename) {
   }
 }
 
-function normalizeLocalConfig(value) {
+export function normalizeLocalConfig(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error('顶层必须为对象')
   }
@@ -97,47 +97,6 @@ function normalizeLocalConfig(value) {
     }
     simulatorColors[platform] = colors
   }
-  const simulatorPool = {}
-  for (const platform of ['android', 'ios']) {
-    const ids = value.simulatorPool?.[platform] ?? []
-    if (
-      !Array.isArray(ids) ||
-      ids.some((id) => !simulators[platform].includes(id) || id === 'test-me') ||
-      new Set(ids).size !== ids.length
-    ) {
-      throw new Error('simulatorPool 必须使用本平台已登记的专用模拟器')
-    }
-    simulatorPool[platform] = ids
-  }
-  const blackSharkDevices = value.blackSharkDevices === undefined ? {} : value.blackSharkDevices
-  if (
-    !blackSharkDevices ||
-    typeof blackSharkDevices !== 'object' ||
-    Array.isArray(blackSharkDevices)
-  ) {
-    throw new Error('blackSharkDevices 必须为设备名到 USB adb serial 的对象')
-  }
-  const serials = new Set()
-  for (const [device, serial] of Object.entries(blackSharkDevices)) {
-    if (!simulators.android.includes(device)) {
-      throw new Error(`blackSharkDevices 设备未登记在 simulators.android：${device}`)
-    }
-    if (device === 'test-me' || simulatorPool.android.includes(device)) {
-      throw new Error(`blackSharkDevices 设备不能使用 test-me 或专用 AVD 名称：${device}`)
-    }
-    if (
-      typeof serial !== 'string' ||
-      !/^[A-Za-z0-9_.-]+$/.test(serial) ||
-      serial.startsWith('emulator-') ||
-      simulators.android.includes(serial)
-    ) {
-      throw new Error(`blackSharkDevices 中 ${device} 的 USB adb serial 无效`)
-    }
-    if (serials.has(serial)) {
-      throw new Error(`blackSharkDevices 的 USB adb serial 重复：${serial}`)
-    }
-    serials.add(serial)
-  }
   const extra = {}
   if (value.usbDeviceBindings !== undefined) {
     const bindings = value.usbDeviceBindings
@@ -183,8 +142,9 @@ function normalizeLocalConfig(value) {
     }),
     simulators,
     simulatorColors,
-    simulatorPool,
-    blackSharkDevices,
+    // 旧字段仅供 device-lease 首次迁移，保留原值。
+    ...(value.simulatorPool !== undefined && { simulatorPool: value.simulatorPool }),
+    ...(value.blackSharkDevices !== undefined && { blackSharkDevices: value.blackSharkDevices }),
     ...(value.roleRouting !== undefined && { roleRouting: resolveRoleRouting(value.roleRouting) })
   }
 }
@@ -192,21 +152,6 @@ function normalizeLocalConfig(value) {
 export function saveSimulatorSettings(filename, { simulators, simulatorColors }) {
   const current = JSON.parse(readFileSync(filename, 'utf8'))
   const next = { ...current, simulators, simulatorColors }
-  if (current.simulatorPool) {
-    next.simulatorPool = Object.fromEntries(
-      Object.entries(current.simulatorPool).map(([platform, devices]) => [
-        platform,
-        devices.filter((name) => simulators[platform].includes(name))
-      ])
-    )
-  }
-  if (current.blackSharkDevices) {
-    next.blackSharkDevices = Object.fromEntries(
-      Object.entries(current.blackSharkDevices).filter(([name]) =>
-        simulators.android.includes(name)
-      )
-    )
-  }
   const config = normalizeLocalConfig(next)
   writeAtomically(filename, `${JSON.stringify(next, null, 2)}\n`, 0o600)
   return config
@@ -244,36 +189,20 @@ export function saveDeviceConfig(filename, device, patch) {
   }
   if (
     kind === 'usb' &&
-    cfg.blackSharkDevices[binding] === id &&
     binding !== `USB-${id}` &&
-    (patch.pool === false || patch.registered === false)
+    (device.registered || patch.registered || patch.hue !== undefined)
   ) {
     cfg.usbDeviceBindings = { ...cfg.usbDeviceBindings, [binding]: id }
   }
   if (patch.registered === false) {
     cfg.simulators[platform] = setMember(cfg.simulators[platform], binding, false)
     delete cfg.simulatorColors[platform][binding]
-    cfg.simulatorPool[platform] = setMember(cfg.simulatorPool[platform], binding, false)
-    if (kind === 'usb') {
-      delete cfg.blackSharkDevices[binding]
-    }
   } else {
-    if (patch.registered || patch.pool || patch.hue !== undefined) {
+    if (patch.registered || patch.hue !== undefined) {
       cfg.simulators[platform] = setMember(cfg.simulators[platform], binding, true)
     }
     if (patch.hue !== undefined) {
       cfg.simulatorColors[platform][binding] = patch.hue
-    }
-    if (patch.pool !== undefined) {
-      if (kind === 'usb') {
-        if (patch.pool) {
-          cfg.blackSharkDevices[binding] = id
-        } else {
-          delete cfg.blackSharkDevices[binding]
-        }
-      } else {
-        cfg.simulatorPool[platform] = setMember(cfg.simulatorPool[platform], binding, patch.pool)
-      }
     }
   }
   const next = { ...raw, ...cfg }

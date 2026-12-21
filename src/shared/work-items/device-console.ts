@@ -18,7 +18,20 @@ export type ConsoleDevice = {
   disableVulkan: boolean
   hue?: number
   works: { identifier: string; title: string }[]
-  lease: { owner: string; workId: string; leaseId: string; createdAt: string } | null
+  lease: {
+    owner: string
+    workId?: string | null
+    leaseId: string
+    createdAt: string
+    source?: 'orca-work' | 'orca-session' | 'botmux' | 'device-manager' | 'cli'
+    workspaceId?: string | null
+    label?: string | null
+    ownerPid?: number | null
+    expiresAt?: string
+    renewedAt?: string
+    kind?: 'usb' | 'emulator' | 'simulator'
+    runtimeSerial?: string | null
+  } | null
 }
 export type DeviceIdentity = {
   uid: string | null

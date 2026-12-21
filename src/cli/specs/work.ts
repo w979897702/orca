@@ -191,9 +191,9 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['work', 'simulator', 'status'],
-    summary: '查看模拟器租约',
+    summary: '查看全局或指定 Work 的设备租约',
     usage:
-      'orca work simulator status <id-or-identifier> [--platform <android|ios>] [--include-coordinator] [--json]',
+      'orca work simulator status [<id-or-identifier>] [--platform <android|ios>] [--include-coordinator] [--json]',
     allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'platform', 'include-coordinator'],
     positionalArgs: ['id'],
     booleanFlags: ['include-coordinator']

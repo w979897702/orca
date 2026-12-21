@@ -204,9 +204,6 @@ function migrateLegacyWorkspaces(store) {
         INSERT INTO workspace_resources (id, workspace_id, name, url, sort_order, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `)
-    const insertLock = store.db.prepare(`
-        INSERT INTO simulator_locks (platform, simulator_id, workspace_id, created_at) VALUES (?, ?, ?, ?)
-      `)
     for (const [sortOrder, requirement] of ordered.entries()) {
       const repositories = linksByWorkspace.get(requirement.id) || []
       const androidSimulator =
@@ -216,7 +213,7 @@ function migrateLegacyWorkspaces(store) {
       const repositoryPending = repositories.some((item) =>
         ['pending', 'creating'].includes(item.status)
       )
-      let status = requirement.archived_at
+      const status = requirement.archived_at
         ? 'archived'
         : repositoryFailed
           ? 'error'
@@ -265,30 +262,6 @@ function migrateLegacyWorkspaces(store) {
           timestamp
         )
       )
-      if (!requirement.archived_at) {
-        const conflicts = []
-        for (const [platform, simulator] of [
-          ['android', androidSimulator],
-          ['ios', iosSimulator]
-        ]) {
-          if (!simulator) {
-            continue
-          }
-          try {
-            insertLock.run(platform, simulator, requirement.id, timestamp)
-          } catch {
-            conflicts.push(
-              `${platform === 'android' ? 'Android' : 'iOS'} 模拟器 ${simulator} 已由更高优先级 Workspace 锁定`
-            )
-          }
-        }
-        if (conflicts.length) {
-          status = 'error'
-          store.db
-            .prepare("UPDATE workspaces SET status = 'error', simulator_error = ? WHERE id = ?")
-            .run(conflicts.join('；'), requirement.id)
-        }
-      }
     }
     store.db.exec('COMMIT')
   } catch (error) {

@@ -14,9 +14,11 @@ import {
   Network
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { useNow } from '@/lib/window-activity/use-now'
 import { useIntlLocale } from '@/i18n/use-translate'
 import type { ConsoleDevice, DeviceIdentity } from '../../../../shared/work-items/device-console'
 import { trackBoardUsage, boardRpc } from './work-board-rpc'
@@ -26,6 +28,7 @@ import {
   DeviceControls,
   ReleaseAction,
   deviceTarget,
+  leaseSource,
   useDeviceText
 } from './work-board-device-actions'
 
@@ -72,9 +75,28 @@ function CopyValue({ text, label }: { text?: string; label?: string }) {
     </Button>
   )
 }
+function LeaseExpiry({ expiresAt }: { expiresAt: string }) {
+  const locale = useIntlLocale()
+  const text = useDeviceText()
+  const now = useNow(15000)
+  const minutes = Math.ceil((Date.parse(expiresAt) - now) / 60000)
+  const format = new Intl.RelativeTimeFormat(locale, { style: 'short' })
+  return (
+    <p>
+      <span className="text-muted-foreground">{text('expires')} · </span>
+      {new Date(expiresAt).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'medium' })}
+      {minutes > 0 && ` · ${format.format(minutes, 'minute')}`}
+    </p>
+  )
+}
+
 export function DeviceDetails({ d, refresh }: { d: ConsoleDevice; refresh: () => Promise<void> }) {
   const deviceText = useDeviceText()
   const locale = useIntlLocale()
+  const lease = d.lease
+  const holder = lease && (lease.workId || lease.label || lease.owner)
+  const date = (value: string) =>
+    new Date(value).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'medium' })
   const [identity, setIdentity] = useState<DeviceIdentity | null>(null)
   const [failed, setFailed] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -209,31 +231,48 @@ export function DeviceDetails({ d, refresh }: { d: ConsoleDevice; refresh: () =>
         </div>
       </div>
       <Section name={deviceText('ownership')}>
-        <div className="space-y-1 text-xs">
-          {d.works.length ? (
-            d.works.map((w) => (
-              <p key={w.identifier}>
-                {w.identifier} · {w.title}
-              </p>
-            ))
-          ) : (
-            <p className="text-muted-foreground">
-              {deviceText('unbound')}
-              {!d.lease && ` · ${deviceText('idle')}`}
-            </p>
-          )}
-          {d.lease && (
-            <div className="space-y-1 break-all text-muted-foreground">
-              <p>
-                {d.lease.workId} · {d.lease.owner}
-              </p>
-              <p>
-                {d.lease.leaseId} · {new Date(d.lease.createdAt).toLocaleString(locale)}
-              </p>
+        {lease ? (
+          <div className="space-y-1 text-xs">
+            <div className="flex items-center gap-2">
+              <Badge variant="warning">{leaseSource(lease, deviceText)}</Badge>
+              <span className="flex-1 break-all font-medium">
+                {holder === lease.owner ? deviceText('leased') : holder}
+              </span>
               <ReleaseAction d={d} refresh={refresh} />
             </div>
-          )}
-        </div>
+            <p className="break-all">
+              <span className="text-muted-foreground">{deviceText('owner')} · </span>
+              {lease.owner}
+              {lease.ownerPid != null && ` · ${deviceText('pid')} ${lease.ownerPid}`}
+            </p>
+            {lease.expiresAt && <LeaseExpiry expiresAt={lease.expiresAt} />}
+            <div className="flex flex-wrap gap-x-3 text-2xs text-muted-foreground">
+              <span>
+                {deviceText('created')} · {date(lease.createdAt)}
+              </span>
+              {lease.renewedAt && (
+                <span>
+                  {deviceText('renewed')} · {date(lease.renewedAt)}
+                </span>
+              )}
+            </div>
+            <p className="break-all font-mono text-2xs text-muted-foreground">
+              {deviceText('leaseId')} · {lease.leaseId}
+            </p>
+          </div>
+        ) : (
+          <p className="text-xs">{deviceText('idle')}</p>
+        )}
+        {d.works.length > 0 && (
+          <div className="space-y-1 border-t border-border/60 pt-2 text-xs">
+            <p className="text-muted-foreground">{deviceText('preferred')}</p>
+            {d.works.map((w) => (
+              <p className="break-words" key={w.identifier}>
+                {w.identifier} · {w.title}
+              </p>
+            ))}
+          </div>
+        )}
       </Section>
       <Section
         name={deviceText('identity')}

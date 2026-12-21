@@ -33,7 +33,8 @@ import { WorkspaceService } from './workspace-service.mjs'
 import { WorkspaceGitStatus } from './workspace-git-status.mjs'
 import { WorkItemCleanupService } from './work-item-cleanup-service.mjs'
 import { projectWorkItems } from './work-item-display.mjs'
-import { simulatorCandidates, unlockAndroidPhysicalDevice } from './simulator-pool.mjs'
+import { releaseDeviceLeases } from './device-lease-client.mjs'
+import { workSimulator } from './work-simulator.mjs'
 
 function sessionKey(session) {
   return `orca:${session.kind}:${session.sessionId}`
@@ -66,6 +67,7 @@ export async function openWorkBoard(
     syncItem: (item, stage) => environments.syncItem(item, stage)
   })
   const workspaces = new WorkspaceService({ store, config })
+  const { deviceLease } = workspaces
   const environments = new WorkItemWorkspaceService({ workItems, workspaces })
   const git = new WorkspaceGitStatus(workspaces)
   const cleanup = new WorkItemCleanupService({
@@ -355,7 +357,7 @@ export async function openWorkBoard(
       environments,
       invalidate: reader.invalidate
     }),
-    devices: deviceConsole(store, config, host.focusSimulatorWindow),
+    devices: deviceConsole(store, config, host.focusSimulatorWindow, deviceLease),
     ...workBoardReviewActions({ workItems, store, calendar, prefs }),
     createDirectWork,
     importDirectWorks({ items: entries, status }, actor) {
@@ -539,39 +541,25 @@ export async function openWorkBoard(
         return { key, session }
       })
     },
-    async simulator(action, input, owner) {
-      if (!owner) {
-        throw new Error('需要调用会话身份')
-      }
-      const { item } = workItems.getItem(input.id)
-      if (action === 'status') {
-        return { leases: store.simulatorLeases(item.identifier, input.platform) }
-      }
-      if (action === 'release') {
-        return store.releaseSimulator(item.identifier, owner, input.platform, input.leaseId)
-      }
-      if (action === 'reclaim') {
+    simulator: workSimulator({
+      store,
+      items,
+      workItems,
+      workspaces,
+      async isCoordinator(item, owner) {
         const rows = await localRows(host)
         const workspace = item.workspaceId && store.getWorkspace(item.workspaceId)
         const row =
           workspace && coordinatorRow(rows.filter((row) => row.path === workspace.workspacePath))
-        const { session } = await readCoordinator(item, row, rows, { includeTitle: false })
+        const { session } = await readCoordinator(workItems.getItem(item.id).item, row, rows, {
+          includeTitle: false
+        })
         const terminal = session?.kind === 'terminal' && agentFor(rows, session)
-        const coordinatorCaller =
-          session?.kind === 'chat' ? session.sessionId === owner : terminal?.orcaSessionId === owner
-        return store.reclaimSimulator(item.identifier, coordinatorCaller, input)
+        return session?.kind === 'chat'
+          ? session.sessionId === owner
+          : terminal?.orcaSessionId === owner
       }
-      const result = store.acquireSimulator(
-        item,
-        owner,
-        input.platform,
-        await simulatorCandidates(input.platform, config)
-      )
-      if (input.platform === 'android' && result.status === 'acquired' && result.selector) {
-        await unlockAndroidPhysicalDevice(result.selector, config)
-      }
-      return result
-    },
+    }),
     async linkSession(id, input) {
       const { item } = workItems.getItem(id)
       const row =
@@ -587,12 +575,17 @@ export async function openWorkBoard(
         workItems.deleteItem(id, input)
       )
       environments.removeItem(item)
+      await releaseDeviceLeases(deviceLease, { workId: item.identifier })
       return result
     },
-    deleteItem(id, input) {
+    async deleteItem(id, input) {
       const { item } = workItems.getItem(id)
       const result = workItems.deleteItem(id, input)
       environments.removeItem(item)
+      await Promise.all([
+        releaseDeviceLeases(deviceLease, { workId: item.identifier }),
+        item.workspaceId && releaseDeviceLeases(deviceLease, { workspaceId: item.workspaceId })
+      ])
       return result
     },
     undoDelete(id) {

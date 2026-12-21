@@ -273,12 +273,6 @@ export class ControlCenterStore {
           timestamp,
           timestamp
         )
-      this.#replaceSimulatorLocks(
-        workspace.id,
-        workspace.androidSimulator,
-        workspace.iosSimulator,
-        timestamp
-      )
       const insertRepository = this.db.prepare(`
         INSERT INTO workspace_repositories (workspace_id, repository_id, base_branch, worktree_path, branch_name, base_commit, status, error, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, NULL, 'pending', NULL, ?, ?)
@@ -308,7 +302,6 @@ export class ControlCenterStore {
     }
     const timestamp = now()
     this.transaction(() => {
-      this.#replaceSimulatorLocks(id, changes.androidSimulator, changes.iosSimulator, timestamp)
       this.db
         .prepare(
           `UPDATE workspaces SET name = ?, android_simulator = ?, ios_simulator = ?, simulator_error = NULL, updated_at = ? WHERE id = ?`
@@ -359,136 +352,13 @@ export class ControlCenterStore {
     )
   }
 
-  simulatorLeases(workId, platform) {
-    return this.db
-      .prepare(
-        'SELECT device, selector, owner, lease_id AS leaseId, created_at AS createdAt FROM simulator_leases WHERE work_id=? AND platform=?'
-      )
-      .all(workId, platform)
-  }
-
-  acquireSimulator(item, owner, platform, candidates) {
-    return this.transaction(() => {
-      const workspace = this.getWorkspace(item.workspaceId)
-      if (
-        !workspace ||
-        workspace.archivedAt ||
-        item.workspaceBinding !== 'exclusive' ||
-        ['done', 'canceled'].includes(item.status)
-      ) {
-        throw new Error('需要未结束 Work 的专属环境')
-      }
-      const existing = this.simulatorLeases(item.identifier, platform).find(
-        (row) => row.owner === owner
-      )
-      if (existing) {
-        return { status: 'acquired', ...existing }
-      }
-      const bound = workspace[`${platform}Simulator`]
-      for (const { device, selector } of candidates) {
-        if (bound && bound !== device && bound !== selector) {
-          continue
-        }
-        if (
-          this.db
-            .prepare(
-              'SELECT 1 FROM simulator_locks WHERE platform=? AND simulator_id IN (?,?) AND workspace_id<>?'
-            )
-            .get(platform, device, selector, workspace.id)
-        ) {
-          continue
-        }
-        if (
-          this.db
-            .prepare('SELECT 1 FROM simulator_leases WHERE platform=? AND selector=?')
-            .get(platform, selector)
-        ) {
-          continue
-        }
-        const leaseId = randomUUID()
-        this.db
-          .prepare('INSERT INTO simulator_leases VALUES (?,?,?,?,?,?,?,?)')
-          .run(platform, device, selector, workspace.id, item.identifier, owner, leaseId, now())
-        return { status: 'acquired', device, selector, leaseId, owner }
-      }
-      return { status: 'waiting', reason: '暂无可领取的专用模拟器' }
-    })
-  }
-
-  releaseSimulator(workId, owner, platform, leaseId) {
-    const result = this.db
-      .prepare(
-        'DELETE FROM simulator_leases WHERE work_id=? AND owner=? AND platform=? AND lease_id=?'
-      )
-      .run(workId, owner, platform, leaseId)
-    if (!result.changes) {
-      throw new Error('占用记录与当前会话或领取凭据不匹配')
-    }
-    return { status: 'released' }
-  }
-
-  reclaimSimulator(
-    workId,
-    coordinatorCaller,
-    { platform, leaseId, owner, selector, ownerStopped }
-  ) {
-    if (ownerStopped !== true) {
-      throw new Error('主控须先核实原执行会话已停止')
-    }
-    if (![owner, selector, leaseId].every((value) => typeof value === 'string' && value.length)) {
-      throw new Error('需要原会话、设备标识和租约凭据')
-    }
-    if (coordinatorCaller !== true) {
-      throw new Error('当前 Work 的主控绑定或目标租约不匹配，请重新核对')
-    }
-    const result = this.db
-      .prepare(`DELETE FROM simulator_leases
-      WHERE work_id = ? AND owner = ? AND platform = ? AND selector = ? AND lease_id = ?`)
-      .run(workId, owner, platform, selector, leaseId)
-    if (!result.changes) {
-      throw new Error('当前 Work 的主控绑定或目标租约不匹配，请重新核对')
-    }
-    return { status: 'released' }
-  }
-
-  #replaceSimulatorLocks(workspaceId, androidSimulator, iosSimulator, timestamp) {
-    for (const [platform, simulator] of [
-      ['android', androidSimulator],
-      ['ios', iosSimulator]
-    ]) {
-      if (!simulator) {
-        continue
-      }
-      if (
-        this.db
-          .prepare(
-            'SELECT 1 FROM simulator_leases WHERE platform=? AND (device=? OR selector=?) AND workspace_id<>?'
-          )
-          .get(platform, simulator, simulator, workspaceId)
-      ) {
-        throw new Error('设备正在其他 Workspace 的会话中使用')
-      }
-      const conflict = this.db
-        .prepare(
-          'SELECT workspace_id FROM simulator_locks WHERE platform = ? AND simulator_id = ? AND workspace_id <> ?'
-        )
-        .get(platform, simulator, workspaceId)
-      if (conflict) {
-        throw new Error(
-          `${platform === 'android' ? 'Android' : 'iOS'} 模拟器已被其他 Workspace 锁定`
-        )
-      }
-    }
-    this.db.prepare('DELETE FROM simulator_locks WHERE workspace_id = ?').run(workspaceId)
-    const insert = this.db.prepare(
-      'INSERT INTO simulator_locks (platform, simulator_id, workspace_id, created_at) VALUES (?, ?, ?, ?)'
+  simulatorPreference(workspace, platform) {
+    return (
+      workspace[`${platform}Simulator`] ||
+      this.db
+        .prepare('SELECT simulator_id FROM simulator_locks WHERE workspace_id = ? AND platform = ?')
+        .get(workspace.id, platform)?.simulator_id
     )
-    if (androidSimulator) {
-      insert.run('android', androidSimulator, workspaceId, timestamp)
-    }
-    if (iosSimulator) {
-      insert.run('ios', iosSimulator, workspaceId, timestamp)
-    }
   }
 
   setWorkspaceRepositoryBase(workspaceId, repositoryId, baseBranch) {
@@ -589,7 +459,6 @@ export class ControlCenterStore {
           )
           .get().value
       )
-      this.db.prepare('DELETE FROM simulator_locks WHERE workspace_id = ?').run(id)
       this.db
         .prepare(
           "UPDATE workspaces SET status = 'archived', archived_at = ?, sort_order = ?, updated_at = ? WHERE id = ?"
@@ -613,7 +482,6 @@ export class ControlCenterStore {
           )
           .get().value
       )
-      this.#replaceSimulatorLocks(id, workspace.androidSimulator, workspace.iosSimulator, timestamp)
       this.db
         .prepare(
           'UPDATE workspaces SET archived_at = NULL, sort_order = ?, simulator_error = NULL, updated_at = ? WHERE id = ?'

@@ -16,7 +16,12 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
 import { withBoardActionCleanup } from './work-board-actions'
 import { DeviceDetails } from './WorkBoardDeviceDetails'
 import { WorkBoardDeviceRegistration } from './WorkBoardSimulatorSettingsDialog'
-import { useDeviceText, useDeviceInventory, deviceTarget } from './work-board-device-actions'
+import {
+  useDeviceText,
+  useDeviceInventory,
+  deviceTarget,
+  deviceSummary
+} from './work-board-device-actions'
 
 export function useWorkBoardDeviceConsole(
   {
@@ -27,15 +32,13 @@ export function useWorkBoardDeviceConsole(
   refreshBoard: () => Promise<void>,
   settings?: BoardData['settings']
 ) {
-  const inventory = useDeviceInventory(active)
+  const inventory = useDeviceInventory(active, visible)
   const [consoleSettings, setConsoleSettings] = useState<BoardData['settings']>()
-  const refreshInventory = inventory.refresh
   useEffect(() => {
     if (!visible) {
       return
     }
     let live = true
-    void refreshInventory()
     if (active) {
       return
     }
@@ -54,7 +57,7 @@ export function useWorkBoardDeviceConsole(
     return () => {
       live = false
     }
-  }, [active, visible, refreshInventory])
+  }, [active, visible])
   return {
     onlineCount: inventory.devices.filter((d) => d.online).length,
     open: () => setVisible(true),
@@ -329,17 +332,20 @@ export function WorkBoardDeviceConsoleDialog({
                                 {d.alias || d.name}
                               </strong>
                               <span className="truncate text-xs text-muted-foreground">
-                                {[d.platform === 'ios' ? 'iOS' : 'Android', d.model, d.version]
-                                  .filter(Boolean)
-                                  .join(' · ')}
+                                {deviceSummary(d, deviceText)}
                               </span>
                               <span className="flex flex-wrap gap-1 empty:hidden">
-                                {d.works.map((w) => (
+                                {d.lease && (
+                                  <Badge variant="warning" className="max-w-full">
+                                    <span className="truncate">{deviceText('leased')}</span>
+                                  </Badge>
+                                )}
+                                {d.works.slice(0, 1).map((w) => (
                                   <Badge variant="secondary" key={w.identifier}>
                                     {w.identifier}
+                                    {d.works.length > 1 && ` +${d.works.length - 1}`}
                                   </Badge>
                                 ))}
-                                {d.lease && <Badge variant="warning">{deviceText('leased')}</Badge>}
                               </span>
                             </span>
                             {isMacUserAgent() && shortcut <= 9 && (

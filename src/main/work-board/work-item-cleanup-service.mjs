@@ -160,7 +160,7 @@ export class WorkItemCleanupService {
       const context = () => this.#context(id, expected, { requireDone: false })
       const inspections = await this.#inspect(workspace)
       context()
-      this.workspaces.archiveWorkspace(workspace.id)
+      await this.workspaces.archiveWorkspace(workspace.id)
       started = true
       for (const { repository } of inspections) {
         context()
@@ -505,7 +505,7 @@ export class WorkItemCleanupService {
         }
         this.#context(entry.workItemId, entry)
         // 所有目标检查通过后才归档；未勾选脏环境或过期状态不会产生归档副作用。
-        this.workspaces.archiveWorkspace(workspace.id)
+        await this.workspaces.archiveWorkspace(workspace.id)
         started = true
         for (const { repository } of inspections) {
           this.#context(entry.workItemId, entry)

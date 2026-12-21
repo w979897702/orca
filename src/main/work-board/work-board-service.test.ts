@@ -1,4 +1,10 @@
-import { tempRoot, boardOptions, coordinatorBoard, directBoard } from './work-board-service.fixture'
+import {
+  tempRoot,
+  boardOptions,
+  coordinatorBoard,
+  directBoard,
+  seedSimulatorLease
+} from './work-board-service.fixture'
 import { mkdir, rm, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -294,7 +300,7 @@ it('工作项支持修改、删除和撤销，并发打开主控只准备一个�
       title: '主控验收',
       ifVersion: item.version
     })
-    board.deleteItem(item.id, { ifVersion: changed.version })
+    await board.deleteItem(item.id, { ifVersion: changed.version })
     expect((await board.list()).items).toHaveLength(0)
     board.undoDelete(item.id)
     const [first, second] = await Promise.all([
@@ -400,9 +406,7 @@ it('迁移旧主控，工作区改绑后看板、详情和租约回收立即认�
     }
     const bound = board.environments.getContext(item.id).item
     expect(bound.orcaCoordinator).toBe(first.key)
-    const lease = board.store.acquireSimulator(bound, 'worker', 'ios', [
-      { device: '测试设备', selector: 'device' }
-    ])
+    const lease = seedSimulatorLease(board, bound.identifier)
     const reclaim = {
       id: item.id,
       owner: 'worker',
@@ -420,6 +424,7 @@ it('迁移旧主控，工作区改绑后看板、详情和租约回收立即认�
     await expect(board.simulator('reclaim', reclaim, 'new-owner')).resolves.toEqual({
       status: 'released'
     })
+    expect((await board.simulator('status', { id: item.id })).leases).toEqual([])
     await expect(board.openCoordinator(item.id, first.key, launch)).rejects.toThrow(
       '主控已被其他窗口选定，请刷新看板'
     )
@@ -458,9 +463,7 @@ it('清空主对话后保留候选会话，可选另一个主控或新建 Gemini
       expect(projected.waiting).toBe(false)
     }
     const bound = board.environments.getContext(item.id).item
-    const lease = board.store.acquireSimulator(bound, 'worker', 'ios', [
-      { device: '测试设备', selector: 'device' }
-    ])
+    const lease = seedSimulatorLease(board, bound.identifier)
     await expect(
       board.simulator(
         'reclaim',
@@ -791,7 +794,7 @@ it('原目录导入沿用 Git 会话与名称，编辑、清理和删除均保�
     await expect(board.deleteWithCleanup(item.id, { ifVersion: done.version })).rejects.toThrow(
       '原目录直连'
     )
-    board.deleteItem(item.id, { ifVersion: done.version })
+    await board.deleteItem(item.id, { ifVersion: done.version })
     const next = board.createDirectWork({ title: '再次绑定', directDirectory: directory })
     expect(next.workspaceId).toBe(item.workspaceId)
     expect(() => board.undoDelete(item.id)).toThrow('已绑定其他 Work')

@@ -41,7 +41,7 @@ it('主机重开后保留固定顺序，过滤重复、无效及已删除工作�
     })
     expect((await reopened.list()).mobilePinnedCollapsed).toBe(true)
     reopened.setMobilePinnedCollapsed(false)
-    reopened.deleteItem(second.id, { ifVersion: second.version })
+    await reopened.deleteItem(second.id, { ifVersion: second.version })
     expect((await reopened.list()).pinnedWorkIds).toEqual([first.id])
     expect(reopened.setPinnedWorkIds([])).toEqual([])
   } finally {

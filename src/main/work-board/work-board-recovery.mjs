@@ -1,3 +1,4 @@
+import { releaseDeviceLeases } from './device-lease-client.mjs'
 import { sameWorkspaceRoot } from './work-board-worktree-id.ts'
 import { isWorkspaceDirectory } from './workspace-directory.mjs'
 import { directPath, isDirectWorkspace } from './direct-workspace.mjs'
@@ -63,7 +64,7 @@ export function workspaceRecovery({ host, items, workspaces, workItems, environm
       }
     } catch (error) {
       if (workspace.archivedAt) {
-        workspaces.archiveWorkspace(id)
+        await workspaces.archiveWorkspace(id)
       }
       throw error
     }
@@ -129,6 +130,9 @@ export function workspaceRecovery({ host, items, workspaces, workItems, environm
         operation === 'move'
           ? environments.syncItem(workItems.moveItem(key, input, actor))
           : workItems.updateItem(key, input, actor)
+      if (!historical(previous) && historical(item)) {
+        await releaseDeviceLeases(workspaces.deviceLease, { workId: item.identifier })
+      }
       if (historical(previous) && !historical(item) && item.workspaceBinding === 'exclusive') {
         const workspace = workspaces.store.getWorkspace(item.workspaceId)
         if (workspace?.archivedAt && isWorkspaceDirectory(workspace.workspacePath)) {

@@ -2,13 +2,17 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { onTestFinished } from 'vitest'
+import { onTestFinished, vi } from 'vitest'
 import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
 import type { RuntimeWorktreePsSummary } from '../../shared/worktree/catalog/runtime-worktree-contracts'
 import { openWorkBoard } from './work-board-service.mjs'
 export async function tempRoot(prefix = 'orca-board-') {
   const root = await mkdtemp(path.join(os.tmpdir(), prefix))
-  onTestFinished(() => rm(root, { recursive: true, force: true }))
+  vi.stubEnv('DEVICE_LEASE_HOME', path.join(root, 'device-lease'))
+  onTestFinished(() => {
+    vi.unstubAllEnvs()
+    return rm(root, { recursive: true, force: true })
+  })
   return root
 }
 
@@ -113,4 +117,26 @@ export async function directBoard(root: string) {
     boardOptions(root)
   )
   return { board, directory, folder, session, original, rules }
+}
+
+export function seedSimulatorLease(
+  board: Awaited<ReturnType<typeof openWorkBoard>>,
+  workId: string
+) {
+  const lease = {
+    workId,
+    owner: 'worker',
+    platform: 'ios',
+    selector: 'device',
+    leaseId: 'test-lease'
+  }
+  const leases = [lease]
+  board.workspaces.deviceLease.status = async () => ({ leases, pruned: [], warnings: [] })
+  board.workspaces.deviceLease.release = async (options: { leaseId: string; force: boolean }) => {
+    if (options.leaseId !== lease.leaseId || !options.force) {
+      throw new Error('主控没有按租约凭据强制释放')
+    }
+    return { released: leases.splice(0) }
+  }
+  return lease
 }

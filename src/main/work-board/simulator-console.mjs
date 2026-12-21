@@ -13,6 +13,7 @@ import {
 } from './device-inventory.mjs'
 import { androidClipboard, androidDebug } from './device-android.mjs'
 import { readParamiaIdentity } from './paramia-identity.mjs'
+import { configurePool } from './device-pool.mjs'
 import { saveDeviceConfig } from './local-config.mjs'
 import { androidSdkPaths, unlockAndroidPhysicalDevice } from './simulator-pool.mjs'
 
@@ -65,7 +66,7 @@ async function focusAndroid(device) {
     throw new Error('系统未能激活模拟器窗口')
   }
 }
-async function control(d, action, config) {
+async function control(d, action) {
   if (d.missing) {
     throw new Error('本机未找到已登记设备')
   }
@@ -81,7 +82,7 @@ async function control(d, action, config) {
     }
   }
   if (d.kind === 'usb' && action === 'unlock' && d.online && d.transport) {
-    return unlockAndroidPhysicalDevice(d.serial, config, d.transport)
+    return unlockAndroidPhysicalDevice(d.serial, {}, d.transport)
   }
   if (d.kind === 'avd') {
     if (action === 'start' && !d.online) {
@@ -112,22 +113,31 @@ async function control(d, action, config) {
   throw new Error('当前设备状态不支持该操作')
 }
 
-export function deviceConsole(store, config, focusWindow) {
-  async function list(windowWarning) {
-    const { rows, warnings } = await scanDevices()
+export function deviceConsole(store, config, focusWindow, deviceLease) {
+  async function inventory(windowWarning) {
+    const [{ rows, warnings }, pool, status] = await Promise.all([
+      scanDevices(),
+      deviceLease.poolGet(),
+      deviceLease.status()
+    ])
     if (windowWarning) {
       warnings.push(windowWarning)
     }
-    const locks = store.db
-      .prepare(`SELECT l.platform,l.simulator_id,w.identifier,w.title FROM simulator_locks l
-      JOIN work_items w ON w.workspace_id=l.workspace_id WHERE w.deleted_at IS NULL`)
+    const preferences = store.db
+      .prepare(`SELECT i.identifier, i.title, w.android_simulator, w.ios_simulator
+      FROM workspaces w JOIN work_items i ON i.workspace_id = w.id
+      WHERE w.archived_at IS NULL AND i.deleted_at IS NULL AND i.status NOT IN ('done','canceled')
+      AND (w.android_simulator IS NOT NULL OR w.ios_simulator IS NOT NULL)`)
       .all()
-    const leases = store.db
-      .prepare(
-        'SELECT platform,device,selector,work_id AS workId,owner,lease_id AS leaseId,created_at AS createdAt FROM simulator_leases'
-      )
-      .all()
-    return { devices: aggregateDevices(rows, config, locks, leases), warnings }
+    return {
+      devices: aggregateDevices(rows, config, preferences, status.leases, pool),
+      warnings: warnings.concat(status.warnings ?? []),
+      pool
+    }
+  }
+  async function list(windowWarning) {
+    const { devices, warnings } = await inventory(windowWarning)
+    return { devices, warnings }
   }
   async function resolve(target, inventory = undefined) {
     const device = (inventory ?? (await list()).devices).find((d) => d.key === target.key)
@@ -158,7 +168,7 @@ export function deviceConsole(store, config, focusWindow) {
           return
         }
       }
-      await control(device, p.action, config)
+      await control(device, p.action)
     },
     async identity(p) {
       const d = await resolve(p)
@@ -205,22 +215,32 @@ export function deviceConsole(store, config, focusWindow) {
       return (await run('pbpaste')).toString()
     },
     async configure(p) {
-      const d = await resolve(p)
-      Object.assign(
-        config,
-        saveDeviceConfig(
-          path.join(path.dirname(store.databasePath), 'local-config.json'),
-          d,
-          p.patch
+      const { devices, pool } = await inventory()
+      const d = await resolve(p, devices)
+      const { pool: enabled, ...local } = p.patch
+      if (local.disableVulkan !== undefined && d.kind !== 'avd') {
+        throw new Error('仅 AVD 支持 Vulkan 设置')
+      }
+      await configurePool(deviceLease, pool, d, p.patch)
+      if (Object.keys(local).length || (d.kind === 'usb' && d.registered && enabled === false)) {
+        Object.assign(
+          config,
+          saveDeviceConfig(
+            path.join(path.dirname(store.databasePath), 'local-config.json'),
+            d,
+            local
+          )
         )
-      )
+      }
     },
     async release(p) {
-      const d = await resolve(p)
-      if (d.lease?.leaseId !== p.leaseId) {
-        throw new Error('租约已变化，请刷新列表')
+      if (p.leaseId) {
+        await deviceLease.release({ leaseId: p.leaseId, force: true })
+      } else {
+        const d = await resolve(p)
+        await deviceLease.release({ platform: d.platform, selector: d.id, force: true })
       }
-      return store.releaseSimulator(d.lease.workId, d.lease.owner, d.platform, p.leaseId)
+      return { status: 'released' }
     }
   }
 }

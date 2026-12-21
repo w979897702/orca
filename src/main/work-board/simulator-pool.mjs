@@ -3,10 +3,6 @@ import { homedir } from 'node:os'
 import path from 'node:path'
 
 import { runWorkBoardCommand as execute } from './work-board-command.mjs'
-async function output(binary, ...args) {
-  const { stdout } = await execute(binary, args, { timeout: 10_000, maxBuffer: 4 * 1024 * 1024 })
-  return stdout.trim()
-}
 
 export function androidSdkPaths() {
   const sdk =
@@ -30,11 +26,8 @@ export function androidSdkPaths() {
 // 同一真机的领取请求依次亮屏、解锁，避免并发请求交错执行 adb 命令。
 const screenOperations = new Map()
 
-async function runPhysicalDeviceCommands(selector, localConfig, commands, transport) {
-  if (
-    !selector ||
-    (!transport && !Object.values(localConfig.blackSharkDevices ?? {}).includes(selector))
-  ) {
+async function runPhysicalDeviceCommands(selector, physical, commands, transport) {
+  if (!selector || (!transport && !Object.values(physical).includes(selector))) {
     return
   }
   const { adb } = androidSdkPaths()
@@ -67,80 +60,14 @@ async function runPhysicalDeviceCommands(selector, localConfig, commands, transp
   }
 }
 
-export function unlockAndroidPhysicalDevice(selector, localConfig, transport = undefined) {
+export function unlockAndroidPhysicalDevice(selector, physical, transport = undefined) {
   return runPhysicalDeviceCommands(
     selector,
-    localConfig,
+    physical,
     [
       ['input', 'keyevent', 'KEYCODE_WAKEUP'],
       ['wm', 'dismiss-keyguard']
     ],
     transport
-  )
-}
-
-export async function simulatorCandidates(platform, localConfig) {
-  const pool = localConfig.simulatorPool?.[platform] ?? []
-  const blackSharkDevices =
-    platform === 'android' ? Object.entries(localConfig.blackSharkDevices ?? {}) : []
-  if (!pool.length && !blackSharkDevices.length) {
-    return []
-  }
-  if (platform === 'ios') {
-    if (process.platform !== 'darwin') {
-      throw new Error('iOS 模拟器需要 macOS 主机')
-    }
-    const inventory = JSON.parse(
-      await output('/usr/bin/xcrun', 'simctl', 'list', 'devices', 'available', '--json')
-    )
-    const devices = Object.values(inventory.devices).flat()
-    return pool.flatMap((device) => {
-      const matches = devices.filter((row) => row.udid === device || row.name === device)
-      if (
-        matches.length !== 1 ||
-        !['Booted', 'Shutdown'].includes(matches[0].state) ||
-        matches[0].name === 'test-me'
-      ) {
-        return []
-      }
-      return [{ device, selector: matches[0].udid }]
-    })
-  }
-  const { sdk, adb } = androidSdkPaths()
-  const devices = (await output(adb, 'devices', '-l'))
-    .split(/\r?\n/)
-    .map((line) => line.trim().split(/\s+/))
-  const preferred = blackSharkDevices.flatMap(([device, serial]) => {
-    const online = devices.some(
-      ([id, state, ...details]) =>
-        id === serial && state === 'device' && details.some((field) => field.startsWith('usb:'))
-    )
-    return online ? [{ device, selector: serial }] : []
-  })
-  if (!pool.length) {
-    return preferred
-  }
-  const installed = (
-    await output(
-      path.join(sdk, 'emulator', process.platform === 'win32' ? 'emulator.exe' : 'emulator'),
-      '-list-avds'
-    )
-  ).split(/\r?\n/)
-  const running = devices.filter(([id]) => id.startsWith('emulator-'))
-  const activeNames = new Set()
-  for (const [serial, state] of running) {
-    if (state !== 'device') {
-      return preferred
-    }
-    const name = (await output(adb, '-s', serial, 'emu', 'avd', 'name')).split(/\r?\n/)[0].trim()
-    if (!installed.includes(name) || activeNames.has(name)) {
-      return preferred
-    }
-    activeNames.add(name)
-  }
-  return preferred.concat(
-    pool
-      .filter((device) => device !== 'test-me' && installed.includes(device))
-      .map((device) => ({ device, selector: device }))
   )
 }

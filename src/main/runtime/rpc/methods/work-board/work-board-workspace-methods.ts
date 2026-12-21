@@ -216,7 +216,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
-    handler: async (p, c) => workBoardCall(c, 'workspaces.archiveWorkspace', p.id)
+    handler: async (p, c) => await workBoardCall(c, 'workspaces.archiveWorkspace', p.id)
   }),
   defineMethod({
     name: 'workBoard.workspace.restore',

@@ -6,7 +6,9 @@ import {
   maxWorkspaceResources,
   maxResourceNameLength
 } from '../../shared/work-items/workspace-limits.ts'
-import { saveSimulatorSettings } from './local-config.mjs'
+import { createDeviceLeaseClient } from './device-lease-client.mjs'
+import { removeUnregisteredDevices } from './device-pool.mjs'
+import { normalizeLocalConfig, saveSimulatorSettings } from './local-config.mjs'
 import { worktreeProblem, isRepairableWorktree } from './workspace-worktree-inspection.mjs'
 import {
   archiveWorkspace,
@@ -155,6 +157,7 @@ export class WorkspaceService {
     })
   } = {}) {
     this.store = store
+    this.deviceLease = createDeviceLeaseClient(store)
     this.git = git
     this.config = config
     this.jobs = new Map()
@@ -172,13 +175,12 @@ export class WorkspaceService {
     }
   }
 
-  updateSimulators(settings) {
+  async updateSimulators(settings) {
     const filename = path.join(path.dirname(this.store.databasePath), 'local-config.json')
-    const { simulators, simulatorColors, simulatorPool, blackSharkDevices } = saveSimulatorSettings(
-      filename,
-      settings
-    )
-    Object.assign(this.config, { simulators, simulatorColors, simulatorPool, blackSharkDevices })
+    const { simulators, simulatorColors } = normalizeLocalConfig(settings)
+    await removeUnregisteredDevices(this.deviceLease, this.config, simulators)
+    saveSimulatorSettings(filename, { simulators, simulatorColors })
+    Object.assign(this.config, { simulators, simulatorColors })
     return this.getSettings()
   }
 
@@ -577,8 +579,8 @@ export class WorkspaceService {
     return scheduleProvision(this, ...args)
   }
 
-  archiveWorkspace(...args) {
-    return archiveWorkspace(this, ...args)
+  async archiveWorkspace(...args) {
+    return await archiveWorkspace(this, ...args)
   }
 
   restoreWorkspace(...args) {
