@@ -47,6 +47,7 @@ export class OrchestrationStructuredMailboxPointerDelivery<
   private readonly startRetry: StructuredMailStartRetry
   private readonly admission: StructuredMailCardAdmission<TWaiter>
   private readonly burst = new StructuredMailBurstWait({
+    getDb: () => this.deps.getDb(),
     idle: (sessionId) => this.deps.host.idle?.(sessionId) ?? Promise.resolve(false),
     redrive: (mailboxHandle) => this.deliverForHandle(mailboxHandle)
   })
@@ -60,16 +61,15 @@ export class OrchestrationStructuredMailboxPointerDelivery<
   private readonly hold = new StructuredMailWorkingHold(() => this.admission, this.parking)
 
   constructor(private readonly deps: StructuredPointerDeliveryDependencies<TWaiter>) {
-    this.authority = new mailCustody.StructuredMailAuthority({
-      ...deps,
-      resolve: deps.resolveStructuredTarget
-    })
+    const { getDb, resolveStructuredTarget: resolve, host, startRetryDelaysMs } = deps
+    this.authority = new mailCustody.StructuredMailAuthority({ ...deps, resolve })
     const recheck = (mailboxHandle: string) => {
       this.settledState.invalidate(mailboxHandle)
       this.deliverForHandle(mailboxHandle)
+      return 'park' as const
     }
-    this.overdue = new StructuredMailOverdue(recheck)
-    this.startRetry = new StructuredMailStartRetry(recheck, deps.startRetryDelaysMs)
+    this.overdue = new StructuredMailOverdue(recheck, getDb)
+    this.startRetry = new StructuredMailStartRetry(recheck, startRetryDelaysMs, host, getDb)
     this.archive = new MailArchiveGate(
       deps,
       (h) => this.authority.ended(h),
@@ -91,7 +91,7 @@ export class OrchestrationStructuredMailboxPointerDelivery<
       replyFollowUp: (db, message, sessionId) =>
         deps.replyFollowUp?.(db, message, sessionId) ?? completionReportFollowUp(db, message),
       redeliver: (mailboxHandle) => this.redeliver(mailboxHandle),
-      invalidate: (mailboxHandle) => this.settledState.invalidate(mailboxHandle),
+      recheck,
       startRetry: this.startRetry,
       onQueued: this.hold.onQueued
     }
@@ -133,7 +133,7 @@ export class OrchestrationStructuredMailboxPointerDelivery<
   receiving(mailboxHandle: string): string | null {
     const id = this.deps.resolveStructuredTarget(mailboxHandle)?.sessionId
     const { host } = this.deps
-    return id && host.currentFence(id) !== null && !host.mailHeld?.(id) ? id : null
+    return id && host.currentFence(id) !== null && !host.mailHeld?.(id, mailboxHandle) ? id : null
   }
 
   /** A pass is handing this mailbox's mail to its chat now: what it sends isn't in the chat's
@@ -152,7 +152,10 @@ export class OrchestrationStructuredMailboxPointerDelivery<
   /** Whether a status callback is news to this session's mail; see StructuredMailSettledState. */
   statusChanged(sessionId: string, status: string | null): boolean {
     const fence = this.deps.host.currentFence(sessionId)
-    return this.settledState.statusChanged(sessionId, status, fence)
+    // Only an agent that actually came up again releases a start that could not succeed.
+    const changed = this.settledState.statusChanged(sessionId, status, fence)
+    this.startRetry.statusEdge(sessionId, changed)
+    return changed
   }
 
   /** Prune only this recorded session; settlement removes resolver identity and transient nulls also affect siblings. */
@@ -196,8 +199,9 @@ export class OrchestrationStructuredMailboxPointerDelivery<
     claimedDeliveryId?: string
   ): QueuedMessageOwed {
     const owed = this.authority.owedNow(sessionId, from, db, claimedDeliveryId)
-    const ids = orchestrationMailNotice(from)?.messages.map(({ messageId }) => messageId) ?? []
-    return ownerAdjustedOwed(owed, this.deps.host, sessionId, ids, db)
+    const notice = orchestrationMailNotice(from)
+    const ids = notice?.messages.map(({ messageId }) => messageId) ?? []
+    return ownerAdjustedOwed(owed, this.deps.host, sessionId, ids, db, notice?.mailbox)
   }
 
   private deliver(mailboxHandle: string, reservedTypes?: ReadonlySet<string>): Promise<void> {
@@ -255,14 +259,16 @@ export class OrchestrationStructuredMailboxPointerDelivery<
         this.parkIfStillOwned(mailboxHandle, target.sessionId, currentReservedTypes)
         return
       }
-      // Rows sent as one card are made again as one card.
+      // Rows sent as one card are made again as one card. A chat that cannot start, or whose retry
+      // budget is still pending, waits for its next edge.
       if (
+        this.startRetry.held(mailboxHandle, target.sessionId) ||
         (await resendStructuredMailCards(
           this.admission,
           db,
           mailboxHandle,
           target,
-          this.deps.host.mailHeld?.(target.sessionId) ? [] : resend,
+          this.deps.host.mailHeld?.(target.sessionId, mailboxHandle) ? [] : resend,
           senderSnapshot
         )) === 'park'
       ) {

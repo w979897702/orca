@@ -9,7 +9,7 @@ import {
   terminalPaneDirection,
   terminalPaneKeyboardLayout
 } from '../terminal/session/pane-layout/mobile-terminal-pane-layout'
-import { useWindowDimensions, View } from 'react-native'
+import { Platform, Text, useWindowDimensions, View } from 'react-native'
 import { CircleAlert } from 'lucide-react-native'
 import { MobileBrowserTabBody } from '../browser/MobileBrowserTabBody'
 import { TerminalPaneView } from '../terminal/session/pane-layout/TerminalPaneView'
@@ -38,7 +38,7 @@ import { useHostDisplay } from '../host-descriptors/use-host-display'
 import { FileReader } from '../files/session-documents/MobileSessionFileReader'
 import { MobileSessionContentState } from './MobileSessionContentState'
 import { MobileStateView } from '../components/feedback/MobileStateView'
-import { MarkdownReader } from '../files/session-documents/MobileSessionMarkdownReader'
+import { MobileSessionMarkdownPane } from '../files/session-documents/MobileSessionMarkdownReader'
 import { workspaceDraftRowKey } from '../drafts/durable-draft-rows'
 
 export function MobileSessionActiveContent(props: {
@@ -69,6 +69,7 @@ export function MobileSessionActiveContent(props: {
     notifyTerminalPaneFrame,
     diffComments,
     diffCommentBusy,
+    noteAnnouncement,
     createError,
     dictationMode,
     dictationEnabled,
@@ -83,16 +84,11 @@ export function MobileSessionActiveContent(props: {
     handleDictationToggle,
     handleDictationPressIn,
     handleDictationPressOut,
-    readMarkdownTab,
     addDiffCommentForFile,
     deleteDiffCommentForFile,
     copyDiffCommentsToClipboard,
     sendDiffCommentsToAgent,
     sendingDiffCommentIds,
-    updateMarkdownLocalContent,
-    copyMarkdownText,
-    discardMarkdownLocalContent,
-    saveMarkdownTab,
     setTerminalWebViewRef,
     releaseTerminalDocument,
     handleTerminalWebReady,
@@ -170,22 +166,11 @@ export function MobileSessionActiveContent(props: {
       />
     ) : activeMarkdownTab ? (
       <View style={styles.markdownFrame}>
-        <MarkdownReader
+        <MobileSessionMarkdownPane
+          controller={controller}
           tab={activeMarkdownTab}
-          session={{
-            client: controller.connState === 'connected' ? client : null,
-            hostId,
-            executionHost,
-            worktreeId
-          }}
-          doc={controller.markdownDocs.get(activeMarkdownTab.id)}
-          onRefresh={() => void readMarkdownTab(activeMarkdownTab)}
-          onChange={(content) => updateMarkdownLocalContent(activeMarkdownTab.id, content)}
-          onSave={() => void saveMarkdownTab(activeMarkdownTab)}
-          onCopy={(text) => void copyMarkdownText(text)}
-          onDiscard={() => discardMarkdownLocalContent(activeMarkdownTab)}
+          executionHost={executionHost}
           onOpenLink={openUrlInOrca}
-          onOpenFileFailed={showToast}
           keyboardLift={keyboardLift}
         />
         {toast}
@@ -195,6 +180,7 @@ export function MobileSessionActiveContent(props: {
         <FileReader
           documentId={JSON.stringify([hostId, executionHost, worktreeId, activeFileTab.id])}
           client={client}
+          worktreeId={worktreeId}
           doc={controller.fileDocs.get(activeFileTab.id)}
           title={activeFileTab.title || t('session.activeContent.fileTitle', 'File')}
           relativePath={activeFileTab.relativePath}
@@ -397,6 +383,11 @@ export function MobileSessionActiveContent(props: {
         )
       }}
     >
+      {Platform.OS === 'web' ? (
+        <View aria-live="polite" pointerEvents="none" style={styles.liveRegion}>
+          {noteAnnouncement ? <Text key={noteAnnouncement.id}>{noteAnnouncement.text}</Text> : null}
+        </View>
+      ) : null}
       {content}
     </View>
   )

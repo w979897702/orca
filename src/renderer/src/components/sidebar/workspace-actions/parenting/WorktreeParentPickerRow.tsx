@@ -34,7 +34,11 @@ export const WorktreeParentPickerRow = React.memo(function WorktreeParentPickerR
 
   return (
     <div className="flex min-w-0 flex-1 items-start gap-2">
-      <StatusIndicator status={status} aria-hidden="true" className="mt-0.5" />
+      <StatusIndicator
+        status={status}
+        aria-hidden="true"
+        className={status === 'working' ? 'mt-0.5' : 'invisible mt-0.5'}
+      />
       <span className="sr-only">{getWorktreeStatusLabel(status)}</span>
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1.5">

@@ -1,3 +1,4 @@
+import { appStoreActions } from '@/store/actions'
 import { WorkSlots, useWorkSlots, WorkWindowBar } from '@/work-first/WorkFirstShell'
 import { useDrawerSlots } from '@/work-first/WorkDrawer'
 import { memo, Suspense, useCallback, useEffect, useRef, useState } from 'react'
@@ -8,6 +9,7 @@ import { usePluginViewCaptureStore } from '@/store/plugins/capture/plugin-view-c
 import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending-worktree-creation'
 import { showsFloatingRightSidebarToggle } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
 import { RightSidebar } from '@/components/right-sidebar/right-sidebar-preload'
+import { withTerminalWebglPrime } from '@/lib/pane-manager/terminal-rendering/terminal-webgl-chunk-prime'
 import Sidebar from '../components/sidebar/index'
 import { AppRail } from '../components/app-rail/AppRail'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
@@ -16,7 +18,7 @@ import { TerminalWorkbenchContainer } from '../components/terminal/workbench/Ter
 import type { VirtualizedScrollAnchor } from '../lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import {
   BotDialogMounts,
-  RightSidebarLoadingFallback,
+  RightSidebarLazyHost,
   SharedBotPendingPageHost
 } from './AppWorkspaceShellLazyHosts'
 import { TitlebarLeftControls } from './chrome/TitlebarLeftControls'
@@ -47,7 +49,9 @@ const WorkspaceSpacePage = lazy(() => import('../components/workspace-space/Work
 const WorkBoardPage = lazy(() => import('../components/work-board/WorkBoardPage'))
 const MobilePage = lazy(() => import('../components/mobile/MobilePage'))
 const PluginsPage = lazy(() => import('../components/plugins/PluginsPage'))
-const Terminal = lazy(() => import('../components/terminal/workbench/Terminal'))
+const Terminal = lazy(
+  withTerminalWebglPrime(() => import('../components/terminal/workbench/Terminal'))
+)
 
 type WorktreeSidebarScrollRefs = {
   scrollOffsetRef: React.MutableRefObject<number>
@@ -100,8 +104,19 @@ function PendingCreationSurface(props: {
   return opensChat ? <PendingNativeChatCreation {...props} /> : <WorktreeCreationPanel {...props} />
 }
 
+function SkillsPageRoute(): React.JSX.Element | null {
+  const available = useAppStoreKey('settings', (settings) => settings?.skillsPageAvailable)
+  // A paired browser can change hosts while the page is open or in navigation history.
+  useEffect(() => {
+    if (available === false) {
+      appStoreActions.closeSkillsPage()
+    }
+  }, [available])
+  return available ? <SkillsPage /> : null
+}
+
 function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
-  const { activeView, hasActiveWorktree, activePendingCreationId, creationLayoutActive } = layout
+  const { activeView, activePendingCreationId, creationLayoutActive } = layout
   const boardActive = activeView === 'work-board'
   const [boardReady, setBoardReady] = useState(false)
   const [consoleOpen, setConsoleOpen] = useState(false)
@@ -116,7 +131,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
   return (
     <>
       {activeView === 'settings' ? <Settings /> : null}
-      {activeView === 'skills' ? <SkillsPage /> : null}
+      {activeView === 'skills' ? <SkillsPageRoute /> : null}
       {activeView === 'artifacts' ? <ArtifactsPage /> : null}
       {boardActive || boardReady || consoleOpen ? (
         <WorkBoardPage
@@ -139,13 +154,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
           reserveCollapsedSidebarHeaderSpace={layout.leftTitlebarChromeLayout.isFloating}
         />
       ) : null}
-      {activeView === 'terminal' &&
-      !hasActiveWorktree &&
-      !creationLayoutActive &&
-      !layout.workspaceWindowMode &&
-      !layout.botWindowMode ? (
-        <Landing />
-      ) : null}
+      {layout.showLanding ? <Landing /> : null}
     </>
   )
 }
@@ -292,6 +301,7 @@ function WorkspaceFrame(props: {
               data-shell-card-below-header={cardBelowHeader ? '' : undefined}
               data-shell-card-right-connected={connectedToRightSidebar ? '' : undefined}
               data-shell-card-settings={layout.activeView === 'settings' ? '' : undefined}
+              data-shell-card-page={layout.terminalWorkbenchVisible ? undefined : ''}
             >
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
               {!workFrame && layout.stackedSidebarOpen ? (
@@ -302,6 +312,7 @@ function WorkspaceFrame(props: {
                 {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}
                 {showsFloatingRightSidebarToggle(layout) && (
                   <div
+                    data-window-controls-inset=""
                     className="absolute top-0 z-10 flex h-(--app-header-height) items-center"
                     style={
                       {
@@ -364,11 +375,7 @@ function WorkspaceFrame(props: {
         </div>
         {/* Retain the shell for stable layout while heavy panels disconnect; tasks can unmount it. */}
         {shouldMountRightSidebar ? (
-          <Suspense
-            fallback={
-              layout.rightSidebarOpen ? <RightSidebarLoadingFallback layout={layout} /> : null
-            }
-          >
+          <RightSidebarLazyHost layout={layout}>
             <RecoverableRenderErrorBoundary
               boundaryId="right-sidebar"
               surface="right-sidebar"
@@ -385,7 +392,7 @@ function WorkspaceFrame(props: {
             >
               <RightSidebar work={board ? drawer : undefined} />
             </RecoverableRenderErrorBoundary>
-          </Suspense>
+          </RightSidebarLazyHost>
         ) : null}
         {/* Why: outside the content column so the parked launcher stays above the right sidebar too; hide while Settings is shown (unless open) so it never covers Settings switches. */}
         {!workFrame &&

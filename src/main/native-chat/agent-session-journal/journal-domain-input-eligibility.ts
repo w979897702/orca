@@ -102,7 +102,8 @@ export function selectJournalEligibleQueueCard(
   mailJoinsTurn = facts.mailJoinsTurn ?? true,
   controls = facts.controls,
   picks?: JournalQueuePicks,
-  takesSendNow = false
+  takesSendNow = false,
+  queueBoundary?: 'drain' | 'hold'
 ): JournalDomainQueuePick & { steer: boolean; command: boolean } {
   const state = resolved ?? journalDomainInputEligibility(scope, authority)
   const none = { kind: 'selected' as const, card: null, steer: false, command: false }
@@ -130,6 +131,8 @@ export function selectJournalEligibleQueueCard(
         controls,
         mailOnly,
         mailJoinsTurn,
+        // Gate boundary drain on !owed so a second follow-up cannot claim while the first is in handover.
+        ...(queueBoundary ? { queueBoundary: owed ? ('hold' as const) : queueBoundary } : {}),
         ...(picks ? { picks } : {})
       },
       state.context.inputHead

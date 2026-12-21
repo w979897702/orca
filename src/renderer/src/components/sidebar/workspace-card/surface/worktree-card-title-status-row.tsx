@@ -1,5 +1,5 @@
 import React from 'react'
-import { Activity, Moon } from 'lucide-react'
+import { Moon } from 'lucide-react'
 import { useNow } from '@/lib/window-activity/use-now'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
@@ -61,14 +61,9 @@ export function WorktreeCardTitleStatus(): React.JSX.Element | null {
     status.ownAttention !== null ||
     status.exceptions.some((e) => e.kind === 'needs' || e.kind === 'failed')
   const showLiveWorkInTimeSlot =
-    status.showStatus &&
-    !status.vmState &&
-    !status.offline &&
-    !hasLoudPill &&
-    status.liveWork !== null
+    status.showStatus && !status.vmState && !status.offline && status.liveWork === 'working'
   const pendingPromptLabel = t('browserTab.pendingPrompt', 'Page is waiting for a response')
   const workingLabel = t('sidebar.cardSlot.working', 'Working')
-  const monitoringLabel = t('sidebar.cardSlot.monitoring', 'Monitoring')
   const sleepingLabel = t('auto.components.sidebar.WorktreeCardStatusSlot.sleeping', 'Sleeping')
   return (
     <>
@@ -117,23 +112,21 @@ export function WorktreeCardTitleStatus(): React.JSX.Element | null {
         // Why: a disconnected bot line hides live status but must still say it is offline.
         <WorktreeCardSlot signal={OFFLINE_SLOT_SIGNAL} now={0} />
       ) : null}
+      {status.showStatus &&
+      !status.offline &&
+      !status.vmState &&
+      status.liveWork === 'monitoring' ? (
+        <span className="sr-only">{t('sidebar.cardSlot.monitoring', 'Monitoring')}</span>
+      ) : null}
       {showLiveWorkInTimeSlot ? (
         <span
           role="img"
-          aria-label={status.liveWork === 'working' ? workingLabel : monitoringLabel}
-          title={status.liveWork === 'working' ? workingLabel : monitoringLabel}
+          aria-label={workingLabel}
+          title={workingLabel}
           data-worktree-card-slot={status.liveWork}
           className="inline-flex min-w-[2.5em] shrink-0 items-center justify-end text-3xs leading-none"
         >
-          {status.liveWork === 'working' ? (
-            <AgentWorkingSpinner size={12} />
-          ) : (
-            <Activity
-              className="size-3 text-agent-working-text"
-              strokeWidth={2.4}
-              aria-hidden="true"
-            />
-          )}
+          <AgentWorkingSpinner size={12} />
         </span>
       ) : !status.offline || (status.showStatus && status.vmState) ? (
         <LiveTitleTime exceptions={status.exceptions} at={status.at} />

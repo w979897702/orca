@@ -14,6 +14,13 @@ import { setPendingOpenTarget } from '../../terminal/session/streaming/mobile-te
 import type { MobileSessionTab } from './mobile-session-tabs'
 import type { MobileSessionKeyboardStateModel } from '../../terminal/session/input-controls/use-mobile-session-keyboard-state'
 
+export type SwitchSessionTabOptions = {
+  focusBrowserOnHost?: boolean
+  activate?: boolean
+  /** Called if host activation fails while this switch is still the active selection. */
+  onActivationFailed?: () => void
+}
+
 export function useMobileSessionTabSwitching(scope: MobileSessionKeyboardStateModel) {
   const {
     worktreeId,
@@ -28,10 +35,13 @@ export function useMobileSessionTabSwitching(scope: MobileSessionKeyboardStateMo
     activeSessionTabId,
     markdownDocs,
     fileDocs,
+    orphanedMarkdownTabIdsRef,
     terminalUnsubsRef,
     subscribingHandlesRef,
     terminalDiagnosticsRef,
     activeHandleRef,
+    activeSessionTabIdRef,
+    tabSwitchSeqRef,
     visibleTerminalHandlesRef,
     activeSessionTabTypeRef,
     pendingSelectionRef,
@@ -58,6 +68,7 @@ export function useMobileSessionTabSwitching(scope: MobileSessionKeyboardStateMo
   const switchTab = useCallback(
     (handle: string) => {
       tabChoice.explicit = true
+      tabSwitchSeqRef.current += 1
       const matchingTab = sessionTabs.find(
         (tab): tab is Extract<MobileSessionTab, { type: 'terminal' }> =>
           tab.type === 'terminal' && tab.terminal === handle
@@ -115,7 +126,7 @@ export function useMobileSessionTabSwitching(scope: MobileSessionKeyboardStateMo
   )
 
   const switchSessionTab = useCallback(
-    (tab: MobileSessionTab, options?: { activate?: boolean; focusBrowserOnHost?: boolean }) => {
+    (tab: MobileSessionTab, options?: SwitchSessionTabOptions) => {
       tabChoice.explicit = true
       if (isCachedActiveDocumentRetap(tab, activeSessionTabId, { markdownDocs, fileDocs })) {
         return
@@ -139,12 +150,14 @@ export function useMobileSessionTabSwitching(scope: MobileSessionKeyboardStateMo
             (terminalUnsubsRef.current.has(tab.terminal) ||
               subscribingHandlesRef.current.has(tab.terminal))
           ) {
+            tabSwitchSeqRef.current += 1
             subscribeToTerminal(tab.terminal, { intent: 'user' })
             return
           }
           switchTab(tab.terminal)
           return
         }
+        tabSwitchSeqRef.current += 1
         terminalDiagnosticsRef.current.tabSwitch('terminal', tab.id, true)
         pendingSelectionRef.current = { kind: 'tab', tabId: tab.id }
         setPendingOpenTarget(scope, tab.id)
@@ -172,8 +185,11 @@ export function useMobileSessionTabSwitching(scope: MobileSessionKeyboardStateMo
         return
       }
 
+      const switchSeq = ++tabSwitchSeqRef.current
+      const previousActiveTabId = activeSessionTabIdRef.current
+      const pending = { kind: 'tab' as const, tabId: tab.id }
       terminalDiagnosticsRef.current.tabSwitch(tab.type, tab.id, false)
-      pendingSelectionRef.current = { kind: 'tab', tabId: tab.id }
+      pendingSelectionRef.current = pending
       setPendingOpenTarget(scope, false)
       activeSessionTabTypeRef.current = tab.type
       setActiveSessionTabId(tab.id)
@@ -185,7 +201,25 @@ export function useMobileSessionTabSwitching(scope: MobileSessionKeyboardStateMo
       }
       activeHandleRef.current = null
       setActiveHandle(null)
-      if (client && options?.activate !== false) {
+      if (
+        client &&
+        options?.activate !== false &&
+        !orphanedMarkdownTabIdsRef?.current.has(tab.id)
+      ) {
+        const onActivationFailed = options?.onActivationFailed
+        const notifyFailure = () => {
+          const activeId = activeSessionTabIdRef.current
+          if (
+            onActivationFailed &&
+            client.getState() === 'connected' &&
+            tabSwitchSeqRef.current === switchSeq &&
+            (pendingSelectionRef.current === pending ||
+              (pendingSelectionRef.current === null &&
+                (activeId === tab.id || activeId === previousActiveTabId)))
+          ) {
+            onActivationFailed()
+          }
+        }
         void activateMobileSessionTab(client, {
           worktree: `id:${worktreeId}`,
           tabId: tab.id,
@@ -193,8 +227,13 @@ export function useMobileSessionTabSwitching(scope: MobileSessionKeyboardStateMo
           navigation: tab.type === 'browser' && options?.focusBrowserOnHost ? 'host' : 'caller',
           intent: 'user'
         })
-          .then(reportActivation)
-          .catch(() => {})
+          .then((response) => {
+            reportActivation(response)
+            if (!response.ok) {
+              notifyFailure()
+            }
+          })
+          .catch(notifyFailure)
       }
       if (tab.type === 'browser') {
         return
@@ -204,6 +243,9 @@ export function useMobileSessionTabSwitching(scope: MobileSessionKeyboardStateMo
         return
       }
       if (tab.type === 'agent-session') {
+        return
+      }
+      if (orphanedMarkdownTabIdsRef?.current.has(tab.id)) {
         return
       }
       const cached = markdownDocs.get(tab.id)

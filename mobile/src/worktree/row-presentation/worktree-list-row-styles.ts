@@ -59,6 +59,9 @@ export const worktreeListRowStylesSheet = themedStyleSheet((colors) => ({
     color: colors.textPrimary,
     flexShrink: 1
   },
+  worktreeNameSleeping: {
+    color: colors.textSecondary
+  },
   textReadOnly: {
     opacity: 0.5
   },

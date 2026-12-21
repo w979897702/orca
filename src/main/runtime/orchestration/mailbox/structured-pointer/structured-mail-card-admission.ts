@@ -28,7 +28,7 @@ import type { AgentMessageSource } from '../../../../../shared/agent-session/jou
 import * as mailCustody from '../structured-mail/structured-mail-custody'
 import type { StructuredPointerTarget } from './structured-mailbox-pointer-delivery'
 import { readReportItems } from './structured-mail-report-items'
-import type { StructuredMailStartRetry } from '../structured-mail/structured-mail-start-retry'
+import type { StructuredMailRetryHooks } from '../structured-mail/structured-mail-start-retry'
 import { restoredMailNeedsRunningAgent } from './restored-mail-admission'
 
 export type StructuredMailAdmitStep = 'next' | 'park' | 'split'
@@ -39,8 +39,9 @@ export type StructuredMailCardAdmission<TWaiter extends OrchestrationMessageWait
   authority: mailCustody.StructuredMailAuthority
   replyFollowUp: StructuredMailFollowUp
   redeliver: (mailboxHandle: string) => void
-  invalidate?: (mailboxHandle: string) => void
-  startRetry?: Pick<StructuredMailStartRetry, 'scheduleRefused' | 'clearDeadline' | 'forget'>
+  /** Settle the mailbox again on a fresh pass before any more of its mail is sent; this pass parks. */
+  recheck?: (mailboxHandle: string) => 'park'
+  startRetry?: StructuredMailRetryHooks
   /** The chat's queue took this card to wait its turn. */
   onQueued?: (
     mailboxHandle: string,
@@ -79,9 +80,13 @@ export async function admitStructuredMailCard<TWaiter extends OrchestrationMessa
       ? input.flatMap(({ row }) => db.getMessageById(row.message_id) ?? [])
       : [...input]
   ).toSorted((a, b) => a.sequence - b.sequence)
-  if (members.length === 0) {
-    return 'next'
+  // Before any send: a refusal would only retry, or keep re-offering escalations, for nothing.
+  if (members.length === 0 || ctx.deps.host.chatGone?.(sessionId)) {
+    return members.length === 0 ? 'next' : 'park'
   }
+  const canRetryStart = () =>
+    !ctx.deps.host.mailHeld?.(sessionId, mailboxHandle) &&
+    !restoredMailNeedsRunningAgent(mailboxHandle)
   const retryRefusal = () =>
     !again && !restoredMailNeedsRunningAgent(mailboxHandle)
       ? ctx.deps.escalationAdmission
@@ -104,7 +109,7 @@ export async function admitStructuredMailCard<TWaiter extends OrchestrationMessa
         }
       }
     }
-    if (!ctx.deps.host.mailHeld?.(sessionId) && !restoredMailNeedsRunningAgent(mailboxHandle)) {
+    if (canRetryStart()) {
       ctx.startRetry?.scheduleRefused(mailboxHandle, sessionId)
     }
     return 'park'
@@ -178,7 +183,8 @@ export async function admitStructuredMailCard<TWaiter extends OrchestrationMessa
           senderSnapshot,
           cache
         )
-        if (step === 'park') {
+        // A probe's card that no longer fits sends only its first piece this wave.
+        if (step === 'park' || one.probe) {
           return step
         }
       }
@@ -271,14 +277,10 @@ export async function admitStructuredMailCard<TWaiter extends OrchestrationMessa
     case 'unattached':
     case 'refused': {
       const archived = await ctx.archived?.(mailboxHandle, sessionId)
-      const retry = archived ? undefined : retryRefusal()
+      const retry = archived || 'final' in outcome ? undefined : retryRefusal()
       releaseRefusedMail(db, attempts, mailboxHandle, escalationIds, retry)
-      if (
-        !archived &&
-        !ctx.deps.host.mailHeld?.(sessionId) &&
-        !restoredMailNeedsRunningAgent(mailboxHandle)
-      ) {
-        ctx.startRetry?.scheduleRefused(mailboxHandle, sessionId)
+      if (!archived && canRetryStart()) {
+        ctx.startRetry?.scheduleRefused(mailboxHandle, sessionId, 'final' in outcome)
       }
       return 'park'
     }
@@ -318,10 +320,8 @@ export async function admitStructuredMailCard<TWaiter extends OrchestrationMessa
           }
         }
       }
-      if (outcome.state === 'rejected') {
-        ctx.invalidate?.(mailboxHandle)
-      }
-      // Pending or rejected: the record decides on a later pass.
-      return 'next'
+      // Rejected at once: a fresh pass reads what that means before more mail goes. Pending: the
+      // record decides on a later pass.
+      return outcome.state === 'rejected' ? (ctx.recheck?.(mailboxHandle) ?? 'park') : 'next'
   }
 }

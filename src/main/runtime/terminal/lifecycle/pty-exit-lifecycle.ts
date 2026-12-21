@@ -3,12 +3,7 @@ import { RuntimeTerminalWorkerModelWait } from './terminal-worker-model-wait'
 
 import type { PtyIncarnationId } from '../../../../shared/terminal/pty/lifecycle/pty-incarnation'
 
-import {
-  type TerminalExitCause,
-  OPERATOR_CLOSE_EXIT_CAUSE,
-  isUnobservedTerminalExit,
-  resolveUnreportedExitCause
-} from '../../../../shared/terminal/pty/lifecycle/terminal-exit-cause'
+import * as causes from '../../../../shared/terminal/pty/lifecycle/terminal-exit-cause'
 import { SSH_EXIT_UNCONFIRMED_REASON } from '../../../../shared/terminal/pty/lifecycle/pty-liveness-verdict'
 import type { PtyLivenessVerdict } from '../../../../shared/terminal/pty/lifecycle/pty-liveness-verdict'
 import type { RetiredTerminalSurface } from '../surface/mobile-session-terminal-retirement'
@@ -43,7 +38,7 @@ export abstract class OrcaRuntimeWithOnPtyExit extends RuntimeTerminalWorkerMode
     exitIncarnationId?: PtyIncarnationId,
     options: {
       hostExitConfirmed?: boolean
-      cause?: TerminalExitCause
+      cause?: causes.TerminalExitCause
       /** Physical provider exit differs from hostExitConfirmed: node-pty can report a real exit as -1, indistinguishable numerically from failed stops. */
       providerExitObserved?: boolean
       /** A window's view of the pane was showing when it ended (layout-owner build). */
@@ -67,11 +62,11 @@ export abstract class OrcaRuntimeWithOnPtyExit extends RuntimeTerminalWorkerMode
     this.invalidatePtyControllerInventoryForLifecycle(ptyId, pty?.connectionId)
     // A bare exit code is not enough to establish why a process ended: older
     // daemons and SSH relays can report 0 for crashes and wrapper exits.
-    const observedCause = options.cause ?? resolveUnreportedExitCause(exitCode)
-    const stopNeverConfirmed = isUnobservedTerminalExit(observedCause)
+    const observedCause = options.cause ?? causes.resolveUnreportedExitCause(exitCode)
+    const stopNeverConfirmed = causes.isUnobservedTerminalExit(observedCause)
     const stopRequested = this.stopRequestedPtyIds.has(ptyId)
-    const exitCause: TerminalExitCause =
-      stopRequested && !stopNeverConfirmed ? OPERATOR_CLOSE_EXIT_CAUSE : observedCause
+    const exitCause: causes.TerminalExitCause =
+      stopRequested && !stopNeverConfirmed ? causes.OPERATOR_CLOSE_EXIT_CAUSE : observedCause
     this.stopRequestedPtyIds.delete(ptyId)
     // Read before the transcript prune below empties it: a worker gone without reporting is told with it.
     const lastOutput = this.readPtyLastOutput(ptyId)
@@ -318,7 +313,8 @@ export abstract class OrcaRuntimeWithOnPtyExit extends RuntimeTerminalWorkerMode
       this.failActiveDispatchOnExit(surface.handle, surface.paneKey, exitCause, lastOutput, {
         paneRespawning: options.paneRespawning === true && isLocalPty,
         replacedWithResume: intentionalStops.includes('replaced-resume') && isLocalPty,
-        processDeathCertified
+        processDeathCertified,
+        exited: { ptyId, incarnationId: exitIncarnation }
       })
     }
     if (

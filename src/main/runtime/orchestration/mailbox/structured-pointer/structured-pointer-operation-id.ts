@@ -16,3 +16,13 @@ export function structuredMailCardMemberId(cardOperationId: string, index: numbe
 export function structuredMailCardIdOf(operationId: string): string {
   return structuredMailCardMemberId(operationId, 0)
 }
+
+/** Names the dispatch a nudge belongs to on the operation row it writes. */
+export function structuredPointerCallerKey(dispatchId: string): string {
+  return `trusted-local:orchestration:${dispatchId}`
+}
+
+/** Scope direct mail by session; preserve existing Dispatch key shape so in-flight nudges still replay. */
+export function structuredSessionPointerCallerKey(sessionId: string): string {
+  return `trusted-local:orchestration:session:${sessionId}`
+}

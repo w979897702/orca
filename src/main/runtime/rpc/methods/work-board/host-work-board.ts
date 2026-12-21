@@ -1,3 +1,4 @@
+import type { OrcaSessionId } from '../../../../../shared/agent-session/identity/orca-session-address'
 import * as z from 'zod'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
@@ -18,7 +19,9 @@ const installedAgents = lazyZodSchema(() =>
     settings: z.object({ disabledTuiAgents: z.array(z.string()).optional() }).nullish()
   })
 )
-export function workActor(context: RpcContext) {
+export function workActor(
+  context: RpcContext
+): { actorType: 'agent'; threadId: OrcaSessionId } | { actorType: 'user' } {
   const threadId = context.orchestrationCaller?.orcaSessionId
   return threadId ? { threadId, actorType: 'agent' } : { actorType: 'user' }
 }

@@ -1,4 +1,5 @@
 import type { Tab, TabGroup } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
+import { normalizeWorkspaceSessionKeyToWorkspaceId } from '../../../../../shared/workspace/identity/workspace-scope'
 
 /** The active group's active tab in a worktree. */
 export function selectActiveTabForWorktree(
@@ -38,6 +39,6 @@ export function selectFrontTab(state: {
     ? state.activeWorktreeId
     : (state.activeWorkspaceKey ?? state.activeWorktreeId)
   return workspaceId && (board || state.activeView === 'terminal')
-    ? selectActiveTabForWorktree(state, workspaceId)
+    ? selectActiveTabForWorktree(state, normalizeWorkspaceSessionKeyToWorkspaceId(workspaceId))
     : null
 }

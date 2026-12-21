@@ -4,11 +4,7 @@ import { resolveSourceControlAiPrCreationDefaults } from '../../../../../../shar
 import { useCallback } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import {
-  hostedReviewBaseMatchesHead,
-  normalizeHostedReviewHeadRef,
-  normalizeHostedReviewBaseRef as stripBaseRef
-} from '../../../../../../shared/source-control/hosted-review/hosted-review-refs'
+import * as refs from '../../../../../../shared/source-control/hosted-review/hosted-review-refs'
 import { resolveBlockedCreateReviewNoticeMessage } from './source-control-create-review-blocked-action'
 import {
   localizedCreateFailure,
@@ -104,10 +100,7 @@ export function useSourceControlHostedReviewCreation({
           remoteStatus
         )
         if (message) {
-          setCreatePrIntentNotice(operationStore, {
-            tone: 'destructive',
-            message
-          })
+          setCreatePrIntentNotice(operationStore, { tone: 'destructive', message })
         }
         return
       }
@@ -118,7 +111,7 @@ export function useSourceControlHostedReviewCreation({
       })
       const fields = generated ?? { base: prBase, title: prTitle, body: prBody, draft: prDraft }
       const base = fields.base.trim()
-      const baseBranch = stripBaseRef(base)
+      const baseBranch = refs.normalizeHostedReviewBaseRef(base)
       const title = fields.title.trim()
 
       if (!title) {
@@ -133,7 +126,7 @@ export function useSourceControlHostedReviewCreation({
         return
       }
 
-      if (!baseBranch || hostedReviewBaseMatchesHead(base, branchName)) {
+      if (!baseBranch || refs.hostedReviewBaseMatchesHead(base, branchName)) {
         setCreatePrIntentNotice(operationStore, {
           tone: 'destructive',
           message: translate(
@@ -158,7 +151,7 @@ export function useSourceControlHostedReviewCreation({
           repoId: activeRepo.id,
           provider: hostedReviewCreateProvider,
           base,
-          head: normalizeHostedReviewHeadRef(branchName),
+          head: refs.normalizeHostedReviewHeadRef(branchName),
           title,
           body: fields.body,
           draft: fields.draft,
@@ -281,10 +274,15 @@ export function useSourceControlHostedReviewCreation({
     ]
   )
 
+  const clearCreatePrIntentNotice = useCallback(
+    () => setCreatePrIntentNotice(operationStore, null),
+    [operationStore]
+  )
   const { handleCreatePullRequest: generateThenCreatePullRequest } =
     useGenerateBeforeCreatePullRequest({
       aiGenerationEnabled: prAiGenerationEnabled,
       canCreate: hostedReviewCreation?.canCreate === true,
+      clearCreateError: clearCreatePrIntentNotice,
       createPullRequest,
       fields: { base: prBase, title: prTitle, body: prBody, draft: prDraft },
       fieldRevisions: prFieldRevisions,

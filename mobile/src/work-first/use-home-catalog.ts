@@ -1,3 +1,4 @@
+import { clearFeedPreviewLayout, recordFeedPreviewLayout } from '../home/feed-preview-layout'
 import { useCallback, useState, useRef } from 'react'
 import { useFocusEffect, type useRouter } from 'expo-router'
 import { keepNativeHostQueries } from '../query/native-query-persistence'
@@ -46,6 +47,11 @@ export function useHomeCatalog(router: ReturnType<typeof useRouter>) {
           setLoadedHostCatalog((previous) =>
             previous === null ? catalog : replaceEqualDeep(previous, catalog)
           )
+          if (catalog.length === 0) {
+            clearFeedPreviewLayout()
+          } else {
+            recordFeedPreviewLayout({ computerCount: catalog.length })
+          }
           if (catalog.length === 0 || onboardingCheckedRef.current) {
             setHostCatalogLoaded(true)
             return

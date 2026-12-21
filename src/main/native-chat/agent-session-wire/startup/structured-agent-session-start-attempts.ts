@@ -28,7 +28,7 @@ import {
 import type { AgentSessionStartFailure } from './structured-agent-session-start-failure'
 import type { AgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { refusedStructuredAgentSessionStart } from './structured-agent-session-start-eligibility'
-import { recordStructuredAgentSessionFlightFailure } from './structured-agent-session-start-failure-row'
+import { recordStructuredAgentSessionFlightFailure } from './structured-agent-session-flight-failure'
 import { providerChildExitProven } from '../host/structured-agent-session-provider-child'
 import { fallBackFromRefusedAuto } from './structured-agent-session-refused-auto-fallback'
 

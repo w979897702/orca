@@ -11,6 +11,7 @@ import {
 import { chatFoldSummary } from '../../../src/shared/bots/bot-chat-tree'
 import { botSidebarWorkerPagingLabel } from '../../../src/shared/bots/bot-sidebar-tree'
 import type { WorktreeStatus } from '../../../src/shared/worktree/row-display/worktree-status-rollup'
+import { WorkspaceReplyUnreadDot } from '../worktree/row-presentation/WorkspaceReplyUnreadDot'
 import { AgentSpinner } from '../agents/presentation/AgentSpinner'
 import { BotLineAgentLogos } from '../worktree/row-presentation/BotLineAgentLogos'
 import { BotLineAgentMore } from '../worktree/row-presentation/BotLineAgentMore'
@@ -218,6 +219,7 @@ function WorkerLineComponent({
   view,
   facts,
   status,
+  sleeping,
   isReadOnly,
   onPress,
   onLongPress
@@ -226,6 +228,7 @@ function WorkerLineComponent({
   view: WorktreeRowView
   facts: MobileBotChatLineFacts
   status: WorktreeStatus | null
+  sleeping: boolean
   isReadOnly: boolean
   onPress: (item: Worktree) => void
   onLongPress?: (item: Worktree) => void
@@ -266,7 +269,11 @@ function WorkerLineComponent({
           ]}
         >
           <View style={styles.slot}>
-            <AgentSpinner status={status ?? 'inactive'} workingMode={item.workingMode} />
+            {status === 'working' && item.workingMode !== 'monitoring' ? (
+              <AgentSpinner status="working" />
+            ) : status !== null ? (
+              <WorkspaceReplyUnreadDot item={item} now={now} />
+            ) : null}
           </View>
           {agent ? (
             <BotLineAgentLogos
@@ -281,7 +288,11 @@ function WorkerLineComponent({
             <BotLineAgentMore others={agent.others} needsYou={agent.othersNeedYou} />
           ) : null}
           <Text
-            style={[styles.title, item.unread && styles.unread, view.dimmed && styles.titleDimmed]}
+            style={[
+              styles.title,
+              item.unread && styles.unread,
+              (view.dimmed || (sleeping && !item.unread)) && styles.titleDimmed
+            ]}
             numberOfLines={1}
           >
             {item.displayName || item.repo}

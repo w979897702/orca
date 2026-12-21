@@ -196,12 +196,12 @@ export function useNativeChatFind(
     (event: ReactKeyboardEvent) => {
       if (
         !isOpen ||
-        // Under a subagent sheet the bar is out of reach; Esc belongs to the sheet.
-        rootRef.current?.querySelector(`[${NATIVE_CHAT_SUBAGENT_SHEET_ATTRIBUTE}]`) ||
         event.key !== 'Escape' ||
         wasEditorEscapeConsumed(event.nativeEvent) ||
         event.nativeEvent.isComposing ||
         event.keyCode === 229 ||
+        // Under a subagent sheet the bar is out of reach; Esc belongs to the sheet.
+        rootRef.current?.querySelector(`[${NATIVE_CHAT_SUBAGENT_SHEET_ATTRIBUTE}]`) ||
         ownsEscape(event.target)
       ) {
         return

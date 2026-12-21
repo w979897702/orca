@@ -1,12 +1,6 @@
 import type { BrowserPageAnnotation } from '../element-grab/browser-grab-types'
 import type { RuntimeFileReadChunkResult } from '../../file-content/runtime-file-read'
-import type {
-  BrowserCertificateFailure,
-  BrowserCookieImportResult,
-  BrowserLoadError,
-  BrowserSessionProfile,
-  BrowserSessionProfileSource
-} from '../workspaces/browser-workspace-types'
+import type * as Workspace from '../workspaces/browser-workspace-types'
 import type { BROWSER_UNAVAILABLE_ERROR_CODE } from '../../remote-runtime/session-graph/runtime-session-contracts'
 import type {
   BrowserScreencastAgentCursorResult,
@@ -66,6 +60,16 @@ export type BrowserSnapshotDelta =
 /** A passkey (WebAuthn) request the page is waiting on; Orca's browser has no UI to complete it. */
 export type BrowserPasskeyRequest = { origin: string }
 
+export type BrowserAuthNoticeKind = 'http-auth-error' | 'sign-in-page' | 'not-found-sign-in-prompt'
+
+export type BrowserAuthNotice = {
+  kind: BrowserAuthNoticeKind
+  httpStatus?: number
+  profileId: string
+  profileLabel: string
+  importedFrom?: string
+}
+
 export type BrowserSnapshotResult = {
   browserPageId: string
   snapshot: string | BrowserSnapshotDelta
@@ -73,6 +77,8 @@ export type BrowserSnapshotResult = {
   refs: BrowserSnapshotRef[]
   url: string
   title: string
+  httpStatus?: number
+  authNotice?: BrowserAuthNotice
   passkeyRequest?: BrowserPasskeyRequest
 }
 
@@ -81,6 +87,10 @@ export type BrowserActionEffects = {
   /** Set only when the action changed them. */
   url?: string
   title?: string
+  /** Set when the settled page has an HTTP error status (>= 400). */
+  httpStatus?: number
+  /** Set when a settled navigation looks like a sign-in wall or auth-gated error. */
+  authNotice?: BrowserAuthNotice
   /** A navigation was still loading at the settle cap, so no page changes are listed. */
   loading?: boolean
   loadError?: string
@@ -173,8 +183,10 @@ export type BrowserTabInfo = {
   url: string
   title: string
   active: boolean
-  loadError?: BrowserLoadError | null
-  certificateFailure?: BrowserCertificateFailure | null
+  /** Main-frame committed HTTP status code when live and > 0; absent for non-HTTP or unloaded tabs. */
+  httpStatus?: number
+  loadError?: Workspace.BrowserLoadError | null
+  certificateFailure?: Workspace.BrowserCertificateFailure | null
   worktreeId?: string | null
   profileId?: string | null
   profileLabel?: string | null
@@ -216,22 +228,25 @@ export type BrowserTabProfileCloneResult = {
 }
 
 export type BrowserProfileListResult = {
-  profiles: BrowserSessionProfile[]
+  profiles: Workspace.BrowserSessionProfile[]
+  /** Configured default profile for new tabs (`null` = built-in `'default'`). Older runtimes omit it. */
+  defaultProfileId?: string | null
   executorRuntimeId?: string
 }
-export type BrowserProfileCreateResult = { profile: BrowserSessionProfile | null }
+export type BrowserProfileCreateResult = { profile: Workspace.BrowserSessionProfile | null }
 export type BrowserProfileDeleteResult = { deleted: boolean; profileId: string }
+export type { BrowserProfileSetDefaultResult } from '../workspaces/browser-workspace-types'
 export type BrowserDetectedProfileInfo = { name: string; directory: string; account?: string }
 
 export type BrowserDetectedInfo = {
-  family: BrowserSessionProfileSource['browserFamily']
+  family: Workspace.BrowserSessionProfileSource['browserFamily']
   label: string
   profiles: BrowserDetectedProfileInfo[]
   selectedProfile: string
 }
 
 export type BrowserDetectProfilesResult = { browsers: BrowserDetectedInfo[] }
-export type BrowserProfileImportFromBrowserResult = BrowserCookieImportResult & {
+export type BrowserProfileImportFromBrowserResult = Workspace.BrowserCookieImportResult & {
   executorRuntimeId?: string
 }
 export type BrowserProfileClearDefaultCookiesResult = { cleared: boolean }

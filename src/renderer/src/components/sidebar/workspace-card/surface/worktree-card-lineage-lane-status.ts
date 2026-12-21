@@ -3,15 +3,15 @@ import type { SlotException } from '../slots/worktree-card-slot-signal'
 
 // Only the states loud enough to take over a collapsed parent's lane; unread stays on the bold title.
 const LANE_URGENCY: Partial<Record<WorktreeStatus, number>> = {
-  permission: 0,
-  failed: 1,
-  working: 2,
+  working: 0,
+  permission: 1,
+  failed: 2,
   monitoring: 3,
   unconfirmed: 4,
   interrupted: 5
 }
 
-/** The lane status collapsed descendants would claim: needs you, then failed, then working. */
+/** 运行中的子工作区优先展示转圈，待处理与失败仍通过文字标签提示。 */
 export function lineageLaneStatus(exceptions: readonly SlotException[]): WorktreeStatus | null {
   let best: WorktreeStatus | null = null
   for (const exception of exceptions) {

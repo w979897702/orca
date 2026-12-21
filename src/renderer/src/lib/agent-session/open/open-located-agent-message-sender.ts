@@ -172,23 +172,31 @@ export async function focusTerminal(
     gone?: () => void
     lookupFailure: (failure: LookupFailure) => void
     openWorkTerminal?: (handle: string) => boolean
+  },
+  signal?: AbortSignal
+): Promise<boolean> {
+  if (signal?.aborted) {
+    return false
   }
-): Promise<void> {
   if (
     (!environmentId && feedback.openWorkTerminal?.(handle)) ||
     focusRendererTerminalHandle(handle, environmentId)
   ) {
-    return
+    return true
   }
   try {
-    await focusRuntimeTerminalHandle(handle, environmentId)
+    return await focusRuntimeTerminalHandle(handle, environmentId, signal)
   } catch (error) {
+    if (signal?.aborted) {
+      return false
+    }
     if (provesTerminalGone(error)) {
       const gone = feedback.gone ?? showAgentPaneUnavailable
       gone()
     } else {
       feedback.lookupFailure(isRuntimeCompatBlockError(error) ? 'update' : 'unreachable')
     }
+    return false
   }
 }
 

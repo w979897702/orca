@@ -43,16 +43,7 @@ import {
   diffPersistedUIWriteFields,
   PERSISTED_UI_WRITE_BASELINE_FIELDS
 } from './persisted-ui-write-baseline'
-import {
-  hydrateTrustedOrcaHooks,
-  hydrateUnexpectedSignoutDismissal,
-  sanitizePersistedRepoIds,
-  sanitizeWorkspaceCleanupDismissals,
-  sanitizePersistedSidebarWidth,
-  keepUnchangedHydratedFields,
-  hydratedFieldsAreState,
-  clampPetSize
-} from './ui-slice-hydration-sanitizers'
+import * as sanitize from './ui-slice-hydration-sanitizers'
 import {
   hydrateOneShotNoticesSeen,
   hydrateReadAndBotState,
@@ -86,8 +77,10 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
             ? listedRepoIds
             : withWslMovedRepoIds(listedRepoIds, s.wslMovedProjects)
         const validRepoHostIdentities = new Set(s.repos.map(getRepoHostIdentity))
-        const persistedFilterRepoIds = sanitizePersistedRepoIds(ui.filterRepoIds)
-        const persistedAgentsFilterRepoIds = sanitizePersistedRepoIds(ui.agentsFilterRepoIds)
+        const persistedFilterRepoIds = sanitize.sanitizePersistedRepoIds(ui.filterRepoIds)
+        const persistedAgentsFilterRepoIds = sanitize.sanitizePersistedRepoIds(
+          ui.agentsFilterRepoIds
+        )
         // Why: pre-rename builds used sidekick* keys; read as fallback only so new pet* writes win after upgrade.
         const customPets = Array.isArray(ui.customPets)
           ? ui.customPets
@@ -97,18 +90,18 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
         const petId = ui.petId ?? ui.sidekickId
         // Migration: one-shot old-'recent'→'smart' runs in main (_sortBySmartMigrated), not here, so a deliberate 'recent' choice survives restart.
         const sortBy = ui.sortBy
-        const statusBarItemsWithGrok = hydrateStatusBarItems(ui)
         const web = isWebClientLocation()
         const { activeView, ...work } = hydrateWorkPreferences(ui, s, source, web)
+        const statusBarItemsWithGrok = hydrateStatusBarItems(ui, { applyDefaults: !web })
         const hydrated = {
           // Why: persisted widths may be stale/corrupt/hand-edited; clamp during hydration so invalid values can't break layout.
-          sidebarWidth: sanitizePersistedSidebarWidth(
+          sidebarWidth: sanitize.sanitizePersistedSidebarWidth(
             ui.sidebarWidth,
             s.sidebarWidth,
             MAX_LEFT_SIDEBAR_WIDTH
           ),
           ...work,
-          rightSidebarWidth: sanitizePersistedSidebarWidth(
+          rightSidebarWidth: sanitize.sanitizePersistedSidebarWidth(
             ui.rightSidebarWidth,
             s.rightSidebarWidth,
             MAX_RIGHT_SIDEBAR_WIDTH
@@ -170,7 +163,7 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
           statusBarUsageFormat: normalizeStatusBarUsageFormat(ui.statusBarUsageFormat),
           // Why: default true so existing users see the pet on first enabling the flag; only an explicit Hide persists false.
           petVisible: ui.petVisible ?? ui.sidekickVisible ?? true,
-          petSize: clampPetSize(ui.petSize ?? ui.sidekickSize ?? PET_SIZE_DEFAULT, {
+          petSize: sanitize.clampPetSize(ui.petSize ?? ui.sidekickSize ?? PET_SIZE_DEFAULT, {
             min: PET_SIZE_MIN,
             max: PET_SIZE_MAX,
             fallback: PET_SIZE_DEFAULT
@@ -191,7 +184,7 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
             return DEFAULT_PET_ID
           })(),
           dismissedUpdateVersion: ui.dismissedUpdateVersion ?? null,
-          ...hydrateUnexpectedSignoutDismissal(s, ui.dismissedUnexpectedSignoutVersion),
+          ...sanitize.hydrateUnexpectedSignoutDismissal(s, ui.dismissedUnexpectedSignoutVersion),
           // Reject channels unknown to this build; activeChannel falls back only on null, otherwise leaking invalid values to listBuilds/controls.
           releaseChannelOverride: isReleaseChannel(ui.releaseChannelOverride)
             ? ui.releaseChannelOverride
@@ -212,7 +205,7 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
             typeof ui.contextualToursAutoEligible === 'boolean'
               ? ui.contextualToursAutoEligible
               : null,
-          trustedOrcaHooks: hydrateTrustedOrcaHooks(ui.trustedOrcaHooks, validRepoIds),
+          trustedOrcaHooks: sanitize.hydrateTrustedOrcaHooks(ui.trustedOrcaHooks, validRepoIds),
           setupScriptPromptDismissedRepoIds:
             validRepoHostIdentities.size === 0
               ? sanitizeSetupScriptPromptDismissals(ui.setupScriptPromptDismissedRepoIds)
@@ -243,14 +236,14 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
           ...hydrateOneShotNoticesSeen(ui),
           ...hydrateWslMovedSection(ui),
           ...hydrateReadAndBotState(ui, s.botItemActivityMarks, s.activityMarkSeeds),
-          workspaceCleanupDismissals: sanitizeWorkspaceCleanupDismissals(
+          workspaceCleanupDismissals: sanitize.sanitizeWorkspaceCleanupDismissals(
             ui.workspaceCleanup?.dismissals
           ),
           // Why: restore only on startup; on 'sync' broadcasts it would clobber the window's current per-window view.
           activeView,
           persistedUIReady: true
         }
-        keepUnchangedHydratedFields(s, hydrated as Partial<UISlice>)
+        sanitize.keepUnchangedHydratedFields(s, hydrated as Partial<UISlice>)
         // Capture authoritative baseline before overlaying dirty/in-flight local fields or their diff vanishes (STA-5781). Nonnumeric width fallback may differ from main until the next drag.
         const authoritative = capturePersistedUIWriteBaseline(hydrated)
         const previousBaseline = s.persistedUIWriteBaseline
@@ -271,6 +264,15 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
           if (s.persistedUIWriteInFlightCounts[field]) {
             Object.assign(hydrated, { [field]: local[field] })
           }
+        }
+        if (s.appRailPreview) {
+          // Keep the preview visible while a synced sidebar preference updates its return point.
+          if (s.appRailPreview.sidebarOpen !== hydrated.sidebarOpen) {
+            Object.assign(hydrated, {
+              appRailPreview: { ...s.appRailPreview, sidebarOpen: hydrated.sidebarOpen }
+            })
+          }
+          hydrated.sidebarOpen = s.sidebarOpen
         }
         if (s.rightSidebarOpenBeforeBots !== null) {
           // A bot page keeps its own panel and tab; the workspace choices wait until bots are left.
@@ -298,7 +300,7 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
         const nextWriteBaselineGeneration = writeBaselineMoved
           ? s.persistedUIWriteBaselineGeneration + 1
           : s.persistedUIWriteBaselineGeneration
-        if (hydratedFieldsAreState(s, hydrated as Partial<UISlice>)) {
+        if (sanitize.hydratedFieldsAreState(s, hydrated as Partial<UISlice>)) {
           if (!writeBaselineMoved) {
             return s
           }

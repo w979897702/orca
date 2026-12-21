@@ -1,34 +1,21 @@
 import { completionGate } from '../../notifications/agent-completion-notification-gate'
 import { app, Notification, ipcMain, powerMonitor } from 'electron'
 import { readDesktopAwayState } from '../../notifications/desktop-away-state'
-import { closeDesktopNotification } from '../../notifications/desktop-notification'
 import type { Store } from '../../persistence/loading-store/store'
-import type {
-  NotificationAttentionAcknowledgement,
-  NotificationDismissResult,
-  NotificationDispatchRequest,
-  NotificationDispatchResult,
-  StructuredNotificationRead
-} from '../../../shared/notifications/notification-settings-types'
+import type * as Notice from '../../../shared/notifications/notification-settings-types'
 import { isNotificationAttentionAcknowledgement } from '../../../shared/notifications/notification-settings-types'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { setTrayAttention } from '../../tray/system-tray'
-import {
-  findNotificationTargetWindow,
-  isNotificationActive,
-  scopeNotificationRequestToOwner
-} from './notification-owner-routing'
+import * as routing from './notification-owner-routing'
 import { isMainWindowVisible } from '../../window/visibility/main-window-visibility'
-import { activeNotificationsById } from './native-notification-lifecycle'
+import { closeNativeAnnouncements } from './native-notification-lifecycle'
 import { removeReadMacosNotifications } from './macos-notification-center'
 import type { NotificationDeliveryService } from '../../notifications/notification-delivery-service'
-import {
-  createAnnouncedNotificationRegistry,
-  type AnnouncedNotification
-} from '../../notifications/announced-notification-registry'
+import * as registry from '../../notifications/announced-notification-registry'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 import { isStructuredAttentionRead } from '../../../shared/agent-session/view/agent-session-attention'
 import { registerStructuredPromptSettleHandlers } from './structured-prompt-settle-ipc'
+import { isOwnerWorkPane } from '../../bots/team-share/work-person'
 
 const NOTIFICATION_PERMISSION_IPC_CHANNELS = [
   'notifications:openSystemSettings',
@@ -59,21 +46,11 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
     gate?.dispose('desktop')
   }
   app.once('will-quit', stopCompletionGate)
-  const announced = createAnnouncedNotificationRegistry()
+  const announced = registry.createAnnouncedNotificationRegistry()
 
-  const closeNativeAnnouncements = (entries: readonly AnnouncedNotification[]): number => {
-    let dismissed = 0
-    for (const entry of entries) {
-      const native = activeNotificationsById.get(entry.id)
-      if (native) {
-        closeDesktopNotification(native.notification)
-        native.release()
-        dismissed += 1
-      }
-    }
-    return dismissed
-  }
-  const discardEvictedAnnouncements = (entries: readonly AnnouncedNotification[]): void => {
+  const discardEvictedAnnouncements = (
+    entries: readonly registry.AnnouncedNotification[]
+  ): void => {
     closeNativeAnnouncements(entries)
     for (const entry of entries) {
       if (entry.paneKey && !entry.pendingOnly) {
@@ -83,11 +60,11 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
   }
 
   const retireAnnouncements = (
-    retired: readonly AnnouncedNotification[],
+    retired: readonly registry.AnnouncedNotification[],
     paneKeys: string[] = []
   ): number => {
     const dismissed = closeNativeAnnouncements(retired)
-    const byPane = new Map<string, AnnouncedNotification[]>(
+    const byPane = new Map<string, registry.AnnouncedNotification[]>(
       paneKeys.map((paneKey) => [paneKey, []])
     )
     for (const entry of retired) {
@@ -108,9 +85,9 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
   }
 
   const acknowledge = (
-    acknowledgement: NotificationAttentionAcknowledgement,
-    executionHost?: NotificationDispatchRequest['executionHost']
-  ): NotificationDismissResult => {
+    acknowledgement: Notice.NotificationAttentionAcknowledgement,
+    executionHost?: Notice.NotificationDispatchRequest['executionHost']
+  ): Notice.NotificationDismissResult => {
     if (!isNotificationAttentionAcknowledgement(acknowledgement)) {
       return { dismissed: 0 }
     }
@@ -140,8 +117,8 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
     'notifications:acknowledgeAttention',
     (
       _event,
-      acknowledgement: NotificationAttentionAcknowledgement,
-      executionHost?: NotificationDispatchRequest['executionHost']
+      acknowledgement: Notice.NotificationAttentionAcknowledgement,
+      executionHost?: Notice.NotificationDispatchRequest['executionHost']
     ) => acknowledge(acknowledgement, executionHost)
   )
 
@@ -152,9 +129,9 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
       _event,
       ids: string[],
       paneKeys?: string[],
-      reads?: StructuredNotificationRead[]
-    ): NotificationDismissResult => {
-      const retired = new Map<string, AnnouncedNotification>()
+      reads?: Notice.StructuredNotificationRead[]
+    ): Notice.NotificationDismissResult => {
+      const retired = new Map<string, registry.AnnouncedNotification>()
       for (const id of ids.filter(
         (id) =>
           typeof id === 'string' &&
@@ -218,8 +195,8 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
           return createService({
             completionGate: gate,
             readNotificationSettings: () => store.getSettings().notifications,
-            findActiveWindow: (request) => findNotificationTargetWindow(request, runtime),
-            isActiveWorktree: (request, win) => isNotificationActive(request, win, runtime),
+            findActiveWindow: (request) => routing.findNotificationTargetWindow(request, runtime),
+            isActiveWorktree: (request, win) => routing.isNotificationActive(request, win, runtime),
             isWindowVisible: isMainWindowVisible,
             setTrayAttention,
             isNotificationSupported: () => Notification.isSupported(),
@@ -297,9 +274,22 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
   ipcMain.removeHandler('notifications:dispatch')
   ipcMain.handle(
     'notifications:dispatch',
-    async (event, args: NotificationDispatchRequest): Promise<NotificationDispatchResult> => {
+    async (
+      event,
+      args: Notice.NotificationDispatchRequest
+    ): Promise<Notice.NotificationDispatchResult> => {
+      if (
+        runtime &&
+        !args.executionHost &&
+        args.paneKey &&
+        !isOwnerWorkPane(runtime, args.paneKey, args.worktreeId)
+      ) {
+        return { delivered: false, reason: 'host-muted' }
+      }
       const deliveryService = await getDeliveryService()
-      return deliveryService.dispatch(scopeNotificationRequestToOwner(event.sender, args, runtime))
+      return deliveryService.dispatch(
+        routing.scopeNotificationRequestToOwner(event.sender, args, runtime)
+      )
     }
   )
 

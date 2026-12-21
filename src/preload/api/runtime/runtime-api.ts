@@ -28,6 +28,7 @@ import type { VerifyAndAddRuntimeEnvironmentResult } from '../../../shared/remot
 import type {
   BrowserClientHostPlacementPreparationRequest,
   BrowserPageCreationPlacement,
+  BrowserClientHostLostEvent,
   BrowserClientHostViewer,
   BrowserClientHostViewerChangedEvent
 } from '../../../shared/browser/client-hosting/browser-client-host-placement'
@@ -174,6 +175,7 @@ export type RuntimeApi = {
     onBrowserClientHostViewerChanged?: (
       callback: (event: BrowserClientHostViewerChangedEvent) => void
     ) => () => void
+    onBrowserClientHostLost?: (callback: (event: BrowserClientHostLostEvent) => void) => () => void
     // Resume/online events advance only pending shared-control reconnect timers.
     retryConnectionsNow?: () => Promise<void>
     call: (args: {

@@ -67,7 +67,9 @@ export function WorktreeCardLineActivity({
   return (
     <WorktreeCardDetailSection data-worktree-card-line-activity="">
       <DetailHeader
-        icon={<StatusIndicator status={status} showTooltip={false} />}
+        icon={
+          status === 'working' ? <StatusIndicator status="working" showTooltip={false} /> : null
+        }
         label={getWorktreeStatusLabel(status)}
       />
       <div

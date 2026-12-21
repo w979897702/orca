@@ -20,6 +20,7 @@ import type { AgentActivityDisplayMode } from '../../../../src/shared/ui-chrome/
 import type { WorktreeStatus } from '../../../../src/shared/worktree/row-display/worktree-status-rollup'
 import { areStructurallyEqual } from '../catalog/structural-equality'
 import { projectGroupRowIndent } from '../project-sections/project-group-indent'
+import { isWorktreeActive } from '../workspace-list/workspace-row-filtering'
 import { getWorktreeMetaGlyphPresence } from './worktree-meta-glyph-presence'
 import { MobileBotHomeRow } from '../../bots/MobileBotHomeRow'
 import { MobileBotWorkerLine } from '../../bots/MobileBotChatRows'
@@ -99,6 +100,7 @@ function WorktreeListRowComponent({
   const now = useNow(30_000, Boolean(view.botWorkspace))
   // A bot worker line shows its own agents' state.
   const status = view.botFacts?.status ?? rowStatus
+  const isSleeping = status !== null && !isWorktreeActive(item)
   const isFolderWorkspace = item.workspaceKind === 'folder-workspace'
   const folderMeta =
     item.comment?.trim() || item.path || t('components.worktreeListRow.folder', 'Folder')
@@ -155,6 +157,7 @@ function WorktreeListRowComponent({
         view={view}
         facts={view.botChatLine}
         status={status}
+        sleeping={isSleeping}
         isReadOnly={isReadOnly}
         onPress={onPress}
         onLongPress={onLongPress}
@@ -276,7 +279,11 @@ function WorktreeListRowComponent({
                 <BotLineAgentMore others={lineAgent.others} needsYou={lineAgent.othersNeedYou} />
               ) : null}
               <Text
-                style={[styles.worktreeName, isReadOnly && styles.textReadOnly]}
+                style={[
+                  styles.worktreeName,
+                  isSleeping && !view.dimmed && styles.worktreeNameSleeping,
+                  isReadOnly && styles.textReadOnly
+                ]}
                 numberOfLines={1}
               >
                 {item.displayName || item.repo}
@@ -288,7 +295,9 @@ function WorktreeListRowComponent({
               {!view.botWorkspace && cardDetails.pr && item.linkedPR && (
                 <View style={styles.prBadge}>
                   <PrStateIcon state={prState} size={10} color={prColor} />
-                  <Text style={[styles.prNumber, { color: prColor }]}>#{item.linkedPR.number}</Text>
+                  <Text style={[styles.prNumber, !isSleeping && { color: prColor }]}>
+                    #{item.linkedPR.number}
+                  </Text>
                 </View>
               )}
               {isFolderWorkspace && !view.botFacts && (

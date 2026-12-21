@@ -1,14 +1,7 @@
 import { archivedSessionTarget } from '../../../../work-board/archived-session-wake'
 import { structuredAgentSessionSendBlock } from '../../../../native-chat/agent-session-wire/operations/structured-agent-session-send-preparation'
-import {
-  canResumeEvictedIdleChat,
-  restoredMailNeedsRunningAgent,
-  wakeStructuredMailQueue
-} from './restored-mail-admission'
-import type {
-  ChatMailAdmitFacts,
-  UsageLimitContinueOff
-} from '../delivery-hold/mailbox-delivery-hold'
+import * as admission from './restored-mail-admission'
+import type * as hold from '../delivery-hold/mailbox-delivery-hold'
 /** Adapt host reads/sends for the pure structured-pointer policy; do not decide delivery here. */
 
 import '../../../../native-chat/agent-session-wire/operations/structured-agent-session-mutation-admission'
@@ -19,7 +12,7 @@ import type {
   StructuredMailOwner
 } from './structured-mailbox-pointer-host-contract'
 import { structuredAgentSessionPayloadFingerprint } from '../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
-import { mintAgentSessionOperationId } from './structured-pointer-operation-id'
+import * as operations from './structured-pointer-operation-id'
 import { failureHoldsMail } from '../../../../native-chat/agent-session-journal/queued-messages/queued-message-pause'
 import { isUnsettledQueuedMessage } from '../../../../native-chat/agent-session-journal/queued-messages/queued-message-table'
 import type { StructuredSessionGateFacts } from './structured-session-pointer-delivery'
@@ -27,21 +20,17 @@ import {
   sendAgentTurn,
   type StructuredSessionTurnOutcome
 } from '../../turn-delivery/send-agent-turn'
+import { startRefusalIsFinal } from '../../../../../shared/agent-session/requests/structured-agent-session-dispatch-rejection'
 import { subscribeForRedrive } from './structured-session-journal-redrive'
 import { observeMailSend, waitingMailCard } from './structured-mail-card-reads'
 import type { JournalPublication } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-conversations'
 import { readAgentJournalTurn } from '../../../../../shared/agent-session/lifecycle/records/agent-session-turn-record'
 import { isAgentSessionContextClear } from '../../../../../shared/agent-session/conversation-context/agent-session-context-clear'
 
-/** Names the dispatch a nudge belongs to on the operation row it writes. */
-export function structuredPointerCallerKey(dispatchId: string): string {
-  return `trusted-local:orchestration:${dispatchId}`
-}
-
-/** Scope direct mail by session; preserve existing Dispatch key shape so in-flight nudges still replay. */
-export function structuredSessionPointerCallerKey(sessionId: string): string {
-  return `trusted-local:orchestration:session:${sessionId}`
-}
+export {
+  structuredPointerCallerKey,
+  structuredSessionPointerCallerKey
+} from './structured-pointer-operation-id'
 
 /** Current-work selects the live turn and actionable prompts in one reader snapshot. */
 export async function readStructuredSessionGateFacts(
@@ -68,7 +57,7 @@ export async function readStructuredSessionGateFacts(
 /** The pointer and queue admission read the same current-work owner without sending. */
 export async function readStructuredMailAdmitFacts(
   sessionId: string
-): Promise<ChatMailAdmitFacts | null> {
+): Promise<hold.ChatMailAdmitFacts | null> {
   const host = getStructuredAgentSessionHost()
   if (!host) {
     return { attached: false }
@@ -97,7 +86,7 @@ export async function readStructuredMailAdmitFacts(
 async function readFailedTurnHold(
   host: NonNullable<ReturnType<typeof getStructuredAgentSessionHost>>,
   sessionId: string
-): Promise<NonNullable<Extract<ChatMailAdmitFacts, { attached: true }>['failedTurn']> | null> {
+): Promise<NonNullable<Extract<hold.ChatMailAdmitFacts, { attached: true }>['failedTurn']> | null> {
   try {
     const { journal } = await host.conversation(sessionId)
     if (!(await journal.queuedMessages.pauses()).some(failureHoldsMail)) {
@@ -124,7 +113,7 @@ async function readFailedTurnHold(
 function usageLimitContinueOff(
   host: NonNullable<ReturnType<typeof getStructuredAgentSessionHost>>,
   sessionId: string
-): UsageLimitContinueOff {
+): hold.UsageLimitContinueOff {
   const continues = host.deps.usageLimitAutoContinue
   if (continues?.isEnabled() !== true) {
     return 'setting'
@@ -143,6 +132,18 @@ export function createStructuredMailboxPointerHost(
     },
     narrowBatch: owner?.narrowBatch,
     mailHeld: owner?.mailHeld,
+    agentReady(sessionId) {
+      const host = getStructuredAgentSessionHost()
+      return !!host && host.agentRunning(sessionId) && !host.reads.agentStarting(sessionId)
+    },
+    chatGone(sessionId) {
+      const host = getStructuredAgentSessionHost()
+      return (
+        !!host &&
+        !host.agentRunning(sessionId) &&
+        admission.mailStartBlock(host, sessionId) === 'launchFolderMissing'
+      )
+    },
     async observeMail(attempt) {
       const host = getStructuredAgentSessionHost()
       try {
@@ -159,7 +160,11 @@ export function createStructuredMailboxPointerHost(
     },
 
     wakeQueue(sessionId, mailboxHandle) {
-      return wakeStructuredMailQueue(getStructuredAgentSessionHost(), sessionId, mailboxHandle)
+      return admission.wakeStructuredMailQueue(
+        getStructuredAgentSessionHost(),
+        sessionId,
+        mailboxHandle
+      )
     },
 
     waitingCard: waitingMailCard,
@@ -187,11 +192,11 @@ export function createStructuredMailboxPointerHost(
       const fields = { messageId: operationId }
       const result = await host
         .queuedMessageDelete(
-          { callerKey: structuredSessionPointerCallerKey(sessionId) },
+          { callerKey: operations.structuredSessionPointerCallerKey(sessionId) },
           {
             envelope: {
               sessionId,
-              clientOperationId: mintAgentSessionOperationId(Date.now()),
+              clientOperationId: operations.mintAgentSessionOperationId(Date.now()),
               expectedRuntimeFence: fence,
               payloadFingerprint: structuredAgentSessionPayloadFingerprint({
                 method: 'agentSession.queuedMessageDelete',
@@ -272,8 +277,8 @@ export function createStructuredMailboxPointerHost(
           host,
           sessionId: input.sessionId,
           callerKey: input.dispatchId
-            ? structuredPointerCallerKey(input.dispatchId)
-            : structuredSessionPointerCallerKey(input.sessionId),
+            ? operations.structuredPointerCallerKey(input.dispatchId)
+            : operations.structuredSessionPointerCallerKey(input.sessionId),
           turn: {
             body: input.body,
             // A person's message: queued behind running work or a question, one handed over per turn.
@@ -283,16 +288,16 @@ export function createStructuredMailboxPointerHost(
             beforeRun: () => {
               const running =
                 host.agentRunning(input.sessionId) && !host.reads.agentStarting(input.sessionId)
-              if (
-                input.mailboxHandle &&
-                restoredMailNeedsRunningAgent(input.mailboxHandle) &&
-                !running &&
-                !canResumeEvictedIdleChat(host, input.sessionId, input.mailboxHandle)
-              ) {
-                throw new StructuredMailNoRunningAgentError()
+              const block = running
+                ? null
+                : admission.mailStartBlock(host, input.sessionId, input.mailboxHandle)
+              if (block) {
+                throw new admission.StructuredMailNoRunningAgentError(
+                  block === 'launchFolderMissing'
+                )
               }
               if (!input.stillOwed()) {
-                throw new StructuredMailObsoleteError()
+                throw new admission.StructuredMailObsoleteError()
               }
               owner?.beforeSend(input)
             },
@@ -300,11 +305,11 @@ export function createStructuredMailboxPointerHost(
           }
         })
       } catch (error) {
-        if (error instanceof StructuredMailObsoleteError) {
+        if (error instanceof admission.StructuredMailObsoleteError) {
           return { kind: 'obsolete' }
         }
-        if (error instanceof StructuredMailNoRunningAgentError) {
-          return { kind: 'refused' }
+        if (error instanceof admission.StructuredMailNoRunningAgentError) {
+          return error.final ? { kind: 'refused', final: true } : { kind: 'refused' }
         }
         throw error
       }
@@ -312,7 +317,9 @@ export function createStructuredMailboxPointerHost(
         case 'refused':
           return outcome.refusal.code === AGENT_SESSION_NOT_ATTACHED.code
             ? { kind: 'unattached' }
-            : { kind: 'refused' }
+            : startRefusalIsFinal(outcome.refusal)
+              ? { kind: 'refused', final: true }
+              : { kind: 'refused' }
         case 'queued':
           return { kind: 'queued' }
         case 'sent':
@@ -321,6 +328,3 @@ export function createStructuredMailboxPointerHost(
     }
   }
 }
-
-class StructuredMailObsoleteError extends Error {}
-class StructuredMailNoRunningAgentError extends Error {}

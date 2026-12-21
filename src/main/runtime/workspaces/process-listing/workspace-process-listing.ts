@@ -15,15 +15,11 @@ import { scheduleMissingRepoGitRemoteIdentityEnrichment } from '../../../workspa
 import { openAgentSessionRecordStoreOnce } from '../../agent-session/records/agent-session-record-store-slot'
 import type { AgentSessionRecordStore } from '../../agent-session/records/agent-session-record-store'
 import { buildWorktreeListingPage } from '../catalog/worktree-listing-host-scope'
-import {
-  runtimeHiddenHostIds,
-  runtimeHiddenRepos,
-  runtimeVisibleRepos,
-  withoutHiddenHosts
-} from '../catalog/runtime-visible-catalog'
-import { isWorkspaceNotificationMuted } from '../../push/notifications/workspace-notification-mute'
+import * as catalog from '../catalog/runtime-visible-catalog'
 import { WorkerAutoReleaseActivity } from '../../orchestration/terminal-authority/release/worker-auto-release-activity'
 import type { TabPerson } from '../../../bots/team-share/teammate-rules'
+import { isWorkspaceNotificationMuted } from '../../push/notifications/workspace-notification-mute'
+import type { RuntimeWorktreeScanResult } from '../catalog/repo-worktree-resolution-scan'
 import { loadWorktreePsHelpers, worktreePsView } from './worktree-ps-viewer'
 import { structuredHostBotChatSweeps } from './structured-host-bot-chat-sweeps'
 
@@ -50,12 +46,15 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
     worktreeId?: string,
     {
       viewer = 'owner',
-      includeSidebarHidden = false
+      includeSidebarHidden = false,
+      hostReadMarks = false
     }: {
       /** Whose terminals it counts: the owner's, and for a teammate their own too, in its Home's row. */
       viewer?: TabPerson
       /** Agent inventories keep worktrees the sidebar hides: hiding one never stops its agents. */
       includeSidebarHidden?: boolean
+      /** Rows carry the host's own read state with no window: the owner's devices only (`ownsHostReadMarks`). */
+      hostReadMarks?: boolean
     } = {}
   ): Promise<RuntimeWorktreePsResult> {
     if (!Number.isInteger(limit) || limit <= 0) {
@@ -131,14 +130,16 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
       getSummary,
       conversationName: this.orchestrationSenderNames.agentRowNamer(),
       agentList: this.readAgentListPublication(),
-      agentListFallbacks: this.readAgentListFallbacks()
+      agentListFallbacks: this.readAgentListFallbacks(),
+      hostMarks: hostReadMarks ? this.readWindowlessMarks() : null
     })
 
     // Apply per-host pagination so hosts sorting last cannot disappear behind a global cap (#18104).
+    const hidden = catalog.runtimeHiddenHostIds(this.store)
     const page = buildWorktreeListingPage(
       [...summaries.values()].sort(ps.compareWorktreePs),
       limit,
-      withoutHiddenHosts(this.listKnownExecutionHostIds(), runtimeHiddenHostIds(this.store))
+      catalog.withoutHiddenHosts(this.listKnownExecutionHostIds(), hidden)
     )
     return includeAgentWait ? ps.attachRuntimeWorktreeAgentRowWaits(page, rowSources, this) : page
   }
@@ -160,7 +161,7 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
           sourceDefaultsSupported,
           visibilitySettings
         )
-    const hiddenRepos = runtimeHiddenRepos(this.store)
+    const hiddenRepos = catalog.runtimeHiddenRepos(this.store)
     const repos = this.store?.getRepos() ?? []
     const repoOwners = createRepoRowExecutionHostLookup(repos)
     return {
@@ -190,7 +191,7 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
 
   /** Exclude retained migration sources from client listings. */
   listVisibleRepos(): Repo[] {
-    return runtimeVisibleRepos(this.store)
+    return catalog.runtimeVisibleRepos(this.store)
   }
 
   enrichMissingRepoGitRemoteIdentities(): void {
@@ -205,10 +206,24 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
     })
   }
 
+  protected abstract getCachedSuccessfulScan(
+    repo: Repo,
+    purpose: 'listing' | 'notification'
+  ): RuntimeWorktreeScanResult | undefined
+
   isWorkspaceNotificationMuted(workspaceId: string): boolean {
     const store = this.store
-    const resolvedWorktrees = this.resolvedWorktrees.peek()?.worktrees ?? null
-    return !!store && isWorkspaceNotificationMuted({ store, resolvedWorktrees }, workspaceId)
+    if (!store) {
+      return false
+    }
+    return isWorkspaceNotificationMuted(
+      {
+        store,
+        resolvedWorktrees: this.resolvedWorktrees.peek()?.worktrees ?? null,
+        cachedGitRows: (repo) => this.getCachedSuccessfulScan(repo, 'notification')?.worktrees
+      },
+      workspaceId
+    )
   }
 
   /** Admission needs only the ledger; a later chat host must reuse this store. */
@@ -218,7 +233,7 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
 
   /** CI-line watches run on every host once it serves (`admit`), whether or not a chat was ever opened. */
   startPullRequestWatches(options: { admit?: boolean } = {}): void {
-    void import('../../agent-session/installation/runtime-structured-agent-session-bootstrap').then(
+    void import('../../agent-session/lifecycle/pr-watch-workspace-sources').then(
       ({ startRuntimePullRequestWatches }) =>
         startRuntimePullRequestWatches(
           {
@@ -256,13 +271,13 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
           this.getCommitMessageAgentEnvironmentResolvers(),
         getOrchestrationDbIfAvailable: () => this.getOrchestrationDbIfAvailable?.() ?? null,
         getExistingOrchestrationDb: () => this.getExistingOrchestrationDb(),
-        getOrchestrationDb: () => this.getOrchestrationDb(),
+        withOrchestrationDb: (write) => this.withOrchestrationDb(write),
         readWorkerDockSource: (source) => this._orchestrationDb?.workerDockSources.read(source),
         refreshStructuredConversationTabTitle: (workspaceId, sessionId) =>
           this.refreshStructuredConversationTabTitle(workspaceId, sessionId),
         structuredAgentCatalogDependencies: () => this.structuredAgentCatalogDependencies(),
-        botStructuredSessionHostDeps: (requireStore) =>
-          this.botStructuredSessionHostDeps(requireStore),
+        botStructuredSessionHostDeps: (requireStore, wire) =>
+          this.botStructuredSessionHostDeps(requireStore, wire),
         usageLimitAutoContinueHostDeps: () => this.usageLimitAutoContinueHostDeps(),
         resolveStructuredAgentLaunchAccountHome: (record, purpose) =>
           this.resolveStructuredAgentLaunchAccountHome(record, purpose),

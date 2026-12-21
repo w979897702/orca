@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { assertPackagedNativeVariantsInstalled } from '../../../packaged-runtime-node-modules.cjs'
 
@@ -28,6 +28,39 @@ export function getLocalBuildIdentity() {
     commit,
     version: createLocalBuildVersion(packageJson.version, Date.now(), commit)
   }
+}
+
+export function buildMacLocalElectronBuilderArgs({
+  env = process.env,
+  hostArch = process.arch,
+  extraArgs = []
+} = {}) {
+  const args = [
+    'exec',
+    'electron-builder',
+    '--config',
+    'config/electron-builder.config.cjs',
+    '--mac'
+  ]
+  const hasExplicitArch = extraArgs.some(
+    (arg) => arg === '--x64' || arg === '--arm64' || arg === '--universal'
+  )
+  const configuredBunAot = env.ORCA_BUNDLED_BUN_AOT_RUNTIME?.trim()
+  // Restrict to host arch unless the configured path explicitly provides both macOS slices.
+  // Explicit target names (`dmg zip`) prevent electron-builder from expanding `mac.target` back to both arches.
+  if (!hasExplicitArch && configuredBunAot && !configuredBunAot.includes('${arch}')) {
+    const resolved = resolve(configuredBunAot)
+    const hasBothMacSlices =
+      existsSync(resolved) &&
+      lstatSync(resolved).isDirectory() &&
+      existsSync(join(resolved, 'orca-runtime-darwin-x64')) &&
+      existsSync(join(resolved, 'orca-runtime-darwin-arm64'))
+    if (!hasBothMacSlices && (hostArch === 'x64' || hostArch === 'arm64')) {
+      args.push('dmg', 'zip', `--${hostArch}`)
+    }
+  }
+  args.push(...extraArgs)
+  return args
 }
 
 function stage(label, args, env = process.env) {
@@ -107,7 +140,7 @@ function packageMac({ appOnly, withTypecheck }) {
   if (process.platform !== 'darwin' || !['x64', 'arm64'].includes(process.arch)) {
     throw new Error('本机打包需要 arm64 或 x64 macOS。')
   }
-  const target = ['--mac']
+  const target = []
   const env = { ...process.env }
   if (appOnly) {
     if (['ORCA_MAC_RELEASE', 'ORCA_MAC_HOURLY', 'ORCA_MAC_ADHOC'].some((key) => env[key] === '1')) {
@@ -130,12 +163,13 @@ function packageMac({ appOnly, withTypecheck }) {
     target.push('dmg', 'zip', `--${process.arch}`)
   }
   const identity = getLocalBuildIdentity()
-  console.log(`[build:mac] local update version ${identity.version}`)
-  stage(
-    '打包和签名',
-    ['exec', 'electron-builder', '--config', 'config/electron-builder.config.cjs', ...target],
-    { ...env, ORCA_BUILD_COMMIT: identity.commit, ORCA_LOCAL_BUILD_VERSION: identity.version }
-  )
+  const version = env.ORCA_LOCAL_BUILD_VERSION?.trim() || identity.version
+  console.log(`[build:mac] local update version ${version}`)
+  stage('打包和签名', buildMacLocalElectronBuilderArgs({ env, extraArgs: target }), {
+    ...env,
+    ORCA_BUILD_COMMIT: env.ORCA_BUILD_COMMIT?.trim() || identity.commit,
+    ORCA_LOCAL_BUILD_VERSION: version
+  })
 }
 
 function hasOtherArchitecture() {

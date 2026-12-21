@@ -98,13 +98,15 @@ export function nativeChatLinkActions(
     return null
   }
   const state = useAppStore.getState()
-  const routing = resolveNativeChatHttpLinkRouting(state, context.worktreeId, route.url)
-  if (findMatchingWorkspaceBrowserPage(state, context.worktreeId, route.url)) {
-    const source = {
-      worktreeId: context.worktreeId,
-      sourceTabId: context.sourceTabId,
-      sourceOwner: routing.sourceOwner
-    }
+  const { worktreeId, sourceTabId, openWebInOwnerWindow } =
+    context.resolveWebLinkSource?.(state) ?? context
+  const { sourceOwner, destinations } = resolveNativeChatHttpLinkRouting(
+    state,
+    worktreeId,
+    route.url
+  )
+  const source = { worktreeId, sourceTabId, sourceOwner, openWebInOwnerWindow }
+  if (findMatchingWorkspaceBrowserPage(state, worktreeId, route.url)) {
     return {
       destination: route.url,
       kind: 'url',
@@ -123,36 +125,15 @@ export function nativeChatLinkActions(
   }
   return {
     destination: route.url,
-    localHtmlBrowserUrl: routing.sourceOwner.kind === 'local' ? route.url : undefined,
+    localHtmlBrowserUrl: sourceOwner.kind === 'local' ? route.url : undefined,
     kind: 'url',
     ...buildHttpLinkActions(
-      routing.destinations,
-      (destination) =>
-        openNativeChatWebLink(
-          route.url,
-          {
-            worktreeId: context.worktreeId,
-            sourceTabId: context.sourceTabId,
-            sourceOwner: routing.sourceOwner
-          },
-          destination
-        ),
+      destinations,
+      (destination) => openNativeChatWebLink(route.url, source, destination),
       {
-        worktreeId: context.worktreeId,
-        sourceTabId: context.sourceTabId,
-        sourceOwner: routing.sourceOwner,
+        ...source,
         url: route.url,
-        openInSourceGroup: () =>
-          openNativeChatWebLink(
-            route.url,
-            {
-              worktreeId: context.worktreeId,
-              sourceTabId: context.sourceTabId,
-              sourceOwner: routing.sourceOwner
-            },
-            'orca',
-            true
-          )
+        openInSourceGroup: () => openNativeChatWebLink(route.url, source, 'orca', true)
       },
       t
     )

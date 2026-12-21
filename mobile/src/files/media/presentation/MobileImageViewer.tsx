@@ -1,16 +1,20 @@
-import { useEffect, useMemo, useRef, type ReactNode, type ComponentType } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode, type ComponentType } from 'react'
 import {
+  ActivityIndicator,
   Animated,
   Easing,
   Modal,
   Platform,
   Pressable,
+  StyleSheet,
+  Text,
+  View,
   type StyleProp,
   type ViewStyle
 } from 'react-native'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, ImageOff, X } from 'lucide-react-native'
 import { useWindowSafeAreaInsets } from '../../../layout/side-safe-area'
-import { feedback, radii, spacing } from '../../../theme/mobile-theme'
+import { feedback, radii, spacing, typography } from '../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
@@ -25,6 +29,8 @@ const VIEWER_OPEN_MS = 250
 const VIEWER_CLOSE_MS = 200
 // Page Pressables ignore hitSlop, so each round button is itself the 44pt target.
 const BUTTON_SIZE = 44
+// A cached image loads within a frame or two; only a real wait shows the spinner.
+const LOADING_DELAY_MS = 250
 
 export type ImageViewerActionsProps = {
   uri: string
@@ -32,10 +38,13 @@ export type ImageViewerActionsProps = {
   toastInset: number
 }
 
-/** Full-screen pinch, drag and double-tap zoom for chat and Markdown images, and Mermaid diagrams. */
 type ImageViewerProps = {
-  uri: string
+  uri: string | null
   label: string
+  /** The image will not arrive; one that fails to decode is noticed here. */
+  failed?: boolean
+  /** Distinguishes separate thumbnails of the same image. */
+  occurrence?: object
   /** A drawing's own size; raster images measure themselves. */
   size?: PanZoomSize | null
   /** Let fit enlarge a vector past its natural size. */
@@ -45,6 +54,9 @@ type ImageViewerProps = {
   /** In a set of images: steps back or on. Null at that end; both omitted for a lone image. */
   onPrevious?: (() => void) | null
   onNext?: (() => void) | null
+  /** The image at `uri` loaded, or could not be decoded. */
+  onLoad?: () => void
+  onError?: () => void
   onClose: () => void
 }
 
@@ -56,23 +68,44 @@ export function MobileMediaViewer(
   props: ImageViewerProps | { children: ReactNode; onClose: () => void }
 ) {
   const image = 'uri' in props ? props : null
-  const { actions: Actions, onPrevious, onNext } = image ?? {}
+  const {
+    actions: Actions,
+    onPrevious,
+    onNext,
+    uri = null,
+    occurrence,
+    failed,
+    onLoad,
+    onError
+  } = image ?? {}
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const insets = useWindowSafeAreaInsets()
   const controlsTop = insets.top + spacing.sm
-  // The stage stays full-bleed and fit uses all of it; content is centered and panned clear of the notch, cutouts and control row.
+  const stepping = onPrevious !== undefined || onNext !== undefined
   const contentInsets = useMemo(
     () => ({
       top: controlsTop + BUTTON_SIZE + spacing.sm,
+      topCornerWidth: stepping ? spacing.lg + 2 * (BUTTON_SIZE + spacing.sm) : 0,
       right: insets.right,
       bottom: insets.bottom,
       left: insets.left
     }),
-    [controlsTop, insets.right, insets.bottom, insets.left]
+    [controlsTop, stepping, insets.right, insets.bottom, insets.left]
   )
   const { style, stageStyle, close } = useViewerPresence(props.onClose)
+  const [settled, setSettled] = useState<{ uri: string; loaded: boolean } | null>(null)
+  // Keep pointer capture through a host read, but reset pan and zoom when stepping to another image.
+  const selection = occurrence ?? uri
+  const [attempt, setAttempt] = useState({ of: selection, count: 0 })
+  if (attempt.of !== selection) {
+    setAttempt({ of: selection, count: attempt.count + 1 })
+    setSettled(null)
+  }
+  const loaded = uri !== null && settled?.uri === uri ? settled.loaded : null
+  const state = failed || loaded === false ? 'failed' : loaded ? 'loaded' : 'loading'
+  const shownUri = state === 'failed' ? null : uri
   // In the web shell, system Back reaches the shell's claim stack, not this Modal: without a claim it closes the sheet underneath.
   useBackClaim(() => {
     close()
@@ -81,22 +114,47 @@ export function MobileMediaViewer(
   return (
     <Modal visible transparent animationType="none" onRequestClose={close}>
       <Animated.View style={[styles.backdrop, style]}>
-        <Animated.View style={[styles.stage, stageStyle]}>
+        <Animated.View key={attempt.count} style={[styles.stage, stageStyle]}>
           {'children' in props ? (
             props.children
           ) : (
-            <MobilePanZoomImage
-              key={props.uri}
-              uri={props.uri}
-              label={props.label}
-              size={props.size}
-              upscale={props.upscale}
-              insets={contentInsets}
-              onDismiss={close}
-            />
+            <>
+              {' '}
+              <MobilePanZoomImage
+                onDismiss={close}
+                uri={shownUri}
+                label={props.label}
+                size={props.size}
+                upscale={props.upscale}
+                insets={contentInsets}
+                swipe={stepping ? { onPrevious: onPrevious ?? null, onNext: onNext ?? null } : null}
+                onLoad={() => {
+                  if (shownUri) {
+                    setSettled({ uri: shownUri, loaded: true })
+                    onLoad?.()
+                  }
+                }}
+                onError={() => {
+                  if (shownUri) {
+                    setSettled({ uri: shownUri, loaded: false })
+                    onError?.()
+                  }
+                }}
+              />
+              {state === 'loading' ? (
+                <ViewerLoading />
+              ) : state === 'failed' ? (
+                <View style={styles.status} pointerEvents="none">
+                  <ImageOff size={28} color={colors.textSecondary} strokeWidth={1.75} />
+                  <Text style={styles.statusText}>
+                    {t('chat.nativeChatImageViewer.imageLoadFailed', "Couldn't load image")}
+                  </Text>
+                </View>
+              ) : null}
+            </>
           )}
         </Animated.View>
-        {onPrevious !== undefined || onNext !== undefined ? (
+        {stepping ? (
           <>
             <StepButton
               icon={ChevronLeft}
@@ -131,9 +189,9 @@ export function MobileMediaViewer(
         >
           <X size={22} color={colors.textPrimary} strokeWidth={2} />
         </Pressable>
-        {Actions && image ? (
+        {Actions && uri && state === 'loaded' ? (
           <Actions
-            uri={image.uri}
+            uri={uri}
             buttonStyle={[
               styles.close,
               {
@@ -178,6 +236,39 @@ function StepButton({
     >
       <Icon size={22} color={colors.textPrimary} strokeWidth={2} />
     </Pressable>
+  )
+}
+
+function ViewerLoading(): React.JSX.Element {
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
+  const t = useMobileTranslation()
+  const reducedMotion = useReduceMotion()
+  const label = t('chat.nativeChatImageViewer.imageLoading', 'Loading image')
+  const shown = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    const appearing = Animated.timing(shown, {
+      toValue: 1,
+      duration: REDUCED_MOTION_FADE_MS,
+      delay: LOADING_DELAY_MS,
+      useNativeDriver: Platform.OS !== 'web'
+    })
+    appearing.start()
+    return () => appearing.stop()
+  }, [shown])
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.status, { opacity: shown }]}
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+    >
+      {reducedMotion ? (
+        <Text style={styles.statusText}>{label}</Text>
+      ) : (
+        <ActivityIndicator size="small" color={colors.textMuted} />
+      )}
+    </Animated.View>
   )
 }
 
@@ -227,6 +318,17 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   stage: {
     flex: 1
+  },
+  // Over the canvas but not in its way: the swipe and pinch surface is underneath.
+  status: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm
+  },
+  statusText: {
+    fontSize: typography.bodySize,
+    color: colors.textSecondary
   },
   close: {
     position: 'absolute',

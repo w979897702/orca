@@ -32,6 +32,8 @@ export type TerminalWatcherController = Pick<
   | 'hydrationSucceeded'
   | 'measurableBackgroundWorktreeIdsRef'
   | 'mountedWorktreeIdsRef'
+  | 'probeHoldsByWorktreeRef'
+  | 'mountedWorktreeMembershipRevision'
   | 'pairedRuntimeParkingEnvironmentIds'
   | 'pendingStartupByTabId'
   | 'reconcileWorktreeTabModel'

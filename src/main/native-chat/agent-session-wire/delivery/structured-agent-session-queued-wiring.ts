@@ -4,7 +4,6 @@ import type {
   StructuredAgentSessionHostSession
 } from '../host/structured-agent-session-host-types'
 import { structuredAgentSessionConversationFence } from '../host/structured-agent-session-provider-child'
-import { captureHostStructuredAgentSessionWork } from '../observations/structured-agent-session-read-work'
 import {
   type QueuedMessageDrainDeps,
   StructuredAgentSessionQueuedMessageDrain
@@ -16,7 +15,10 @@ import {
   resumeStructuredAgentQueue,
   sendQueuedStructuredAgentMessage
 } from './structured-agent-session-queued-mutations'
-import { sendAllQueuedStructuredAgentMessages } from './structured-agent-session-queue-batch'
+import {
+  captureQueuedLiveSelection,
+  sendAllQueuedStructuredAgentMessages
+} from './structured-agent-session-queue-batch'
 import { deferredStructuredAgentSessionLogger } from '../host/structured-agent-session-logger'
 import {
   holdQueuedStructuredAgentMessageEdit,
@@ -43,42 +45,21 @@ export function wireStructuredAgentSessionQueuedMessages(
   ) => {
     const ctx = context()
     const stopping = await ctx.readStopping(sessionId)
-    const child = sessions.get(sessionId)?.child
     const record = ctx.deps.store.getRecord(sessionId)
     const released = ctx.deps.isProviderSwitchReleased?.() ?? isAgentSessionProviderSwitchReleased()
+    const queueBoundary = ctx.deps.adapter.queueBoundaryState?.(sessionId)
     return {
-      authority: captureHostStructuredAgentSessionWork(
-        { store: ctx.deps.store, sessions },
-        sessionId,
-        journal
-      ),
-      child: child
-        ? {
-            fence: child.fence,
-            acquisitionGeneration: child.generation,
-            ready: child.phase === 'ready',
-            closing: !!child.close,
-            stopping
-          }
-        : null,
-      steering:
-        record?.provider !== 'codex'
-          ? { kind: 'other' }
-          : child
-            ? (ctx.deps.adapter.captureMessageSteeringInputs?.({
-                sessionId,
-                fence: child.fence,
-                acquisitionGeneration: child.generation
-              }) ?? { kind: 'codex-unavailable' })
-            : { kind: 'codex-unavailable' },
+      ...captureQueuedLiveSelection(ctx, sessionId, journal, stopping, record?.provider),
       // A provider that takes input mid-turn only by cancelling its prompt gets mail after the turn.
       mailJoinsTurn:
         !record ||
         (ctx.deps.adapter.steeringMode?.(sessionId) ??
           ctx.deps.agents.capabilities(record.provider)?.steering) !== 'queue',
       ...(ctx.deps.adapter.takesSendNow?.(sessionId) ? { takesSendNow: true as const } : {}),
-      ...(record
-        ? { provider: record.provider, providerSwitchedAtFence: record.providerSwitchedAtFence }
+      ...(queueBoundary ? { queueBoundary } : {}),
+      ...(record ? { provider: record.provider } : {}),
+      ...(record?.providerSwitchedAtFence !== undefined
+        ? { providerSwitchedAtFence: record.providerSwitchedAtFence }
         : {}),
       ...(released ? { cardPicksApply: true as const } : {}),
       ...(released && record ? { picks: { owner: record.provider } } : {})

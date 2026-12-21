@@ -53,7 +53,7 @@ export function WorktreeAgentSummary({ agents, expanded, unread, now, onToggle }
         <View style={styles.agentIcons}>
           {visibleAgents.map((agent) => (
             <View key={agent.paneKey} style={styles.agentStatus}>
-              <AgentStateDot state={agentDotState(agent, now)} />
+              {agentDotState(agent, now) === 'working' ? <AgentStateDot state="working" /> : null}
               {agent.agentType ? <MobileAgentIcon agentId={agent.agentType} size={13} /> : null}
             </View>
           ))}

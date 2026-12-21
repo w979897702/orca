@@ -1,5 +1,3 @@
-import type { StructuredAgentSessionAttachContext } from '../acquisition/structured-agent-session-attach-context'
-import { structuredAgentSessionFailureWordsContext } from '../operations/structured-agent-session-send-preparation'
 import type { AgentSessionFailureWordsContext } from '../../../../shared/agent-session/failures/agent-session-failure-words'
 import {
   structuredAgentSessionStartFailure,
@@ -16,6 +14,7 @@ import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecy
 import { agentSessionFailureFact } from '../../../../shared/agent-session/failures/agent-session-failure'
 import type { AgentJournalCursor } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
 import { failedProviderChildStart } from '../host/structured-agent-session-provider-child'
+import { settleRestartSelection } from '../delivery/structured-agent-session-input-readiness'
 import { structuredAgentSessionEndedChildFailure } from '../termination/structured-agent-session-ended-child-failure'
 
 /** A failed start applies only to the queued message that requested it. */
@@ -91,7 +90,8 @@ export async function recordStructuredAgentSessionStartFailure(
     fence: number
   },
   failure: StructuredAgentSessionStartFailure,
-  clientMessageId: string | null
+  clientMessageId: string | null,
+  owner?: Pick<StructuredAgentSessionHostSession, 'restartSelection'>
 ): Promise<void> {
   const startKey = failure.startKey ?? clientMessageId
   if (startKey === null) {
@@ -104,6 +104,9 @@ export async function recordStructuredAgentSessionStartFailure(
     reason: failure.reason,
     rejection: failure.rejection
   })
+  if (clientMessageId) {
+    settleRestartSelection(owner, clientMessageId)
+  }
 }
 
 export async function acceptedNoLaterThan(
@@ -120,7 +123,7 @@ export async function acceptedNoLaterThan(
 /** A direct attach's failed open, recorded for the oldest queued send. Reading that send and
  *  wording the row happen inside this one promise, so any of them failing only rejects it. */
 export async function recordStructuredAgentSessionOpenFailure(
-  session: Pick<StructuredAgentSessionHostSession, 'journal'>,
+  session: Pick<StructuredAgentSessionHostSession, 'journal' | 'restartSelection'>,
   failed: { generation: string | null; fence: number },
   cause: StructuredAgentSessionStartFailureCause,
   wording: () => AgentSessionFailureWordsContext
@@ -128,7 +131,8 @@ export async function recordStructuredAgentSessionOpenFailure(
   await recordStructuredAgentSessionStartFailure(
     { journal: session.journal, fence: failed.fence },
     { startKey: failed.generation, ...structuredAgentSessionStartFailure(cause, wording()) },
-    (await oldestQueuedSubmission(session))?.clientMessageId ?? null
+    (await oldestQueuedSubmission(session))?.clientMessageId ?? null,
+    session
   )
 }
 
@@ -139,15 +143,17 @@ export async function oldestQueuedSubmission(
 }
 
 export async function recordStructuredAgentSessionDeliveryFailure(
-  session: Pick<StructuredAgentSessionHostSession, 'journal'> & { fence: number },
+  session: Pick<StructuredAgentSessionHostSession, 'journal' | 'restartSelection'>,
+  fence: number,
   failure: NonNullable<Awaited<ReturnType<typeof startThatFailedWhileQueued>>>,
   context: AgentSessionFailureWordsContext,
   clientMessageId: string | null
 ): Promise<void> {
   await recordStructuredAgentSessionStartFailure(
-    session,
+    { journal: session.journal, fence },
     { startKey: failure.startKey, ...structuredAgentSessionStartFailure(failure.cause, context) },
-    clientMessageId
+    clientMessageId,
+    session
   )
 }
 
@@ -168,29 +174,4 @@ export async function failedStructuredAgentSessionInputContinuation(
     })
   }
   return { kind: 'failed' as const, fence, outcome: { state: 'rejected' as const, ...words } }
-}
-
-export async function recordStructuredAgentSessionFlightFailure(
-  context: StructuredAgentSessionAttachContext,
-  sessionId: string,
-  settled: Extract<StructuredAgentSessionResumeOutcome, { ok: false }>,
-  key: { generation: string | null | undefined; startedFor: string | undefined; attemptId: string }
-): Promise<void> {
-  const session = context.sessions.get(sessionId)
-  if (!session) {
-    return
-  }
-  const record = context.deps.store.getRecord(sessionId)
-  const failure = refusedStructuredAgentSessionStart(record, settled)
-  await recordStructuredAgentSessionStartFailure(
-    { journal: session.journal, fence: record?.lease.runtimeFence ?? 0 },
-    {
-      startKey: key.generation ?? failure.startKey ?? key.startedFor ?? key.attemptId,
-      ...structuredAgentSessionStartFailure(
-        failure.cause,
-        structuredAgentSessionFailureWordsContext(record)
-      )
-    },
-    key.startedFor ?? null
-  )
 }

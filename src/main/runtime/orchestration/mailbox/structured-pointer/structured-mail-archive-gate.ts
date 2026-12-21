@@ -7,7 +7,6 @@ import type { StructuredMailSettledState } from '../structured-mail/structured-m
 import type { StructuredMailStartRetry } from '../structured-mail/structured-mail-start-retry'
 import type { OrchestrationDb } from '../../db/orchestration-db'
 import { ownerAdjustedOwed } from '../../structured-mail-owner-narrowing'
-import { restoredMailNeedsRunningAgent } from './restored-mail-admission'
 import { settleStructuredMailSends } from '../structured-mail/structured-mail-settlement'
 
 export class MailArchiveGate<T extends OrchestrationMessageWaiter> {
@@ -86,18 +85,15 @@ export class MailSettlement<T extends OrchestrationMessageWaiter> {
               cliCommand: this.deps.getCliCommand(),
               repoint: (row) => this.authority.repointOnce(row),
               overdue: this.overdue.forMailbox(mailboxHandle, this.deps.host),
-              retryRejected: this.startRetry.forMailbox(
-                mailboxHandle,
-                this.deps.host.mailHeld,
-                restoredMailNeedsRunningAgent(mailboxHandle)
-              ),
+              retryRejected: this.startRetry.forMailbox(mailboxHandle, owner),
               owed: (sid, ids) =>
                 ownerAdjustedOwed(
                   this.authority.owedTo(sid, mailboxHandle, ids),
                   this.deps.host,
                   sid,
                   ids,
-                  db
+                  db,
+                  mailboxHandle
                 )
             })
           )

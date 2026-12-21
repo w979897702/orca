@@ -7,8 +7,6 @@ import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status
 import type { WorktreeStatus } from '../../../../../../shared/worktree/row-display/worktree-status-rollup'
 import type { LineageChildRef } from '../../../../../../shared/sidebar-list/row-types'
 import { cn } from '@/lib/class-names'
-import { observeOffscreenAnimation } from '@/lib/window-activity/offscreen-animation-pause'
-import { handlePulseAnimationStart } from '@/components/ui/shared-animation-clock'
 import StatusIndicator from '../surface/StatusIndicator'
 import { useHostScopedWorktreeActivityStatuses } from '../activity/use-worktree-activity-statuses'
 import {
@@ -55,6 +53,7 @@ export function WorktreeLineageToggle({
     counts.set(status, (counts.get(status) ?? 0) + 1)
   }
   const summary = STATUS_ORDER.filter((status) => counts.has(status))
+  const working = counts.get('working') ?? 0
   const description = summary
     .map((status) => `${counts.get(status)} ${getWorktreeStatusLabel(status)}`)
     .join(', ')
@@ -100,19 +99,17 @@ export function WorktreeLineageToggle({
             <span className="tabular-nums">{count}</span>
           ) : (
             <>
-              <span
-                className={cn('tabular-nums', summary.length > 0 && 'hidden @min-[13rem]:inline')}
-              >
+              <span className={cn('tabular-nums', working > 0 && 'hidden @min-[13rem]:inline')}>
                 {label}
               </span>
-              {summary.length > 0 ? (
+              {working > 0 ? (
                 <span className="tabular-nums @min-[13rem]:hidden">{count}</span>
               ) : null}
             </>
           )}
         </span>
         <span className="inline-flex min-w-0 max-w-full items-center gap-0.5">
-          {summary.length > 0 && (!inline || collapsed) ? (
+          {working > 0 && (!inline || collapsed) ? (
             <span
               className={cn(
                 'inline-flex min-w-0 flex-wrap items-center gap-0.5 border-l pl-1',
@@ -121,30 +118,17 @@ export function WorktreeLineageToggle({
                   : 'border-border text-muted-foreground @max-[13rem]:pl-0.5'
               )}
             >
-              {summary.map((status) => (
-                <span
-                  key={status}
-                  className={cn(
-                    'inline-flex shrink-0 items-center gap-0.5 tabular-nums',
-                    !inline && '@max-[13rem]:gap-0'
-                  )}
-                  data-child-worktree-status={status}
-                  aria-hidden="true"
-                >
-                  {inline && status === 'working' ? (
-                    <span className="inline-flex size-2.5 shrink-0 items-center justify-center">
-                      <span
-                        ref={observeOffscreenAnimation}
-                        onAnimationStart={handlePulseAnimationStart}
-                        className="block size-1.5 rounded-full bg-agent-working agent-working-pulse"
-                      />
-                    </span>
-                  ) : (
-                    <StatusIndicator status={status} showTooltip={false} />
-                  )}
-                  <span>{counts.get(status)}</span>
-                </span>
-              ))}
+              <span
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-0.5 tabular-nums',
+                  !inline && '@max-[13rem]:gap-0'
+                )}
+                data-child-worktree-status="working"
+                aria-hidden="true"
+              >
+                <StatusIndicator status="working" showTooltip={false} />
+                <span>{working}</span>
+              </span>
             </span>
           ) : null}
           <ChevronDown
