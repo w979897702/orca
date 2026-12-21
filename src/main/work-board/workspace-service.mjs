@@ -9,6 +9,7 @@ import {
 import { createDeviceLeaseClient } from './device-lease-client.mjs'
 import { removeUnregisteredDevices } from './device-pool.mjs'
 import { normalizeLocalConfig, saveSimulatorSettings } from './local-config.mjs'
+import { releaseManagementReader } from './release-management.mjs'
 import { worktreeProblem, isRepairableWorktree } from './workspace-worktree-inspection.mjs'
 import {
   archiveWorkspace,
@@ -161,6 +162,7 @@ export class WorkspaceService {
     this.git = git
     this.config = config
     this.jobs = new Map()
+    this.releaseEnabled = releaseManagementReader(store)
   }
 
   getSettings() {
@@ -170,6 +172,7 @@ export class WorkspaceService {
       simulatorColors: this.config.simulatorColors,
       homeDirectory: os.homedir(),
       workspaceRoot: settings.workspace_root,
+      releaseManagementEnabled: this.releaseEnabled(settings.release_management_enabled),
       autoTrustWorkspaces: settings.auto_trust_workspaces === 'true',
       autoTrustNativeProjects: settings.auto_trust_native_projects === 'true'
     }
@@ -184,7 +187,15 @@ export class WorkspaceService {
     return this.getSettings()
   }
 
-  async updateSettings({ workspaceRoot, autoTrustWorkspaces, autoTrustNativeProjects }) {
+  async updateSettings({
+    workspaceRoot,
+    releaseManagementEnabled,
+    autoTrustWorkspaces,
+    autoTrustNativeProjects
+  }) {
+    if (releaseManagementEnabled !== undefined && typeof releaseManagementEnabled !== 'boolean') {
+      throw new Error('版本管理设置必须为布尔值')
+    }
     if (autoTrustWorkspaces !== undefined && typeof autoTrustWorkspaces !== 'boolean') {
       throw new Error('自动信任设置必须为布尔值')
     }
@@ -195,6 +206,9 @@ export class WorkspaceService {
       const normalized = normalizeWorkspaceRoot(workspaceRoot)
       await mkdir(normalized, { recursive: true })
       this.store.setWorkspaceRoot(await realpath(normalized))
+    }
+    if (releaseManagementEnabled !== undefined) {
+      this.store.setReleaseManagementEnabled(releaseManagementEnabled)
     }
     if (autoTrustWorkspaces !== undefined) {
       this.store.setAutoTrustWorkspaces(autoTrustWorkspaces)

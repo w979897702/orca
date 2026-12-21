@@ -120,7 +120,8 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkWorkspaceRoot,
-    handler: async (p, c) => workBoardCall(c, 'workspaces.updateSettings', p)
+    handler: async ({ workspaceRoot, releaseManagementEnabled }, c) =>
+      workBoardCall(c, 'workspaces.updateSettings', { workspaceRoot, releaseManagementEnabled })
   }),
   defineMethod({
     name: 'workBoard.orcaWorkspaces',

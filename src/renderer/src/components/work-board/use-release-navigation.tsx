@@ -1,13 +1,35 @@
 import { locateWork } from '@/work-first/work-tab-memory'
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { ArrowLeft, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { BoardData } from './use-work-board-data'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Item, Workspace } from './work-board-rpc'
 import { primaryWorktree, type useBoardNavigation } from './use-work-board-workspace'
 import type { BoardVersion } from '../../../../shared/work-items/release-readiness'
+
+export function useReleaseVisibility(
+  data: BoardData | undefined,
+  { versionFilter, setVersionFilter }: ReturnType<typeof useBoardNavigation>,
+  view: string,
+  setView: (view: string) => void
+) {
+  const enabled = data && (data.settings.releaseManagementEnabled ?? true)
+  useEffect(() => {
+    if (enabled !== false) {
+      return
+    }
+    if (view === 'calendar') {
+      setView('cockpit')
+    }
+    if (versionFilter !== null) {
+      setVersionFilter(null)
+    }
+  }, [enabled, view, versionFilter, setVersionFilter, setView])
+  return !!enabled
+}
 
 export function useReleaseNavigation({
   cockpit,

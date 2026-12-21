@@ -137,7 +137,11 @@ export function WorkBoardDailyBriefDialog({
     return (
       <BoardDialog
         title={docsTitle}
-        description={t('workBoard.schedule.allVersions', 'All versions')}
+        description={
+          data.settings.releaseManagementEnabled === false
+            ? undefined
+            : t('workBoard.schedule.allVersions', 'All versions')
+        }
         close={close}
       >
         {sourceError && (

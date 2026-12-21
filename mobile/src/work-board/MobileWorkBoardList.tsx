@@ -18,7 +18,7 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useUiColors } from '../ui/theme/ui-theme'
 import { useWorkListStyles } from './work-board-styles'
 import { type MobileWorkBoardItem, workBoardStatusLabel, isHistory } from './work-board-model'
-import { itemPrs } from './mobile-cockpit'
+import { useReleaseEnabled, itemPrs } from './mobile-cockpit'
 import { workStageProgress } from './work-board-workflow'
 import type { WorkPrStatuses } from '../../../src/shared/work-items/pr-status'
 import type { CockpitEntry } from './mobile-cockpit'
@@ -71,10 +71,11 @@ function TaskCard({
   details,
   disabled
 }: CardActions & { item: MobileWorkBoardItem; tile?: boolean; first?: boolean; last?: boolean }) {
+  const releaseEnabled = useReleaseEnabled()
   const t = useMobileTranslation(),
     c = useUiColors(),
     s = useWorkListStyles()
-  const versionLabel = workVersionLabel(item.group, versionOptions)
+  const versionLabel = releaseEnabled && workVersionLabel(item.group, versionOptions)
   const alerts = tile ? [] : itemPrs(item, prs).filter(({ pr }) => pr.needsAttention)
   const unread = Boolean(unreadIds?.has(item.id))
   const status = workBoardStatusLabel(item.status, t)

@@ -70,14 +70,15 @@ export function filterCommandItems(
   version: string | null,
   prs: WorkPrStatuses,
   pinnedIds: readonly string[],
-  decisionsOnly = false
+  decisionsOnly = false,
+  releaseEnabled = true
 ) {
   const needle = query.trim().toLowerCase()
-  const versionQuery = normalizeVersionKey(needle, true)
+  const versionQuery = releaseEnabled && normalizeVersionKey(needle, true)
   const matching = items.filter(
     (i) =>
       (versionQuery && normalizeVersionKey(i.groupName ?? '') === versionQuery) ||
-      [i.title, i.identifier, i.groupName, i.description, i.liveSummary]
+      [i.title, i.identifier, releaseEnabled ? i.groupName : null, i.description, i.liveSummary]
         .join(' ')
         .toLowerCase()
         .includes(needle)
@@ -91,7 +92,7 @@ export function filterCommandItems(
     if (pinnedSet.has(item.id)) {
       continue
     }
-    if (!version || normalizeVersionKey(item.groupName ?? '') === version) {
+    if (!releaseEnabled || !version || normalizeVersionKey(item.groupName ?? '') === version) {
       regular.push(item)
     } else if (item.waitingPrompts?.length) {
       crossVersion.push(item)

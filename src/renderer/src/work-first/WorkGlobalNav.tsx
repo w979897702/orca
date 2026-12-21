@@ -1,3 +1,4 @@
+import { useReleaseEnabled } from '@/components/work-board/work-board-release-calendar'
 import { createPortal } from 'react-dom'
 import { useWorkShell } from './WorkFirstShell'
 import { Button } from '@/components/ui/button'
@@ -29,6 +30,7 @@ export function WorkGlobalNav({
   openReleases: () => void
   openBrief: () => void
 }) {
+  const releaseEnabled = useReleaseEnabled()
   const t = useTranslate()
   const { topBar } = useWorkShell()
   return (
@@ -41,7 +43,7 @@ export function WorkGlobalNav({
               {t('workBoard.myPrs.title', 'My open PRs')} · {count}
             </h1>
           )}
-          {view === 'calendar' && (
+          {releaseEnabled && view === 'calendar' && (
             <>
               <h1 className="truncate font-semibold">
                 {t('workBoard.toolbar.releases', 'Releases')}
@@ -64,17 +66,19 @@ export function WorkGlobalNav({
             <GitPullRequest />
             {count || null}
           </InboxButton>
-          <InboxButton
-            label={`${t('workFirst.calendar', 'Release calendar')} (${scheduleCount})`}
-            pressed={view === 'calendar'}
-            onClick={
-              view === 'calendar'
-                ? withBoardUsage('cockpit', showList)
-                : withBoardUsage('releases', openReleases)
-            }
-          >
-            <Calendar />
-          </InboxButton>
+          {releaseEnabled && (
+            <InboxButton
+              label={`${t('workFirst.calendar', 'Release calendar')} (${scheduleCount})`}
+              pressed={view === 'calendar'}
+              onClick={
+                view === 'calendar'
+                  ? withBoardUsage('cockpit', showList)
+                  : withBoardUsage('releases', openReleases)
+              }
+            >
+              <Calendar />
+            </InboxButton>
+          )}
           <InboxButton
             label={t('workBoard.brief.title', 'Today’s focus')}
             disabled={!loaded}

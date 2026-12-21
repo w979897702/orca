@@ -3,7 +3,6 @@ import {
   useContext,
   useMemo,
   type ReactNode,
-  useCallback,
   useEffect,
   useRef,
   useState
@@ -12,6 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import {
+  isUnavailableEmptyCalendar,
   compareReleaseVersions,
   workVersionOptions,
   workVersionLabel,
@@ -28,28 +28,42 @@ import {
 } from '../../../../shared/work-items/release-readiness'
 import { boardRpc, type Item } from './work-board-rpc'
 
+const ReleaseEnabled = createContext(true)
+export function useReleaseEnabled() {
+  return useContext(ReleaseEnabled)
+}
+
 export const WorkVersions = createContext<ReleaseVersionEntry[]>([])
 export function useWorkVersionLabel(group: string | null) {
-  return workVersionLabel(group, useContext(WorkVersions))
+  const versions = useContext(WorkVersions)
+  return useReleaseEnabled() ? workVersionLabel(group, versions) : null
 }
 export function VersionScope({
+  enabled,
   items,
   calendar,
   children
 }: {
+  enabled: boolean
   items: Item[]
   calendar?: ReleaseCalendarState
   children: ReactNode
 }) {
   const choices = useMemo(
     () =>
-      workVersionOptions(
-        items.map((i) => i.groupName),
-        calendar?.versions ?? []
-      ),
-    [items, calendar?.versions]
+      enabled
+        ? workVersionOptions(
+            items.map((i) => i.groupName),
+            calendar?.versions ?? []
+          )
+        : [],
+    [enabled, items, calendar?.versions]
   )
-  return <WorkVersions.Provider value={choices}>{children}</WorkVersions.Provider>
+  return (
+    <ReleaseEnabled.Provider value={enabled}>
+      <WorkVersions.Provider value={choices}>{children}</WorkVersions.Provider>
+    </ReleaseEnabled.Provider>
+  )
 }
 
 export function boardVersions(items: Item[], calendar?: ReleaseCalendarState) {
@@ -72,30 +86,34 @@ export function useReleaseCalendar(active: boolean) {
   const [state, setState] = useState<ReleaseCalendarState>()
   const [error, setError] = useState('')
   const revision = useRef(0)
-  const refresh = useCallback(async () => {
-    const seq = ++revision.current
-    try {
-      const cache = await boardRpc('calendar.get')
-      if (seq !== revision.current) {
-        return
-      }
-      setState(cache)
-      setError('')
-      if (!cache.lastAttemptedAt || Date.now() - Date.parse(cache.lastAttemptedAt) >= 3_600_000) {
-        const synced = await boardRpc('calendar.sync', {})
-        if (seq === revision.current) {
-          setState(synced)
-        }
-      }
-    } catch (cause) {
-      if (seq === revision.current) {
-        setError(String(cause))
-      }
-    }
-  }, [])
   useEffect(() => {
     if (!active) {
       return
+    }
+    let disposed = false
+    async function refresh() {
+      const seq = ++revision.current
+      try {
+        const cache = await boardRpc('calendar.get')
+        if (disposed || seq !== revision.current) {
+          return
+        }
+        setState(cache)
+        setError('')
+        if (isUnavailableEmptyCalendar(cache)) {
+          return
+        }
+        if (!cache.lastAttemptedAt || Date.now() - Date.parse(cache.lastAttemptedAt) >= 3_600_000) {
+          const synced = await boardRpc('calendar.sync', {})
+          if (!disposed && seq === revision.current) {
+            setState(synced)
+          }
+        }
+      } catch (cause) {
+        if (!disposed && seq === revision.current) {
+          setError(String(cause))
+        }
+      }
     }
     void refresh()
     const stop = installWindowVisibilityInterval({
@@ -103,14 +121,17 @@ export function useReleaseCalendar(active: boolean) {
       intervalMs: 60000,
       slowWhileUnfocused: true
     })
-    return stop
-  }, [active, refresh])
+    return () => {
+      disposed = true
+      stop()
+    }
+  }, [active])
   function updated(next: ReleaseCalendarState) {
     revision.current++
     setState(next)
     setError('')
   }
-  return { state, error, updated }
+  return { state: active ? state : undefined, error, updated }
 }
 
 export function milestoneLabels(t: Translate): Record<ReleaseMilestone, string> {

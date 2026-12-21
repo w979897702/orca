@@ -20,7 +20,7 @@ import type {
   ReleaseCalendarEvent,
   ReleaseVersionEntry
 } from '../../../src/shared/work-items/release-calendar'
-import { milestoneLabels, versionLabel } from './mobile-cockpit'
+import { useReleaseEnabled, milestoneLabels, versionLabel } from './mobile-cockpit'
 import type { MobileWorkBoardItem, MobileWorkBoardProps } from './work-board-model'
 import type { VersionReviewActions } from './version-review-actions'
 export function MobileWorkBoardAgenda({
@@ -74,6 +74,7 @@ export function MobileWorkBoardAgenda({
   const decisions = brief.decisionRows
   const alerts = brief.prBlockers
   const { onRunDataReview, onAckDataReview } = reviewActions ?? {}
+  const releaseEnabled = useReleaseEnabled()
   const t = useMobileTranslation(),
     c = useUiColors(),
     s = useUiStyles(workBoardStylesSheet)
@@ -119,14 +120,23 @@ export function MobileWorkBoardAgenda({
   const documents = docItems.length > 0 && (
     <>
       <SectionHeader
-        title={mode === 'docs' ? t('workBoard.schedule.allVersions', 'All versions') : docsTitle}
+        title={
+          releaseEnabled && mode === 'docs'
+            ? t('workBoard.schedule.allVersions', 'All versions')
+            : docsTitle
+        }
         count={docItems.length}
       />
       <AgendaDocuments {...{ items, docItems, docWatch, onDocAction, close, open }} />
     </>
   )
   return (
-    <BottomDrawer visible subSheet={subSheet} onClose={close} surfaceColor={c.backgroundGrouped}>
+    <BottomDrawer
+      visible
+      subSheet={releaseEnabled ? subSheet : undefined}
+      onClose={close}
+      surfaceColor={c.backgroundGrouped}
+    >
       <View style={s.sheetContent}>
         <View style={s.cardTop}>
           <View style={s.flex}>
@@ -253,7 +263,7 @@ export function MobileWorkBoardAgenda({
                 </ListGroup>
               </>
             )}
-            {upcomingList}
+            {releaseEnabled && upcomingList}
           </>
         ) : (
           <>

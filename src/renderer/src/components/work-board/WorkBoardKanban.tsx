@@ -52,6 +52,7 @@ export function WorkBoardKanban({
     activeDrag?.kind === 'item'
       ? data.snapshot.items.find((item) => item.id === activeDrag.itemId)
       : undefined
+  const releaseEnabled = data.settings.releaseManagementEnabled ?? true
   const versions = useContext(WorkVersions)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -76,7 +77,7 @@ export function WorkBoardKanban({
       onDragCancel={() => setActiveDrag(null)}
       onDragEnd={async (event) => {
         setActiveDrag(null)
-        await finishWorkBoardDrag(event, data.snapshot, refresh)
+        await finishWorkBoardDrag(event, data.snapshot, refresh, releaseEnabled)
       }}
     >
       <div className="min-h-0 flex-1">
@@ -87,9 +88,13 @@ export function WorkBoardKanban({
             const visibleVersions = new Set(
               items.map((item) => normalizeVersionKey(item.groupName ?? ''))
             )
-            const groups = columnGroupNames(data.snapshot, status).filter((name) =>
-              visibleVersions.delete(normalizeVersionKey(name ?? ''))
-            )
+            const groups = !releaseEnabled
+              ? items.length
+                ? [null]
+                : []
+              : columnGroupNames(data.snapshot, status).filter((name) =>
+                  visibleVersions.delete(normalizeVersionKey(name ?? ''))
+                )
             return (
               <Column key={status} status={status}>
                 <header className="mb-2 flex items-center gap-2">
@@ -107,7 +112,9 @@ export function WorkBoardKanban({
                       const id = groupId(status, groupName),
                         key = normalizeVersionKey(groupName ?? ''),
                         entries = items
-                          .filter((i) => normalizeVersionKey(i.groupName ?? '') === key)
+                          .filter(
+                            (i) => !releaseEnabled || normalizeVersionKey(i.groupName ?? '') === key
+                          )
                           .sort(
                             (left, right) =>
                               workPriorityRank[left.priority] - workPriorityRank[right.priority]
@@ -115,9 +122,11 @@ export function WorkBoardKanban({
                         label =
                           workVersionLabel(groupName, versions) ??
                           t('workBoard.versionPicker.none', 'No version'),
-                        collapsed = query
-                          ? searchClosed.includes(JSON.stringify([id, query]))
-                          : closed.includes(id)
+                        collapsed =
+                          releaseEnabled &&
+                          (query
+                            ? searchClosed.includes(JSON.stringify([id, query]))
+                            : closed.includes(id))
                       return (
                         <Sortable
                           key={id}
@@ -126,45 +135,47 @@ export function WorkBoardKanban({
                         >
                           {(handle) => (
                             <>
-                              <div className="group mb-1 flex items-center gap-1 text-xs text-muted-foreground">
-                                {handle}
-                                <button
-                                  className="flex min-w-0 flex-1 items-center gap-1 text-left"
-                                  aria-expanded={!collapsed}
-                                  onClick={() => {
-                                    const key = query ? JSON.stringify([id, query]) : id
-                                    const previous = query ? searchClosed : closed
-                                    const next = collapsed
-                                      ? previous.filter((k) => k !== key)
-                                      : [...previous, key]
-                                    if (query) {
-                                      setSearchClosed(next)
-                                    } else {
-                                      setClosed(next)
-                                      localStorage.setItem(
-                                        'workBoard.collapsedGroups',
-                                        JSON.stringify(next)
-                                      )
-                                    }
-                                  }}
-                                >
-                                  <ChevronRight
-                                    className={`size-3 ${collapsed ? '' : 'rotate-90'}`}
-                                  />
-                                  <span className="min-w-0 truncate">{label}</span>{' '}
-                                  <CountdownBadge
-                                    entry={versions.find((entry) => entry.version === key)}
-                                  />
-                                  <span className="ml-auto">{entries.length}</span>
-                                </button>
-                                <button
-                                  aria-label={t('workBoard.native.newWork', 'New Work')}
-                                  onClick={() => create(groupName, status)}
-                                  className="opacity-0 group-hover:opacity-100 focus:opacity-100"
-                                >
-                                  <Plus className="size-4" />
-                                </button>
-                              </div>
+                              {releaseEnabled && (
+                                <div className="group mb-1 flex items-center gap-1 text-xs text-muted-foreground">
+                                  {handle}
+                                  <button
+                                    className="flex min-w-0 flex-1 items-center gap-1 text-left"
+                                    aria-expanded={!collapsed}
+                                    onClick={() => {
+                                      const key = query ? JSON.stringify([id, query]) : id
+                                      const previous = query ? searchClosed : closed
+                                      const next = collapsed
+                                        ? previous.filter((k) => k !== key)
+                                        : [...previous, key]
+                                      if (query) {
+                                        setSearchClosed(next)
+                                      } else {
+                                        setClosed(next)
+                                        localStorage.setItem(
+                                          'workBoard.collapsedGroups',
+                                          JSON.stringify(next)
+                                        )
+                                      }
+                                    }}
+                                  >
+                                    <ChevronRight
+                                      className={`size-3 ${collapsed ? '' : 'rotate-90'}`}
+                                    />
+                                    <span className="min-w-0 truncate">{label}</span>{' '}
+                                    <CountdownBadge
+                                      entry={versions.find((entry) => entry.version === key)}
+                                    />
+                                    <span className="ml-auto">{entries.length}</span>
+                                  </button>
+                                  <button
+                                    aria-label={t('workBoard.native.newWork', 'New Work')}
+                                    onClick={() => create(groupName, status)}
+                                    className="opacity-0 group-hover:opacity-100 focus:opacity-100"
+                                  >
+                                    <Plus className="size-4" />
+                                  </button>
+                                </div>
+                              )}
                               {!collapsed && (
                                 <SortableContext
                                   items={entries.map((i) => i.id)}
@@ -178,7 +189,7 @@ export function WorkBoardKanban({
                                         data={{
                                           kind: 'item',
                                           status,
-                                          groupName: item.groupName,
+                                          groupName: releaseEnabled ? item.groupName : null,
                                           itemId: item.id,
                                           label: item.title
                                         }}

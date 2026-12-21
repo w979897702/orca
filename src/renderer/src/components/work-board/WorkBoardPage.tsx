@@ -1,5 +1,5 @@
 import { markAllWorkRead } from './work-board-unread'
-import { useReleaseNavigation } from './use-release-navigation'
+import { useReleaseNavigation, useReleaseVisibility } from './use-release-navigation'
 import { useWorkBoardWorkspace, useBoardNavigation } from './use-work-board-workspace'
 import { versionReviewActions } from './version-review-actions'
 import { WorkWaitingList } from './WorkWaitingList'
@@ -54,10 +54,7 @@ export default function WorkBoardPage(props: {
     group: string | null
     directory?: string
   }>()
-  const calendar = useReleaseCalendar(active)
-  const schedule = useScheduleSentinel(active)
   const [header, setHeader] = useState<HTMLDivElement | null>(null)
-  const releaseOpen = view === 'calendar'
   const [directory, setDirectory] = useState<'repositories' | 'workspaces'>()
   const [briefOpen, setBriefOpen] = useState<boolean | 'docs'>(false)
   const navigation = useBoardNavigation(setView)
@@ -71,6 +68,10 @@ export default function WorkBoardPage(props: {
   const full = view === 'board' || !!directory
   const pins = { receivePins, pinRevision }
   const { data, error, refresh, more } = useWorkBoardData(active, pins, navigation, directory, full)
+  const releaseEnabled = useReleaseVisibility(data, navigation, view, setView)
+  const calendar = useReleaseCalendar(active && releaseEnabled)
+  const schedule = useScheduleSentinel(active && releaseEnabled)
+  const releaseOpen = releaseEnabled && view === 'calendar'
   const [startWorkId, setStartWorkId] = useState<string>()
   const firstStageRequest = useRef<string | null>(null)
   const [focusedChatWorkId, setFocusedChatWorkId] = useState<string>()
@@ -81,9 +82,7 @@ export default function WorkBoardPage(props: {
   useEffect(onReady, [onReady])
   const prError = usePrPoll(active, data?.snapshot.items, data?.prs, refresh)
   const cockpit = active && view === 'cockpit'
-  function showList() {
-    setView('cockpit')
-  }
+  const showList = () => setView('cockpit')
   function search() {
     setListCollapsed(false)
     requestAnimationFrame(() => searchRef.current?.select())
@@ -276,7 +275,7 @@ export default function WorkBoardPage(props: {
             ) : (
               <>
                 {prReturn}
-                {returnBar}
+                {releaseEnabled && returnBar}
                 <DocumentReturn close={command.closeDocument} />
                 {item ? (
                   <WorkBoardWorkbench
@@ -394,7 +393,7 @@ export default function WorkBoardPage(props: {
     </section>
   )
   return (
-    <VersionScope items={items} calendar={calendar.state}>
+    <VersionScope enabled={releaseEnabled} items={items} calendar={calendar.state}>
       {board}
     </VersionScope>
   )

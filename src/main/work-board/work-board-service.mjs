@@ -426,6 +426,7 @@ export async function openWorkBoard(
       return {
         ...snapshot,
         ...prefs.getBoardPreferences(snapshot.items),
+        releaseManagementEnabled: workspaces.getSettings().releaseManagementEnabled,
         items: pr.discovery.decorate(
           await display(snapshot.items, rows, includeStageContext, spaces),
           { getWorkspace: (id) => spaces.get(id) }

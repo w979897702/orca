@@ -1,7 +1,7 @@
 import { byRecentWorkActivity } from '../../../src/shared/work-items/work-board-session'
 import { buildDailyBrief } from '../../../src/shared/work-items/daily-brief'
 import { isHistory } from './work-board-model'
-import { useMemo, useState } from 'react'
+import { createContext, useContext, useMemo, useState } from 'react'
 import {
   releaseCalendarDay,
   normalizeVersionKey,
@@ -19,6 +19,24 @@ import { workBoardGroup } from '../../../src/shared/work-items/work-board-decisi
 import type { Translate } from '../i18n/mobile-i18n'
 import type { MobileWorkBoardItem, MobileWorkBoardProps } from './work-board-model'
 
+export const ReleaseManagement = createContext(true)
+export function useReleaseEnabled() {
+  return useContext(ReleaseManagement)
+}
+
+export function useBoardFilters() {
+  const releaseEnabled = useReleaseEnabled()
+  const [version, setVersion] = useState<string | null>(null)
+  const [agenda, setAgenda] = useState<'brief' | 'calendar' | 'docs' | 'prs' | null>(null)
+  if (!releaseEnabled && version !== null) {
+    setVersion(null)
+  }
+  if (!releaseEnabled && agenda === 'calendar') {
+    setAgenda(null)
+  }
+  return { version, setVersion, agenda, setAgenda }
+}
+
 export function itemPrs(
   item: MobileWorkBoardItem,
   statuses: WorkPrStatuses,
@@ -34,13 +52,17 @@ export function itemPrs(
 export function needsDecision(item: MobileWorkBoardItem, statuses: WorkPrStatuses) {
   return workBoardGroup(item, statuses) === 'in_review'
 }
-export function searchBoardItems(items: readonly MobileWorkBoardItem[], query: string) {
+export function searchBoardItems(
+  items: readonly MobileWorkBoardItem[],
+  query: string,
+  releaseEnabled = true
+) {
   const needle = query.trim().toLowerCase()
-  const versionQuery = normalizeVersionKey(needle, true)
+  const versionQuery = releaseEnabled && normalizeVersionKey(needle, true)
   return items.filter(
     (i) =>
       (versionQuery && normalizeVersionKey(i.group ?? '') === versionQuery) ||
-      [i.title, i.identifier, i.group, i.liveSummary, ...i.repos]
+      [i.title, i.identifier, releaseEnabled ? i.group : null, i.liveSummary, ...i.repos]
         .join(' ')
         .toLowerCase()
         .includes(needle)
@@ -225,10 +247,11 @@ export function useMobileCockpit({
   pinnedCollapsed: boolean
   history: boolean
 }) {
+  const releaseEnabled = useReleaseEnabled()
   const today = releaseCalendarDay()
   const versionOptions = useMemo(
-    () => boardVersions(allItems, calendar?.versions ?? []),
-    [allItems, calendar?.versions]
+    () => (releaseEnabled ? boardVersions(allItems, calendar?.versions ?? []) : []),
+    [allItems, calendar?.versions, releaseEnabled]
   )
   const brief = useMemo(
     () =>
@@ -255,7 +278,10 @@ export function useMobileCockpit({
       scheduleUnreadCount
     ]
   )
-  const matches = useMemo(() => searchBoardItems(allItems, query), [allItems, query])
+  const matches = useMemo(
+    () => searchBoardItems(allItems, query, releaseEnabled),
+    [allItems, query, releaseEnabled]
+  )
   const { entries, filteredDecisionsCount, historyCount } = useMemo(() => {
     const matching = matches.filter((i) => !isHistory(i))
     const pinned = pins.flatMap((id) => matching.find((i) => i.id === id) ?? [])

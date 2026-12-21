@@ -11,7 +11,12 @@ import { HOST_LIST_TARGET, NO_HOST_LIST_INPUT } from '../host-screen/catalog/hos
 
 // 离线只保留列表摘要。会话、消息、路径、链接和实时状态不写入设备缓存。
 const inboxSchema = mobileWorkBoardSnapshot
-  .pick({ items: true, pinnedWorkIds: true, mobilePinnedCollapsed: true })
+  .pick({
+    items: true,
+    pinnedWorkIds: true,
+    mobilePinnedCollapsed: true,
+    releaseManagementEnabled: true
+  })
   .extend({
     items: mobileWorkBoardItem
       .pick({

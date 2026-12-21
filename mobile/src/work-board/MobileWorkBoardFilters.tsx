@@ -1,6 +1,6 @@
 import type { ReleaseVersionEntry } from '../../../src/shared/work-items/release-calendar'
 import { BoardPill } from './WorkBoardControls'
-import { versionLabel } from './mobile-cockpit'
+import { useReleaseEnabled, versionLabel } from './mobile-cockpit'
 import { useState } from 'react'
 import { IconButton } from '../ui/components/IconButton'
 import { Search01Icon } from '../ui/icons/icon-set'
@@ -48,13 +48,16 @@ export function MobileWorkBoardFilters({
   pickVersion: (key: string | null) => void
   toggle: () => void
 }) {
+  const releaseEnabled = useReleaseEnabled()
   const t = useMobileTranslation()
   const styles = useUiStyles(workBoardStylesSheet)
   const colors = useUiColors()
 
   const [searchOpen, setSearchOpen] = useState(false)
   const expanded = searchOpen || !!query
-  const searchLabel = t('workBoard.searchPlaceholder', 'Search ID, title, version, or repo')
+  const searchLabel = releaseEnabled
+    ? t('workBoard.searchPlaceholder', 'Search ID, title, version, or repo')
+    : t('workBoard.searchWithoutVersion', 'Search ID, title, or repo')
   return (
     <>
       <View style={styles.toolbar}>
@@ -99,42 +102,47 @@ export function MobileWorkBoardFilters({
           onCancel={() => setSearchOpen(false)}
         />
       )}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.groupStrip}
-      >
-        <BoardPill
-          compact
-          label={t('workBoard.calendar.all', 'All')}
-          selected={!selectedVersion}
-          onPress={() => pickVersion(null)}
-        />
-        {historyCount > 0 && (
+      {(releaseEnabled || historyCount > 0) && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.groupStrip}
+        >
           <BoardPill
             compact
-            label={t('workBoard.native.history', 'History') + ' (' + historyCount + ')'}
-            selected={history}
-            onPress={() => {
-              triggerSelection()
-              toggleHistory()
-            }}
+            label={t('workBoard.calendar.all', 'All')}
+            selected={!selectedVersion && (releaseEnabled || !history)}
+            onPress={() => (releaseEnabled ? pickVersion(null) : history && toggleHistory())}
           />
-        )}
-        {versions.map((v) => (
-          <BoardPill
-            compact
-            key={v.version}
-            label={versionLabel(v, today, t)}
-            selected={selectedVersion === v.version}
-            onPress={() => pickVersion(v.version)}
-          />
-        ))}
-      </ScrollView>
+          {historyCount > 0 && (
+            <BoardPill
+              compact
+              label={t('workBoard.native.history', 'History') + ' (' + historyCount + ')'}
+              selected={history}
+              onPress={() => {
+                triggerSelection()
+                toggleHistory()
+              }}
+            />
+          )}
+          {releaseEnabled &&
+            versions.map((v) => (
+              <BoardPill
+                compact
+                key={v.version}
+                label={versionLabel(v, today, t)}
+                selected={selectedVersion === v.version}
+                onPress={() => pickVersion(v.version)}
+              />
+            ))}
+        </ScrollView>
+      )}
       {documents.count > 0 && (
         <Pressable
           accessibilityRole="button"
-          accessibilityHint={t('workBoard.schedule.allVersions', 'All versions')}
+          accessibilityHint={
+            releaseEnabled ? t('workBoard.schedule.allVersions', 'All versions') : undefined
+          }
           onPress={documents.open}
           style={({ pressed }) => [styles.documentInbox, pressed && styles.rowPressed]}
         >

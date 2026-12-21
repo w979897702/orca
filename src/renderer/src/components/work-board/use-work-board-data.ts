@@ -5,7 +5,7 @@ import { useLatestHandler } from '@/lib/use-latest-handler'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { shallow } from '@/store/shallow'
 import { useAppStore } from '@/store'
-import { loadBoard } from './work-board-rpc'
+import { boardSettingsChanged, loadBoard } from './work-board-rpc'
 export type BoardData = Awaited<ReturnType<typeof loadBoard>>
 export function useWorkBoardData(
   active: boolean,
@@ -67,6 +67,24 @@ export function useWorkBoardData(
   const readLatest = useLatestHandler(read)
   const refresh = useCallback(() => readLatest(true), [readLatest])
   useEffect(() => (active ? subscribeBoardRefresh(readLatest) : undefined), [active, readLatest])
+  useEffect(() => {
+    function changed(event: Event) {
+      if (!(event instanceof CustomEvent) || typeof event.detail !== 'boolean') {
+        return
+      }
+      const releaseManagementEnabled = event.detail
+      revision.current++
+      setData(
+        (current) =>
+          current && { ...current, settings: { ...current.settings, releaseManagementEnabled } }
+      )
+      if (active) {
+        void refresh()
+      }
+    }
+    window.addEventListener(boardSettingsChanged, changed)
+    return () => window.removeEventListener(boardSettingsChanged, changed)
+  }, [active, refresh])
   const previousRead = useRef(read)
   useEffect(() => {
     if (active && previousRead.current !== read) {

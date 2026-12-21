@@ -1,3 +1,4 @@
+import { useReleaseEnabled } from './mobile-cockpit'
 import { Badge } from '../ui/components/Badge'
 import { IconButton } from '../ui/components/IconButton'
 import {
@@ -31,6 +32,7 @@ export function MobileBoardTools({
 }) {
   const styles = useUiStyles(workBoardStylesSheet)
   const usage = useMobileBoardUsage()
+  const releaseEnabled = useReleaseEnabled()
   const t = useMobileTranslation()
   return (
     <View style={styles.statusRow}>
@@ -58,12 +60,14 @@ export function MobileBoardTools({
           <Badge count={focusCount} onIcon />
         </View>
       </View>
-      <IconButton
-        variant="plain"
-        icon={Calendar03Icon}
-        label={t('workBoard.calendar.title', 'Release calendar')}
-        onPress={mobileUsageAction(usage, 'releases', () => setAgenda('calendar'))}
-      />
+      {releaseEnabled && (
+        <IconButton
+          variant="plain"
+          icon={Calendar03Icon}
+          label={t('workBoard.calendar.title', 'Release calendar')}
+          onPress={mobileUsageAction(usage, 'releases', () => setAgenda('calendar'))}
+        />
+      )}
       <IconButton
         variant="filled"
         inset

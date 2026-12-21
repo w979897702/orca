@@ -214,7 +214,11 @@ export const WorkSimulatorSettings = lazyZodSchema(() => {
   })
 })
 
-export const WorkWorkspaceRoot = lazyZodSchema(() => z.object({ workspaceRoot: id }))
+export const WorkWorkspaceRoot = lazyZodSchema(() =>
+  z
+    .object({ workspaceRoot: id.optional(), releaseManagementEnabled: z.boolean().optional() })
+    .refine((p) => p.workspaceRoot !== undefined || p.releaseManagementEnabled !== undefined)
+)
 export const WorkWorkspaceOrder = lazyZodSchema(() =>
   WorkId.extend({ beforeWorkspaceId: id.nullable() })
 )
