@@ -7,7 +7,11 @@ import { directPath, isDirectWorkspace } from './direct-workspace.mjs'
 import { randomUUID } from 'node:crypto'
 import { isWorkspaceDirectory } from './workspace-directory.mjs'
 import { hasMediaPrep } from './workspace-media-prep.mjs'
-import { removeWorkspaceWorkItemAgents, syncWorkspaceWorkItemAgents } from './workspace-agents.mjs'
+import {
+  refreshWorkItemBlock,
+  removeWorkspaceWorkItemAgents,
+  syncWorkspaceWorkItemAgents
+} from './workspace-agents.mjs'
 
 import { workItemProjectName } from './work-item-project-name.mjs'
 
@@ -144,6 +148,31 @@ export class WorkItemWorkspaceService {
           'error'
         ])
       )
+    }
+  }
+
+  refreshAgents(id) {
+    const { workItems, workspaces } = this
+    try {
+      const { item } = workItems.getItem(id)
+      if (['done', 'canceled'].includes(item.status) || item.workspaceBinding !== 'exclusive') {
+        return
+      }
+      const workspace = workspaces.store.getWorkspace(item.workspaceId)
+      if (
+        !workspace ||
+        workspace.archivedAt ||
+        workspace.status !== 'ready' ||
+        isDirectWorkspace(workspace)
+      ) {
+        return
+      }
+      if (directPath(workspace.workspacePath) !== workspace.workspacePath) {
+        throw new Error('工作区根目录已变化')
+      }
+      refreshWorkItemBlock(workspace, item, workspaces.config.roleRouting)
+    } catch (error) {
+      console.warn(`工作项 ${id} 刷新 AGENTS.md 失败`, error)
     }
   }
 

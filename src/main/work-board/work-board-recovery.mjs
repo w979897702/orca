@@ -67,6 +67,7 @@ export function workspaceRecovery({ host, items, workspaces, workItems, environm
       }
       throw error
     }
+    environments.refreshAgents(item.id)
     await host.retryArchivedSessions(id)
     return row
   }

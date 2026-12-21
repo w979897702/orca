@@ -1,3 +1,4 @@
+import { setImmediate as yieldToBoard } from 'node:timers/promises'
 import { boardItems } from './board-item-rows.mjs'
 import { needsGitRefresh } from './workspace-git-status.mjs'
 
@@ -32,13 +33,28 @@ function watchDeletedItems(items) {
   schedule()
 }
 
-export function boardMaintenance({ items, git, display, rows, invalidate }) {
+export function boardMaintenance({ items, git, display, rows, invalidate, environments }) {
   let started = false
   let running
   let scheduled = false
   let checkPending = false
   let refreshAll = false
   const stale = new Set()
+  // 重启后直接切回已绑定的会话会绕过 openCoordinator。
+  async function refreshActiveAgents() {
+    const candidates = items.db
+      .prepare(`SELECT i.id FROM work_items i
+        JOIN work_item_workspace_owners o ON o.work_item_id=i.id AND o.workspace_id=i.workspace_id
+        JOIN workspaces w ON w.id=i.workspace_id
+        WHERE i.deleted_at IS NULL AND i.status NOT IN ('done','canceled')
+          AND w.archived_at IS NULL AND w.status='ready' AND w.branch_name!=''`)
+      .all()
+    for (const { id } of candidates) {
+      await yieldToBoard()
+      environments.refreshAgents(id)
+    }
+  }
+
   async function reconcile() {
     const candidates = items.db
       .prepare(`SELECT i.id FROM work_items i
@@ -150,6 +166,7 @@ export function boardMaintenance({ items, git, display, rows, invalidate }) {
     watchDeletedItems(items)
     purgeOrphans()
     changed('worktrees')
+    void refreshActiveAgents().catch((error) => console.warn('任务中心刷新工作项指令失败', error))
   }
   return { start, confirmRunning, changed, observe, purgeOrphans }
 }

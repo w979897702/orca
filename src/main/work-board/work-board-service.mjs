@@ -347,7 +347,14 @@ export async function openWorkBoard(
     ...reader,
     restoreWorkspace,
     mutate,
-    maintenance: boardMaintenance({ items, git, display, rows, invalidate: reader.invalidate }),
+    maintenance: boardMaintenance({
+      items,
+      git,
+      display,
+      rows,
+      environments,
+      invalidate: reader.invalidate
+    }),
     devices: deviceConsole(store, config, host.focusSimulatorWindow),
     ...workBoardReviewActions({ workItems, store, calendar, prefs }),
     createDirectWork,

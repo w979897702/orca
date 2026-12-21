@@ -202,7 +202,7 @@ function roleTable(routes) {
     '',
     '主控限 1–2 步查单文件或状态，几秒内用 5–15 行派工即交还对话。长方案、批量审文件或截图、超 10 秒命令（含 commit、push、构建、打包、排查）派后台。',
     '',
-    '子会话限派工范围。用 orchestration `worker-start --worktree current --keep-open --task-title "前缀｜任务名"` 加下表参数。',
+    '子会话限派工范围。用 orchestration `worker-start --worktree current --task-title "前缀｜任务名"` 加下表参数。',
     '',
     '| 标题前缀（角色） | 派工参数 |',
     '| --- | --- |',
@@ -394,6 +394,27 @@ export function syncWorkspaceWorkItemAgents(
       synced: false,
       warning: error instanceof Error ? error.message : 'Work Item 上下文同步失败'
     }
+  }
+}
+
+// 后台刷新只替换已有的 Work 区块，保留当前阶段生成的工作区指令。
+export function refreshWorkItemBlock(workspace, item, routes = defaultRoleRouting) {
+  if (!inspectRoot(workspace.workspacePath)) {
+    return
+  }
+  const filePath = path.join(workspace.workspacePath, 'AGENTS.md')
+  const existing = readRegularFile(filePath)
+  const range = workItemRange(existing, filePath)
+  if (!range) {
+    return
+  }
+  const root = managedRange(existing, filePath)
+  if (root && root.start < range.end && range.start < root.end) {
+    throw new Error(`AGENTS.md 受管区块重叠：${filePath}`)
+  }
+  const block = renderWorkItem(item, routes, workspace)
+  if (existing.slice(range.start, range.end) !== block) {
+    writeAtomically(filePath, existing.slice(0, range.start) + block + existing.slice(range.end))
   }
 }
 
