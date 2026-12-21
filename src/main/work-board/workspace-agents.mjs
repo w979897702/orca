@@ -7,6 +7,7 @@ import {
   registerDesign,
   customStageAction,
   featureChecklist,
+  versionPpeName,
   testPolicy,
   prReview,
   stageCollaboration,
@@ -252,6 +253,8 @@ function renderWorkItem(item, routes, workspace) {
   const checks = quickFixChecks({ ...item, deliveryScope: scope }, mobile)
   const quickFix = item.workflowPreset === 'quick_fix'
   const review = crossReview[item.crossReviewMode]
+  const ppe = versionPpeName(item.groupName)
+  const ppeHint = ppe ? [`- 版本共用 PPE \`${ppe}\`，先查集群再复用，勿删环境或他人服务。`] : []
   // 需求中的受管标记仅作正文，避免破坏后续区块定位。
   const requirement = String(item.description || item.title).replace(
     /<!-- codex-control-center:/g,
@@ -264,6 +267,7 @@ function renderWorkItem(item, routes, workspace) {
       requirement,
       '',
       '本版本共用当前主控和独占工作区，默认空仓。按用户选择独立执行阶段，可任意排序。全部完成或跳过后即可结单。',
+      ...ppeHint,
       ...workflowStageIds.release.map(
         (id) => `- ${id} · ${instructions[id][0]}：${instructions[id][1]}`
       ),
@@ -278,6 +282,7 @@ function renderWorkItem(item, routes, workspace) {
     `# ${inline(item.identifier)} ${inline(item.title)}`,
     '',
     `- ${quickFix ? '日常小改（quick_fix）' : '标准需求（standard）'}`,
+    ...(!item.autoPilotUntil || custom ? ppeHint : []),
     '',
     ...(!item.autoPilotUntil ? [scopeBoundary[scope], ''] : []),
     ...roleTable(routes),

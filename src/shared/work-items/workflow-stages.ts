@@ -3,17 +3,13 @@ import {
   quickFixChecks,
   stageAction,
   stageCollaboration,
+  stageScope,
   type WorkflowStageId
 } from './workflow-stage-actions'
 export { quickFixChecks, type WorkflowStageId }
 import { releaseInstruction, releaseStages } from './release-workflow'
 import { workStageResources } from './quick-intake'
-import {
-  effectiveDeliveryScope,
-  requiresTracking,
-  scopeBoundary,
-  type DeliveryScope
-} from './delivery-scope'
+import { effectiveDeliveryScope, requiresTracking, type DeliveryScope } from './delivery-scope'
 import type { CrossReviewMode, WorkflowPreset } from './workflow-preset'
 
 export const workflowStageStatuses = ['idle', 'in_progress', 'done', 'skipped'] as const
@@ -143,6 +139,7 @@ const reviewModeNames = {
 }
 
 type AutoPilotItem = {
+  groupName?: string | null
   title?: string
   description?: string
   contextSyncWarning?: string
@@ -191,7 +188,7 @@ export function autoPilotInstruction(
   const scope = effectiveDeliveryScope(item.deliveryScope, repositories)
   const mobile = shouldUseMobileWorkflow(repositories, scope, mobileWorkflow)
   return [
-    `交付范围：${scopeBoundary[scope]}`,
+    stageScope(scope, item.groupName),
     item.workflowPreset === 'standard' &&
       requiresTracking(scope) &&
       '自动驾驶沿功能主轨顺序推进。埋点子轨可独立推进，写入须遵守同一工作树的并行限制。',
@@ -224,7 +221,6 @@ export function workflowStageInstruction(
     title: string
     description: string
     crossReviewMode: CrossReviewMode
-    groupName?: string | null
     workspaceId?: string | null
   },
   stage: WorkflowStageId,
@@ -299,7 +295,7 @@ export function workflowStageInstruction(
     workspace?.repositories.length &&
       `工作区仓库：${workspace.repositories.map((r) => r.name).join('、')}`,
     `交叉复核：${reviewModeNames[item.crossReviewMode]}（${item.crossReviewMode}）。`,
-    !item.autoPilotUntil && `交付范围：${scopeBoundary[scope]}`,
+    !item.autoPilotUntil && stageScope(scope, item.groupName, stage),
     missing.length &&
       `当前工作区缺少 ${missing.join('、')} 仓库，请先按 manage-work-items 补加并等待 ready 后再修改。`,
     stageAction(scope, stage, workspace?.hasMediaPrep, mobileWorkflow).replace(

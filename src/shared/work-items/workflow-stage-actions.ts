@@ -1,5 +1,6 @@
 import type { WorkflowPreset } from './workflow-preset'
-import type { DeliveryScope } from './delivery-scope'
+import { scopeBoundary, type DeliveryScope } from './delivery-scope'
+import { normalizeVersionKey } from './release-calendar'
 
 export const stageCollaboration = [
   '- 派工写明工作树路径、可改目录、共享文件及契约归属、验证证据和提交推进权限。续派补目标、已验 commit、后续改动及未授权操作。',
@@ -33,8 +34,32 @@ export const testPolicy = {
   custom: serverTests + clientTests
 } satisfies Record<DeliveryScope, string>
 
+export function versionPpeName(groupName?: string | null) {
+  const version = normalizeVersionKey(groupName ?? '')
+  return version ? `ppe-${version}` : null
+}
+
+export function stageScope(
+  scope: DeliveryScope,
+  groupName?: string | null,
+  stage?: WorkflowStageId
+) {
+  const boundary = `交付范围：${scopeBoundary[scope]}`
+  if (
+    scope === 'custom' ||
+    stage === 'prd_design_review' ||
+    stage === 'tech_design' ||
+    stage === 'review_deliver'
+  ) {
+    return boundary
+  }
+  const name = versionPpeName(groupName)
+  const hint = name ? `（本版本预计为 \`${name}\`）` : ''
+  return `${boundary}\n同版本需求默认共用一个 PPE，通常按 \`ppe-<去点版本号>\` 命名${hint}。部署、联调或验收前先核对集群，复用该版本已有的 PPE，仅专项隔离时才另建。只操作本需求涉及的服务，覆盖前确认不影响其他需求。严禁擅自执行 \`deploy-man env delete\` 或不带 \`--selector\` 重启或删除整个 namespace 的 Pod。`
+}
+
 export const featureChecklist =
-  '测试前用 `orca work resource list <WORK-ID>` 查 PRD 和技术方案。用真实构建在真实 PPE 逐条执行已确认的「验收与走查清单」，覆盖核心流程、边界异常和回归。记录构建版本或 commit、逐条证据（截图、录屏、抓包或服务端日志）和未通过项。'
+  '测试前用 `orca work resource list <WORK-ID>` 查 PRD 和技术方案。用真实构建在版本共用 PPE 逐条执行已确认的「验收与走查清单」，覆盖核心流程、边界异常和回归。记录构建版本或 commit、逐条证据（截图、录屏、抓包或服务端日志）和未通过项。'
 
 export const releaseRepositoryHint =
   '源仓只读。需要构建或经确认修改代码、FACT 时，主控先用 orca work repo list <WORK-ID> --full --json 核对仓库，再用 orca work repo add <WORK-ID> --repository-id <ID> --base-branch <版本分支> --json 领入 mobile，等待 ready 后只在返回的工作树内操作。'
@@ -111,7 +136,7 @@ const scopedActions: Record<DeliveryScope, Partial<Record<WorkflowStageId, strin
     tech_design:
       '仅交付《客户端技术方案》，从消费方明确接口诉求、缺省语义与对端依赖，不写服务端 DDL、RPC 或部署方案。',
     implement:
-      '仅改客户端仓库（如 mobile），platform 仅限只读核对接口，禁止修改。接口未就绪时先用 orbit-mock 开发，验收前切回真实 PPE 复验。',
+      '仅改客户端仓库（如 mobile），platform 仅限只读核对接口，禁止修改。接口未就绪时先用 orbit-mock 开发，验收前切回该版本的真实 PPE 复验。',
     review_deliver: '提交客户端 PR。'
   },
   fullstack: {
@@ -120,9 +145,9 @@ const scopedActions: Record<DeliveryScope, Partial<Record<WorkflowStageId, strin
     tracking_implement: '一并核对服务端埋点与服务端下发串联字段，验收前切回真实 PPE 联调。',
     tracking_review: '一并评审客户端和服务端埋点、服务端下发字段，约定 PPE 路由和双通道联调时点。',
     implement:
-      '先在 idl / platform 实现服务端，通过 deploy-man 部署 PPE，冻结 IDL 后再由 Android 和 iOS 接入真实 PPE 联调。必要时先用 orbit-mock 并行开发，验收前必须切回真实 PPE。数据库变更须单独先获用户确认。',
+      '先在 idl / platform 实现服务端，通过 deploy-man 将本需求服务部署到该版本的 PPE，冻结 IDL 后再由 Android 和 iOS 接入同一 PPE 联调。必要时先用 orbit-mock 并行开发，验收前必须切回真实 PPE。数据库变更须单独先获用户确认。',
     feature_test:
-      '确认服务端已通过 deploy-man 部署到真实 PPE 且路由生效。用 Android 和 iOS 双端走通端到端业务流程，对照接口响应和服务端日志核实结果。',
+      '确认本需求服务已通过 deploy-man 部署到该版本的真实 PPE 且路由生效。用 Android 和 iOS 双端走通端到端业务流程，对照接口响应和服务端日志核实结果。',
     ui_acceptance: '验收前必须切回真实 PPE，验证 Android 和 iOS 的界面与交互。',
     tracking_verify:
       '确认 PPE 路由后联调两端埋点和服务端下发字段，校验 Firebase 和 Self-Hosted ODS 双通道。',
@@ -145,7 +170,7 @@ const scopedActions: Record<DeliveryScope, Partial<Record<WorkflowStageId, strin
   server: {
     tech_design: '仅交付《服务端技术方案》，包含 API/RPC IDL 提案、持久化、幂等、部署与回滚。',
     implement:
-      '仅在 platform / idl 开发，数据库变更须单独先获用户确认，通过 deploy-man 部署 PPE 并联调验证。',
+      '仅在 platform / idl 开发，数据库变更须单独先获用户确认，通过 deploy-man 将本需求服务部署到该版本的 PPE 并联调验证。',
     review_deliver: '提交服务端 PR 和 DB、配置、回滚清单。'
   }
 }
