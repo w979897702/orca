@@ -35,7 +35,7 @@ type JournalDomainQueueSelection = {
   now: number
   controls?: Pick<
     JournalAutomaticSelection,
-    'steering' | 'provider' | 'providerSwitchedAtFence' | 'cardPicksApply'
+    'steering' | 'provider' | 'providerSwitchedAtFence' | 'cardPicksApply' | 'picks'
   >
   steer: boolean
   activeTurnItemId?: string
@@ -63,7 +63,12 @@ export type JournalQueuePicks = { owner: string; owes?: boolean }
 const FROM_KIND = QUEUE_CARD_SENDER_KIND_SQL
 
 export type JournalDomainQueuePick =
-  | { kind: 'selected'; card: QueuedMessageRow | null; owed?: QueuedMessageOwed }
+  | {
+      kind: 'selected'
+      card: QueuedMessageRow | null
+      owed?: QueuedMessageOwed
+      unsteerId?: string
+    }
   | { kind: 'needs-custody'; source: AgentMessageSource }
   /** A card picked for another agent comes next: the host says whether the chat owes work. */
   | { kind: 'needs-owed-work' }
@@ -76,6 +81,7 @@ export function nextJournalDomainQueueCard(
   pauseHead?: SqliteRow
 ): JournalDomainQueuePick {
   const { steer, automatic } = selection
+  const noCard: JournalDomainQueuePick = { kind: 'selected', card: null }
   let after: { position: number; messageId: string } | undefined
   let pastUnavailableMail = false
   let pastWaitingPick = false
@@ -111,7 +117,7 @@ export function nextJournalDomainQueueCard(
         ...(after ? [after.position, after.messageId] : [])
       )
     if (rows.length === 0) {
-      return { kind: 'selected', card: null }
+      return noCard
     }
     const context = readJournalDomainQueuePauseContext(
       db,
@@ -136,7 +142,7 @@ export function nextJournalDomainQueueCard(
         continue
       }
       if (automatic && row.edit_held) {
-        return { kind: 'selected', card: null }
+        return noCard
       }
       const { card } = readJournalDomainQueueRow(target.sessionId, row, false)
       after = { position: card.position, messageId: card.messageId }
@@ -203,11 +209,15 @@ export function nextJournalDomainQueueCard(
           effectiveQueuedCardOptions(card, selection.controls)
         )
       ) {
+        // 优先找可投递的消息或邮件。没有时，写入方再将不兼容的“立即发送”退回队列。
+        if (card.deliveryMode === 'steer') {
+          noCard.unsteerId ??= card.messageId
+        }
         continue
       }
       if (selection.mailOnly && !mail) {
         // A person's card that could go now holds every later card until earlier mail is taken in.
-        return { kind: 'selected', card: null }
+        return noCard
       }
       if (pastUnavailableMail && mail) {
         continue
@@ -235,7 +245,7 @@ export function nextJournalDomainQueueCard(
       }
     }
     if (rows.length < 64) {
-      return { kind: 'selected', card: null }
+      return noCard
     }
   }
 }
@@ -275,11 +285,11 @@ export function effectiveQueuedCardOptions(
   card: QueuedMessageRow,
   selection: Pick<
     JournalAutomaticSelection,
-    'provider' | 'providerSwitchedAtFence' | 'cardPicksApply'
+    'provider' | 'providerSwitchedAtFence' | 'cardPicksApply' | 'picks'
   >
 ) {
   return queuedCardTurnOptions(card, selection.cardPicksApply === true, {
-    provider: selection.provider,
+    provider: selection.provider ?? selection.picks?.owner,
     providerSwitchedAtFence: selection.providerSwitchedAtFence
   })
 }

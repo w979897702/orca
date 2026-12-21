@@ -31,12 +31,28 @@ import { makeRepo, makeWorktree } from './worktree-jump-palette-test-fixtures'
 const WORKSPACE_COUNT = 1900
 const initialState = useAppStore.getState()
 
-function resultRowCount(): number {
-  return document.querySelectorAll('[cmdk-item]').length
+function expectReadyRows(): void {
+  const rows = document.querySelectorAll('[cmdk-item]')
+  const shell = document.querySelectorAll('[cmdk-item][data-value*="work-first-shell"]')
+  expect(shell).toHaveLength(1)
+  expect(rows.length - shell.length).toBe(11)
 }
 
 beforeEach(() => {
   vi.useFakeTimers()
+  vi.stubGlobal('api', {
+    runtime: {
+      call: async ({ method }: { method: string }) => {
+        if (method === 'workBoard.list') {
+          return { ok: true, result: { items: [] } }
+        }
+        if (method === 'bots.groups.list') {
+          return { ok: true, result: { groups: [] } }
+        }
+        throw new Error(`未预期的快速跳转请求 ${method}`)
+      }
+    }
+  })
   documentsBuilt.count = 0
   const worktrees = Array.from({ length: WORKSPACE_COUNT }, (_, index) =>
     makeWorktree(`repo-1::/tmp/ws-${index}`, `ws-${index}`, {
@@ -56,6 +72,7 @@ afterEach(() => {
   cleanup()
   useAppStore.setState(initialState, true)
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   vi.useRealTimers()
 })
 
@@ -66,7 +83,7 @@ it('mounts no result rows in the opening commit and fills them in after the pain
     useAppStore.setState({ activeModal: 'worktree-palette' })
   })
   expect(document.querySelector('[cmdk-input]')).not.toBeNull()
-  expect(resultRowCount()).toBe(0)
+  expect(document.querySelectorAll('[cmdk-item]')).toHaveLength(0)
   expect(documentsBuilt.count).toBe(0)
 
   await act(async () => {
@@ -74,7 +91,7 @@ it('mounts no result rows in the opening commit and fills them in after the pain
     await vi.advanceTimersByTimeAsync(200)
   })
   // The empty-query first screen for this fixture.
-  expect(resultRowCount()).toBe(11)
+  expectReadyRows()
   expect(documentsBuilt.count).toBe(WORKSPACE_COUNT)
 })
 
@@ -100,7 +117,7 @@ it('reuses cached results when the palette reopens during its close linger', asy
     useAppStore.setState({ activeModal: 'worktree-palette' })
   })
   // Still mounted with its index built: rows show at once and no search document is rebuilt.
-  expect(resultRowCount()).toBe(11)
+  expectReadyRows()
   expect(documentsBuilt.count).toBe(0)
 })
 
@@ -120,13 +137,12 @@ it('builds results once while unrelated store writes keep arriving', async () =>
     root.render(<WorktreeJumpPalette />)
     useAppStore.setState({ activeModal: 'worktree-palette' })
     // A restarted transition starves under the writes until React's ~5 s expiry.
-    await vi.waitFor(() => expect(resultRowCount()).toBe(11), { timeout: 4000, interval: 10 })
+    await vi.waitFor(expectReadyRows, { timeout: 4000, interval: 10 })
     expect(documentsBuilt.count).toBe(WORKSPACE_COUNT)
   } finally {
     clearInterval(churn)
     root.unmount()
     host.remove()
-    vi.unstubAllGlobals()
   }
 })
 

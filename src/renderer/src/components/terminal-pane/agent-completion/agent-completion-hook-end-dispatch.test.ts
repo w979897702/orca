@@ -1,6 +1,4 @@
-// What reaches main for a hook end and its restatements, through the real dispatcher. A lane that
-// does not send the hook snapshot is read from the stored row, so its banner must keep the row's
-// notification id and done state; a title naming an agent the row lacks would reject the row.
+// 未随钩子传快照时，终端根据已保存的状态生成通知。交给侧栏门控的 ID 和完成状态应保持一致。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentStatusEntry } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import type { NotificationDispatchRequest } from '../../../../../shared/notifications/notification-settings-types'
@@ -10,12 +8,12 @@ import { createAgentCompletionCoordinator } from './agent-completion-coordinator
 import type { AgentCompletionStatusSnapshot } from './agent-completion-coordinator-types'
 import { dispatchTerminalNotification } from '../notifications/dispatch-terminal-notification'
 
-const delivered = vi.hoisted((): NotificationDispatchRequest[] => [])
-vi.mock('@/attention/agent-attention-notification-delivery', () => ({
-  deliverAgentAttentionNotification: (request: NotificationDispatchRequest) => {
-    delivered.push(request)
-  },
-  readAgentAttentionNotificationSound: () => undefined
+const requested = vi.hoisted((): NotificationDispatchRequest[] => [])
+vi.mock('@/attention/sidebar-status-notification-gate', () => ({
+  requestSidebarNotification: ({ notification }: { notification: NotificationDispatchRequest }) => {
+    requested.push(notification)
+    return true
+  }
 }))
 vi.mock('../notifications/terminal-attention-surface', () => ({
   createTerminalAttentionSurface: () => ({
@@ -90,7 +88,7 @@ function agentless(
 }
 
 const expectIdentifiedDone = (): void => {
-  for (const request of delivered) {
+  for (const request of requested) {
     expect(request.notificationId).toEqual(expect.any(String))
     expect(request.agentState).toBe('done')
   }
@@ -98,7 +96,7 @@ const expectIdentifiedDone = (): void => {
 
 describe('hook end banners keep their id and state', () => {
   beforeEach(() => {
-    delivered.length = 0
+    requested.length = 0
     vi.useFakeTimers()
     vi.setSystemTime(DONE_AT)
   })
@@ -115,7 +113,7 @@ describe('hook end banners keep their id and state', () => {
       vi.advanceTimersByTime(gap)
       h.observe(agentless({ lastAssistantMessage: 'Fixed.' }))
       vi.advanceTimersByTime(10_000)
-      expect(delivered).toHaveLength(1)
+      expect(requested).toHaveLength(1)
       expectIdentifiedDone()
     }
   )
@@ -126,9 +124,9 @@ describe('hook end banners keep their id and state', () => {
     vi.advanceTimersByTime(9_000)
     h.observe(agentless({ turnEndedAt: DONE_AT + 9_000, lastAssistantMessage: 'Second.' }))
     vi.advanceTimersByTime(10_000)
-    expect(delivered).toHaveLength(2)
+    expect(requested).toHaveLength(2)
     expectIdentifiedDone()
-    expect(delivered[1]).toMatchObject({ agentLastAssistantMessage: 'Second.' })
+    expect(requested[1]).toMatchObject({ agentLastAssistantMessage: 'Second.' })
   })
 
   it('a re-entered Stop on a lane with the snapshot carries the agent into title and snapshot', () => {
@@ -137,9 +135,9 @@ describe('hook end banners keep their id and state', () => {
     vi.advanceTimersByTime(9_000)
     h.observe(agentless({ turnEndedAt: DONE_AT + 9_000, lastAssistantMessage: 'Second.' }))
     vi.advanceTimersByTime(10_000)
-    expect(delivered).toHaveLength(2)
+    expect(requested).toHaveLength(2)
     expectIdentifiedDone()
-    expect(delivered[1]).toMatchObject({
+    expect(requested[1]).toMatchObject({
       agentType: 'claude',
       terminalTitle: 'claude',
       agentLastAssistantMessage: 'Second.'
@@ -152,7 +150,7 @@ describe('hook end banners keep their id and state', () => {
     vi.advanceTimersByTime(4_000)
     h.observe(done({ turnEndedAt: DONE_AT }))
     vi.advanceTimersByTime(10_000)
-    expect(delivered).toHaveLength(1)
+    expect(requested).toHaveLength(1)
     expectIdentifiedDone()
   })
 })

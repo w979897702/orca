@@ -5,6 +5,7 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
+import { observeSidebarNotificationTransitions } from '@/attention/sidebar-status-notification-gate'
 import { publishBots, setBotHostListing } from '@/lib/bot-catalog-snapshot'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import { makeStructuredChatTab } from '@/store/slices/tabs/tab-group.test-fixture'
@@ -262,6 +263,26 @@ async function setupTeammateEnv(settingsOverride?: Partial<NotificationSettings>
   publishBots([SHARED_BOT], undefined, SHARE_HOST)
 }
 
+function emit(event: Extract<AgentSessionTurnCompletionEvent, { type: 'completion' | 'prompt' }>) {
+  const sessionId =
+    event.type === 'completion' ? event.completion.sessionId : event.prompt.sessionId
+  const status = (state: 'working' | 'done' | 'blocked') =>
+    useAppStore
+      .getState()
+      .setAgentStatus(
+        chatPaneKey(sessionId),
+        { state, prompt: '测试', agentType: 'codex' },
+        'Chat',
+        undefined,
+        { tabId: structuredAgentSessionTabId(sessionId), worktreeId: SHARED_HOME }
+      )
+  status('working')
+  for (const stream of mocks.activeStreams) {
+    stream.onEvent(event)
+  }
+  status(event.type === 'completion' ? 'done' : 'blocked')
+}
+
 beforeEach(() => {
   mocks.subscribeCalls = 0
   mocks.activeStreams.length = 0
@@ -270,10 +291,13 @@ beforeEach(() => {
   mocks.rpcCalls.length = 0
   mocks.playedSounds.length = 0
   resetStructuredAgentSessionTurnCompletionFeedsForTests()
+  return observeSidebarNotificationTransitions()
 })
 
 afterEach(() => {
   cleanup()
+  useAppStore.getState().dropAgentStatus(chatPaneKey(OPEN_SESSION))
+  useAppStore.getState().dropAgentStatus(chatPaneKey(TABLESS_SESSION))
   resetStructuredAgentSessionTurnCompletionFeedsForTests()
   stopSharedCatalog?.()
   stopSharedCatalog = null
@@ -295,12 +319,6 @@ describe('teammate shared-agent desktop attention', () => {
     // One shared stream covers both the open tab and tabless shared-bot chats.
     expect(mocks.subscribeCalls).toBe(1)
     expect(mocks.activeStreams).toHaveLength(1)
-
-    const emit = (event: AgentSessionTurnCompletionEvent) => {
-      for (const stream of mocks.activeStreams) {
-        stream.onEvent(event)
-      }
-    }
 
     // 1. Open Home chat finishes -> banner + sound + tray + unread + Dock badge, forwarded to mobile, no host RPC.
     await act(async () => {
@@ -485,12 +503,6 @@ describe('teammate shared-agent desktop attention', () => {
     await setupTeammateEnv({ agentTaskComplete: false, agentNeedsInput: true })
     const view = render(<StructuredAgentSessionAttentionBridge />)
     await act(async () => {})
-
-    const emit = (event: AgentSessionTurnCompletionEvent) => {
-      for (const stream of mocks.activeStreams) {
-        stream.onEvent(event)
-      }
-    }
 
     // Completion disabled in teammate's own settings -> unread still marks, banner & sound suppressed.
     await act(async () => {

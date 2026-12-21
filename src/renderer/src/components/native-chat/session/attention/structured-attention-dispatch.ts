@@ -47,7 +47,10 @@ import {
   isSlackThreadSession,
   isTablessBotChatNews
 } from './structured-attention-bot-context'
-import { isSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import {
+  isSharedBotHost,
+  sharedBotHostOf
+} from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import type { StructuredTab } from '../status/structured-agent-session-tabs'
 import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 
@@ -123,7 +126,8 @@ function dispatchStructuredAttention(
     return
   }
   const attentionKey = agentSessionAttentionKey(edge)
-  const surface = createStructuredAttentionSurface(state, options?.standIn ? tab : undefined)
+  const standIn = options?.standIn ? tab : undefined
+  const surface = createStructuredAttentionSurface(state, standIn)
   const paneKey = chatPaneKey(tab.entityId)
   const readOrchestration = () => canonicalOrchestrationForRow(state, paneKey)
   const row = state.agentStatusByPaneKey.get(paneKey)
@@ -218,7 +222,9 @@ function dispatchStructuredAttention(
         allowed: (current) =>
           !readPrompt().read &&
           (botHome === null || !isWorktreeNotificationDeliveryMuted(current, botHome)) &&
-          createStructuredAttentionSurface(current).hasLiveSession({
+          // 无标签页的共享会话靠主机事件确认，等待投递期间断线就不再提醒。
+          (!standIn || (botHostId !== undefined && sharedBotHostOf(botHostId)?.link === 'live')) &&
+          createStructuredAttentionSurface(current, standIn).hasLiveSession({
             workspaceId: tab.worktreeId,
             surfaceKey: paneKey
           }),

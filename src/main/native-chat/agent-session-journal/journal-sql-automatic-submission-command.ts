@@ -69,22 +69,24 @@ export function applyJournalSqlAutomaticSubmissionCommand(
   }
   const { card, steer } = selected
   if (
-    !card ||
-    (steer &&
-      (!selection.child?.ready ||
-        selection.child.closing ||
-        selection.child.stopping ||
-        selected.command ||
-        selection.child.fence !== operation.fence ||
-        selection.authority.child?.fence !== selection.child.fence))
+    steer &&
+    (!selection.child?.ready ||
+      selection.child.closing ||
+      selection.child.stopping ||
+      selected.command ||
+      selection.child.fence !== operation.fence ||
+      selection.authority.child?.fence !== selection.child.fence)
   ) {
     return empty({ kind: 'waiting' })
   }
-  const effectiveCardOptions = effectiveQueuedCardOptions(card, selection)
-  // Kept a steer, it would be drawn as sent and hold later steers; its queue change wakes the drain.
-  if (steer && structuredMessageSteeringOptionsDiffer(selection.steering, effectiveCardOptions)) {
-    return card.deliveryMode === 'steer'
-      ? queueChange({ kind: 'queue-unsteer', messageId: card.messageId }, { kind: 'waiting' })
+  const effectiveCardOptions = card ? effectiveQueuedCardOptions(card, selection) : undefined
+  if (
+    !card ||
+    (steer && structuredMessageSteeringOptionsDiffer(selection.steering, effectiveCardOptions))
+  ) {
+    const unsteerId = card?.deliveryMode === 'steer' ? card.messageId : selected.unsteerId
+    return unsteerId !== undefined
+      ? queueChange({ kind: 'queue-unsteer', messageId: unsteerId }, { kind: 'waiting' })
       : empty({ kind: 'waiting' })
   }
   // A guarded host passed exactly this card; any other, or an edited one, goes back to its guard.
