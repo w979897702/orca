@@ -1,3 +1,4 @@
+import { orchestrationMailNotice } from '../../../shared/agent-session/journal/agent-session-message-source'
 import { structuredMessageSteeringOptionsDiffer } from '../../../shared/agent-session/options/codex-message-compiler'
 import { checkpointJournalRequestEvents } from './journal-writer-request-events'
 import type Database from '../../sqlite/sync-database'
@@ -82,7 +83,9 @@ export function applyJournalSqlAutomaticSubmissionCommand(
   const effectiveCardOptions = card ? effectiveQueuedCardOptions(card, selection) : undefined
   if (
     !card ||
-    (steer && structuredMessageSteeringOptionsDiffer(selection.steering, effectiveCardOptions))
+    (steer &&
+      !orchestrationMailNotice(card.body.from) &&
+      structuredMessageSteeringOptionsDiffer(selection.steering, effectiveCardOptions))
   ) {
     const unsteerId = card?.deliveryMode === 'steer' ? card.messageId : selected.unsteerId
     return unsteerId !== undefined

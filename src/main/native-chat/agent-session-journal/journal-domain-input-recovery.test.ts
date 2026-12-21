@@ -8,8 +8,13 @@ import { codexProviderHandle } from '../../../shared/agent-session/lifecycle/pro
 import { agentSessionSendBodyFingerprint } from '../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { structuredAgentSessionCommandTurn } from '../../../shared/agent-session/view/structured-agent-session-command-turn-identity'
 import { agentSessionFailureWords } from '../../../shared/agent-session/failures/agent-session-failure-words'
+import { agentSessionLeaseFixture } from '../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
+import { agentSessionConversationView } from '../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
+import { agentSessionRecordFixture } from '../testing/agent-session-record-test-fixture'
+import { applyJournalDomainItem } from './journal-domain-item'
+import { applyJournalSqlAutomaticSubmissionCommand } from './journal-sql-automatic-submission-command'
 import { nextJournalDomainQueueCard } from './journal-domain-submission-consume'
-import { journalMailSenderKey } from './journal-writer-host-facts'
+import { journalMailSenderKey, type JournalWriterHostFacts } from './journal-writer-host-facts'
 import { readJournalDomainItems } from './journal-sql-item-reads'
 import type { QueuedMessageRow } from './queued-messages/queued-message-table'
 import { migrateJournalDomainSchema } from './journal-domain-schema'
@@ -34,7 +39,7 @@ import { ensureAgentSessionAttachmentClaimTables } from '../agent-session-attach
 import type { JournalWriterOperation } from './journal-writer-command'
 import type { ResolveDispatchInput } from './journal-store-contracts'
 
-const target = { sessionId: 'chat', epoch: 'epoch' }
+const target = { sessionId: 'chat-test', epoch: 'epoch' }
 const now = 1_800_000_000_000
 const cleanups: (() => void)[] = []
 type Submission = Extract<JournalWriterOperation, { kind: 'submission' }>
@@ -52,14 +57,14 @@ function fixture() {
   migrateJournalDomainSchema(db)
   ensureAgentSessionAttachmentClaimTables(db)
   db.prepare(`INSERT INTO journal_chat_state(session_id,workspace_id,epoch,last_sequence,highest_fence)
-    VALUES('chat','workspace','epoch',10,1)`).run()
+    VALUES(?,'workspace','epoch',10,1)`).run(target.sessionId)
   cleanups.push(() => {
     db.close()
     rmSync(directory, { recursive: true, force: true })
   })
   const facts: JournalDomainSubmissionFacts = {
     identity: {
-      sessionId: 'chat',
+      sessionId: target.sessionId,
       workspaceId: 'workspace',
       hostId: 'host',
       agent: 'codex',
@@ -93,7 +98,7 @@ function fixture() {
           input: {
             clientMessageId: id,
             body,
-            payloadFingerprint: agentSessionSendBodyFingerprint('chat', body),
+            payloadFingerprint: agentSessionSendBodyFingerprint(target.sessionId, body),
             fence: 1,
             origin: 'client',
             source: { kind: 'user' },
@@ -127,7 +132,7 @@ function fixture() {
       messageId: id,
       body,
       position: 3,
-      fingerprint: agentSessionSendBodyFingerprint('chat', body),
+      fingerprint: agentSessionSendBodyFingerprint(target.sessionId, body),
       state: 'waiting',
       holdReason: null,
       returnedReason: null,
@@ -140,6 +145,8 @@ function fixture() {
     get db() {
       return db
     },
+    directory,
+    facts,
     transaction,
     admit,
     dispatch,
@@ -485,6 +492,112 @@ it('makes an uncertain command turn unverifiable without manufacturing a failure
   expect(result.value).toEqual({ value: undefined })
   expect(f.item('orca:command-turn%3Acommand')?.body).toMatchObject({ state: 'unverifiable' })
   expect(f.item('orca:command-result%3Acommand')).toBeUndefined()
+})
+
+it('Codex 本轮选项与默认值不同时，先认领协作邮件，再把不兼容的立即发送退回队列', () => {
+  const f = fixture()
+  const openedThrough = f.head()
+  const record = agentSessionRecordFixture({
+    sessionId: target.sessionId,
+    location: { workspaceId: 'workspace' },
+    provider: 'codex',
+    accountHome: { variable: 'CODEX_HOME', path: f.directory },
+    lease: agentSessionLeaseFixture({
+      sessionId: target.sessionId,
+      runtimeFence: 1,
+      provenHandleLinkId: null
+    })
+  })
+  f.db
+    .prepare('INSERT INTO agent_session_records(session_id, record_json) VALUES (?, ?)')
+    .run(target.sessionId, JSON.stringify(record))
+  const turn = { provider: 'codex', threadId: 'thread', turnId: 'turn', ordinal: 0 } as const
+  f.transaction(() =>
+    applyJournalDomainItem(
+      f.db,
+      target,
+      {
+        kind: 'item',
+        identity: turn,
+        body: { kind: 'turn', turnId: turn.turnId, state: 'running', startedAt: now },
+        options: { turnScope: { kind: 'thread' }, fence: 1 }
+      },
+      now
+    )
+  )
+
+  const from = {
+    kind: 'agent',
+    senders: [],
+    orchestration: { message: 'mail-notice', mailbox: 'box', dispatchId: null, messages: [] }
+  } as const
+  const active = { model: 'old' }
+  const defaults = { model: 'new' }
+  f.seed('draft', message('user'), { position: 0, deliveryMode: 'steer', options: defaults })
+  f.seed('mail', { ...message('mail'), from })
+
+  const facts: JournalWriterHostFacts = {
+    ...f.facts,
+    mail: [[journalMailSenderKey(from), 'owed']],
+    automatic: {
+      selectionNow: now,
+      selection: {
+        authority: {
+          handle: 'owner',
+          record: agentSessionConversationView(record),
+          child: { fence: 1 },
+          handingOver: [],
+          continuingUnadmitted: [],
+          finalizing: [],
+          openedThrough,
+          operationalRevision: 0
+        },
+        child: {
+          fence: 1,
+          acquisitionGeneration: null,
+          ready: true,
+          closing: false,
+          stopping: false
+        },
+        steering: { kind: 'codex', compiler: { active, activeInput: active, defaults } },
+        mailJoinsTurn: true
+      }
+    }
+  }
+  const claim = (clientMessageId: string) =>
+    f.transaction(() =>
+      applyJournalSqlAutomaticSubmissionCommand(
+        f.db,
+        f.directory,
+        {
+          target: { ...target, ownerToken: 'owner' },
+          operation: { kind: 'automatic-submission', clientMessageId, fence: 1 },
+          facts
+        },
+        now
+      )
+    )
+
+  expect(claim('send-mail').value).toMatchObject({
+    kind: 'claimed',
+    messageId: 'mail',
+    steer: true
+  })
+  expect(f.card('mail')).toMatchObject({ state: 'dispatched', consumedAs: 'send-mail' })
+  expect(f.card('draft')?.deliveryMode).toBe('steer')
+
+  f.dispatch({
+    clientMessageId: 'send-mail',
+    fence: 1,
+    state: 'accepted',
+    providerIdentity: { ...turn, ordinal: 1 }
+  })
+  expect(claim('retry').value).toEqual({ kind: 'waiting' })
+  expect(f.card('draft')).toMatchObject({
+    state: 'waiting',
+    deliveryMode: 'queue',
+    options: defaults
+  })
 })
 
 it.each(['linked', 'direct'] as const)(
