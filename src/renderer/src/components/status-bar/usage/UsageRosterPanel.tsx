@@ -19,6 +19,10 @@ import { formatPlanLabel } from './usage-roster-formatting'
 import { getUsageRowProviderName } from './usage-chip-title'
 import { getUsageRosterRowState, type UsageRosterRowState } from './usage-roster-row-state'
 import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
+import {
+  DEFAULT_STATUS_BAR_USAGE_WINDOW,
+  type StatusBarUsageWindow
+} from '../../../../../shared/status-bar/status-bar-usage-window'
 import { shortUsageLabel, sortUsageRosterProviders, usedSections } from './usage-headline-sections'
 import { soonestResetLabel } from './usage-reset-caption'
 import { formatScopedUsageTitle } from './usage-percentage-label'
@@ -41,6 +45,7 @@ export function UsageRow({
   showSignInAction,
   now,
   mode = 'verbose',
+  statusBarUsageWindow = DEFAULT_STATUS_BAR_USAGE_WINDOW,
   noteId,
   onRefresh,
   isRefreshing = false,
@@ -53,6 +58,7 @@ export function UsageRow({
   showSignInAction: boolean
   now: number
   mode?: StatusBarUsageMode
+  statusBarUsageWindow?: StatusBarUsageWindow
   onRefresh?: () => void
   isRefreshing?: boolean
   action?: React.ReactNode
@@ -172,7 +178,12 @@ export function UsageRow({
           <span className="ml-auto flex shrink-0 items-center gap-2">
             {action}
             <span className={pulseClass}>
-              <UsageRosterRowSummary p={p} display={display} now={now} />
+              <UsageRosterRowSummary
+                p={p}
+                display={display}
+                now={now}
+                statusBarUsageWindow={statusBarUsageWindow}
+              />
             </span>
           </span>
         )}
@@ -215,6 +226,7 @@ export function UsageRosterPanel({
   providers,
   display,
   statusBarUsageMode,
+  statusBarUsageWindow = DEFAULT_STATUS_BAR_USAGE_WINDOW,
   isRefreshing,
   onRefresh,
   isProviderRefreshing,
@@ -232,6 +244,7 @@ export function UsageRosterPanel({
   display: UsagePercentageDisplay
   machine?: UsageMachineView
   statusBarUsageMode: StatusBarUsageMode
+  statusBarUsageWindow?: StatusBarUsageWindow
   isRefreshing: boolean
   onRefresh: () => void
   isProviderRefreshing?: (provider: ProviderId) => boolean
@@ -326,6 +339,7 @@ export function UsageRosterPanel({
             showSignInAction={showSignInAction}
             now={now}
             mode={statusBarUsageMode}
+            statusBarUsageWindow={statusBarUsageWindow}
             onRefresh={showRowRefresh ? () => onRefreshProvider?.(p.provider) : undefined}
             isRefreshing={providerRefreshing}
             action={action}

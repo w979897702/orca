@@ -27,6 +27,7 @@ import type { CustomPet } from '../../../../../shared/pets/pet-types'
 import type { ReleaseChannel } from '../../../../../shared/updater/release-channel'
 import type { ChangelogData, UpdateStatus } from '../../../../../shared/updater/update-status-types'
 import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
+import type { StatusBarUsageWindow } from '../../../../../shared/status-bar/status-bar-usage-window'
 import type { UsageMachine } from '../../../../../shared/agent-usage/display/usage-machine'
 import type { PersistedUIWriteBaseline } from './persisted-ui-write-baseline'
 import type { UISliceCore } from './ui-slice-contract-core'
@@ -167,7 +168,9 @@ export type UISlicePreferences = {
   usagePercentageDisplay: UsagePercentageDisplay
   setUsagePercentageDisplay: (display: UsagePercentageDisplay) => void
   statusBarUsageMode: StatusBarUsageMode
+  statusBarUsageWindow: StatusBarUsageWindow
   setStatusBarUsageMode: (mode: StatusBarUsageMode) => void
+  setStatusBarUsageWindow: (windowPref: StatusBarUsageWindow) => void
   usageMachine: UsageMachine
   setUsageMachine: (machine: UsageMachine) => void
   statusBarUsageFormat: StatusBarUsageFormat

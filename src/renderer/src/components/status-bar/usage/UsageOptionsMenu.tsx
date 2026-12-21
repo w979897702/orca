@@ -17,6 +17,10 @@ import {
   normalizeUsagePercentageDisplay,
   type UsagePercentageDisplay
 } from '../../../../../shared/agent-usage/display/usage-percentage-display'
+import {
+  normalizeStatusBarUsageWindow,
+  type StatusBarUsageWindow
+} from '../../../../../shared/status-bar/status-bar-usage-window'
 import { normalizeStatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-context-menu-policy'
 import { appStoreActions } from '@/store/actions'
@@ -81,7 +85,6 @@ export function UsageHeaderRefreshButton({
   )
 }
 
-/** Header options button (sliders) for the usage popover: Detailed/Compact and Left/Used. */
 export function UsageOptionsMenu(): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
@@ -123,6 +126,7 @@ function UsageOptionsMenuContent(): React.JSX.Element {
     >
       <ViewToggle />
       <DisplayToggle />
+      <WindowToggle />
     </DropdownMenuContent>
   )
 }
@@ -161,6 +165,23 @@ function DisplayToggle(): React.JSX.Element {
   )
 }
 
+function WindowToggle(): React.JSX.Element {
+  const t = useTranslate()
+  const windowPref = normalizeStatusBarUsageWindow(useAppStoreKey('statusBarUsageWindow'))
+  return (
+    <MenuSegmentedToggle<StatusBarUsageWindow>
+      label={t('auto.components.status.bar.UsageOptionsMenu.window', 'Summary window')}
+      value={windowPref}
+      onChange={appStoreActions.setStatusBarUsageWindow}
+      options={[
+        ['weekly', t('auto.components.status.bar.UsageOptionsMenu.weekly', 'Weekly')],
+        ['tightest', t('auto.components.status.bar.UsageOptionsMenu.tightest', 'Tightest')],
+        ['5h', t('auto.components.status.bar.UsageOptionsMenu.fiveHours', '5h')]
+      ]}
+    />
+  )
+}
+
 function MenuSegmentedToggle<T extends string>({
   label,
   value,
@@ -173,6 +194,7 @@ function MenuSegmentedToggle<T extends string>({
   options: readonly (readonly [T, string])[]
 }): React.JSX.Element {
   const labelId = React.useId()
+  const threeColumns = options.length === 3
   return (
     <>
       <DropdownMenuLabel id={labelId}>{label}</DropdownMenuLabel>
@@ -187,8 +209,10 @@ function MenuSegmentedToggle<T extends string>({
               onChange(match[0])
             }
           }}
+          className={threeColumns ? 'grid-cols-3' : undefined}
           variant="segmented-card"
-          size="sm"
+          size={threeColumns ? 'xs' : 'sm'}
+          density={threeColumns ? 'compact' : 'default'}
         >
           {options.map(([option, text]) => (
             <DropdownMenuItem

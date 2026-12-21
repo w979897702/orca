@@ -8402,6 +8402,10 @@
             "listPrices": "Оценка по прайсу API"
           },
           "UsageOptionsMenu": {
+            "window": "Период сводки",
+            "weekly": "Неделя",
+            "tightest": "Минимум",
+            "fiveHours": "5h",
             "title": "Параметры использования",
             "machine": "Компьютер",
             "unreachable": "Не удаётся связаться",

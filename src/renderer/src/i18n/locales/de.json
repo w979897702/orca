@@ -8033,6 +8033,10 @@
             "listPrices": "Geschätzt nach API-Listenpreisen"
           },
           "UsageOptionsMenu": {
+            "window": "Zeitraum der Übersicht",
+            "weekly": "Woche",
+            "tightest": "Knappste",
+            "fiveHours": "5h",
             "title": "Nutzungsoptionen",
             "machine": "Rechner",
             "unreachable": "Nicht erreichbar",

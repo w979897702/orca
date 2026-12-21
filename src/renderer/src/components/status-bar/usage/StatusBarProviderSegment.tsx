@@ -20,6 +20,10 @@ import {
 } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
 import {
+  DEFAULT_STATUS_BAR_USAGE_WINDOW,
+  type StatusBarUsageWindow
+} from '../../../../../shared/status-bar/status-bar-usage-window'
+import {
   getProviderDisplayName,
   hasUsageData
 } from '../../../../../shared/agent-usage/display/usage-provider-windows'
@@ -221,6 +225,7 @@ type ProviderSegmentProps = {
   compact?: boolean
   display: UsagePercentageDisplay
   mode?: StatusBarUsageMode
+  statusBarUsageWindow?: StatusBarUsageWindow
   /** The user's usage setting; the compact look follows it, not the width-driven `mode`. */
   barMode?: StatusBarUsageMode
   /** Remote host the readings come from; the chip tooltip would otherwise hide the row's. */
@@ -246,6 +251,7 @@ export function ProviderSegment({
   display,
   mode = 'verbose',
   barMode = mode,
+  statusBarUsageWindow = DEFAULT_STATUS_BAR_USAGE_WINDOW,
   hostLabel,
   countdownActive = true,
   measuring = false
@@ -258,11 +264,6 @@ export function ProviderSegment({
   // Why: not a problem; the CLI updates its own login the next time it runs.
   const calm = p ? isUsageWaitingForCli(p) : false
   const calmClock = useNow(60_000, calm && p?.status === 'error')
-  const tightest = p
-    ? mode === 'compact' || p.provider === 'antigravity' || p.provider === 'claude'
-      ? getUsageHeadlineSection(p, t, 'all')
-      : getTightestUsageSection(p, t, 'all')
-    : null
   const showLabels = mode === 'verbose' || !compact
   // Why: gate only the clock, never the label, so visibility can't change width and re-trigger itself.
   const now = useResetCountdownClock(
@@ -275,7 +276,20 @@ export function ProviderSegment({
   )
   const activeNow = countdownActive ? now : undefined
   // Why: measuring copies have no clock, so they measure the widest form a lifting block returns to.
-  const sections = getStatusBarUsageSections(p, mode, t, activeNow, !measuring)
+  const sections = getStatusBarUsageSections(
+    p,
+    mode,
+    t,
+    activeNow,
+    !measuring,
+    statusBarUsageWindow
+  )
+  const miniBar =
+    p && mode === 'verbose' && !compact && !template
+      ? p.provider === 'antigravity' || p.provider === 'claude'
+        ? getUsageHeadlineSection(p, t, 'all', 'tightest')
+        : getTightestUsageSection(p, t, 'all')
+      : null
   const groupedBuckets = sections.map((section) => section.window).filter(isGroupedUsagePool)
 
   const compactBar = barMode === 'compact'
@@ -379,15 +393,15 @@ export function ProviderSegment({
 
   // Why the form, not barMode: a narrow Detailed chip is a bare percent too, so it needs the name.
   const compactTitle =
-    mode === 'compact' && (tightest || balanceLabel) && !measuring
+    mode === 'compact' && (sections.length > 0 || balanceLabel) && !measuring
       ? [formatUsageChipTitle(p, sections[0], display, t), hostLabel].filter(Boolean).join('\n')
       : undefined
 
   return (
     <span className={chipClass} title={compactTitle}>
       <ProviderIcon provider={provider} size={12} />
-      {!template && mode === 'verbose' && tightest && !compact ? (
-        <MiniBar usedPct={clampUsedPercent(tightest.window.usedPercent)} display={display} />
+      {miniBar ? (
+        <MiniBar usedPct={clampUsedPercent(miniBar.window.usedPercent)} display={display} />
       ) : null}
       {template ? (
         <CustomUsageText template={template} limits={p} display={display} now={activeNow} />

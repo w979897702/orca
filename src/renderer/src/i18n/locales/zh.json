@@ -6938,6 +6938,10 @@
             "listPrices": "按 API 公开定价估算"
           },
           "UsageOptionsMenu": {
+            "window": "摘要窗口",
+            "weekly": "每周",
+            "tightest": "最紧缺",
+            "fiveHours": "5h",
             "title": "使用量选项",
             "machine": "计算机",
             "unreachable": "无法连接",

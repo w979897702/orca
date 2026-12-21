@@ -8058,6 +8058,10 @@
             "listPrices": "Estimated at API list prices"
           },
           "UsageOptionsMenu": {
+            "window": "Summary window",
+            "weekly": "Weekly",
+            "tightest": "Tightest",
+            "fiveHours": "5h",
             "title": "Usage options",
             "machine": "Machine",
             "unreachable": "Can’t reach",

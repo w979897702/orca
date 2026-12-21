@@ -5,6 +5,7 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import { normalizeUsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
+import { normalizeStatusBarUsageWindow } from '../../../../../shared/status-bar/status-bar-usage-window'
 import {
   getProviderDisplayName,
   getUsageWindowSections,
@@ -147,7 +148,8 @@ export function AccountUsageSummary({
 }): React.JSX.Element {
   const t = useTranslate()
   const display = useUsageDisplay()
-  const headline = limits && getUsageHeadlineSection(limits, t)
+  const windowPref = normalizeStatusBarUsageWindow(useAppStoreKey('statusBarUsageWindow'))
+  const headline = limits && getUsageHeadlineSection(limits, t, 'primary', windowPref)
   if (!headline || !limits || !Number.isFinite(headline.window.usedPercent)) {
     if (limits && usedSections(limits, t).length > 0) {
       return <AccountUsageNotChecked provider={limits.provider} />
@@ -209,8 +211,11 @@ function accountUsageWindows(
   headline: UsageSection
 ): (UsageSection | { label: string; window: null })[] {
   if (limits.provider === 'antigravity' && limits.buckets?.length) {
-    // Keep each period in place even when agy omits one. Account details show all pools.
-    const periods = [300, WEEKLY_WINDOW_MINUTES]
+    // 摘要窗口排在首行，另一周期即使缺失也保留占位。
+    const periods =
+      headline.window.windowMinutes === 300
+        ? [300, WEEKLY_WINDOW_MINUTES]
+        : [WEEKLY_WINDOW_MINUTES, 300]
     const pools = selectAntigravitySummaryBuckets(limits.buckets)
       .filter((bucket) => periods.includes(bucket.windowMinutes))
       .sort((a, b) => b.usedPercent - a.usedPercent)
@@ -226,12 +231,15 @@ function accountUsageWindows(
         : { window: null, label: `${group ?? ''} ${formatWindowLabel(minutes)}`.trim() }
     })
   }
-  return limits.weekly && limits.session
-    ? [
-        { window: limits.weekly, label: '' },
-        { window: limits.session, label: '' }
-      ]
-    : [headline]
+  if (
+    limits.weekly &&
+    limits.session &&
+    (headline.window === limits.weekly || headline.window === limits.session)
+  ) {
+    const other = headline.window === limits.session ? limits.weekly : limits.session
+    return [headline, { window: other, label: '' }]
+  }
+  return [headline]
 }
 
 function AccountLimit({

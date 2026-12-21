@@ -8025,6 +8025,10 @@
             "listPrices": "依 API 定價估算"
           },
           "UsageOptionsMenu": {
+            "window": "摘要視窗",
+            "weekly": "每週",
+            "tightest": "最緊缺",
+            "fiveHours": "5h",
             "title": "用量選項",
             "machine": "機器",
             "unreachable": "無法連線",

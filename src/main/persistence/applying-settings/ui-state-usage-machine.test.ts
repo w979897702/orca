@@ -4,7 +4,7 @@ import type { PersistedUIState } from '../../../shared/orca-profiles/persisted-u
 import { getPersistedUI } from './ui-state-read'
 import { updatePersistedUI } from './ui-state-update'
 
-it('saves a usage machine pick, clears it with null, and drops junk to follow', () => {
+function setup() {
   const state = getDefaultPersistedState('/profile')
   const update = (updates: Partial<PersistedUIState>) =>
     updatePersistedUI(
@@ -20,6 +20,11 @@ it('saves a usage machine pick, clears it with null, and drops junk to follow', 
     )
   const read = () => getPersistedUI(state, state.ui.activeView)
 
+  return { state, read, update }
+}
+
+it('saves a usage machine pick, clears it with null, and drops junk to follow', () => {
+  const { state, read, update } = setup()
   expect(read().usageMachine).toBeNull()
   update({ usageMachine: 'runtime:build-box' })
   update({ statusBarUsageMode: 'verbose' })
@@ -31,4 +36,25 @@ it('saves a usage machine pick, clears it with null, and drops junk to follow', 
     Reflect.set(state.ui, 'usageMachine', junk)
     expect(read().usageMachine).toBeNull()
   }
+})
+
+it('摘要窗口默认每周，独立保存偏好，非法读写均恢复默认', () => {
+  const { state, read, update } = setup()
+  expect(read().statusBarUsageWindow).toBe('weekly')
+  expect(read().usagePercentageDisplay).toBe('used')
+  update({ usagePercentageDisplay: 'remaining' })
+  for (const statusBarUsageWindow of ['5h', 'weekly', 'tightest'] as const) {
+    update({ statusBarUsageWindow })
+    update({ statusBarUsageMode: 'verbose' })
+    expect(read().statusBarUsageWindow).toBe(statusBarUsageWindow)
+    expect(read().usagePercentageDisplay).toBe('remaining')
+  }
+  const invalid: Partial<PersistedUIState> = {}
+  Reflect.set(invalid, 'statusBarUsageWindow', 'unknown')
+  update(invalid)
+  expect(state.ui.statusBarUsageWindow).toBe('weekly')
+  Reflect.set(state.ui, 'statusBarUsageWindow', 42)
+  expect(read().statusBarUsageWindow).toBe('weekly')
+  delete state.ui.statusBarUsageWindow
+  expect(read().statusBarUsageWindow).toBe('weekly')
 })

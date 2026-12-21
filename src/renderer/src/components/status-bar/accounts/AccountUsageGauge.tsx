@@ -3,11 +3,12 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { normalizeUsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { normalizeStatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
+import { normalizeStatusBarUsageWindow } from '../../../../../shared/status-bar/status-bar-usage-window'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { getProviderDisplayName } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import {
   getTightestUsageResetAt,
-  getTightestUsageSection,
+  getUsageHeadlineSection,
   getTopScopedSection,
   getUrgentScopedSection,
   usedSections
@@ -100,13 +101,14 @@ export function AccountUsageGauge({
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const display = normalizeUsagePercentageDisplay(useAppStoreKey('usagePercentageDisplay'))
+  const windowPref = normalizeStatusBarUsageWindow(useAppStoreKey('statusBarUsageWindow'))
   const usageMode = normalizeStatusBarUsageMode(useAppStoreKey('statusBarUsageMode'))
   // Keep Fable-only accounts on the unchecked fallback; Detailed rows expand only when primary windows exist.
   const hasPrimaryInlineWindows = Boolean(
     !limits.buckets?.length && (limits.session || limits.weekly || limits.monthly)
   )
   const showInlineBars = detailed && usageMode === 'verbose' && hasPrimaryInlineWindows
-  const headline = showInlineBars ? null : getTightestUsageSection(limits, t)
+  const headline = showInlineBars ? null : getUsageHeadlineSection(limits, t, 'primary', windowPref)
   const resetAt = headline ? getTightestUsageResetAt(limits, headline, t) : null
   const now = useResetCountdownClock([resetAt])
   if (showInlineBars) {

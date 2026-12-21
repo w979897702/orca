@@ -62,6 +62,7 @@ export function StatusBarUsageArea({
     rosterProviders,
     showEmptyUsageCta,
     statusBarUsageMode,
+    statusBarUsageWindow,
     usageSurface,
     usageMenuFocusHandoff,
     usageMenuOpen,
@@ -73,9 +74,9 @@ export function StatusBarUsageArea({
     provider: p.provider,
     urgent: isUsageUrgent(p),
     percentage: [
-      usageChipShowsPercentage(p, levelMode(0), t),
-      usageChipShowsPercentage(p, levelMode(1), t),
-      usageChipShowsPercentage(p, levelMode(2), t)
+      usageChipShowsPercentage(p, levelMode(0), t, statusBarUsageWindow),
+      usageChipShowsPercentage(p, levelMode(1), t, statusBarUsageWindow),
+      usageChipShowsPercentage(p, levelMode(2), t, statusBarUsageWindow)
     ]
   }))
   const usageLayout: UsageRowLayout = usageWidths
@@ -85,7 +86,9 @@ export function StatusBarUsageArea({
   const usageCompact = USAGE_ROW_LEVELS[usageLayout.level]?.compact ?? false
   const shownProviders = rosterProviders.filter((p) => !usageLayout.collapsed.includes(p.provider))
   const hiddenProviders = rosterProviders.filter((p) => usageLayout.collapsed.includes(p.provider))
-  const showUnitLabel = shownProviders.some((p) => usageChipShowsPercentage(p, usageMode, t))
+  const showUnitLabel = shownProviders.some((p) =>
+    usageChipShowsPercentage(p, usageMode, t, statusBarUsageWindow)
+  )
   // Why: chips show errors as bare alerts, so the menu button carries their messages for keyboard users.
   const alertDescriptionId = useId()
   const alertDescription = rosterProviders
@@ -153,6 +156,7 @@ export function StatusBarUsageArea({
                       p={p}
                       compact={usageCompact}
                       display={usagePercentageDisplay}
+                      statusBarUsageWindow={statusBarUsageWindow}
                       mode={usageMode}
                       barMode={statusBarUsageMode}
                       hostLabel={remoteOwner?.label}
@@ -163,6 +167,7 @@ export function StatusBarUsageArea({
                       hidden={hiddenProviders}
                       providerCount={rosterProviders.length}
                       display={usagePercentageDisplay}
+                      statusBarUsageWindow={statusBarUsageWindow}
                       hostLabel={remoteOwner?.label}
                     />
                   ) : null}
@@ -273,6 +278,7 @@ export function StatusBarUsageArea({
                   p={p}
                   compact={level.compact}
                   display={usagePercentageDisplay}
+                  statusBarUsageWindow={statusBarUsageWindow}
                   mode={levelMode(index)}
                   barMode={statusBarUsageMode}
                   countdownActive={false}
@@ -286,6 +292,7 @@ export function StatusBarUsageArea({
               hidden={[]}
               providerCount={rosterProviders.length}
               display={usagePercentageDisplay}
+              statusBarUsageWindow={statusBarUsageWindow}
             />
           </span>
         </div>

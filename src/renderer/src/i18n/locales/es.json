@@ -7083,6 +7083,10 @@
             "listPrices": "Estimado según precios de lista de la API"
           },
           "UsageOptionsMenu": {
+            "window": "Periodo del resumen",
+            "weekly": "Semanal",
+            "tightest": "Menor",
+            "fiveHours": "5h",
             "title": "Opciones de uso",
             "machine": "Máquina",
             "unreachable": "No se puede conectar",

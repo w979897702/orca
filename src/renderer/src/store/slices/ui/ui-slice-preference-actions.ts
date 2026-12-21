@@ -26,6 +26,10 @@ import {
   normalizeStatusBarUsageMode
 } from '../../../../../shared/status-bar/status-bar-usage-mode'
 import {
+  DEFAULT_STATUS_BAR_USAGE_WINDOW,
+  normalizeStatusBarUsageWindow
+} from '../../../../../shared/status-bar/status-bar-usage-window'
+import {
   normalizeExecutionHostOrder,
   normalizeExecutionHostScope,
   normalizeVisibleExecutionHostIds
@@ -298,6 +302,12 @@ export function createUiPreferenceActions(set: UISliceSet, get: UISliceGet): Par
       const usageMachine = normalizeUsageMachine(machine)
       window.api.ui.set({ usageMachine }).catch(console.error)
       set({ usageMachine })
+    },
+    statusBarUsageWindow: DEFAULT_STATUS_BAR_USAGE_WINDOW,
+    setStatusBarUsageWindow: (windowPref) => {
+      const normalized = normalizeStatusBarUsageWindow(windowPref)
+      window.api.ui.set({ statusBarUsageWindow: normalized }).catch(console.error)
+      set({ statusBarUsageWindow: normalized })
     },
     statusBarUsageMode: DEFAULT_STATUS_BAR_USAGE_MODE,
     setStatusBarUsageMode: (mode) => {

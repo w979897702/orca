@@ -8036,6 +8036,10 @@
             "listPrices": "API liste fiyatlarına göre tahmin edilmiştir"
           },
           "UsageOptionsMenu": {
+            "window": "Özet dönemi",
+            "weekly": "Haftalık",
+            "tightest": "En az",
+            "fiveHours": "5h",
             "title": "Kullanım seçenekleri",
             "machine": "Makine",
             "unreachable": "Ulaşılamıyor",

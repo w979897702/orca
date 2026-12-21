@@ -13,6 +13,7 @@ import {
 import { normalizeUsagePercentageDisplay } from '../../../shared/agent-usage/display/usage-percentage-display'
 import { DEFAULT_ON_STATUS_BAR_FLAGS } from '../../../shared/status-bar/status-bar-defaults'
 import { normalizeStatusBarUsageMode } from '../../../shared/status-bar/status-bar-usage-mode'
+import { normalizeStatusBarUsageWindow } from '../../../shared/status-bar/status-bar-usage-window'
 import { normalizeUsageMachine } from '../../../shared/agent-usage/display/usage-machine'
 import { normalizeStatusBarUsageFormat } from '../../../shared/status-bar/status-bar-usage-format'
 import { clampMarkdownTocPanelWidth } from '../../../shared/editor/markdown/markdown-toc-panel-width'
@@ -187,6 +188,9 @@ export function updatePersistedUI(
     ),
     statusBarUsageMode: normalizeStatusBarUsageMode(
       sanitizedUpdates.statusBarUsageMode ?? operations.state.ui?.statusBarUsageMode
+    ),
+    statusBarUsageWindow: normalizeStatusBarUsageWindow(
+      sanitizedUpdates.statusBarUsageWindow ?? operations.state.ui?.statusBarUsageWindow
     ),
     // An explicit null returns to following the workspace, so it must not fall back to the saved pick.
     usageMachine: normalizeUsageMachine(

@@ -223,7 +223,7 @@ const ACTION_KEY_LIST = [
   'setShowActiveOnly setShowAgentModels setShowDotfilesForWorktree setShowSleepingWorkspaces',
   'setSidebarBody setSidebarBotsHeight setSidebarOpen setSidebarThreadsHeight setSidebarWidth',
   'setSortBy setSshConnectionState setSshTargetLabels setSshTargetsMetadata setStatsHost',
-  'setStatusBarUsageFormat setStatusBarUsageMode setStatusBarVisible',
+  'setStatusBarUsageFormat setStatusBarUsageMode setStatusBarUsageWindow setStatusBarVisible',
   'setSyncTaskStatusFromWorkspaceBoard setTabAgentLaunchPane setTabBarOrder setTabCanExpandPane',
   'setTabColor setTabCustomLabel setTabCustomTitle setTabGroupSplitRatio setTabLabel setTabLabels',
   'setTabLayout setTabLocalOnlyScrollback setTabPaneExpanded setTabViewMode setTaskListPosition',

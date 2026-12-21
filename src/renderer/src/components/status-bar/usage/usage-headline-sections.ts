@@ -22,8 +22,13 @@ import {
 } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import {
   getUsageWindowSections,
-  hasUsageData
+  hasUsageData,
+  WEEKLY_WINDOW_MINUTES
 } from '../../../../../shared/agent-usage/display/usage-provider-windows'
+import {
+  DEFAULT_STATUS_BAR_USAGE_WINDOW,
+  type StatusBarUsageWindow
+} from '../../../../../shared/status-bar/status-bar-usage-window'
 import { getWindowSections } from './provider-usage-labels'
 import { USAGE_URGENT_PERCENT } from './usage-health-tone'
 import { formatPoolRosterLabel } from './usage-pool-label'
@@ -137,7 +142,14 @@ export function getTightestUsageSection(
   t?: Translate,
   scope: UsageHeadlineScope = 'primary'
 ): UsageSection | null {
-  const sections = headlineSections(p, t, scope)
+  return tightestSection(p, headlineSections(p, t, scope), t)
+}
+
+function tightestSection(
+  p: ProviderRateLimits,
+  sections: UsageSection[],
+  t?: Translate
+): UsageSection | null {
   if (sections.length === 0) {
     return null
   }
@@ -178,31 +190,42 @@ export function getTightestUsageResetAt(
 export function getUsageHeadlineSection(
   p: ProviderRateLimits,
   t?: Translate,
-  scope: UsageHeadlineScope = 'primary'
+  scope: UsageHeadlineScope = 'primary',
+  windowPref: StatusBarUsageWindow = DEFAULT_STATUS_BAR_USAGE_WINDOW
 ): UsageSection | null {
-  if (p.provider === 'cursor') {
-    const primary = headlineSections(p, t, scope).find(
-      (section) => section.label === CURSOR_MODELS_BUCKET_NAME
-    )
-    if (primary) {
-      return { ...primary, label: shortUsageLabel(p, primary, true, t) }
-    }
-  }
-  if (p.provider === 'copilot') {
-    const primary = headlineSections(p, t, scope).find(
-      (section) => section.label === COPILOT_AIC_BUCKET_NAME
-    )
-    if (primary) {
-      return { ...primary, label: shortUsageLabel(p, primary, true, t) }
-    }
-  }
+  let sections = headlineSections(p, t, scope)
   if ((p.provider === 'antigravity' || p.provider === 'claude') && scope === 'all') {
-    const primary = getTightestUsageSection(p, t, 'primary')
-    if (primary) {
-      return primary
+    const primary = sections.filter((s) => !isScopedUsageWindow(p, s.window))
+    if (primary.length) {
+      sections = primary
     }
   }
-  return getTightestUsageSection(p, t, scope)
+  if (p.provider === 'cursor' || p.provider === 'copilot') {
+    const name = p.provider === 'cursor' ? CURSOR_MODELS_BUCKET_NAME : COPILOT_AIC_BUCKET_NAME
+    const primary = sections.find((s) => s.label === name)
+    if (primary) {
+      return { ...primary, label: shortUsageLabel(p, primary, true, t) }
+    }
+  }
+  if (windowPref !== 'tightest') {
+    const weekly = (s: UsageSection) =>
+      s.window === p.weekly || s.window.windowMinutes === WEEKLY_WINDOW_MINUTES
+    // 同一池内有窗口耗尽时优先展示限流，两个周期都耗尽时保留周上限。
+    const spent = sections.filter((s) => clampUsedPercent(s.window.usedPercent) >= 100)
+    if (spent.length) {
+      const blocker = spent.find(weekly) ?? spent[0]
+      return { ...blocker, label: shortUsageLabel(p, blocker, true, t) }
+    }
+    const preferred = sections.filter(
+      windowPref === 'weekly'
+        ? weekly
+        : (s) => s.window === p.session || s.window.windowMinutes === 300
+    )
+    if (preferred.length) {
+      return tightestSection(p, preferred, t)
+    }
+  }
+  return tightestSection(p, sections, t)
 }
 
 /** The most-used scoped (Fable/MCP) window at or above minUsedPercent, labeled for the roster. */

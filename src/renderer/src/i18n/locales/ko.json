@@ -6929,6 +6929,10 @@
             "listPrices": "API 기준 가격 기준 추정치"
           },
           "UsageOptionsMenu": {
+            "window": "요약 기간",
+            "weekly": "주간",
+            "tightest": "최소 잔여",
+            "fiveHours": "5h",
             "title": "사용량 옵션",
             "machine": "컴퓨터",
             "unreachable": "연결할 수 없음",

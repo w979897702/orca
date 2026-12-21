@@ -4,7 +4,12 @@ import type {
   RateLimitBucket,
   RateLimitWindow
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import { getTightestUsageResetAt, getTightestUsageSection } from './usage-headline-sections'
+import {
+  getTightestUsageResetAt,
+  getTightestUsageSection,
+  getUsageHeadlineSection,
+  sortUsageRosterProviders
+} from './usage-headline-sections'
 
 const NOW = Date.UTC(2026, 11, 8, 12, 0, 0)
 const HOUR = 60 * 60_000
@@ -95,5 +100,88 @@ describe('getTightestUsageResetAt', () => {
     const headline = getTightestUsageSection(limits)
     expect(headline).not.toBeNull()
     expect(getTightestUsageResetAt(limits, headline!)).toBe(passed)
+  })
+})
+
+describe('getUsageHeadlineSection', () => {
+  const codex: ProviderRateLimits = {
+    provider: 'codex',
+    session: win(5, NOW + HOUR),
+    weekly: win(16, NOW + 5 * DAY, 10_080),
+    updatedAt: NOW,
+    error: null,
+    status: 'ok'
+  }
+  const short = bucket({
+    id: 'gemini-5h',
+    group: 'Gemini Models',
+    usedPercent: 30,
+    windowMinutes: 300,
+    resetsAt: NOW + HOUR
+  })
+  const week = bucket({
+    id: 'gemini-weekly',
+    group: 'Gemini Models',
+    usedPercent: 12,
+    resetsAt: NOW + 5 * DAY
+  })
+  const other = bucket({
+    id: '3p-weekly',
+    group: 'Claude and GPT models',
+    usedPercent: 100,
+    resetsAt: NOW + DAY
+  })
+  const agy: ProviderRateLimits = {
+    ...codex,
+    provider: 'antigravity',
+    session: null,
+    weekly: null,
+    buckets: [other, short, week]
+  }
+
+  it('底栏与浮层只在 Gemini 主池内选窗，排序仍取主池最高使用量', () => {
+    for (const scope of ['primary', 'all'] as const) {
+      expect(getUsageHeadlineSection(agy, undefined, scope)?.window).toBe(week)
+      expect(getUsageHeadlineSection(agy, undefined, scope, 'weekly')?.window).toBe(week)
+      expect(getUsageHeadlineSection(agy, undefined, scope, 'tightest')?.window).toBe(short)
+      expect(getUsageHeadlineSection(agy, undefined, scope, '5h')?.window).toBe(short)
+    }
+    expect(sortUsageRosterProviders([codex, agy])).toEqual([agy, codex])
+  })
+
+  it('Codex 选用标准窗口，最紧缺与 5h 可以不同', () => {
+    expect(getUsageHeadlineSection(codex, undefined, 'primary', 'weekly')?.window).toBe(
+      codex.weekly
+    )
+    expect(getUsageHeadlineSection(codex, undefined, 'primary', 'tightest')?.window).toBe(
+      codex.weekly
+    )
+    expect(getUsageHeadlineSection(codex, undefined, 'primary', '5h')?.window).toBe(codex.session)
+  })
+
+  it('另一个窗口耗尽时优先展示限流和对应的重置时间', () => {
+    const spent = { ...short, usedPercent: 100 }
+    const limits = { ...agy, buckets: [other, spent, week] }
+    expect(getUsageHeadlineSection(limits)?.window).toBe(spent)
+    const capped = { ...codex, weekly: win(100, NOW + DAY, 10_080) }
+    expect(getUsageHeadlineSection(capped, undefined, 'primary', '5h')?.window).toBe(capped.weekly)
+    const both = { ...capped, session: win(100, NOW + HOUR) }
+    expect(getUsageHeadlineSection(both)?.window).toBe(capped.weekly)
+    expect(getUsageHeadlineSection(both, undefined, 'all', '5h')?.window).toBe(capped.weekly)
+    const almost = { ...codex, session: win(99, NOW + HOUR) }
+    expect(getUsageHeadlineSection(almost)?.window).toBe(codex.weekly)
+  })
+
+  it('只有月度窗口时，两种周期偏好都回退到月度', () => {
+    const monthly = win(52, NOW + DAY, 43_200)
+    const limits: ProviderRateLimits = {
+      ...codex,
+      provider: 'mistral-vibe',
+      session: null,
+      weekly: null,
+      monthly
+    }
+    expect(getUsageHeadlineSection(limits)?.window).toBe(monthly)
+    expect(getUsageHeadlineSection(limits, undefined, 'all', '5h')?.window).toBe(monthly)
   })
 })

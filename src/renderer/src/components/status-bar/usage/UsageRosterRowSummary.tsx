@@ -2,6 +2,10 @@ import React from 'react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { UsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
+import {
+  DEFAULT_STATUS_BAR_USAGE_WINDOW,
+  type StatusBarUsageWindow
+} from '../../../../../shared/status-bar/status-bar-usage-window'
 import { formatPrepaidBalanceSummary } from '../../../../../shared/agent-usage/display/prepaid-balance-format'
 import {
   getTopScopedSection,
@@ -51,15 +55,17 @@ function ScopedUsageFlag({
 export function UsageRosterRowSummary({
   p,
   display,
+  statusBarUsageWindow = DEFAULT_STATUS_BAR_USAGE_WINDOW,
   now
 }: {
   p: ProviderRateLimits
   display: UsagePercentageDisplay
+  statusBarUsageWindow?: StatusBarUsageWindow
   now: number
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const headline = getUsageHeadlineSection(p, t)
+  const headline = getUsageHeadlineSection(p, t, 'primary', statusBarUsageWindow)
   if (!headline && p.prepaidBalance) {
     return (
       <span

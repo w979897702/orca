@@ -4,6 +4,10 @@ import type {
   RateLimitWindow
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
+import {
+  DEFAULT_STATUS_BAR_USAGE_WINDOW,
+  type StatusBarUsageWindow
+} from '../../../../../shared/status-bar/status-bar-usage-window'
 import { isCursorUsageBucket } from '../../../../../shared/agent-usage/rate-limits/cursor-usage-buckets'
 import { COPILOT_AIC_BUCKET_NAME } from '../../../../../shared/agent-usage/rate-limits/copilot-usage-buckets'
 import { translate } from '@/i18n/i18n'
@@ -26,9 +30,12 @@ export type StatusBarUsageSection = {
 
 const STATUS_BAR_BUCKET_NAMES = new Set(['Flash', 'Pro', '1.5 Pro'])
 
-function getHeadlineSections(p: ProviderRateLimits, t: Translate): StatusBarUsageSection[] {
-  // Why 'all': the status bar keeps Claude Fable in its headline, while Cursor/Copilot/Antigravity still pick their primary pool.
-  const headline = getUsageHeadlineSection(p, t, 'all')
+function getHeadlineSections(
+  p: ProviderRateLimits,
+  t: Translate,
+  windowPref: StatusBarUsageWindow
+): StatusBarUsageSection[] {
+  const headline = getUsageHeadlineSection(p, t, 'all', windowPref)
   if (!headline) {
     return []
   }
@@ -184,13 +191,14 @@ export function getStatusBarUsageSections(
   mode: StatusBarUsageMode,
   t: Translate = translate,
   now: number = Date.now(),
-  collapseBlocked = true
+  collapseBlocked = true,
+  windowPref: StatusBarUsageWindow = DEFAULT_STATUS_BAR_USAGE_WINDOW
 ): StatusBarUsageSection[] {
   if (!p || p.status === 'idle' || p.status === 'unavailable') {
     return []
   }
   if (mode === 'compact') {
-    return getHeadlineSections(p, t)
+    return getHeadlineSections(p, t, windowPref)
   }
   if (p.buckets?.length) {
     const rendered = getRenderedStatusBarBuckets(p)
@@ -210,7 +218,7 @@ export function getStatusBarUsageSections(
     // Why: Copilot Free has no AIC bucket, so show its Chat/Completions headline, not an unlabeled bar.
     return fallback
       ? [{ key: 'fallback', window: fallback, label: formatSectionWindowLabel(fallback, t, now) }]
-      : getHeadlineSections(p, t)
+      : getHeadlineSections(p, t, windowPref)
   }
   const blocking = getBlockingWindow(getStackedWindows(p), now)
   const sections = [

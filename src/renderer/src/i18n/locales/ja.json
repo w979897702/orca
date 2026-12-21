@@ -6936,6 +6936,10 @@
             "listPrices": "API の定価に基づく推定値"
           },
           "UsageOptionsMenu": {
+            "window": "概要の期間",
+            "weekly": "週間",
+            "tightest": "残量最少",
+            "fiveHours": "5h",
             "title": "使用量オプション",
             "machine": "マシン",
             "unreachable": "接続できません",

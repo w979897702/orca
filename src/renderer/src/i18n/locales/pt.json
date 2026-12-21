@@ -6943,6 +6943,10 @@
             "listPrices": "Estimado pelos preços de tabela da API"
           },
           "UsageOptionsMenu": {
+            "window": "Período do resumo",
+            "weekly": "Semanal",
+            "tightest": "Menor",
+            "fiveHours": "5h",
             "title": "Opções de uso",
             "machine": "Máquina",
             "unreachable": "Inacessível",

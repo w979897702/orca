@@ -7744,6 +7744,10 @@
             "listPrices": "Estimé selon les tarifs catalogue de l’API"
           },
           "UsageOptionsMenu": {
+            "window": "Période du résumé",
+            "weekly": "Semaine",
+            "tightest": "Minimum",
+            "fiveHours": "5h",
             "title": "Options d’utilisation",
             "machine": "Machine",
             "unreachable": "Injoignable",
