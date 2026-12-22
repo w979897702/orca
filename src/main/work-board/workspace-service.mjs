@@ -1,8 +1,8 @@
 import { shouldUseMobileWorkflow } from '../../shared/work-items/workflow-stages.ts'
-import { workspaceDeliveryScope } from './work-item-row.mjs'
+import { WorkspaceRepositories } from './workspace-repositories.mjs'
+import { workspaceDeliveryScope, workspaceOwner } from './work-item-row.mjs'
 import { assertManagedDirectory, isDirectWorkspace } from './direct-workspace.mjs'
 import {
-  maxWorkspaceRepositories,
   maxWorkspaceResources,
   maxResourceNameLength
 } from '../../shared/work-items/workspace-limits.ts'
@@ -153,6 +153,7 @@ export class WorkspaceService {
   constructor({
     store,
     config,
+    calendar,
     git = new GitWorkspace({
       cacheRoot: path.join(path.dirname(store.databasePath), 'repositories')
     })
@@ -160,6 +161,7 @@ export class WorkspaceService {
     this.store = store
     this.deviceLease = createDeviceLeaseClient(store)
     this.git = git
+    this.repositories = new WorkspaceRepositories(store, git, calendar)
     this.config = config
     this.jobs = new Map()
     this.releaseEnabled = releaseManagementReader(store)
@@ -333,37 +335,6 @@ export class WorkspaceService {
     }
   }
 
-  async #normalizeRepositories(value, { allowEmpty = false } = {}) {
-    if (
-      !Array.isArray(value) ||
-      (!allowEmpty && !value.length) ||
-      value.length > maxWorkspaceRepositories
-    ) {
-      throw new Error(`Workspace 必须选择 1 到 ${maxWorkspaceRepositories} 个仓库`)
-    }
-    const seen = new Set()
-    const repositories = []
-    for (const item of value) {
-      const repositoryId = typeof item?.repositoryId === 'string' ? item.repositoryId.trim() : ''
-      if (!repositoryId || seen.has(repositoryId)) {
-        throw new Error('仓库选择重复或无效')
-      }
-      seen.add(repositoryId)
-      const repository = this.store.getRepository(repositoryId)
-      if (!repository) {
-        throw new Error(`仓库不存在：${repositoryId}`)
-      }
-      repositories.push({
-        ...repository,
-        repositoryId,
-        baseBranch: await this.git.validateBranchName(item?.baseBranch || repository.defaultBranch),
-        branchName: item?.branchName ? await this.git.validateBranchName(item.branchName) : null,
-        reuseExistingBranch: item?.reuseExistingBranch === true
-      })
-    }
-    return repositories
-  }
-
   #nextWorkspaceId(name) {
     const base = normalizeSlug(name)
     if (!this.store.isWorkspaceIdTaken(base)) {
@@ -378,9 +349,12 @@ export class WorkspaceService {
     throw new Error('无法生成唯一 Workspace ID')
   }
 
-  async createWorkspace(input, { onCreated, allowEmpty = false } = {}) {
+  async createWorkspace(input, { onCreated, allowEmpty = false, groupName } = {}) {
     const name = normalizeText(input?.name, 'Workspace 名称', MAX_WORKSPACE_NAME)
-    const repositories = await this.#normalizeRepositories(input?.repositories, { allowEmpty })
+    const { repositories, resolutions } = await this.repositories.resolve(input?.repositories, {
+      allowEmpty,
+      groupName
+    })
     const resources = normalizeResources(input?.resources)
     const id = this.#nextWorkspaceId(name)
     const branchName = await this.git.validateBranchName(input?.branchName || `feat/${id}`)
@@ -422,7 +396,7 @@ export class WorkspaceService {
     } else {
       this.store.refreshWorkspaceStatus(workspace.id)
     }
-    return this.getWorkspace(workspace.id)
+    return { ...this.getWorkspace(workspace.id), baseResolutions: resolutions }
   }
 
   async updateWorkspace(id, input) {
@@ -480,13 +454,21 @@ export class WorkspaceService {
     if (workspace.archivedAt) {
       throw new Error('已归档 Workspace 不能添加仓库')
     }
-    const configuredBase = (workspace.repositoryBases || []).find(
-      (entry) => entry.repositoryId === input?.repositoryId
-    )?.baseBranch
-    const [repository] = await this.#normalizeRepositories([
-      { ...input, baseBranch: input?.baseBranch || configuredBase }
-    ])
-    const linked = workspace.repositories.find((item) => item.repositoryId === repository.id)
+    const groupName = workspaceOwner(this.store.db, id)?.group_name
+    const {
+      repositories: [repository],
+      resolutions
+    } = await this.repositories.resolve([input], { workspace, groupName })
+    const current = this.getWorkspace(id)
+    if (
+      current.archivedAt ||
+      groupName !== workspaceOwner(this.store.db, id)?.group_name ||
+      current.repositoryBases.find((base) => base.repositoryId === repository.id)?.baseBranch !==
+        workspace.repositoryBases.find((base) => base.repositoryId === repository.id)?.baseBranch
+    ) {
+      throw new Error('工作区或版本已变化，请刷新后重新选择基准分支')
+    }
+    const linked = current.repositories.find((item) => item.repositoryId === repository.id)
     if (linked?.status === 'cleaned') {
       if (
         (input.baseBranch && input.baseBranch !== linked.baseBranch) ||
@@ -494,15 +476,16 @@ export class WorkspaceService {
       ) {
         throw new Error('已清理的仓库只能恢复原工作分支')
       }
-      return this.retryWorkspace(id, {
+      const restored = await this.retryWorkspace(id, {
         repositoryIds: [repository.id],
         reuseExistingBranches: [repository.id]
       })
+      return { ...restored, baseResolutions: resolutions }
     }
     if (linked) {
       throw new Error('仓库已在 Workspace 中')
     }
-    const existing = this.store.getWorkspace(id).repositories
+    const existing = current.repositories
     const link = workspaceRepositoryLink(
       repository,
       workspace.workspacePath,
@@ -512,7 +495,7 @@ export class WorkspaceService {
     this.store.addWorkspaceRepository(id, link)
     this.syncAgents(id)
     this.#scheduleProvision(id, [repository])
-    return this.getWorkspace(id)
+    return { ...this.getWorkspace(id), baseResolutions: resolutions }
   }
 
   async createRepositoryBranch(id, repositoryId, branchName) {

@@ -1,3 +1,4 @@
+import type { RepositoryBase } from '../../../../shared/work-items/repository-base'
 import type { DeliveryScope } from '../../../../shared/work-items/delivery-scope'
 import type { FeatureUsageStore } from '../../../../shared/work-items/feature-usage'
 import type { UsageFeatureId } from '../../../../shared/work-items/feature-usage-catalog'
@@ -90,6 +91,8 @@ export type Repository = {
   defaultBranch: string
 }
 export type Workspace = {
+  repositoryBases?: { repositoryId: string; baseBranch: string }[]
+  baseResolutions?: RepositoryBase[]
   id: string
   name: string
   workspaceAvailable?: boolean
@@ -208,6 +211,9 @@ type BoardResults = {
   'workspace.list': { active: Workspace[]; archived: Workspace[] }
   'repositories.list': Repository[]
   'workspace.update': Workspace
+  'workspace.repository.preview': RepositoryBase[]
+  'workspace.repository.add': Workspace
+  'workspace.prepare': { workspace: Workspace }
   'settings.update': BoardResults['settings']
   settings: {
     releaseManagementEnabled?: boolean

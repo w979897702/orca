@@ -36960,6 +36960,19 @@
         "mobileHtml": "Mobile / Local HTML preview"
       }
     },
+    "bases": {
+      "choose": "Choose or enter a branch",
+      "fallback": "{{release}} is not on origin yet. Using {{branch}} for now.",
+      "loading": "Checking branches…",
+      "local": "Remote unavailable. Using local origin references.",
+      "missing": "Neither {{release}} nor {{feature}} exists on origin. Choose a base branch.",
+      "noVersion": "No Work version. Choose a base branch.",
+      "offlineFallback": "Remote unavailable. Could not confirm {{release}}. Using {{branch}} for now.",
+      "offlineMissing": "Remote unavailable. Could not confirm {{release}} or {{feature}}. Choose a base branch.",
+      "options": "Branch options for {{name}}",
+      "reset": "Use default",
+      "useMain": "Use main"
+    },
     "versionPicker": {
       "custom": "New version",
       "invalid": "Enter a version such as 2.4.0 or 240.",

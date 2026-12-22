@@ -52,7 +52,9 @@ export type RuntimeApi = {
       method: M
       params?: M extends Extract<
         RpcMethodName,
-        `workBoard.devices.${string}` | 'workBoard.release.runPreReviewRegression'
+        | `workBoard.devices.${string}`
+        | 'workBoard.release.runPreReviewRegression'
+        | 'workBoard.workspace.repository.preview'
       >
         ? RpcParams<M>
         : unknown

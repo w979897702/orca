@@ -1,5 +1,6 @@
 import { useReleaseEnabled } from './work-board-release-calendar'
 import { WorkBoardVersionPicker } from './WorkBoardVersionPicker'
+import { showBaseWarnings } from './WorkRepositoryBases'
 import { ScopeRepositories, useScopeRepositories } from './WorkDeliveryScope'
 import { useState } from 'react'
 import { Link2, Loader2, X, Zap } from 'lucide-react'
@@ -82,7 +83,12 @@ export function WorkBoardQuickIntakeDialog({
   open: (id: string, start: boolean) => Promise<void>
 }) {
   const t = useTranslate()
-  const { deliveryScope, changeScope, repositories, picker } = useScopeRepositories(repos)
+  const releaseEnabled = useReleaseEnabled()
+  const [group, setGroup] = useState(initialVersion)
+  const { deliveryScope, changeScope, repositories, picker, blocked } = useScopeRepositories(
+    repos,
+    releaseEnabled ? group : null
+  )
   const { presets, scopes } = useBoardLabels()
   const [text, setText] = useState('')
   const [titleOverride, setTitle] = useState<string>()
@@ -98,11 +104,9 @@ export function WorkBoardQuickIntakeDialog({
     links
   } = useIntakeLinks(text, setText, repositories.length)
   const title = titleOverride ?? suggestion
-  const releaseEnabled = useReleaseEnabled()
   const selectedPreset = presetOverride ?? parsed.workflowPreset
   const workflowPreset =
     !releaseEnabled && selectedPreset === 'release' ? 'quick_fix' : selectedPreset
-  const [group, setGroup] = useState(initialVersion)
   async function submit() {
     setBusy(true)
     setError('')
@@ -121,12 +125,13 @@ export function WorkBoardQuickIntakeDialog({
           setCreated(item)
           if (parsed.resources.length || repositories.length) {
             const current = created ? (await boardRpc('get', { id: item.id })).item : item
-            await boardRpc('workspace.prepare', {
+            const prepared = await boardRpc('workspace.prepare', {
               id: item.id,
               ifVersion: current.version,
               resources: parsed.resources,
               repositories
             })
+            showBaseWarnings(t, prepared.workspace)
           }
           await open(item.id, start)
         } catch (failure) {
@@ -154,7 +159,10 @@ export function WorkBoardQuickIntakeDialog({
           <Button variant="ghost" disabled={busy} onClick={close}>
             {t('workBoard.native.cancelDialog', 'Cancel')}
           </Button>
-          <Button onClick={() => void submit()} disabled={busy || !!limitError || !title.trim()}>
+          <Button
+            onClick={() => void submit()}
+            disabled={busy || blocked || !!limitError || !title.trim()}
+          >
             {busy ? <Loader2 className="motion-safe:animate-spin" /> : start ? <Zap /> : null}
             {start
               ? t('workBoard.intake.submit', 'Start work')

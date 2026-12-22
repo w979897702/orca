@@ -1,3 +1,4 @@
+import { RepositoryBaseFields, showBaseWarnings, useRepositoryBases } from './WorkRepositoryBases'
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -12,13 +13,18 @@ import {
 import { boardRpc, type Item, type Workspace, type Repository } from './work-board-rpc'
 import { Action, withBoardActionCleanup } from './work-board-actions'
 
-export function useScopeRepositories(repos: Repository[]) {
+export function useScopeRepositories(
+  repos: Repository[],
+  groupName: string | null,
+  enabled = true
+) {
   const [deliveryScope, setScope] = useState<DeliveryScope>(defaultDeliveryScope)
   const [selected, setSelected] = useState(() => scopeRepositoryIds(defaultDeliveryScope, repos))
   function toggle(id: string) {
     const next = selected.includes(id)
       ? selected.filter((value) => value !== id)
       : [...selected, id]
+    bases.change(id)
     setSelected(next)
     if (
       deliveryScope !== 'custom' &&
@@ -45,16 +51,24 @@ export function useScopeRepositories(repos: Repository[]) {
       return scopeRepositoryIds(scope, repos, ids)
     })
   }
-  const repositories = repos
-    .filter((repo) => selected.includes(repo.id))
-    .map((repo) => ({ repositoryId: repo.id, baseBranch: repo.defaultBranch }))
-  return { deliveryScope, changeScope, repositories, picker: { repos, selected, toggle } }
+  const bases = useRepositoryBases(
+    enabled ? repos.filter((repo) => selected.includes(repo.id)) : [],
+    groupName
+  )
+  return {
+    deliveryScope,
+    changeScope,
+    repositories: bases.repositories,
+    blocked: bases.blocked,
+    picker: { repos, selected, toggle, bases }
+  }
 }
 
 export function ScopeRepositories({
   repos,
   selected,
   toggle,
+  bases,
   busy
 }: ReturnType<typeof useScopeRepositories>['picker'] & { busy?: boolean }) {
   const t = useTranslate()
@@ -80,6 +94,7 @@ export function ScopeRepositories({
           </span>
         )}
       </div>
+      <RepositoryBaseFields bases={bases} />
     </fieldset>
   )
 }
@@ -125,11 +140,11 @@ export function ScopeRepositoryHint({
               variant="secondary"
               run={() =>
                 withBoardActionCleanup(async () => {
-                  await boardRpc('workspace.repository.add', {
+                  const added = await boardRpc('workspace.repository.add', {
                     id: space.id,
-                    repositoryId: platform.id,
-                    baseBranch: platform.defaultBranch
+                    repositoryId: platform.id
                   })
+                  showBaseWarnings(t, added)
                 }, refresh)
               }
             >

@@ -2,6 +2,7 @@ import { useReleaseEnabled, WorkVersions } from './work-board-release-calendar'
 import { workVersionLabel } from '../../../../shared/work-items/release-calendar'
 import { WorkBoardVersionPicker } from './WorkBoardVersionPicker'
 import { useIntakeLinks } from './WorkBoardQuickIntakeDialog'
+import { showBaseWarnings } from './WorkRepositoryBases'
 import { ScopeRepositories, useScopeRepositories } from './WorkDeliveryScope'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FolderOpen } from 'lucide-react'
@@ -32,7 +33,6 @@ export function WorkBoardCreateDialog({
   const t = useTranslate()
   const releaseEnabled = useReleaseEnabled()
   const versionOptions = useContext(WorkVersions)
-  const { deliveryScope, changeScope, repositories, picker } = useScopeRepositories(repos)
 
   const { statuses, priorities, presets, reviews, scopes } = useBoardLabels()
   const [presetOverride, setPreset] = useState<Item['workflowPreset']>()
@@ -47,6 +47,12 @@ export function WorkBoardCreateDialog({
     [group, setGroup] = useState(() => workVersionLabel(initial.group, versionOptions)),
     [assignee, setAssignee] = useState<Item['assignee']>('user'),
     [priority, setPriority] = useState<Item['priority']>('none')
+  const workGroup = releaseEnabled ? workVersionLabel(group, versionOptions) : null
+  const { deliveryScope, changeScope, repositories, picker, blocked } = useScopeRepositories(
+    repos,
+    workGroup,
+    !directory.trim() && presetOverride !== 'release'
+  )
   const {
     parsed,
     title: suggestion,
@@ -212,7 +218,11 @@ export function WorkBoardCreateDialog({
           </Button>
           <Action
             variant="default"
-            disabled={!title.trim() || (release && !group) || (!directory.trim() && !!limitError)}
+            disabled={
+              !title.trim() ||
+              (release && !group) ||
+              (!directory.trim() && (!!limitError || (!release && blocked)))
+            }
             run={async () => {
               const item =
                 created ??
@@ -225,7 +235,7 @@ export function WorkBoardCreateDialog({
                   ...(directory.trim()
                     ? { directDirectory: directory.trim() }
                     : {
-                        group: releaseEnabled ? workVersionLabel(group, versionOptions) : null,
+                        group: workGroup,
                         deliveryScope: release ? 'client' : deliveryScope,
                         workflowPreset,
                         crossReviewMode
@@ -238,12 +248,13 @@ export function WorkBoardCreateDialog({
                 setCreated(item)
                 const current = created ? (await boardRpc('get', { id: item.id })).item : item
                 if (!current.workspaceId) {
-                  await boardRpc('workspace.prepare', {
+                  const prepared = await boardRpc('workspace.prepare', {
                     id: item.id,
                     ifVersion: current.version,
                     repositories: release ? [] : repositories,
                     resources: parsed.resources
                   })
+                  showBaseWarnings(t, prepared.workspace)
                 }
               }
               close()

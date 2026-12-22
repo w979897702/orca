@@ -1451,6 +1451,7 @@
     "workBoard.workspace.repository.add",
     "workBoard.workspace.repository.base",
     "workBoard.workspace.repository.branch",
+    "workBoard.workspace.repository.preview",
     "workBoard.workspace.repository.remove",
     "workBoard.workspace.restore",
     "workBoard.workspace.retry",

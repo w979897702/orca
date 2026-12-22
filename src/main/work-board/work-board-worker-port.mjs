@@ -12,7 +12,9 @@ export function callWorkBoardPort(target, operation, args, callback) {
       if (message.ok) {
         resolve(message.value)
       } else {
-        reject(Object.assign(new Error(message.message), { code: message.code }))
+        reject(
+          Object.assign(new Error(message.message), { code: message.code, data: message.data })
+        )
       }
       port1.close()
     })
@@ -35,7 +37,10 @@ export async function answerWorkBoardPort({ reply }, run) {
     reply.postMessage({
       ok: false,
       message: error instanceof Error ? error.message : String(error),
-      code: error?.code
+      code: error?.code,
+      data: error?.data?.blockedRepositories
+        ? { blockedRepositories: error.data.blockedRepositories }
+        : undefined
     })
   } finally {
     reply.close()

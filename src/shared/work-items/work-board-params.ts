@@ -9,7 +9,7 @@ const id = lazyZodSchema(() => z.string().min(1))
 const version = lazyZodSchema(() => z.number().int().positive())
 const group = lazyZodSchema(() => z.string().nullable().optional())
 const repos = lazyZodSchema(() =>
-  z.array(z.object({ repositoryId: id, baseBranch: id, branchName: id.optional() }))
+  z.array(z.object({ repositoryId: id, baseBranch: id.optional(), branchName: id.optional() }))
 )
 export const WorkPins = lazyZodSchema(() => z.object({ ids: z.array(z.string()) }))
 export const MobileWorkPins = lazyZodSchema(() =>
@@ -126,6 +126,9 @@ export const WorkTodo = lazyZodSchema(() =>
     todoId: id.optional(),
     ifRevision: version.optional()
   })
+)
+export const WorkRepositoryPreview = lazyZodSchema(() =>
+  z.object({ groupName: group, workItemId: id.optional(), repositoryIds: z.array(id) })
 )
 export const WorkPrepare = lazyZodSchema(() =>
   WorkVersion.extend({

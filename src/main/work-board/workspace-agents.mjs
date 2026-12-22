@@ -142,7 +142,7 @@ function render(workspace, deliveryScope, trackingSourcePath) {
     const agents = existsSync(agentsPath)
       ? `[${relative}/AGENTS.md](./${relative}/AGENTS.md)`
       : '仓库根无 `AGENTS.md`'
-    return `- **${inline(repository.name)}**：目录 \`${relative}\`，基准分支 \`${inline(repository.baseBranch)}\`，工作分支 \`${inline(repository.branchName || workspace.branchName)}\`，状态 \`${inline(repository.status)}\`，规则 ${agents}。`
+    return `- **${inline(repository.name)}**：目录 \`${relative}\`，基准分支 \`${inline(repository.baseBranch)}\`，工作分支 \`${inline(repository.branchName || workspace.branchName)}\`，状态 \`${inline(repository.status)}\`，${agents}。`
   })
   const resources = workspace.resources.map(
     (resource) => `- [${inline(resource.name)}](<${resource.url}>)`
@@ -152,11 +152,12 @@ function render(workspace, deliveryScope, trackingSourcePath) {
     `# 工作区 ${inline(workspace.name)}（\`${inline(workspace.id)}\`）`,
     '',
     `- 路径：\`${inline(workspace.workspacePath)}\``,
-    `- 默认分支：\`${inline(workspace.branchName)}\``,
+    `- 默认工作分支：\`${inline(workspace.branchName)}\``,
     '',
     '## 仓库规则',
     '',
     ...(repositories.length ? repositories : ['- 当前没有仓库。']),
+    '- 建分支的起点和 PR 目标必须是各仓基准分支。`mobile` 相关仓普通需求和修复禁直合 `main`。',
     '',
     ...(hint ? [`- ${hint}`, ''] : []),
     // 未提供交付范围的旧工作区仍按设备绑定和仓库路径生成设备指引。
@@ -166,10 +167,9 @@ function render(workspace, deliveryScope, trackingSourcePath) {
     ...(resources.length ? ['## 资料链接', '', ...resources, ''] : []),
     '## 使用边界',
     '',
-    '- AGENTS.md 深层优先，按需查 README 和事实源，复用未变内容。',
-    '- 派工和首次写入前核对路径。源仓库（如 `~/Desktop/code/<repo>`）和其他 Work 只读，严禁切分支或改代码。',
-    '- 缺仓先用 `orca work repo list <WORK> --full --json` 查 ID，用 `orca work repo add <WORK> --repository-id <ID> --json` 领取专属工作树。`ready` 后仅在本 Work 返回的 `worktreePath` 内修改。',
-    '- 仅缺失、变化或写冲突时补读需求、环境和授权。',
+    '- AGENTS.md 深层优先，按需查 README 和事实源。仅缺失、变更或写冲突时补读需求、环境和授权。',
+    '- 派工、首次写入前核对路径。源仓和其他 Work 只读，禁切分支、改代码。',
+    '- 缺仓先查 `orca work repo list <WORK> --full --json`，再领 `orca work repo add <WORK> --repository-id <ID> --json`。仅在本 Work 的 `ready` 仓 `worktreePath` 内改动。',
     '- 合并独立查询，依赖串行。长输出落盘，截断则缩小范围。限时等待，避免频繁轮询，保留强制验证。',
     '- 工作区信息不决定角色、文件范围、版本门禁或 Git 交付状态。',
     '',

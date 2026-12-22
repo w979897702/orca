@@ -257,6 +257,17 @@ export class WorkItemWorkspaceService {
     })
   }
 
+  preview({ groupName, repositoryIds, workItemId }) {
+    const context = workItemId ? this.getContext(workItemId) : null
+    return this.workspaces.repositories.preview(
+      repositoryIds.map((repositoryId) => ({ repositoryId })),
+      {
+        groupName: context ? context.item.groupName : groupName,
+        workspace: context?.workspace
+      }
+    )
+  }
+
   async prepare(id, input) {
     const item = this.#assertVersion(id, input?.ifVersion)
     if (item.workspaceBinding === 'exclusive') {
@@ -271,7 +282,11 @@ export class WorkItemWorkspaceService {
       throw new Error('仓库配置无效')
     }
     const repositories = input.repositories.map((entry) => {
-      if (!entry || typeof entry.baseBranch !== 'string' || !entry.baseBranch.trim()) {
+      if (
+        !entry ||
+        (entry.baseBranch !== undefined &&
+          (typeof entry.baseBranch !== 'string' || !entry.baseBranch.trim()))
+      ) {
         throw new Error('请为每个仓库确认基准分支')
       }
       if (entry.reuseExistingBranch) {
@@ -279,13 +294,13 @@ export class WorkItemWorkspaceService {
       }
       return {
         repositoryId: entry.repositoryId,
-        baseBranch: entry.baseBranch.trim(),
+        baseBranch: entry.baseBranch?.trim(),
         branchName: entry.branchName
       }
     })
     // Workspace 路径与分支继续使用纯 ASCII 的编号和随机后缀，避免标题进入文件系统。
     const name = `${item.identifier.toLowerCase()}-${randomUUID().slice(0, 8)}`
-    await this.workspaces.createWorkspace(
+    const created = await this.workspaces.createWorkspace(
       {
         name,
         branchName: `codex/${name}`,
@@ -296,6 +311,7 @@ export class WorkItemWorkspaceService {
       },
       {
         allowEmpty: true,
+        groupName: item.groupName,
         onCreated: (workspaceId) =>
           this.workItems.store.bindCreatedWorkspace(item.id, workspaceId, {
             ifVersion: item.version
@@ -303,6 +319,9 @@ export class WorkItemWorkspaceService {
       }
     )
     const context = this.getContext(item.id)
+    if (context.workspace) {
+      context.workspace.baseResolutions = created.baseResolutions
+    }
     context.item = this.syncItem(context.item)
     return context
   }

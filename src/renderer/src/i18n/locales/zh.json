@@ -36907,6 +36907,19 @@
         "mobileHtml": "手机 / 本地 HTML 预览"
       }
     },
+    "bases": {
+      "choose": "选择或输入基准分支",
+      "fallback": "远端尚无 {{release}}，已暂用 {{branch}}。",
+      "loading": "正在查询分支…",
+      "local": "远端查询失败，已按本地 origin 引用选择。",
+      "missing": "远端没有 {{release}} 或 {{feature}}，请明确选择基准分支。",
+      "noVersion": "Work 没有版本号，请明确选择基准分支。",
+      "offlineFallback": "远端查询失败，无法确认 {{release}}，已暂用 {{branch}}。",
+      "offlineMissing": "远端查询失败，无法确认 {{release}} 或 {{feature}}，请明确选择基准分支。",
+      "options": "选择 {{name}} 的基准分支",
+      "reset": "恢复推荐",
+      "useMain": "使用 main"
+    },
     "versionPicker": {
       "custom": "新版本号",
       "invalid": "请输入有效版本号，如 2.4.0 或 240。",

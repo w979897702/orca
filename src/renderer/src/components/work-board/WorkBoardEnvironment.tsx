@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import type { CSSProperties, ReactNode } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useState } from 'react'
-import { Input } from '@/components/ui/input'
+import { RepositoryBaseFields, showBaseWarnings, useRepositoryBases } from './WorkRepositoryBases'
 import { withBoardActionCleanup, Action, BoardDialog } from './work-board-actions'
 import { boardRpc, type Item, type Workspace } from './work-board-rpc'
 import type { BoardData } from './WorkBoardPage'
@@ -166,7 +166,21 @@ export function WorkEnvironment({
   const t = useTranslate()
 
   const [open, setOpen] = useState(false)
-  const [branches, setBranches] = useState<Record<string, string>>({})
+  const [selected, setSelected] = useState<string[]>([])
+  const options = data.repos.filter(
+    (r) => !space?.repositories.some((s) => s.repositoryId === r.id && s.status !== 'cleaned')
+  )
+  const bases = useRepositoryBases(
+    open ? options.filter((r) => selected.includes(r.id)) : [],
+    item.groupName,
+    item.id,
+    space?.repositoryBases
+  )
+  function close() {
+    setOpen(false)
+    setSelected([])
+    bases.reset()
+  }
   if (item.directDirectory && space) {
     return (
       <section className="grid gap-2 text-sm">
@@ -181,9 +195,6 @@ export function WorkEnvironment({
       </section>
     )
   }
-  const options = data.repos.filter(
-    (r) => !space?.repositories.some((s) => s.repositoryId === r.id && s.status !== 'cleaned')
-  )
   return (
     <section className="grid min-w-0 gap-4">
       <header className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl bg-muted/60 px-3.5 py-3">
@@ -294,9 +305,9 @@ export function WorkEnvironment({
           width="environment"
           title={t('workBoard.native.addRepository', 'Add repository')}
           description={space?.name ?? item.title}
-          close={() => setOpen(false)}
+          close={close}
           footer={
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button variant="ghost" onClick={close}>
               {t('workBoard.native.closeDialog', 'Close')}
             </Button>
           }
@@ -304,61 +315,46 @@ export function WorkEnvironment({
           <div className="grid min-w-0 gap-3 break-all text-sm">
             {space && !space.archivedAt && (
               <>
-                {options.map((r) => (
-                  <div key={r.id} className="flex items-center gap-2">
-                    <label className="flex items-center gap-2">
+                <div className="flex flex-wrap gap-3">
+                  {options.map((r) => (
+                    <label key={r.id} className="flex items-center gap-2">
                       <Checkbox
-                        checked={r.id in branches}
+                        checked={selected.includes(r.id)}
                         onCheckedChange={(checked) => {
-                          const next = { ...branches }
-                          if (checked === true) {
-                            next[r.id] =
-                              space.repositories.find((s) => s.repositoryId === r.id)?.baseBranch ??
-                              r.defaultBranch
-                          } else {
-                            delete next[r.id]
-                          }
-                          setBranches(next)
+                          bases.change(r.id)
+                          setSelected((ids) =>
+                            checked ? [...ids, r.id] : ids.filter((id) => id !== r.id)
+                          )
                         }}
-                      />{' '}
+                      />
                       {r.name}
                     </label>
-                    {r.id in branches && (
-                      <Input
-                        aria-label={t(
-                          'workBoard.native.baseBranchForValue0',
-                          'Base branch for {{value0}}',
-                          { value0: r.name }
-                        )}
-                        className="w-32"
-                        value={branches[r.id]}
-                        onChange={(e) => setBranches({ ...branches, [r.id]: e.target.value })}
-                      />
-                    )}
-                  </div>
-                ))}
+                  ))}
+                </div>
+                <RepositoryBaseFields bases={bases} />
                 {options.length === 0 && (
                   <p>{t('workBoard.native.noRepos', 'No matching repositories')}</p>
                 )}
                 {options.length > 0 && (
                   <Action
-                    disabled={!options.some((r) => r.id in branches)}
+                    variant="default"
+                    disabled={!bases.repositories.length || bases.blocked}
                     run={async () => {
-                      const repositories = options
-                        .filter((r) => r.id in branches)
-                        .map((r) => ({ repositoryId: r.id, baseBranch: branches[r.id] }))
                       await withBoardActionCleanup(
                         async () => {
-                          for (const r of repositories) {
-                            await boardRpc('workspace.repository.add', { id: space.id, ...r })
+                          for (const r of bases.repositories) {
+                            const added = await boardRpc('workspace.repository.add', {
+                              id: space.id,
+                              ...r
+                            })
+                            showBaseWarnings(t, added)
                           }
                         },
                         async () => {
                           await refresh()
                         }
                       )
-                      setBranches({})
-                      setOpen(false)
+                      close()
                     }}
                   >
                     {t('workBoard.native.addSelectedRepositories', 'Add selected repositories')}

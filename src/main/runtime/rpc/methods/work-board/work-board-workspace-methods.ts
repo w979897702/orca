@@ -20,6 +20,7 @@ import {
   WorkRepositoryBranch,
   WorkRepositoryBase,
   WorkPrepare,
+  WorkRepositoryPreview,
   WorkId,
   WorkWorkspaceUpdate,
   WorkPermanentDelete,
@@ -175,6 +176,13 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
     params: WorkRepositoryBase,
     handler: async (p, c) =>
       workBoardCall(c, 'workspaces.setRepositoryBase', p.id, p.repositoryId, p.baseBranch)
+  }),
+  defineMethod({
+    name: 'workBoard.workspace.repository.preview',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkRepositoryPreview,
+    handler: async (p, c) => workBoardCall(c, 'environments.preview', p)
   }),
   defineMethod({
     name: 'workBoard.workspace.prepare',

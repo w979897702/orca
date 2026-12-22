@@ -58,6 +58,16 @@ export function normalizeVersionKey(raw: string, exact = false): string | null {
   return label?.replaceAll('.', '') ?? null
 }
 
+export function dottedReleaseVersion(group: string, calendar: ReleaseVersionEntry[]) {
+  const label = releaseVersionLabel(group)
+  if (!label || label.includes('.')) {
+    return label
+  }
+  const known = calendar.find((entry) => entry.version === label && entry.label.includes('.'))
+  const dotted = known && releaseVersionLabel(known.label)
+  return dotted?.includes('.') ? dotted : label.split('').join('.')
+}
+
 export function workVersionOptions(groups: (string | null)[], calendar: ReleaseVersionEntry[]) {
   const versions = new Map<string, ReleaseVersionEntry>()
   for (const entry of calendar) {

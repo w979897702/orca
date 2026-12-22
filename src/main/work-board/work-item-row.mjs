@@ -58,13 +58,17 @@ export function currentItemContext(item, callerThreadId) {
   }
 }
 
-export function workspaceDeliveryScope(db, id) {
-  const row = db
+export function workspaceOwner(db, id) {
+  return db
     .prepare(`
-        SELECT i.workflow_stages_json FROM work_item_workspace_owners o
+        SELECT i.workflow_stages_json, i.group_name FROM work_item_workspace_owners o
         JOIN work_items i ON i.id = o.work_item_id AND i.workspace_id = o.workspace_id
         WHERE o.workspace_id = ? AND i.deleted_at IS NULL
       `)
     .get(id)
+}
+
+export function workspaceDeliveryScope(db, id) {
+  const row = workspaceOwner(db, id)
   return row && parseWorkflowState(row.workflow_stages_json).deliveryScope
 }

@@ -33,6 +33,7 @@ const operations = new Set([
   'deleteItem',
   'deleteWithCleanup',
   'environments.prepare',
+  'environments.preview',
   'environments.changeMobileTodo',
   'get',
   'linkSession',

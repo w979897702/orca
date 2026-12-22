@@ -1,3 +1,5 @@
+import { RuntimeClientError } from '../runtime/connection/types'
+import type { RepositoryBase } from '../../shared/work-items/repository-base'
 import { simulator } from './work-simulator-command'
 import { withWorkUsage } from './work-feature-usage'
 import { randomUUID } from 'node:crypto'
@@ -30,7 +32,8 @@ type Item = {
 type Workspace = {
   id: string
   workspaceAvailable: boolean
-  repositories: { repositoryId: string }[]
+  repositories: { repositoryId: string; baseBranch: string }[]
+  baseResolutions?: RepositoryBase[]
 }
 type Detail = { item: Item; workspace: Workspace | null }
 
@@ -225,30 +228,49 @@ async function repoAdd(ctx: HandlerContext) {
   const branchName = flag(ctx, 'branch-name')
   const { result } = await ctx.client.call<Detail>('workBoard.get', { id })
   const workspace = exclusiveWorkspace(result)
-  if (workspace) {
-    const response = await ctx.client.call('workBoard.workspace.repository.add', {
-      id: workspace.id,
-      repositoryId,
-      baseBranch,
-      branchName
-    })
-    printResult(response, ctx.json, details)
-    return
+  const repository = { repositoryId, baseBranch, branchName }
+  try {
+    const response = workspace
+      ? await ctx.client.call<Workspace>('workBoard.workspace.repository.add', {
+          id: workspace.id,
+          ...repository
+        })
+      : await ctx.client
+          .call<Detail>('workBoard.workspace.prepare', {
+            id,
+            ifVersion: result.item.version,
+            repositories: [repository]
+          })
+          .then((prepared) => ({ ...prepared, result: prepared.result.workspace }))
+    const added = response.result
+    const linked = added?.repositories.find((repo) => repo.repositoryId === repositoryId)
+    if (!linked) {
+      invalid('返回的工作区中未找到目标仓库，请用 work repo list 核对')
+    }
+    const resolution = added?.baseResolutions?.find((entry) => entry.repositoryId === repositoryId)
+    printResult(
+      { ...response, result: { ...added, baseBranch: linked.baseBranch } },
+      ctx.json,
+      (value) =>
+        resolution
+          ? `${resolution.name} · 基准分支 ${linked.baseBranch} · ${resolution.message}\n${details(value)}`
+          : details(value)
+    )
+  } catch (error) {
+    if (
+      error instanceof RuntimeClientError &&
+      error.data &&
+      typeof error.data === 'object' &&
+      'blockedRepositories' in error.data
+    ) {
+      throw new RuntimeClientError(
+        error.code,
+        `${error.message} 用 --base-branch <branch> 明确指定基准分支（可指定 main）。`,
+        error.data
+      )
+    }
+    throw error
   }
-  const base =
-    baseBranch ??
-    (
-      await ctx.client.call<{ id: string; defaultBranch: string }[]>('workBoard.repositories.list')
-    ).result.find((repo) => repo.id === repositoryId)?.defaultBranch
-  if (!base) {
-    invalid('未找到已登记仓库的默认分支，请核对仓库目录')
-  }
-  const prepared = await ctx.client.call<Detail>('workBoard.workspace.prepare', {
-    id,
-    ifVersion: result.item.version,
-    repositories: [{ repositoryId, baseBranch: base, branchName }]
-  })
-  printResult({ ...prepared, result: prepared.result.workspace }, ctx.json, details)
 }
 
 export const WORK_HANDLERS = withWorkUsage({

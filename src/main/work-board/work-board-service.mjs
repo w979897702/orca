@@ -66,7 +66,8 @@ export async function openWorkBoard(
     store: items,
     syncItem: (item, stage) => environments.syncItem(item, stage)
   })
-  const workspaces = new WorkspaceService({ store, config })
+  const calendar = new ReleaseCalendarService(path.dirname(store.databasePath))
+  const workspaces = new WorkspaceService({ store, config, calendar })
   const { deviceLease } = workspaces
   const environments = new WorkItemWorkspaceService({ workItems, workspaces })
   const git = new WorkspaceGitStatus(workspaces)
@@ -82,7 +83,6 @@ export async function openWorkBoard(
   const prefs = workBoardPrefs(directory, workItems)
   const myOpenPrs = new MyOpenPrsService(directory)
   const pr = new PrStatusService(directory, workItems, undefined, store)
-  const calendar = new ReleaseCalendarService(directory)
   const locks = new Map()
   const source = createHash('sha256').update(path.resolve(store.databasePath)).digest('hex')
   async function withItem(id, fn) {
