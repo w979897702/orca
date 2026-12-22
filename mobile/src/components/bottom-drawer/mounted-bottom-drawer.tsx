@@ -218,7 +218,15 @@ export function MountedBottomDrawer({
   useBottomDrawerModalHostBackClaim(visible && interactive ? dismiss : null)
 
   const { scrollHandler, scrollGesture, handlePanGesture, contentPanGesture } = useBottomDrawerDrag(
-    { ...motion, sheetHeight, screenHeight, scrollOffsetY, onDismiss: onClose, dismissible }
+    {
+      ...motion,
+      sheetHeight,
+      screenHeight,
+      scrollOffsetY,
+      contentScrollRef: contentScrollable && dragContentToDismiss ? scrollRef : null,
+      onDismiss: onClose,
+      dismissible
+    }
   )
 
   const drawerStyle = useAnimatedStyle(() => {
@@ -256,7 +264,7 @@ export function MountedBottomDrawer({
       {children}
     </View>
   ) : dragContentToDismiss ? (
-    <GestureDetector gesture={contentPanGesture}>
+    <GestureDetector gesture={contentPanGesture} touchAction="pan-y">
       <Animated.View collapsable={false} style={styles.scrollFrame}>
         <GestureDetector gesture={scrollGesture}>
           <Animated.ScrollView

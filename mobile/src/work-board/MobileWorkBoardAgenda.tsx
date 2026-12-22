@@ -3,7 +3,7 @@ import { MobileMyOpenPrs } from './MobileMyOpenPrs'
 import type { DailyBrief } from '../../../src/shared/work-items/daily-brief'
 import { useEffect, useState } from 'react'
 import { useAgendaVersions } from './use-agenda-versions'
-import { Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { MobileWorkBoardMonthGrid } from './MobileWorkBoardMonthGrid'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { Button } from '../ui/components/Button'
@@ -133,6 +133,8 @@ export function MobileWorkBoardAgenda({
   return (
     <BottomDrawer
       visible
+      fillAvailable
+      contentScrollable={false}
       subSheet={releaseEnabled ? subSheet : undefined}
       onClose={close}
       surfaceColor={c.backgroundGrouped}
@@ -165,6 +167,13 @@ export function MobileWorkBoardAgenda({
             message={error || sourceError}
           />
         )}
+      </View>
+      <ScrollView
+        style={s.flex}
+        contentContainerStyle={s.sheetContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         {mode === 'prs' ? (
           <MobileMyOpenPrs snapshot={myOpenPrs} refresh={onRefreshPrs} open={open} />
         ) : mode === 'docs' ? (
@@ -333,7 +342,7 @@ export function MobileWorkBoardAgenda({
             )}
           </>
         )}
-      </View>
+      </ScrollView>
     </BottomDrawer>
   )
 }

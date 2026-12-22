@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, type RefObject } from 'react'
+import { Platform, type ScrollViewInstance } from 'react-native'
 import { Gesture } from 'react-native-gesture-handler'
 import {
   Easing,
@@ -113,7 +114,7 @@ export function useDrawerDrag(
       dragging.value = false
     }
 
-    const follow = (translation: number) => {
+    const follow = (translation: number, clampAtTop = false) => {
       'worklet'
       const travel = bottomDrawerTravel(extent.value, screenExtent)
       if (!dragging.value) {
@@ -121,7 +122,8 @@ export function useDrawerDrag(
         dragStartOffset.value = bottomDrawerOffset(progress.value, travel) - translation
         dragging.value = true
       }
-      progress.value = bottomDrawerDragProgress(dragStartOffset.value + translation, travel)
+      const offset = dragStartOffset.value + translation
+      progress.value = bottomDrawerDragProgress(clampAtTop ? Math.max(0, offset) : offset, travel)
     }
 
     const settle = (velocity: number) => {
@@ -181,12 +183,13 @@ export function useBottomDrawerDrag(
     sheetHeight: SharedValue<number>
     screenHeight: number
     scrollOffsetY: SharedValue<number>
+    contentScrollRef: RefObject<ScrollViewInstance | null> | null
     onDismiss: () => void
     /** False leaves the sheet in place under every drag, e.g. while it is busy. */
     dismissible?: boolean
   }
 ) {
-  const { scrollOffsetY } = args
+  const { scrollOffsetY, contentScrollRef } = args
   const dismissible = args.dismissible ?? true
   const drag = useDrawerDrag({
     ...args,
@@ -221,35 +224,71 @@ export function useBottomDrawerDrag(
         }),
     [dismissible, drag, scrollGesture]
   )
+  const startedAtTop = useSharedValue(false)
+  const contentPanActive = useSharedValue(false)
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !dismissible) {
+      return
+    }
+    const node: unknown = contentScrollRef?.current?.getScrollableNode()
+    if (!(node instanceof HTMLElement)) {
+      return
+    }
+    // pan-y 允许原生滚动。只有顶部下拉已激活时才阻止浏览器取消指针手势。
+    const onMove = (event: TouchEvent) => {
+      if (contentPanActive.value && event.cancelable) {
+        event.preventDefault()
+      }
+    }
+    node.addEventListener('touchmove', onMove, { passive: false })
+    return () => node.removeEventListener('touchmove', onMove)
+  }, [contentScrollRef, contentPanActive, dismissible])
+
   const contentPanGesture = useMemo(
     () =>
       Gesture.Pan()
-        .activeOffsetY([-8, 8])
+        .activeOffsetY(8)
         .simultaneousWithExternalGesture(scrollGesture)
         .onBegin(() => {
+          // 从列表中途滑到顶部时，必须抬手后才能拖动抽屉。
+          startedAtTop.value = scrollOffsetY.value <= TOP_SCROLL_EPSILON
           if (dismissible) {
             drag.begin()
           }
         })
+        .onStart(() => {
+          contentPanActive.value = startedAtTop.value && scrollOffsetY.value <= TOP_SCROLL_EPSILON
+        })
         .onUpdate((e) => {
-          if (!dismissible) {
+          if (!dismissible || !startedAtTop.value) {
             return
           }
-          // Tall content scrolls back to its top before a downward drag takes the sheet.
           if (scrollOffsetY.value > TOP_SCROLL_EPSILON) {
             if (drag.dragging.value) {
               drag.settle(0)
             }
             return
           }
-          drag.follow(e.translationY)
-        })
-        .onEnd((e) => {
-          if (dismissible) {
-            drag.release(e.velocityY)
+          if (!drag.dragging.value && e.translationY <= 0) {
+            return
           }
+          drag.follow(e.translationY, true)
+        })
+        .onEnd((e, success) => {
+          if (!dismissible || !startedAtTop.value || !drag.dragging.value) {
+            return
+          }
+          if (success && e.translationY > 0) {
+            drag.release(e.velocityY)
+          } else {
+            drag.settle(0)
+          }
+        })
+        .onFinalize(() => {
+          contentPanActive.value = false
+          startedAtTop.value = false
         }),
-    [dismissible, drag, scrollGesture, scrollOffsetY]
+    [dismissible, drag, scrollGesture, scrollOffsetY, startedAtTop, contentPanActive]
   )
 
   return { scrollHandler, scrollGesture, handlePanGesture, contentPanGesture }
