@@ -1,15 +1,13 @@
+import path from 'node:path'
+import { gitCredentialPromptGuardEnv } from '../../shared/git/commands/git-credential-prompt-env'
+import { addWslEnvKeys } from '../../shared/shell/wsl/wsl-env'
 import {
   dottedReleaseVersion,
   normalizeVersionKey,
   type ReleaseVersionEntry
 } from '../../shared/work-items/release-calendar'
 import type { RepositoryBase } from '../../shared/work-items/repository-base'
-import {
-  nonInteractiveGitEnv,
-  offlineGitEnv
-} from '../git/command-runner/git-environment/git-process-env'
 import { runWorkBoardCommand } from './work-board-command.mjs'
-import path from 'node:path'
 
 type Repository = {
   id: string
@@ -124,17 +122,44 @@ export function matchRepositoryBase(plan: RepositoryBase, refs: OriginBranches):
   }
 }
 
-async function readBranches(sourcePath: string): Promise<OriginBranches> {
-  const env = nonInteractiveGitEnv({
+// 与 git-process-env 的非交互和离线策略保持一致，避免 worker 引入主进程启动模块。
+function branchQueryEnvironments(sourcePath: string) {
+  const remoteEnv = gitCredentialPromptGuardEnv({
     ...process.env,
+    LANGUAGE: 'en',
+    LC_ALL: 'en_US.UTF-8',
+    LANG: 'en_US.UTF-8',
+    GIT_LITERAL_PATHSPECS: '0',
+    GIT_GLOB_PATHSPECS: '0',
+    GIT_NOGLOB_PATHSPECS: '0',
+    GIT_ICASE_PATHSPECS: '0',
     GIT_CEILING_DIRECTORIES: path.dirname(sourcePath)
   })
+  const useBatchMode = !remoteEnv.GIT_SSH_COMMAND && !remoteEnv.GIT_SSH
+  if (useBatchMode) {
+    remoteEnv.GIT_SSH_COMMAND = 'ssh -o BatchMode=yes'
+  }
+  if (process.platform === 'win32') {
+    remoteEnv.WSL_UTF8 = '1'
+    if (useBatchMode) {
+      addWslEnvKeys(remoteEnv, ['GIT_SSH_COMMAND'])
+    }
+  }
+  const localEnv = { ...remoteEnv, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' }
+  if (process.platform === 'win32') {
+    addWslEnvKeys(localEnv, ['GIT_NO_LAZY_FETCH', 'GIT_ALLOW_PROTOCOL'])
+  }
+  return { remoteEnv, localEnv }
+}
+
+async function readBranches(sourcePath: string): Promise<OriginBranches> {
+  const { remoteEnv, localEnv } = branchQueryEnvironments(sourcePath)
   const options = { cwd: sourcePath, maxBuffer: 4 * 1024 * 1024 }
   const [remote, local] = await Promise.allSettled([
     runWorkBoardCommand(
       'git',
       ['ls-remote', '--heads', 'origin', 'refs/heads/release/*', 'refs/heads/feature/*'],
-      { ...options, env, timeout: 3500 }
+      { ...options, env: remoteEnv, timeout: 3500 }
     ),
     runWorkBoardCommand(
       'git',
@@ -145,7 +170,7 @@ async function readBranches(sourcePath: string): Promise<OriginBranches> {
         'refs/remotes/origin/feature/',
         'refs/remotes/origin/release/'
       ],
-      { ...options, env: offlineGitEnv(env), timeout: 1500 }
+      { ...options, env: localEnv, timeout: 1500 }
     )
   ])
   const recent =
