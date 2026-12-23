@@ -53,11 +53,16 @@ async function fixture() {
   expect(space.status, space.repositories[0].error).toBe('ready')
   const root = space.repositories[0].worktreePath
   function finish(days = 4) {
+    const now = Date.UTC(2026, 0, 5)
+    vi.setSystemTime(now)
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     const current = board.workItems.getItem(item.id).item
     board.workItems.updateItem(item.id, { status: 'done', ifVersion: current.version })
     board.store.db
       .prepare('UPDATE work_items SET completed_at=? WHERE id=?')
-      .run(new Date(Date.now() - days * 86400000).toISOString(), item.id)
+      .run(new Date(now - days * 86400000).toISOString(), item.id)
   }
   async function execute(previewId: string, mode: string, forceWorkspaceIds: string[] = []) {
     board.cleanup.execute({ previewId, mode, forceWorkspaceIds })
@@ -69,6 +74,7 @@ async function fixture() {
   return { space, root, git, board, rows, finish, item, remote, head, execute }
 }
 
+// 创建真实 Git 工作树，预览和删除前都要逐项启动子进程核对文件，预留 20 秒。
 it('只删忽略的白名单构建产物，跳过未跟踪、已暂存、嵌套仓库和符号链接', async () => {
   const { board, root, item, execute } = await fixture()
   const files = [
@@ -107,6 +113,7 @@ it('只删忽略的白名单构建产物，跳过未跟踪、已暂存、嵌套�
   }
 }, 20000)
 
+// 需要多次执行 git worktree list 并等待两次异步清理任务结束，预留 20 秒。
 it('仅确认后清除指向已失效 gitdir 的残余，完整保留分支', async () => {
   const { board, space, root, item, execute, finish } = await fixture()
   finish()
@@ -164,6 +171,7 @@ it('工作区汇总空闲时，仍保留等待权限确认的会话', async () =
   ).rejects.toThrow('等待确认')
 })
 
+// 多轮巡检会调用 git ls-remote 查询临时裸仓库，最后还要移除真实工作树，预留 20 秒。
 it('每日回收严格检查完成时间、修改、未跟踪、远端和运行态，清理后仍能读取历史记录', async () => {
   const { board, space, root, item, git, head, remote, finish, rows } = await fixture()
   finish(2)
