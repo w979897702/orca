@@ -1,7 +1,16 @@
 import { mobileNativeChatVisualDocumentMessage } from '../../session/native-chat/visual/mobile-native-chat-visual-frame-contract'
+import { translate } from '../../i18n/mobile-i18n'
 
 export const LOCAL_HTML_FRAME_PATH = '/local-html-preview-frame'
 export type LocalHtmlFrameHost = 'shell' | 'srcdoc'
+export const FRAME_HANDSHAKE_MS = 5_000
+const FRAME_RENDER_MS = 30_000
+
+export function frameTimeoutError() {
+  return new Error(
+    translate('browser.localHtml.frameTimeout', 'The preview took too long to respond.')
+  )
+}
 
 // sandbox 的不透明源不能读取父页面创建的 blob URL。只把 Blob 送入子框架，由它创建和释放 URL。
 export const LOCAL_HTML_FRAME_DOCUMENT = `<!doctype html><meta charset="utf-8">
@@ -35,11 +44,11 @@ export async function connectLocalHtmlFrame(
   const close = () => port1.close()
   signal.addEventListener('abort', close, { once: true })
   // 加载器按依赖顺序发布资源，同一端口始终只等一个回复。
-  function ask(post: () => void): Promise<string> {
+  function ask(post: () => void, timeoutMs = FRAME_HANDSHAKE_MS): Promise<string> {
     signal.throwIfAborted()
     return new Promise((resolve, reject) => {
       const cancel = () => finish(() => reject(new Error('预览已关闭')))
-      const timeout = setTimeout(() => finish(() => reject(new Error('预览框架未响应'))), 5000)
+      const timeout = setTimeout(() => finish(() => reject(frameTimeoutError())), timeoutMs)
       function finish(settle: () => void) {
         clearTimeout(timeout)
         signal.removeEventListener('abort', cancel)
@@ -61,11 +70,11 @@ export async function connectLocalHtmlFrame(
       : 'orca-local-html-port'
   const ready = await ask(() => target.postMessage(init, '*', [port2]))
   if (ready !== 'ready') {
-    throw new Error('预览框架未就绪')
+    throw new Error(translate('browser.localHtml.notReady', 'The preview could not start.'))
   }
   return {
     createObjectURL: (blob: Blob) => ask(() => port1.postMessage({ blob })),
     revokeObjectURL: (revoke: string) => port1.postMessage({ revoke }),
-    render: (html: string) => ask(() => port1.postMessage({ html }))
+    render: (html: string) => ask(() => port1.postMessage({ html }), FRAME_RENDER_MS)
   }
 }

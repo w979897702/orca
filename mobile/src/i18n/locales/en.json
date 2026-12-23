@@ -2652,6 +2652,24 @@
     }
   },
   "browser": {
+    "localHtml": {
+      "wait": "Reconnect to the host to open this local page in Orca.",
+      "busy": "Another page is opening. Try this link again in a moment.",
+      "loading": "Loading local page…",
+      "resuming": "Resuming download…",
+      "reconnecting": "Reconnecting to the host…",
+      "rendering": "Preparing the preview…",
+      "failed": "Could not open the local page",
+      "remote": "Use desktop view",
+      "interrupted": "Download interrupted. Check the host connection and try again.",
+      "unsupported": "This host does not support local HTML previews.",
+      "changed": "The file keeps changing. Try again when it is ready.",
+      "httpError": "Could not load the local resource (HTTP {{status}}).",
+      "incomplete": "The downloaded file is incomplete.",
+      "notFound": "The HTML file was not found on the host.",
+      "frameTimeout": "The preview took too long to respond.",
+      "notReady": "The preview could not start."
+    },
     "clientHost": {
       "openOnNamed": "Showing on {{device}}",
       "openOn": "Showing on another computer",

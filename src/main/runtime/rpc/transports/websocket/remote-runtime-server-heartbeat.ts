@@ -3,11 +3,14 @@ import { startSpan } from '../../../../observability/tracer'
 
 // Cellular/Tailscale loss may swallow one pong (STA-3320); require consecutive misses. Three matches web-client tolerance after initial grace.
 const MISSED_PROBE_LIMIT = 3
+// 隧道可能在本机写入完成后才开始排空。出站积压最多多等三轮，只有入站帧能重置计数。
+const DRAIN_GRACE_PROBES = 3
 
 export class RemoteRuntimeServerHeartbeat {
   private timer: ReturnType<typeof setInterval> | null = null
   private lastTickAt: number | null = null
   private readonly alive = new WeakSet<WebSocket>()
+  private readonly draining = new WeakSet<WebSocket>()
   // Absent miss count means zero without retaining state for live sockets.
   private readonly missedProbes = new WeakMap<WebSocket, number>()
   private readonly trackedAt = new WeakMap<WebSocket, number>()
@@ -26,6 +29,11 @@ export class RemoteRuntimeServerHeartbeat {
     this.alive.add(socket)
   }
 
+  noteMessage(socket: WebSocket): void {
+    this.noteAlive(socket)
+    this.draining.add(socket)
+  }
+
   /** Starts the socket's uptime clock, reported if it is ever reaped. */
   track(socket: WebSocket): void {
     this.trackedAt.set(socket, this.now())
@@ -33,6 +41,7 @@ export class RemoteRuntimeServerHeartbeat {
 
   notePong(socket: WebSocket): void {
     this.noteAlive(socket)
+    this.draining.delete(socket)
     const sentAt = this.unansweredPingAt.get(socket)
     if (sentAt !== undefined) {
       this.unansweredPingAt.delete(socket)
@@ -72,12 +81,16 @@ export class RemoteRuntimeServerHeartbeat {
     let clientCount = 0
     for (const socket of clients) {
       clientCount += 1
+      if (socket.bufferedAmount > 0) {
+        this.draining.add(socket)
+      }
       if (this.alive.has(socket)) {
         this.alive.delete(socket)
         this.missedProbes.delete(socket)
       } else if (!stalledTick) {
         const missed = (this.missedProbes.get(socket) ?? 0) + 1
-        if (missed >= this.missedProbeLimit) {
+        const grace = this.draining.has(socket) ? DRAIN_GRACE_PROBES : 0
+        if (missed >= this.missedProbeLimit + grace) {
           this.missedProbes.delete(socket)
           socket.terminate()
           reaped += 1
@@ -111,7 +124,7 @@ export class RemoteRuntimeServerHeartbeat {
       kind: 'server',
       attributes: {
         cause: 'heartbeat_missed_probes',
-        missedProbes: this.missedProbeLimit,
+        missedProbes: this.missedProbeLimit + (this.draining.has(socket) ? DRAIN_GRACE_PROBES : 0),
         intervalMs: this.intervalMs,
         lastRttMs: this.lastRttMs.get(socket) ?? null,
         socketUptimeMs: trackedAt === undefined ? null : reapedAt - trackedAt,

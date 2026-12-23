@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { isLoopbackHttpUrl } from '../../../src/shared/workspace/ports/localhost-worktree-labels'
 import { createNonSecureContextUuid as createBrowserPageId } from '../../../src/shared/identifiers/non-secure-context-uuid'
 import { isBlankBrowserUrl, normalizeBrowserUrl } from '../browser/pane-view/browser-url'
 import { markNewBrowserTabForAddressFocus } from '../browser/pane-view/new-browser-tab-address-focus'
@@ -113,6 +114,20 @@ export function useMobileSessionContentCreateActions(
 
   async function handleCreateBrowser(rawUrl = 'about:blank', profileId?: string): Promise<boolean> {
     if (!client || creatingBrowser) {
+      if (isLoopbackHttpUrl(rawUrl)) {
+        showToast(
+          !client
+            ? translate(
+                'browser.localHtml.wait',
+                'Reconnect to the host to open this local page in Orca.'
+              )
+            : translate(
+                'browser.localHtml.busy',
+                'Another page is opening. Try this link again in a moment.'
+              ),
+          2500
+        )
+      }
       return false
     }
     // Read capability via ref so pre-probe taps and old callbacks see the current host facts.

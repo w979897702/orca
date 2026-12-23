@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type { MobileSessionController } from '../../session/use-mobile-session-controller'
 
 /**
@@ -15,16 +16,32 @@ export function useOpenUrlInOrca(
     | 'browserScreencastSupported'
     | 'browserHostSupport'
     | 'handleCreateBrowserRef'
+    | 'showToast'
   >
 ): ((url: string) => void) | undefined {
-  const { handleCreateBrowserRef } = controller
+  const { handleCreateBrowserRef, showToast } = controller
+  const t = useMobileTranslation()
   const canOpen =
     controller.client !== null &&
     controller.presentedConnState === 'connected' &&
     (!controller.isFloatingWorkspaceRoute || controller.browserHostSupport.floatingWorkspace) &&
     controller.browserScreencastSupported === true
-  return useMemo(
-    () => (canOpen ? (url: string) => void handleCreateBrowserRef.current?.(url) : undefined),
-    [canOpen, handleCreateBrowserRef]
-  )
+  return useMemo(() => {
+    if (!canOpen) {
+      return undefined
+    }
+    return (url: string) => {
+      if (handleCreateBrowserRef.current) {
+        void handleCreateBrowserRef.current(url)
+      } else {
+        showToast(
+          t(
+            'session.useContentCreateActions.browserUnavailable',
+            'Browser page is not available yet.'
+          ),
+          1800
+        )
+      }
+    }
+  }, [canOpen, handleCreateBrowserRef, showToast, t])
 }

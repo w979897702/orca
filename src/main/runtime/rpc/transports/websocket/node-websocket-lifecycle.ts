@@ -35,7 +35,7 @@ export function attachNodeWebSocketLifecycle(args: {
   const onPong = (): void => args.heartbeat.notePong(ws)
   const onMessage = (data: WebSocket.RawData, isBinary: boolean): void => {
     // Every inbound frame proves life, including frames during active requests.
-    args.heartbeat.noteAlive(ws)
+    args.heartbeat.noteMessage(ws)
     const message =
       typeof data === 'string' ? data : isBinary ? toBinaryPayload(data) : data.toString()
     args.getMessageHandler()?.(

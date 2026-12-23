@@ -1,6 +1,12 @@
 import { mapWithConcurrencyUntilFailure } from '../../../../src/shared/concurrency/map-with-concurrency'
+import { decodeHtmlEntities } from '../../../../src/shared/text/html-entities'
 import { isLoopbackHttpUrl } from '../../../../src/shared/workspace/ports/localhost-worktree-labels'
-import { downloadLoopbackResource, type LocalHtmlRpcClient } from './mobile-loopback-resource'
+import { translate } from '../../i18n/mobile-i18n'
+import {
+  downloadLoopbackResource,
+  type LocalHtmlProgress,
+  type LocalHtmlRpcClient
+} from './mobile-loopback-resource'
 import { rewriteLocalCss, rewriteLocalHtmlReferences } from './mobile-local-html-references'
 
 export const LOCAL_HTML_CSP = [
@@ -49,24 +55,71 @@ function resourceText(blob: Blob) {
 
 type Asset = { blob: Blob; base: string; css?: string; dependencies: Set<string> }
 
+// 只接受文档起点的简单声明和根标签，避免把策略插到注释、属性或脚本里的假 head 中。
+const DOCUMENT_START =
+  /^[\t\n\f\r ]*(?:<!doctype[\t\n\f\r ]+html[\t\n\f\r ]*>[\t\n\f\r ]*)?(?:<html(?:[\t\n\f\r ]+(?:lang|dir|class|id|data-[\w-]+)=(?:"[^"<>]*"|'[^'<>]*'|[\w-]+))*[\t\n\f\r ]*>[\t\n\f\r ]*)?(?:<head[\t\n\f\r ]*>|(?=<(?:meta|title|style|body)\b))/i
+
+function inlineDocument(html: string) {
+  const header = html.slice(0, 16_384)
+  const start = DOCUMENT_START.exec(header)?.[0]
+  if (start === undefined || /<base\b|\bsrcset\s*=|\bstyle\s*=\s*["'][^"'<>]*&/i.test(html)) {
+    return null
+  }
+  // 绝对地址也可能指向同一主机。仅跳过确定无需替换的引用，其他语法交给原解析器。
+  const references = /\b(?:(?:src|poster|href)\s*=\s*|url\(\s*)["']?\s*/gi
+  for (const match of html.matchAll(references)) {
+    const at = match.index + match[0].length
+    const value = html.slice(at, at + 2048)
+    if (/^(?:data:|blob:|#)/i.test(value)) {
+      continue
+    }
+    const absolute = /^https?:\/\/[^\\\s&"'<>)]{1,2000}(?=["'\s>)]|$)/i.exec(value)?.[0]
+    if (!absolute || isLoopbackHttpUrl(absolute)) {
+      return null
+    }
+  }
+  const title = /<title\s*>([^<]*)<\/title\s*>/i.exec(header)?.[1] ?? ''
+  const viewport = /<meta\b[^<>]*\bname\s*=\s*["']?viewport\b/i.test(header)
+    ? ''
+    : '<meta name="viewport" content="width=device-width, initial-scale=1">'
+  const policy =
+    '<base href="about:srcdoc"><meta http-equiv="Content-Security-Policy" content="' +
+    LOCAL_HTML_CSP +
+    '">'
+  return {
+    html: start + policy + viewport + html.slice(start.length),
+    title: decodeHtmlEntities(title).trim().replace(/\s+/g, ' '),
+    revoke() {}
+  }
+}
+
 export async function loadMobileLocalHtml(
   client: LocalHtmlRpcClient,
   hostId: string,
   url: string,
   signal: AbortSignal,
-  objectUrls: LocalHtmlObjectUrls = URL
+  objectUrls: LocalHtmlObjectUrls = URL,
+  onProgress?: (progress: LocalHtmlProgress) => void
 ) {
   if (!isLoopbackHttpUrl(url)) {
     throw new Error('只允许预览本机 HTML')
   }
   const target = new URL(url)
   target.hash = ''
-  const main = await downloadLoopbackResource(client, hostId, target.href, signal)
+  const main = await downloadLoopbackResource(client, hostId, target.href, signal, onProgress)
   if (!main) {
-    throw new Error('找不到 HTML 文件')
+    throw new Error(
+      translate('browser.localHtml.notFound', 'The HTML file was not found on the host.')
+    )
+  }
+  const source = await resourceText(main.blob)
+  signal.throwIfAborted()
+  const inline = inlineDocument(source)
+  if (inline) {
+    return inline
   }
   const origin = new URL(main.responseUrl).origin
-  const doc = new DOMParser().parseFromString(await resourceText(main.blob), 'text/html')
+  const doc = new DOMParser().parseFromString(source, 'text/html')
   const base = doc.querySelector('base[href]')?.getAttribute('href')
   const documentBase = base ? new URL(base, main.responseUrl).href : main.responseUrl
 

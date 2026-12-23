@@ -38,7 +38,7 @@ const WEBSOCKET_TRANSPORT_MAX_TCP_CONNECTIONS = WEBSOCKET_TRANSPORT_MAX_CONNECTI
 
 const PRE_AUTH_TIMEOUT_MS = 10_000
 
-// Background phones leave half-opens without FIN; 15s probes plus consecutive misses bound ~2h OS cleanup to ~60s (STA-3320).
+// 半开连接通常在约 60 秒内回收，最近有消息或出站积压时最多再等 45 秒。
 const HEARTBEAT_INTERVAL_MS = 15_000
 
 export type WebSocketTransportOptions = {

@@ -1,3 +1,4 @@
+import { isLoopbackHttpUrl } from '../../../../../src/shared/workspace/ports/localhost-worktree-labels'
 import {
   MOBILE_BRIDGE_MAX_FRAME_BYTES,
   MOBILE_BRIDGE_MAX_REPLY_BYTES
@@ -60,7 +61,7 @@ export function readBridgeExternalLinkUrl(url: string, maxChars: number): string
   } catch {
     return null
   }
-  if (!BRIDGE_EXTERNAL_LINK_SCHEMES.includes(parsed.protocol)) {
+  if (!BRIDGE_EXTERNAL_LINK_SCHEMES.includes(parsed.protocol) || isLoopbackHttpUrl(parsed.href)) {
     return null
   }
   return parsed.href.length > maxChars ? null : parsed.href

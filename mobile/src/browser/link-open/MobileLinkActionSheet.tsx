@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isLoopbackHttpUrl } from '../../../../src/shared/workspace/ports/localhost-worktree-labels'
 import { Copy, ExternalLink, Globe } from 'lucide-react-native'
 import { ActionSheetModal, type ActionSheetAction } from '../../components/sheets/ActionSheetModal'
 import { openExternalLink } from '../../platform/external-links/external-link'
@@ -20,6 +21,7 @@ export function MobileLinkActionSheet(props: {
   const [visible, setVisible] = useState(true)
   const [copied, setCopied] = useState(false)
   const actions: ActionSheetAction[] = []
+  const local = isLoopbackHttpUrl(url)
   if (openInOrca) {
     actions.push({
       id: 'openInOrca',
@@ -29,33 +31,37 @@ export function MobileLinkActionSheet(props: {
       onPress: () => openInOrca(url)
     })
   }
-  actions.push(
-    {
-      // The phone's default browser, whichever the person set.
+  if (!local) {
+    actions.push({
       id: 'openInBrowser',
       label: t('session.linkActionSheet.openInBrowser', 'Open in system browser'),
       icon: ExternalLink,
       closeBeforePress: true,
       onPress: () => openExternalLink(url)
-    },
-    {
-      id: 'copyLink',
-      label: copied
-        ? t('common.copied', 'Copied')
-        : t('session.linkActionSheet.copyLink', 'Copy link'),
-      icon: Copy,
-      onPress: () => {
-        void clipboard.writeText(url).then(
-          () => setCopied(true),
-          () => triggerError()
-        )
-      }
+    })
+  }
+  actions.push({
+    id: 'copyLink',
+    label: copied
+      ? t('common.copied', 'Copied')
+      : t('session.linkActionSheet.copyLink', 'Copy link'),
+    icon: Copy,
+    onPress: () => {
+      void clipboard.writeText(url).then(
+        () => setCopied(true),
+        () => triggerError()
+      )
     }
-  )
+  })
   return (
     <ActionSheetModal
       visible={visible}
       title={url}
+      message={
+        local && !openInOrca
+          ? t('browser.localHtml.wait', 'Reconnect to the host to open this local page in Orca.')
+          : undefined
+      }
       actions={actions}
       onClose={() => setVisible(false)}
       onAfterClose={onClose}

@@ -27,7 +27,7 @@ export async function openExternalLink(url: string): Promise<boolean> {
   // Validate before posting: the shell drops refused frames without a reply, which would otherwise look like successful navigation.
   const target = readBridgeExternalLinkUrl(url, maxChars)
   if (target === null) {
-    console.warn('[page] refused a URL outside the allowed schemes or this shell’s length', { url })
+    console.warn('[page] refused external URL')
     return false
   }
   const opened = await Promise.resolve(post(target)).catch(() => false)

@@ -1,4 +1,4 @@
-import { useCallback, useState, type ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { isLoopbackHttpUrl } from '../../../src/shared/workspace/ports/localhost-worktree-labels'
 import { MobileBrowserPane } from './MobileBrowserPane'
 import { MobileLocalHtmlPane } from './local-html/MobileLocalHtmlPane'
@@ -56,17 +56,13 @@ function LocalHtmlTab({
   ...props
 }: Props & { pageKey: string; hostScope: string; frameHost: LocalHtmlFrameHost }) {
   const [remote, setRemote] = useState(() => manualRemoteTabs.has(pageKey))
-  const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  const url = props.tab.url
-  const onFailed = useCallback(() => setFailedUrl(url), [url])
-  if (remote || failedUrl === url) {
+  if (remote) {
     return (
       <MobileBrowserPane
         {...props}
         onSwitchToLocalPreview={() => {
           manualRemoteTabs.delete(pageKey)
           setRemote(false)
-          setFailedUrl(null)
         }}
       />
     )
@@ -76,9 +72,8 @@ function LocalHtmlTab({
       client={props.client}
       hostId={hostScope}
       frameHost={frameHost}
-      url={url}
+      url={props.tab.url}
       bottomInset={props.bottomInset}
-      onFailed={onFailed}
       onSwitchToRemote={() => {
         manualRemoteTabs.add(pageKey)
         setRemote(true)

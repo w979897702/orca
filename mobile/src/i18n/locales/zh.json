@@ -284,6 +284,24 @@
     }
   },
   "browser": {
+    "localHtml": {
+      "wait": "暂时无法打开本地页面。请在主机连接恢复后重试。",
+      "busy": "正在打开另一个页面，请稍后再点此链接。",
+      "loading": "正在加载本地页面…",
+      "resuming": "连接波动，正在续传…",
+      "reconnecting": "正在重新连接主机…",
+      "rendering": "正在准备预览…",
+      "failed": "无法打开本地页面",
+      "remote": "改用桌面画面",
+      "interrupted": "下载中断，请检查主机连接后重试。",
+      "unsupported": "当前主机不支持本地 HTML 预览。",
+      "changed": "文件仍在变化，请等更新完成后重试。",
+      "httpError": "无法读取本地资源（HTTP {{status}}）。",
+      "incomplete": "下载的文件不完整。",
+      "notFound": "主机上找不到这个 HTML 文件。",
+      "frameTimeout": "预览响应超时，请重试。",
+      "notReady": "无法启动预览，请重试。"
+    },
     "clientHost": {
       "openOnNamed": "正在 {{device}} 上显示",
       "openOn": "正在另一台电脑上显示",

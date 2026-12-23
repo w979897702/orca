@@ -543,6 +543,24 @@
     }
   },
   "browser": {
+    "localHtml": {
+      "wait": "暫時無法開啟本機頁面。請在主機重新連線後重試。",
+      "busy": "正在開啟其他頁面，請稍後再點此連結。",
+      "loading": "正在載入本機頁面…",
+      "resuming": "連線不穩，正在續傳…",
+      "reconnecting": "正在重新連線至主機…",
+      "rendering": "正在準備預覽…",
+      "failed": "無法開啟本機頁面",
+      "remote": "改用桌面畫面",
+      "interrupted": "下載中斷，請檢查主機連線後重試。",
+      "unsupported": "目前主機不支援本機 HTML 預覽。",
+      "changed": "檔案仍在變更，請等更新完成後重試。",
+      "httpError": "無法讀取本機資源（HTTP {{status}}）。",
+      "incomplete": "下載的檔案不完整。",
+      "notFound": "主機上找不到這個 HTML 檔案。",
+      "frameTimeout": "預覽回應逾時，請重試。",
+      "notReady": "無法啟動預覽，請重試。"
+    },
     "clientHost": {
       "openOnNamed": "正在 {{device}} 上顯示",
       "openOn": "正在另一台電腦上顯示",
