@@ -103,7 +103,7 @@ it('Web 和后端只生成设备指针，移动仓库或设备绑定保留领还
   for (const name of ['mobile-web', 'backend']) {
     const web = await rules(name)
     expect(web).toContain('涉及移动端设备时，按 manage-work-items Skill 领取和归还模拟器。')
-    expect(web).not.toMatch(/UDID|黑鲨|代码改动或验收任务在 push|同时修改双端|simulator reclaim/)
+    expect(web).not.toMatch(/UDID|黑鲨|代码改动或验收任务在 push|双端改动与验收|simulator reclaim/)
     // 同等单仓标准 Work 在裁剪前约 4250 字符。
     expect([...web].length).toBeLessThan(2950)
   }
@@ -112,7 +112,7 @@ it('Web 和后端只生成设备指针，移动仓库或设备绑定保留领还
     await rules('backend', 'sim-id'),
     await rules('client', undefined, '/repos/ios/app')
   ]) {
-    expect(mobile).toContain('同时修改双端')
+    expect(mobile).toContain('分端验证后统一验收')
     expect(mobile).toContain('iOS UDID')
     expect(mobile).toContain('push 成功后归还')
     expect(mobile).not.toContain('--owner-stopped')

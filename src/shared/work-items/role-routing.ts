@@ -52,7 +52,11 @@ export function isMobileWorkspace(workspace: {
   return (
     Boolean(workspace.androidSimulator || workspace.iosSimulator) ||
     workspace.repositories.some((repo) => {
-      if (repo.name.toLowerCase() === 'mobile-web') {
+      const name = repo.name.toLowerCase()
+      if (name === 'mobile') {
+        return true
+      }
+      if (name === 'mobile-web') {
         return false
       }
       return [repo.name, repo.sourcePath, repo.worktreePath].some(

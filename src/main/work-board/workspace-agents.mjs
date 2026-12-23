@@ -3,7 +3,6 @@ import { defaultRoleRouting, isMobileWorkspace } from '../../shared/work-items/r
 import {
   instructions,
   releaseRepositoryHint,
-  deviceHandoff,
   registerDesign,
   customStageAction,
   featureChecklist,
@@ -113,25 +112,38 @@ const managedRange = (content, filePath) =>
 const workItemRange = (content, filePath) =>
   markedRange(content, filePath, WORK_ITEM_START_MARKER, WORK_ITEM_END_MARKER, 'Work Item 受管')
 
-function deviceInstructions(workspace, mobileSelected) {
+function workspaceWorkflow(workspace, deliveryScope) {
+  const scope = effectiveDeliveryScope(deliveryScope, workspace.repositories)
+  const mobile = shouldUseMobileWorkflow(workspace.repositories, scope)
+  // 未提供交付范围的旧工作区仍按设备绑定和仓库路径生成设备指引。
+  if (scope === 'server' || (deliveryScope != null && scope === 'custom' && !mobile)) {
+    return { scope, mobile, devices: 'none' }
+  }
+  return { scope, mobile, devices: isMobileWorkspace(workspace) ? 'full' : 'hint' }
+}
+
+function deviceInstructions(workspace, devices) {
+  if (devices === 'none') {
+    return []
+  }
+  if (devices === 'hint') {
+    return ['涉及移动端设备时，按 manage-work-items Skill 领取和归还模拟器。', '']
+  }
   return [
-    ...(mobileSelected || isMobileWorkspace(workspace)
-      ? [
-          '## 移动端仓库与设备',
-          '',
-          '- App UI 优先使用 Android 的 `mobile-android-ui` 或 iOS 的 `mobile-ios-ui`。同时修改双端时先明确共享文案、接口和埋点归属，分端验证后统一验收。',
-          `- 绑定设备：Android ${inline(workspace.androidSimulator) || '未选择'}，iOS ${inline(workspace.iosSimulator) || '未选择'}。`,
-          '- 派工提供 Work 编号和平台。操作者按 manage-work-items Skill 以自己的身份领取租约，acquired 后只操作返回的 Android serial 或 iOS UDID。复用已开机设备，遇到登录拦截优先尝试用当前设备已有账号登录；仅无可用账号或需人工验证时再请用户在当前设备协助登录，不换机器。',
-          '- 代码改动或验收任务在 push 成功后归还；等待确认或复验期间保留租约和设备。用户明确要求提前释放，或纯只读任务已确认结束时可提前归还。保持真机运行，只关闭自己启动的模拟器。',
-          `- ${deviceHandoff}`
-        ]
-      : ['涉及移动端设备时，按 manage-work-items Skill 领取和归还模拟器。']),
+    '## 移动端仓库与设备',
+    '',
+    '- 双端改动与验收默认在当前 `mobile` 仓完成，先明确共享文案、接口和埋点归属，分端验证后统一验收；仅确需双端物理并行拆独立 PR 时再按需另领 `mobile-android-ui` / `mobile-ios-ui`。',
+    `- 绑定设备：Android ${inline(workspace.androidSimulator) || '未选择'}，iOS ${inline(workspace.iosSimulator) || '未选择'}。`,
+    '- 派工写明 Work 编号和平台。操作者按 manage-work-items 自领租约，acquired 后仅用指定 Android serial 或 iOS UDID。复用开机设备，登录先试已有账号，无账号或需人工验证才请用户协助，不换机。',
+    '- 代码改动或验收任务在 push 成功后归还租约。等待用户确认截图或验收结果时、复验期间保留租约并保持设备运行，禁止截图后就 `release`。用户要求提前释放或确认纯只读任务结束除外。真机不关，仅关自己启动的模拟器。',
+    '- 截图或取证后立即停用本次创建的临时 Orbit Mock，避免干扰联调。用户确认收尾或提 PR 时再删除。',
+    '- 记录会话 ID、留机原因和启动者。可归还时优先续派原持有人 release。断连或结果未知先查 status，仅原会话已停且可归还时由主控精确 reclaim。',
     ''
   ]
 }
+
 function render(workspace, deliveryScope, trackingSourcePath) {
-  const scope = effectiveDeliveryScope(deliveryScope, workspace.repositories)
-  const mobile = shouldUseMobileWorkflow(workspace.repositories, scope)
+  const { mobile, devices } = workspaceWorkflow(workspace, deliveryScope)
   const hint =
     trackingSourcePath && mobile
       ? trackingSourceHint(inline(trackingSourcePath), workspace.repositories)
@@ -151,27 +163,21 @@ function render(workspace, deliveryScope, trackingSourcePath) {
     AGENTS_START_MARKER,
     `# 工作区 ${inline(workspace.name)}（\`${inline(workspace.id)}\`）`,
     '',
-    '- 本文件位于根目录。',
-    `- 默认分支：\`${inline(workspace.branchName)}\``,
-    '',
-    '## 仓库规则',
+    `## 仓库规则（默认分支 \`${inline(workspace.branchName)}\`）`,
     '',
     ...(repositories.length ? repositories : ['- 当前没有仓库。']),
     '- 分支起点和 PR 目标须为各仓基准分支。`mobile` 相关仓普通需求和修复禁直合 `main`。',
     '',
     ...(hint ? [`- ${hint}`, ''] : []),
-    // 未提供交付范围的旧工作区仍按设备绑定和仓库路径生成设备指引。
-    ...(scope === 'server' || (deliveryScope != null && scope === 'custom' && !mobile)
-      ? []
-      : deviceInstructions(workspace, deliveryScope === 'custom')),
+    ...deviceInstructions(workspace, devices),
     ...(resources.length ? ['## 资料链接', '', ...resources, ''] : []),
     '## 使用边界',
     '- 构建复用主仓和本机共享缓存。禁将 GRADLE_USER_HOME、PARAMIA_IOS_*_DIR 指向当前工作树，禁设 PARAMIA_IOS_SKIP_TMP_PRUNE=1。',
     '',
     '- 深层 AGENTS.md 优先，按需查 README、事实源。仅缺失、变更或写冲突时补读需求、环境、授权。',
-    '- 派工、首次写入前核对路径。源仓和其他 Work 只读，禁切分支、改代码。',
-    '- 缺仓先查 `orca work repo list <WORK> --full --json`，再领 `orca work repo add <WORK> --repository-id <ID> --json`。只改本 Work 的 `ready` 仓 `worktreePath`。',
-    '- 合并独立查询，依赖串行。长输出落盘，截断则缩小范围。限时等待，勿频繁轮询，保留强制验证。',
+    '- 派工、首次写入前核对路径。源仓和其他 Work 只读，禁切分支。',
+    '- 缺仓先 `orca work repo list <WORK> --full --json`，再 `orca work repo add <WORK> --repository-id <ID> --json`。仅改本 Work 的 ready 仓 worktreePath。',
+    '- 独立查询合并，依赖串行。长输出落盘，截断则缩小范围。限时低频轮询，保留必检。',
     '- 工作区不决定角色、文件范围、版本门禁或 Git 交付状态。',
     '',
     repositoryDeliveryPolicy(),
@@ -246,9 +252,27 @@ function customWorkflow(item, mobile) {
   ].map((stage) => `- ${stage}：${customStageAction(stage, mobile)}`)
 }
 
+// 完整设备规则占用较多篇幅，指南和阶段指令已展开的步骤只保留关键约束。
+function manualGuidance(identifier, devices) {
+  if (devices === 'full') {
+    return {
+      resources:
+        '- 按 manage-work-items「登记和查询资料」执行。飞书方案创建或更新即分端登记。功能测试先查 PRD 和方案，用实际构建在共用 PPE 逐项验证，记录版本、证据和失败项。',
+      collaboration:
+        '- 先读并遵守 manage-work-items「派工与阶段内返工」「自动驾驶与交付单」。同树不按平台并写。复核验收通过才放行。仅验收时只报告，获准返工每阶段最多 2 轮。关键取舍、范围或数据库变更、git merge、PR 合入前等用户决定。'
+    }
+  }
+  return {
+    resources: `- ${registerDesign}\n- 功能测试：${featureChecklist}`.replaceAll(
+      '<WORK-ID>',
+      identifier
+    ),
+    collaboration: stageCollaboration
+  }
+}
+
 function renderWorkItem(item, routes, workspace) {
-  const scope = effectiveDeliveryScope(item.deliveryScope, workspace.repositories)
-  const mobile = shouldUseMobileWorkflow(workspace.repositories, scope)
+  const { scope, mobile, devices } = workspaceWorkflow(workspace, item.deliveryScope)
   const custom = scope === 'custom'
   const server = scope === 'server'
   const checks = quickFixChecks({ ...item, deliveryScope: scope }, mobile)
@@ -278,6 +302,7 @@ function renderWorkItem(item, routes, workspace) {
       WORK_ITEM_END_MARKER
     ].join('\n')
   }
+  const guidance = manualGuidance(item.identifier, devices)
   return [
     WORK_ITEM_START_MARKER,
     `# ${inline(item.identifier)} ${inline(item.title)}`,
@@ -302,11 +327,7 @@ function renderWorkItem(item, routes, workspace) {
             ]
           : standardWorkflow),
     '- 用户指定仓库优先。',
-    ...(!custom && !quickFix && !item.autoPilotUntil
-      ? [`- ${registerDesign}`, `- 功能测试：${featureChecklist}`].map((line) =>
-          line.replace('<WORK-ID>', item.identifier)
-        )
-      : []),
+    ...(!custom && !quickFix && !item.autoPilotUntil ? [guidance.resources] : []),
     ...(!item.autoPilotUntil && checks ? [checks] : []),
     ...(server || custom ? [] : ['- Web（含 Paramia 官网、分享 H5）优先用 `mobile-web`。']),
     `- 提 PR 前预审（code_review）：${review}`,
@@ -314,7 +335,7 @@ function renderWorkItem(item, routes, workspace) {
     '',
     item.autoPilotUntil
       ? autoPilotInstruction(item, hasMediaPrep(workspace), mobile, workspace.repositories)
-      : stageCollaboration,
+      : guidance.collaboration,
     '',
     '## 当前需求',
     '',
