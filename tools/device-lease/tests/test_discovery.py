@@ -1,4 +1,7 @@
-from .support import DeviceTest
+if __package__:
+    from .support import DeviceTest
+else:
+    from support import DeviceTest
 
 
 class DiscoveryTest(DeviceTest):

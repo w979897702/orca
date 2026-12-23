@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -30,33 +31,56 @@ def query(command, warnings):
         return None
 
 
-def android_devices(config, warnings):
+def emulator_serial(serial):
+    return bool(re.fullmatch(r"emulator-[0-9]+", serial or ""))
+
+
+def android_transports(config, warnings):
     adb = sdk_tool("platform-tools/adb")
-    emulator = sdk_tool("emulator/emulator")
-    aliases = {serial: name for name, serial in config["physical"].items()}
-    physical = {}
-    running = {}
-    listing = query([adb, "devices", "-l"], warnings) or ""
+    listing = query([adb, "devices", "-l"], warnings)
+    if listing is None:
+        return None
+    transports = []
     for line in listing.splitlines():
         parts = line.split()
         if len(parts) < 2 or line.startswith(("List of devices", "*")):
             continue
         serial, state = parts[:2]
-        if not serial.startswith("emulator-"):
+        if serial.startswith("emulator-") and not emulator_serial(serial):
+            warnings.append(f"跳过格式错误的模拟器序列号 {serial}")
+            continue
+        if (not emulator_serial(serial) or serial in config["physical"].values()
+                or any(field.startswith("usb:") for field in parts[2:])):
             if ":" not in serial and "._adb-tls-" not in serial:
-                physical[serial] = state
+                transports.append(("usb", serial, state, None))
+            continue
+        name = None
+        if state == "device":
+            response = query([adb, "-s", serial, "emu", "avd", "name"], warnings)
+            if response is not None:
+                lines = [s.strip() for s in response.splitlines() if s.strip()]
+                if lines and lines[0] not in ("OK", "KO") and not lines[0].startswith(("KO:", "error:")):
+                    name = lines[0]
+                else:
+                    warnings.append(f"跳过 {serial}，未取得 AVD 名称")
+        transports.append(("emulator", serial, state, name))
+    return transports
+
+
+def android_devices(config, warnings):
+    emulator = sdk_tool("emulator/emulator")
+    aliases = {serial: name for name, serial in config["physical"].items()}
+    physical = {}
+    running = {}
+    for kind, serial, state, name in android_transports(config, warnings) or []:
+        if kind == "usb":
+            physical[serial] = state
             continue
         if state != "device":
             warnings.append(f"跳过 {serial}，状态为 {state}")
             continue
-        response = query([adb, "-s", serial, "emu", "avd", "name"], warnings)
-        if response is None:
+        if not name:
             continue
-        lines = [s.strip() for s in response.splitlines() if s.strip()]
-        if not lines or lines[0] in ("OK", "KO") or lines[0].startswith(("KO:", "error:")):
-            warnings.append(f"跳过 {serial}，未取得 AVD 名称")
-            continue
-        name = lines[0]
         if name in running:
             warnings.append(f"跳过 {serial}，AVD {name} 已对应 {running[name]}")
             continue

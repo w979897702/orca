@@ -4,9 +4,14 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+
+# 从仓库根目录用 unittest discover -s .../tests 时，只有 tests 在导入路径里。
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from device_lease.cli import main
 

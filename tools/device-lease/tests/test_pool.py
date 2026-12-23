@@ -2,7 +2,10 @@ import io
 import json
 from unittest.mock import patch
 
-from .support import CliTest
+if __package__:
+    from .support import CliTest
+else:
+    from support import CliTest
 
 
 class PoolTest(CliTest):

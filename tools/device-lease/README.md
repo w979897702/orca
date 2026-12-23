@@ -1,6 +1,6 @@
 # device-lease
 
-Orca、device-manager、botmux 和命令行在本机共用一个设备池。**同一平台的同一台设备只能有一份活跃租约。** 工具只查询设备并管理租约，调用方负责启动和关闭模拟器。
+Orca、device-manager、botmux 和命令行在本机共用一个设备池。**同一平台的同一台设备只能有一份活跃租约。** 调用方负责启动模拟器，空闲自动关机需单独启用。
 
 ## 安装和首次使用
 
@@ -88,9 +88,26 @@ device-lease status|list [--platform android|ios] [--work-id <w>] [--workspace-i
 
 按租约 ID 或 selector 续租和释放时，若传入 owner 则必须匹配。释放可用 `--force` 跳过这项检查。目标已不存在时释放成功，`released` 为空数组。`reclaim` 默认只清理过期或持有人进程已退出的租约。**不加筛选条件的 `reclaim --force` 会释放全部活跃租约。**
 
+## 模拟器空闲自动关机
+
+```sh
+device-lease idle sweep --dry-run --json
+device-lease idle status --json
+device-lease idle install --interval-seconds 120 --pool-idle-minutes 30 --manual-idle-minutes 60
+device-lease idle uninstall
+```
+
+先用 `--dry-run` 预览每台模拟器的分组、活跃原因和空闲秒数。预览不推进计时，也不清理租约。**去掉 `--dry-run` 会执行一次实际巡检**，可传入与 `install` 相同的两个空闲阈值。真机始终排除。
+
+首次发现运行中的模拟器时开始计时。测试池默认连续空闲 30 分钟后关机，池外和排除项（含两端的 `test-me`）默认 60 分钟。活跃租约、前台应用、调试或测试进程都会重置计时。Android 还会核对设备上的最后触控时间，同一次触控只重置一次计时。关机前再次核对，关键探测失败则跳过。离线 AVD 只向对应的 QEMU 进程发送 SIGTERM，等待保存快照。
+
+`install` 将入口脚本和 Python 模块复制到 `~/.local/share/device-lease/runtime/`，让后台任务无需读取桌面上的仓库。**源码更新后需重新执行 `device-lease idle install` 刷新副本。** 如果设置了 `DEVICE_LEASE_HOME`，请将状态目录放在后台任务可访问的位置。
+
+安装后，当前用户的 `local.device-lease.idle-shutdown` 立即巡检一次，之后默认每 120 秒巡检。`status` 显示计时记录、任务状态和上次退出码 `launchAgent.lastExitCode`。没有退出记录时该值为 `null`，非零时可查看状态目录下的 `idle-shutdown.log`。`uninstall` 卸载任务并删除 plist 和 `runtime/`，保留 `idle-state.json` 和日志。
+
 ## 存储与回收
 
-`leases.db` 使用 SQLite WAL，`busy_timeout=5000` 毫秒。每次访问租约表都在同一个 `BEGIN IMMEDIATE` 事务内先清理再读写，包括查询状态。时间为 UTC 毫秒。到达 `expires_at` 即过期，清理原因是 `expired`。对正数 PID 执行 `os.kill(pid, 0)`，仅 `ESRCH` 判为 `dead_pid`，`EPERM` 视为进程存活。
+`leases.db` 使用 SQLite WAL，`busy_timeout=5000` 毫秒。除只读预览外，每次访问租约表都在同一个 `BEGIN IMMEDIATE` 事务内先清理再读写，包括查询租约状态。时间为 UTC 毫秒。到达 `expires_at` 即过期，清理原因是 `expired`。对正数 PID 执行 `os.kill(pid, 0)`，仅 `ESRCH` 判为 `dead_pid`，`EPERM` 视为进程存活。
 
 `orca-work` 默认不绑定 PID，租期 10800 秒，Work 结单、归档或删除时由调用方释放。其他来源默认 1800 秒。领取和续租均可用 `--ttl` 覆盖，允许 30 到 86400 秒，含两端。
 

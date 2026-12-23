@@ -28,6 +28,13 @@ def nonempty(value):
     return value
 
 
+def positive(value):
+    number = int(value)
+    if not 1 <= number <= 2147483647:
+        raise argparse.ArgumentTypeError("需指定正的 32 位整数")
+    return number
+
+
 def platform(parser, required=False):
     parser.add_argument("--platform", choices=PLATFORMS, required=required)
 
@@ -89,6 +96,17 @@ def parser():
     platform(emulators, required=True)
     emulators.add_argument("--devices", default="")
     actions.add_parser("sync-from-orca").add_argument("--orca-config", type=nonempty)
+
+    idle = commands.add_parser("idle").add_subparsers(dest="action", required=True)
+    sweep = idle.add_parser("sweep")
+    sweep.add_argument("--dry-run", action="store_true")
+    idle.add_parser("status")
+    install = idle.add_parser("install")
+    install.add_argument("--interval-seconds", type=positive, default=120)
+    for command in (sweep, install):
+        command.add_argument("--pool-idle-minutes", type=positive, default=30)
+        command.add_argument("--manual-idle-minutes", type=positive, default=60)
+    idle.add_parser("uninstall")
     return root
 
 
@@ -118,7 +136,11 @@ def main(argv=None):
     try:
         args = parser().parse_args(argv)
         validate(args)
-        result = configure(args) if args.command == "pool" else execute(args)
+        if args.command == "idle":
+            from .idle import run
+            result = run(args)
+        else:
+            result = configure(args) if args.command == "pool" else execute(args)
         print(json.dumps(dict(ok=True, **result), ensure_ascii=False))
         return 0
     except LeaseError as exc:

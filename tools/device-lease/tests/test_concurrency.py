@@ -5,7 +5,10 @@ from pathlib import Path
 import subprocess
 from threading import Barrier
 
-from .support import CliTest
+if __package__:
+    from .support import CliTest
+else:
+    from support import CliTest
 
 
 class ConcurrencyTest(CliTest):

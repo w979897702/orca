@@ -15,10 +15,11 @@ POOL_KEYS = {
 }
 
 
-def home():
+def home(*, create=True):
     root = os.getenv("DEVICE_LEASE_HOME") or "~/.local/share/device-lease"
     path = Path(root).expanduser()
-    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if create:
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
     return path
 
 
@@ -82,11 +83,11 @@ def from_orca(override=None, *, initial=False):
     return pool, migrated
 
 
-def save(path, pool):
+def save(path, data):
     tmp = tempfile.NamedTemporaryFile(mode="w", dir=path.parent, encoding="utf-8", delete=False)
     try:
         with tmp:
-            json.dump(pool, tmp, ensure_ascii=False, indent=2)
+            json.dump(data, tmp, ensure_ascii=False, indent=2)
             tmp.write("\n")
             tmp.flush()
             os.fsync(tmp.fileno())

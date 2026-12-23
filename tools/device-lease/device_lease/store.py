@@ -8,6 +8,7 @@ import time
 import uuid
 
 from .models import LeaseError
+from .idle_state import released
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS leases (
@@ -69,7 +70,19 @@ def expires(now, source, ttl):
 
 
 @contextmanager
-def transaction(root):
+def transaction(root, *, preview=False):
+    if preview:
+        path = root / "leases.db"
+        if not path.exists():
+            yield Store(None, time.time_ns() // 1_000_000)
+            return
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA busy_timeout=5000")
+            store = Store(db, time.time_ns() // 1_000_000)
+            store.prune(preview=True)
+            yield store
+        return
     with closing(sqlite3.connect(root / "leases.db", isolation_level=None)) as db:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA busy_timeout=5000")
@@ -85,6 +98,9 @@ def transaction(root):
                 # 业务拒绝也要保留本次过期清理，所有业务检查均在写入前完成。
                 db.commit()
                 raise
+            finally:
+                if store.removed:
+                    released(root, store.removed, store.now)
 
 
 class Store:
@@ -93,8 +109,9 @@ class Store:
         self.now = now
         self.active = []
         self.pruned = []
+        self.removed = set()
 
-    def prune(self):
+    def prune(self, *, preview=False):
         for row in self.db.execute("SELECT * FROM leases ORDER BY rowid").fetchall():
             lease = {JSON_NAMES.get(k, k): row[k] for k in row.keys()}
             if lease["expiresAt"] <= self.now:
@@ -104,11 +121,14 @@ class Store:
             else:
                 self.active.append(lease)
                 continue
-            self.remove(lease)
+            if not preview:
+                self.remove(lease)
             self.pruned.append(dict(lease, reason=reason))
 
     def remove(self, lease):
         self.db.execute("DELETE FROM leases WHERE lease_id=?", (lease["leaseId"],))
+        if lease["kind"] in ("simulator", "emulator"):
+            self.removed.add(f"{lease['platform']}:{lease['selector']}")
 
     def create(self, device, args):
         lease = {

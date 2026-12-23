@@ -3,7 +3,10 @@ import os
 import uuid
 from unittest.mock import patch
 
-from .support import DeviceTest
+if __package__:
+    from .support import DeviceTest
+else:
+    from support import DeviceTest
 
 
 class LeaseTest(DeviceTest):
