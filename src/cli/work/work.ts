@@ -1,3 +1,4 @@
+import { cleanup } from './work-cleanup-command'
 import { RuntimeClientError } from '../runtime/connection/types'
 import type { RepositoryBase } from '../../shared/work-items/repository-base'
 import { simulator } from './work-simulator-command'
@@ -275,6 +276,8 @@ async function repoAdd(ctx: HandlerContext) {
 
 export const WORK_HANDLERS = withWorkUsage({
   'work list': list,
+  'work cleanup preview': (ctx) => cleanup(ctx, false),
+  'work cleanup prune-cache': (ctx) => cleanup(ctx, true),
   'work get': (ctx) => read(ctx, 'get'),
   'work context': (ctx) => read(ctx, 'context'),
   'work resource add': (ctx) => resources(ctx, 'add'),

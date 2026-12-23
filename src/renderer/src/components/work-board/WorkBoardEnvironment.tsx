@@ -1,4 +1,4 @@
-import { ScopeRepositoryHint } from './WorkDeliveryScope'
+import { SameSourceWarning, ScopeRepositoryHint } from './WorkDeliveryScope'
 import { collapseHomePath } from '../../../../shared/skills/bundled/bundled-skill-locations'
 import { Cleanup } from './WorkBoardCleanup'
 import { Badge } from '@/components/ui/badge'
@@ -299,6 +299,9 @@ export function WorkEnvironment({
             </dl>
           )
         })}
+      {space && space.workspaceAvailable !== false && (
+        <Cleanup cacheOnly workItemId={item.id} refresh={refresh} />
+      )}
       {space && item.status === 'done' && <Cleanup workItemId={item.id} refresh={refresh} />}
       {open && (
         <BoardDialog
@@ -331,6 +334,13 @@ export function WorkEnvironment({
                     </label>
                   ))}
                 </div>
+                <SameSourceWarning
+                  repos={data.repos}
+                  selected={selected}
+                  existing={space.repositories
+                    .filter((r) => r.status !== 'cleaned')
+                    .map((r) => r.repositoryId)}
+                />
                 <RepositoryBaseFields bases={bases} />
                 {options.length === 0 && (
                   <p>{t('workBoard.native.noRepos', 'No matching repositories')}</p>

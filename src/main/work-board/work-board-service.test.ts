@@ -105,7 +105,7 @@ it('Web 和后端只生成设备指针，移动仓库或设备绑定保留领还
     expect(web).toContain('涉及移动端设备时，按 manage-work-items Skill 领取和归还模拟器。')
     expect(web).not.toMatch(/UDID|黑鲨|代码改动或验收任务在 push|同时修改双端|simulator reclaim/)
     // 同等单仓标准 Work 在裁剪前约 4250 字符。
-    expect([...web].length).toBeLessThan(3000)
+    expect([...web].length).toBeLessThan(2950)
   }
   for (const mobile of [
     await rules('mobile-android-ui'),
@@ -118,6 +118,24 @@ it('Web 和后端只生成设备指针，移动仓库或设备绑定保留领还
     expect(mobile).not.toContain('--owner-stopped')
   }
   expect(await rules('mobile-web')).not.toContain('iOS UDID')
+})
+
+it('已归档空壳删除后仍能读取已完成的详情与旧主控对话，不启动新会话', async () => {
+  const { board, item, launch, launches } = await coordinatorBoard()
+  try {
+    const original = await board.openCoordinator(item.id, undefined, launch)
+    const { item: current, workspace } = board.environments.getContext(item.id)
+    board.workItems.updateItem(item.id, { ifVersion: current.version, status: 'done' })
+    await board.workspaces.archiveWorkspace(workspace.id)
+    await rm(workspace.workspacePath, { recursive: true })
+    expect((await board.get(item.id)).item.status).toBe('done')
+    expect((await board.openCoordinator(item.id, undefined, launch, true)).key).toEqual(
+      original.key
+    )
+    expect(launches()).toBe(1)
+  } finally {
+    board.store.close()
+  }
 })
 
 it('任务中心 config.json 的角色覆盖同时用于派工表和新建主控，未覆盖的角色沿用默认值', async () => {

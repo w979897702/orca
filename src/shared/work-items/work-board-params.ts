@@ -178,6 +178,7 @@ export const WorkPermanentDelete = lazyZodSchema(() => WorkId.extend({ confirmNa
 export const WorkCleanupPreview = lazyZodSchema(() =>
   z.object({
     workItemId: id.optional(),
+    mode: z.enum(['full', 'cache', 'overview', 'usage']).optional(),
     includeIosCaches: z.boolean().optional(),
     includeResiduals: z.boolean().optional(),
     includeOrcaProjects: z.boolean().optional(),
@@ -185,7 +186,11 @@ export const WorkCleanupPreview = lazyZodSchema(() =>
   })
 )
 export const WorkCleanupExecute = lazyZodSchema(() =>
-  z.object({ previewId: id, forceWorkspaceIds: z.array(id) })
+  z.object({
+    previewId: id,
+    mode: z.enum(['full', 'cache', 'shells']).optional(),
+    forceWorkspaceIds: z.array(id)
+  })
 )
 export const WorkSimulatorStatus = lazyZodSchema(() =>
   z.object({ id: id.optional(), platform: z.enum(['android', 'ios']).optional() })

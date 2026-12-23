@@ -1,3 +1,4 @@
+import type { Preview, Job } from '../../../../shared/work-items/work-cleanup'
 import type { RepositoryBase } from '../../../../shared/work-items/repository-base'
 import type { DeliveryScope } from '../../../../shared/work-items/delivery-scope'
 import type { FeatureUsageStore } from '../../../../shared/work-items/feature-usage'
@@ -121,37 +122,7 @@ export type Todo = {
   completedAt: string | null
 }
 export type Choice = { key: string; title: string; agent: string }
-export type Preview = {
-  rootContents?: boolean
-  previewId: string
-  orcaWarning?: string
-  entries: {
-    workspaceId: string | null
-    dirtyRepositories?: string[]
-    iosCaches?: { bytes: number | null; path: string; reason?: string }[]
-    residuals?: { worktreePath: string }[]
-    rootEntries?: string[]
-    orcaProject?: { displayName: string; id: string }
-    workItemId: string
-    identifier: string
-    title: string
-    workspacePath: string | null
-    status: string
-    reason: string
-  }[]
-}
-export type Job = {
-  id: string
-  status: string
-  completedCount: number
-  totalCount: number
-  error: string | null
-  result: {
-    cleanedCount: number
-    failedCount: number
-    results: { identifier: string; status: 'cleaned' | 'skipped' | 'failed'; message: string }[]
-  } | null
-}
+export type { Preview, Job }
 export type ImportableWorkspace = {
   worktreeId: string
   path: string
@@ -240,7 +211,8 @@ export function boardRpc<M extends Method>(
   return callRuntimeRpc<M extends keyof BoardResults ? BoardResults[M] : unknown>(
     { kind: 'local' },
     `workBoard.${method}`,
-    args[0]
+    args[0],
+    method === 'cleanup.preview' ? { timeoutMs: 120000 } : undefined
   )
 }
 

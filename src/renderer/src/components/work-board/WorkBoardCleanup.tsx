@@ -1,26 +1,52 @@
+import { formatBytes } from '../../../../shared/text/format-bytes'
 import { trackBoardUsage, boardRpc, type Preview, type Job } from './work-board-rpc'
 // @protected-copy scope=file
-import { useState, useEffect } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { toast } from 'sonner'
 import { installWindowVisibilityTimeoutPoller } from '@/lib/window-activity/window-visibility-timeout-poller'
 import { useTranslate } from '@/i18n/use-translate'
-import { Action, BoardDialog } from './work-board-actions'
+import { Action, BoardDialog, openCompletedCleanup } from './work-board-actions'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Checkbox } from '@/components/ui/checkbox'
+import { CleanupEntries } from './WorkBoardCleanupEntries'
 import { RotateCw } from 'lucide-react'
 type Refresh = { refresh: () => Promise<void> }
+export function CompletedCleanup({ refresh }: Refresh) {
+  const [request, setRequest] = useState<{ id: string; at: number }>()
+  useEffect(() => {
+    const handler = (event: Event) => {
+      if (event instanceof CustomEvent && typeof event.detail === 'string') {
+        setRequest({ id: event.detail, at: Date.now() })
+      }
+    }
+    window.addEventListener(openCompletedCleanup, handler)
+    return () => window.removeEventListener(openCompletedCleanup, handler)
+  }, [])
+  return request ? (
+    <Cleanup key={request.at} refresh={refresh} workItemId={request.id} autoOpen />
+  ) : null
+}
+
 export function Cleanup({
   refresh,
   workItemId,
-  compact
-}: Refresh & { compact?: boolean; workItemId?: string }) {
+  compact,
+  cacheOnly = false,
+  autoOpen = false
+}: Refresh & { cacheOnly?: boolean; autoOpen?: boolean; compact?: boolean; workItemId?: string }) {
   const t = useTranslate()
 
   const [preview, setPreview] = useState<Preview>(),
     [job, setJob] = useState<Job>(),
     [error, setError] = useState('')
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(autoOpen)
+  const [cache, setCache] = useState(cacheOnly)
+  const [released, setReleased] = useState<string>()
+  const cacheLabel = t('workBoard.native.pruneBuild', 'Clean build outputs only')
+  const cacheHelp = t(
+    'workBoard.native.pruneKeep',
+    'Keep code and worktrees. Only rebuildable outputs will be removed.'
+  )
+  const fullLabel = t('workBoard.native.fullEnvironment', 'Remove environments')
   const [forced, setForced] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const jobId = job?.id
@@ -57,6 +83,15 @@ export function Cleanup({
         toast.error(t('workBoard.native.cleanupFailed', 'Environment cleanup failed'), {
           description: current.error || (failed && `${failed.identifier} · ${failed.message}`)
         })
+      } else if (cache && current.result) {
+        const bytes = current.result.results.reduce((n, r) => n + (r.releasedBytes ?? 0), 0)
+        const skipped = current.result.results.flatMap((r) => r.skipped ?? [])
+        const result = t('workBoard.native.pruneResult', 'Freed {{size}} · {{count}} skipped', {
+          size: formatBytes(bytes),
+          count: skipped.length
+        })
+        setReleased(result)
+        toast.success(result, { description: skipped[0]?.reason })
       } else {
         toast.success(
           t('workBoard.native.cleanupCompleted', 'Cleanup complete · cleaned {{count}}', {
@@ -71,22 +106,59 @@ export function Cleanup({
       canceled = true
       stopPolling()
     }
-  }, [jobId, refresh, t])
-  async function inspect() {
+  }, [jobId, refresh, t, cache])
+  const inspect = useCallback(
+    async (next: boolean) => {
+      setCache(next)
+      setBusy(true)
+      setError('')
+      setForced([])
+      setPreview(undefined)
+      try {
+        const mode = next ? 'cache' : 'full'
+        const checked = await boardRpc('cleanup.preview', {
+          workItemId,
+          mode,
+          includeIosCaches: true,
+          includeResiduals: !next,
+          includeOrcaProjects: !next,
+          rootContents: !next
+        })
+        if (!checked.previewId || checked.mode !== mode) {
+          setError(
+            t('workBoard.native.cleanupUnsupported', 'Update Orca to use this cleanup mode.')
+          )
+        } else {
+          setPreview(checked)
+        }
+      } catch (e) {
+        setError(String(e))
+      }
+      setBusy(false)
+    },
+    [workItemId, t]
+  )
+  useEffect(() => {
+    if (autoOpen) {
+      void inspect(false)
+    }
+  }, [autoOpen, inspect])
+  async function execute(mode: 'full' | 'cache' | 'shells') {
+    if (!preview?.previewId) {
+      return
+    }
     setBusy(true)
     setError('')
-    setForced([])
-    setPreview(undefined)
     try {
-      setPreview(
-        await boardRpc('cleanup.preview', {
-          workItemId,
-          includeIosCaches: true,
-          includeResiduals: true,
-          includeOrcaProjects: true,
-          rootContents: true
-        })
-      )
+      const r = await boardRpc('cleanup.execute', {
+        previewId: preview.previewId,
+        mode,
+        forceWorkspaceIds: mode === 'full' ? forced : []
+      })
+      setJob(r.job)
+      setPreview(undefined)
+      setOpen(false)
+      toast(t('workBoard.native.cleanupAccepted', 'Cleanup request accepted'))
     } catch (e) {
       setError(String(e))
     }
@@ -118,30 +190,47 @@ export function Cleanup({
   const waiting = busy || job?.status === 'running'
   return (
     <>
-      <Action
-        size={compact ? 'xs' : undefined}
-        variant={compact ? 'ghost' : undefined}
-        run={async () => {
-          trackBoardUsage('openCleanup')
-          setOpen(true)
-          if (!job) {
-            await inspect()
-          }
-        }}
-      >
-        {workItemId
-          ? t('workBoard.native.workspaceCleanupPreview', 'Workspace cleanup preview')
-          : t('workBoard.native.cleanEnvironment', 'Clean environments')}
-      </Action>
+      {!autoOpen && (
+        <Action
+          size={compact ? 'xs' : undefined}
+          variant={compact ? 'ghost' : undefined}
+          run={async () => {
+            trackBoardUsage('openCleanup')
+            setOpen(true)
+            if (!job) {
+              await inspect(cacheOnly)
+            }
+          }}
+        >
+          {cacheOnly
+            ? cacheLabel
+            : workItemId
+              ? t('workBoard.native.workspaceCleanupPreview', 'Workspace cleanup preview')
+              : t('workBoard.native.cleanEnvironment', 'Clean environments')}
+        </Action>
+      )}
+      {released !== undefined && cacheOnly && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {released}
+        </p>
+      )}
       {open && (
         <BoardDialog
           security
           width="cleanup"
-          title={t('workBoard.native.workspaceCleanupPreview', 'Workspace cleanup preview')}
-          description={t(
-            'workBoard.native.cleanupHelp',
-            'Review the workspace paths and files before cleaning.'
-          )}
+          title={
+            cache
+              ? t('workBoard.native.cachePreview', 'Preview build outputs')
+              : t('workBoard.native.workspaceCleanupPreview', 'Workspace cleanup preview')
+          }
+          description={
+            cache
+              ? cacheHelp
+              : t(
+                  'workBoard.native.cleanupHelp',
+                  'Review the workspace paths and files before cleaning.'
+                )
+          }
           close={() => {
             if (!busy) {
               setOpen(false)
@@ -149,12 +238,12 @@ export function Cleanup({
           }}
           footer={
             <>
-              <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>
+              <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
                 {job
                   ? t('workBoard.native.closeDialog', 'Close')
                   : t('workBoard.native.cancelDialog', 'Cancel')}
               </Button>
-              <Action disabled={waiting} run={inspect}>
+              <Action disabled={waiting} run={() => inspect(cache)}>
                 <RotateCw />
                 {t('workBoard.native.inspectAgain', 'Refresh preview')}
               </Action>
@@ -162,33 +251,51 @@ export function Cleanup({
                 <Action
                   variant="destructive"
                   disabled={waiting || !selected.length}
-                  run={async () => {
-                    setBusy(true)
-                    setError('')
-                    try {
-                      const r = await boardRpc('cleanup.execute', {
-                        previewId: preview.previewId,
-                        forceWorkspaceIds: forced
-                      })
-                      setJob(r.job)
-                      setPreview(undefined)
-                      setOpen(false)
-                      toast(t('workBoard.native.cleanupAccepted', 'Cleanup request accepted'))
-                    } catch (e) {
-                      setError(String(e))
-                    }
-                    setBusy(false)
-                  }}
+                  run={() => execute(cache ? 'cache' : 'full')}
                 >
-                  {t('workBoard.native.confirmClean', 'Clean {{count}} ({{force}} forced)', {
-                    count: selected.length,
-                    force: forced.length
-                  })}
+                  {cache
+                    ? t('workBoard.native.pruneConfirm', 'Remove build outputs · {{size}}', {
+                        size: formatBytes(selected.reduce((n, e) => n + e.cacheBytes, 0))
+                      })
+                    : t('workBoard.native.confirmClean', 'Clean {{count}} ({{force}} forced)', {
+                        count: selected.length,
+                        force: forced.length
+                      })}
                 </Action>
               )}
             </>
           }
         >
+          {!cacheOnly && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant={!cache ? 'secondary' : 'outline'}
+                aria-pressed={!cache}
+                disabled={waiting}
+                onClick={() => void inspect(false)}
+              >
+                {fullLabel}
+              </Button>
+              <Button
+                size="sm"
+                variant={cache ? 'secondary' : 'outline'}
+                aria-pressed={cache}
+                disabled={waiting}
+                onClick={() => void inspect(true)}
+              >
+                {cacheLabel}
+              </Button>
+            </div>
+          )}
+          {!cache && (
+            <p className="text-xs text-muted-foreground">
+              {t(
+                'workBoard.native.fullHelp',
+                'Removes worktrees and folders containing only a managed AGENTS.md.'
+              )}
+            </p>
+          )}
           {error && (
             <div role="alert" className={alertClass}>
               {error}
@@ -200,15 +307,32 @@ export function Cleanup({
           {preview && (
             <>
               <div className="flex flex-wrap gap-x-3 gap-y-1 rounded-lg bg-muted px-3 py-2 text-xs">
-                {Object.entries(labels).map(([status, label]) => (
-                  <span key={status}>
-                    {label} <b>{eligible.filter((e) => e.status === status).length}</b>
-                  </span>
-                ))}
+                {Object.entries(labels)
+                  .filter(([status]) => !cache || status === 'ready')
+                  .map(([status, label]) => (
+                    <span key={status}>
+                      {label} <b>{eligible.filter((e) => e.status === status).length}</b>
+                    </span>
+                  ))}
                 <span>
                   {t('workBoard.native.otherSkipped', 'Other skipped')} <b>{skipped.length}</b>
                 </span>
               </div>
+              {!cache && preview.shells.length > 0 && (
+                <section className="flex flex-wrap items-center gap-2 rounded-xl border p-3">
+                  <p className="mr-auto text-xs text-muted-foreground">
+                    {t(
+                      'workBoard.native.shellHelp',
+                      'Only managed AGENTS.md files remain. Work history and chats are preserved.'
+                    )}
+                  </p>
+                  <Action disabled={waiting} run={() => execute('shells')}>
+                    {t('workBoard.native.shellCleanup', 'Remove {{count}} leftover folders', {
+                      count: preview.shells.length
+                    })}
+                  </Action>
+                </section>
+              )}
               {preview.orcaWarning && (
                 <div role="alert" className={alertClass}>
                   {preview.orcaWarning}
@@ -224,7 +348,7 @@ export function Cleanup({
                 <div className={alertClass}>
                   {t(
                     'workBoard.native.rootWarning',
-                    'Permanently delete {{count}} extra root entries, including hidden files. Only AGENTS.md is retained.',
+                    'Permanently delete {{count}} extra root entries, including hidden files.',
                     { count: roots }
                   )}
                 </div>
@@ -240,106 +364,7 @@ export function Cleanup({
               {!preview.entries.length && (
                 <p>{t('workBoard.native.noWorkspacesToClean', 'No workspaces to clean')}</p>
               )}
-              {eligible.map((e) => (
-                <article
-                  key={e.workItemId}
-                  className="space-y-1.5 rounded-xl border bg-card p-3 text-sm"
-                >
-                  <header className="flex flex-wrap items-center gap-2">
-                    <strong className="mr-auto">
-                      {e.identifier} · {e.title}
-                    </strong>
-                    <Badge variant="secondary">{labels[e.status]}</Badge>
-                    {e.workspacePath && (
-                      <Action
-                        run={async () => {
-                          const r = await window.api.shell.openInExternalEditor({
-                            path: e.workspacePath!,
-                            ownerHostId: 'local',
-                            builtInEditorId: 'zed'
-                          })
-                          if (!r.ok) {
-                            throw new Error(r.reason)
-                          }
-                        }}
-                      >
-                        {t('workBoard.native.openInZed', 'Open in Zed')}
-                      </Action>
-                    )}
-                  </header>
-                  <code className="break-all text-xs text-muted-foreground">{e.workspacePath}</code>
-                  <p>{e.reason}</p>
-                  {!!e.dirtyRepositories?.length && (
-                    <p>
-                      {labels.dirty} · {e.dirtyRepositories.join(' · ')}
-                    </p>
-                  )}
-                  {e.iosCaches?.map((c) => (
-                    <p key={c.path} className="break-all text-xs">
-                      {t('workBoard.native.iosCache', 'iOS build cache')} ·{' '}
-                      {c.bytes !== null &&
-                        t('workBoard.native.cacheSize', '{{size}} GB', {
-                          size: (c.bytes / 1e9).toFixed(2)
-                        })}{' '}
-                      ·{c.path} {c.reason}
-                    </p>
-                  ))}
-                  {e.residuals?.map((r) => (
-                    <p key={r.worktreePath} className="break-all text-xs">
-                      {r.worktreePath}
-                    </p>
-                  ))}
-                  {!!e.rootEntries?.length && (
-                    <p className="break-all text-xs">
-                      {t('workBoard.native.rootExtras', 'Extra root entries')} ·{' '}
-                      {e.rootEntries.join(' · ')}
-                    </p>
-                  )}
-                  {e.orcaProject && (
-                    <p className="text-xs">
-                      {t('workBoard.native.localProject', 'Local Orca project')} ·{' '}
-                      {e.orcaProject.displayName || e.orcaProject.id}
-                    </p>
-                  )}
-                  {e.status !== 'ready' && e.workspaceId && (
-                    <label className="flex items-center gap-2 border-t pt-2 text-destructive">
-                      <Checkbox
-                        disabled={busy}
-                        checked={forced.includes(e.workspaceId)}
-                        onCheckedChange={(v) =>
-                          setForced((prev) =>
-                            v === true
-                              ? [...prev, e.workspaceId!]
-                              : prev.filter((id) => id !== e.workspaceId)
-                          )
-                        }
-                      />
-                      {e.status === 'dirty'
-                        ? t('workBoard.native.forceDirty', 'Permanently delete uncommitted changes')
-                        : t(
-                            'workBoard.native.forceResidual',
-                            'Permanently delete the listed directories and their contents'
-                          )}
-                    </label>
-                  )}
-                </article>
-              ))}
-              {!!skipped.length && (
-                <details className="rounded-xl border bg-card px-3 text-sm">
-                  <summary className="cursor-pointer py-3 font-medium">
-                    {t(
-                      'workBoard.native.skippedEntries',
-                      'Skipped ({{count}}, including missing or cleaned workspaces)',
-                      { count: skipped.length }
-                    )}
-                  </summary>
-                  {skipped.map((e) => (
-                    <p key={e.workItemId} className="border-t py-1.5 text-xs">
-                      {e.identifier} · {e.title} · {e.reason}
-                    </p>
-                  ))}
-                </details>
-              )}
+              <CleanupEntries {...{ eligible, skipped, cache, labels, forced, setForced, busy }} />
             </>
           )}
           {job && (

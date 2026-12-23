@@ -1,3 +1,4 @@
+import { assertIdle } from './work-reclaim.mjs'
 import { createBoardReader } from './board-read-model.mjs'
 import { boardMaintenance } from './board-maintenance.mjs'
 import { boardSpaces } from './board-workspaces.mjs'
@@ -27,7 +28,12 @@ import { PrStatusService } from './pr-status-service.mjs'
 import { ReleaseScheduleService } from './release-schedule-service.mjs'
 import { ReleaseCalendarService } from './release-calendar-service.mjs'
 import { WorkItemService } from './work-item-service.mjs'
-import { workspaceRecovery } from './work-board-recovery.mjs'
+import {
+  cleanedConversation,
+  sessionKey,
+  linkedSession,
+  workspaceRecovery
+} from './work-board-recovery.mjs'
 import { WorkItemWorkspaceService } from './work-item-workspace-service.mjs'
 import { WorkspaceService } from './workspace-service.mjs'
 import { WorkspaceGitStatus } from './workspace-git-status.mjs'
@@ -36,9 +42,6 @@ import { projectWorkItems } from './work-item-display.mjs'
 import { releaseDeviceLeases } from './device-lease-client.mjs'
 import { workSimulator } from './work-simulator.mjs'
 
-function sessionKey(session) {
-  return `orca:${session.kind}:${session.sessionId}`
-}
 async function localRows(host, { includeSidebarHidden = false } = {}) {
   const { worktrees } = await host.getWorktreePs(10000, true, false, undefined, {
     includeSidebarHidden
@@ -49,10 +52,6 @@ async function localRows(host, { includeSidebarHidden = false } = {}) {
 function coordinatorRow(matching) {
   // Work 创建的文件夹项目以根工作区为入口，同路径还可能列出独立工作区实例。
   return matching.find((row) => row.isMainWorktree) ?? matching[0]
-}
-
-function linkedSession(item, key) {
-  return item.orcaSessions?.find((session) => sessionKey(session) === key)
 }
 
 export async function openWorkBoard(
@@ -72,6 +71,7 @@ export async function openWorkBoard(
   const environments = new WorkItemWorkspaceService({ workItems, workspaces })
   const git = new WorkspaceGitStatus(workspaces)
   const cleanup = new WorkItemCleanupService({
+    assertIdle: (item, workspace) => assertIdle(host, item, workspace),
     workItems,
     workspaces,
     projects: {
@@ -350,6 +350,7 @@ export async function openWorkBoard(
     restoreWorkspace,
     mutate,
     maintenance: boardMaintenance({
+      cleanup,
       items,
       git,
       display,
@@ -454,6 +455,11 @@ export async function openWorkBoard(
     },
     openCoordinator(id, selected, launch, reviewCompletedWork = false) {
       return withItem(id, async (id) => {
+        const history =
+          reviewCompletedWork && cleanedConversation(environments.getContext(id), selected)
+        if (history) {
+          return history
+        }
         const ctx = await context(id, reviewCompletedWork, true)
         const workspace = ctx.workspace
         const rows = await localRows(host, { includeSidebarHidden: true })

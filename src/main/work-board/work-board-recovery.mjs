@@ -145,3 +145,24 @@ export function workspaceRecovery({ host, items, workspaces, workItems, environm
   }
   return { registerWorkspace, resolveLinked, restore, restoreWorkspace, mutate }
 }
+
+export function sessionKey(session) {
+  return `orca:${session.kind}:${session.sessionId}`
+}
+export function linkedSession(item, key) {
+  return item.orcaSessions?.find((session) => sessionKey(session) === key)
+}
+
+export function cleanedConversation({ item, workspace }, selected) {
+  if (
+    item.status === 'done' &&
+    workspace &&
+    !workspace.workspaceAvailable &&
+    workspace.repositories.every((r) => r.status === 'cleaned')
+  ) {
+    const session = linkedSession(item, selected || item.orcaCoordinator)
+    if (session?.kind === 'chat') {
+      return { key: sessionKey(session), session }
+    }
+  }
+}

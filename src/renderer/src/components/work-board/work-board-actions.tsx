@@ -1,3 +1,4 @@
+import { formatBytes } from '../../../../shared/text/format-bytes'
 import type { ConfirmationDialogContextValue } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import { workFinishBlockers } from '../../../../shared/work-items/work-finish-blockers'
@@ -222,6 +223,7 @@ export async function withBoardActionCleanup(
   }
 }
 
+export const openCompletedCleanup = 'work-board-clean-completed'
 export async function updateBoardItem(
   item: Item,
   patch: WorkPatch,
@@ -267,11 +269,34 @@ export async function updateBoardItem(
     toast.warning(updated.contextSyncWarning)
   }
   if (patch.status === 'done' && item.status !== 'done') {
+    const preview =
+      item.workspaceBinding === 'exclusive' && !item.directDirectory
+        ? await boardRpc('cleanup.preview', { workItemId: item.id, mode: 'usage' }).catch(
+            () => null
+          )
+        : null
+    const entry = preview?.entries[0]
+    const retained = entry?.retained
     toast.success(
       t('workBoard.delivery.completed', '{{identifier}} marked as done', {
         identifier: item.identifier
       }),
       {
+        ...(retained && {
+          duration: 10000,
+          description:
+            entry.totalBytes === null
+              ? t('workBoard.native.localKept', 'Local environment retained')
+              : t('workBoard.native.stillOnDisk', 'Local environment still uses about {{size}}', {
+                  size: formatBytes(entry.totalBytes)
+                }),
+          cancel: {
+            label: t('workBoard.native.cleanEnvironment', 'Clean environments'),
+            onClick: () => {
+              window.dispatchEvent(new CustomEvent(openCompletedCleanup, { detail: item.id }))
+            }
+          }
+        }),
         action: {
           label: t('workBoard.native.undo', 'Undo'),
           onClick: async () => {

@@ -159,6 +159,20 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['id']
   },
   {
+    path: ['work', 'cleanup', 'preview'],
+    summary: '预览工作区占用、可清构建产物和历史空壳目录',
+    usage: 'orca work cleanup preview [--work <id>] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'work']
+  },
+  {
+    path: ['work', 'cleanup', 'prune-cache'],
+    destructive: true,
+    summary: '仅清理指定 Work 的构建产物，默认只预览',
+    usage: 'orca work cleanup prune-cache --work <id> [--yes] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'work', 'yes'],
+    booleanFlags: ['yes']
+  },
+  {
     path: ['work', 'repo', 'list'],
     summary: '查看专属 Workspace 仓库，--full 同时列出全局目录',
     usage: 'orca work repo list <id-or-identifier> [--full] [--json]',

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -7,7 +7,7 @@ import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/ag
 import type { RuntimeWorktreePsSummary } from '../../shared/worktree/catalog/runtime-worktree-contracts'
 import { openWorkBoard } from './work-board-service.mjs'
 export async function tempRoot(prefix = 'orca-board-') {
-  const root = await mkdtemp(path.join(os.tmpdir(), prefix))
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), prefix)))
   vi.stubEnv('DEVICE_LEASE_HOME', path.join(root, 'device-lease'))
   onTestFinished(() => {
     vi.unstubAllEnvs()

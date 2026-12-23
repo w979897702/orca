@@ -1,3 +1,4 @@
+import { CompletedCleanup } from './WorkBoardCleanup'
 import { markAllWorkRead } from './work-board-unread'
 import { useReleaseNavigation, useReleaseVisibility } from './use-release-navigation'
 import { useWorkBoardWorkspace, useBoardNavigation } from './use-work-board-workspace'
@@ -40,6 +41,7 @@ import type { WorkDescriptionDraft } from './WorkDescriptionView'
 import { WorkBoardWorkbench } from './WorkBoardWorkbench'
 
 export type { BoardData } from './use-work-board-data'
+type NewWork = Pick<Item, 'status'> & { group: string | null; directory?: string }
 export default function WorkBoardPage(props: {
   consoleOpen: boolean
   setConsoleOpen: (open: boolean) => void
@@ -49,11 +51,7 @@ export default function WorkBoardPage(props: {
   const { active, onReady } = props
   const t = useTranslate()
   const [view, setView] = useState('cockpit')
-  const [create, setCreate] = useState<{
-    status: Item['status']
-    group: string | null
-    directory?: string
-  }>()
+  const [create, setCreate] = useState<NewWork>()
   const [header, setHeader] = useState<HTMLDivElement | null>(null)
   const [directory, setDirectory] = useState<'repositories' | 'workspaces'>()
   const [briefOpen, setBriefOpen] = useState<boolean | 'docs'>(false)
@@ -389,6 +387,7 @@ export default function WorkBoardPage(props: {
           session={cockpit && session?.kind === 'chat' ? session : undefined}
         />
       )}
+      <CompletedCleanup refresh={refresh} />
       {devices.dialog}
     </section>
   )

@@ -64,6 +64,43 @@ export function useScopeRepositories(
   }
 }
 
+export function SameSourceWarning({
+  repos,
+  selected,
+  existing
+}: {
+  repos: Repository[]
+  selected: string[]
+  existing?: string[]
+}) {
+  const t = useTranslate()
+  const chosen = repos.filter((r) => selected.includes(r.id) || existing?.includes(r.id))
+  const duplicate = chosen.filter((a) =>
+    chosen.some(
+      (b) =>
+        a.id !== b.id &&
+        (selected.includes(a.id) || selected.includes(b.id)) &&
+        ((a.sourcePath && a.sourcePath === b.sourcePath) ||
+          (a.remoteUrl && a.remoteUrl === b.remoteUrl))
+    )
+  )
+  if (!duplicate.length) {
+    return null
+  }
+  return (
+    <p
+      role="status"
+      className="rounded-md bg-status-warning-background px-2 py-1 text-xs text-status-warning-foreground"
+    >
+      {t(
+        'workBoard.native.sameSource',
+        '{{names}} share a source repository. Each checkout stores separate build outputs. Keep one unless you need both.',
+        { names: duplicate.map((r) => r.name).join(' / ') }
+      )}
+    </p>
+  )
+}
+
 export function ScopeRepositories({
   repos,
   selected,
@@ -94,6 +131,7 @@ export function ScopeRepositories({
           </span>
         )}
       </div>
+      <SameSourceWarning repos={repos} selected={selected} />
       <RepositoryBaseFields bases={bases} />
     </fieldset>
   )

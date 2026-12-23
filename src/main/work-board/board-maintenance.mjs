@@ -33,7 +33,7 @@ function watchDeletedItems(items) {
   schedule()
 }
 
-export function boardMaintenance({ items, git, display, rows, invalidate, environments }) {
+export function boardMaintenance({ cleanup, items, git, display, rows, invalidate, environments }) {
   let started = false
   let running
   let scheduled = false
@@ -158,15 +158,49 @@ export function boardMaintenance({ items, git, display, rows, invalidate, enviro
       console.warn('任务中心清理 Git 缓存失败', error)
     }
   }
+  async function reclaim() {
+    const results = []
+    const candidates = items.db
+      .prepare(`SELECT DISTINCT i.id FROM work_items i JOIN workspace_repositories r ON r.workspace_id=i.workspace_id
+        WHERE i.status='done' AND i.deleted_at IS NULL AND i.completed_at<? AND r.status!='cleaned'`)
+      .all(new Date(Date.now() - 3 * 86400000).toISOString())
+    for (const { id } of candidates) {
+      await yieldToBoard()
+      try {
+        const result = await cleanup.reclaim(items.getItem(id))
+        if (result) {
+          results.push({ id, status: 'cleaned', ...result })
+        }
+      } catch (error) {
+        results.push({ id, status: 'skipped', reason: error.message })
+      }
+    }
+    results.push(...(await cleanup.sweepShells()))
+    if (results.length) {
+      invalidate()
+      console.info('Work 环境回收', JSON.stringify(results))
+    }
+    return results
+  }
+  async function daily() {
+    try {
+      await reclaim()
+    } catch (error) {
+      console.warn('定期回收工作区失败', error)
+    } finally {
+      setTimeout(daily, 86400000).unref()
+    }
+  }
   function start() {
     if (started) {
       return
     }
     started = true
+    setTimeout(daily, 60000).unref()
     watchDeletedItems(items)
     purgeOrphans()
     changed('worktrees')
     void refreshActiveAgents().catch((error) => console.warn('任务中心刷新工作项指令失败', error))
   }
-  return { start, confirmRunning, changed, observe, purgeOrphans }
+  return { start, reclaim, confirmRunning, changed, observe, purgeOrphans }
 }
