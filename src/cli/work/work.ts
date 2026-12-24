@@ -301,6 +301,8 @@ export const WORK_HANDLERS = withWorkUsage({
   'work repo add': repoAdd,
   'work repo base': repoBase,
   'work simulator status': (ctx) => simulator(ctx, 'status'),
+  'work simulator start': (ctx) => simulator(ctx, 'start'),
+  'work simulator stop': (ctx) => simulator(ctx, 'stop'),
   'work simulator release': (ctx) => simulator(ctx, 'release'),
   'work simulator acquire': (ctx) => simulator(ctx, 'acquire'),
   'work simulator reclaim': (ctx) => simulator(ctx, 'reclaim')

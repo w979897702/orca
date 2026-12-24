@@ -1,3 +1,4 @@
+import { WORK_BOARD_SIMULATOR_METHODS } from './work-board-simulator-methods'
 import { DesktopBoardRead } from '../../../../../shared/work-items/mobile-work-board'
 import { WORK_BOARD_USAGE_CALENDAR_METHODS } from './work-board-usage-calendar-methods'
 import { recordUsage } from '../work-board/record-usage'
@@ -22,8 +23,6 @@ import {
   WorkSession,
   WorkStageSet,
   WorkAutoPilotSet,
-  WorkSimulator,
-  WorkSimulatorStatus,
   WorkTodoDraft,
   WorkTodo,
   WorkUpdate,
@@ -258,35 +257,5 @@ export const WORK_BOARD_METHODS = [
     params: null,
     handler: async (_p, c) => workBoardCall(c, 'workspaces.getSettings')
   }),
-  defineMethod({
-    name: 'workBoard.simulator.acquire',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: WorkSimulator,
-    handler: async (p, c) =>
-      workBoardCall(c, 'simulator', 'acquire', p, c.orchestrationCaller?.orcaSessionId)
-  }),
-  defineMethod({
-    name: 'workBoard.simulator.release',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: WorkSimulator,
-    handler: async (p, c) =>
-      workBoardCall(c, 'simulator', 'release', p, c.orchestrationCaller?.orcaSessionId)
-  }),
-  defineMethod({
-    name: 'workBoard.simulator.reclaim',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: WorkSimulator,
-    handler: async (p, c) =>
-      workBoardCall(c, 'simulator', 'reclaim', p, c.orchestrationCaller?.orcaSessionId)
-  }),
-  defineMethod({
-    name: 'workBoard.simulator.status',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: WorkSimulatorStatus,
-    handler: async (p, c) => workBoardCall(c, 'simulator', 'status', p)
-  })
+  ...WORK_BOARD_SIMULATOR_METHODS
 ]

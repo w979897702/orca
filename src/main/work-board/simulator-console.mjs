@@ -36,20 +36,21 @@ async function focusIOS(id) {
         ]
   )
 }
+async function androidProcesses(id) {
+  const qemu = path.join(androidSdkPaths().sdk, 'emulator/qemu') + path.sep
+  const lines = (await textCommand('/bin/ps', ['-axo', 'pid=,args='])).split('\n')
+  return lines
+    .map((line) => /^\s*(\d+)\s+(.+)$/.exec(line))
+    .filter(
+      (match) =>
+        match && match[2].startsWith(qemu) && /(?:^|\s)-avd\s+(\S+)/.exec(match[2])?.[1] === id
+    )
+}
 async function focusAndroid(device) {
   if (process.platform !== 'darwin') {
     throw new Error('当前主机暂不支持模拟器窗口激活')
   }
-  const qemu = path.join(androidSdkPaths().sdk, 'emulator/qemu') + path.sep
-  const lines = (await textCommand('/bin/ps', ['-axo', 'pid=,args='])).split('\n')
-  const processes = lines
-    .map((line) => /^\s*(\d+)\s+(.+)$/.exec(line))
-    .filter(
-      (match) =>
-        match &&
-        match[2].startsWith(qemu) &&
-        /(?:^|\s)-avd\s+(\S+)/.exec(match[2])?.[1] === device.id
-    )
+  const processes = await androidProcesses(device.id)
   if (processes.length !== 1) {
     throw new Error('未找到唯一的模拟器窗口，请从模拟器应用切换')
   }
@@ -66,7 +67,16 @@ async function focusAndroid(device) {
     throw new Error('系统未能激活模拟器窗口')
   }
 }
-async function control(d, action) {
+// adb 尚未登记时，桌面和 CLI 也不能为同一 AVD 启动第二个进程。
+const launchedAvds = new Set()
+export async function avdRunning(id) {
+  return (
+    launchedAvds.has(id) ||
+    (process.platform === 'darwin' && (await androidProcesses(id)).length > 0)
+  )
+}
+
+export async function controlSimulator(d, action, { background = false } = {}) {
   if (d.missing) {
     throw new Error('本机未找到已登记设备')
   }
@@ -75,10 +85,16 @@ async function control(d, action) {
       return simctl('shutdown', d.id)
     }
     if (action === 'start' && !d.online) {
-      await simctl('boot', d.id)
+      if (d.state !== 'Booting') {
+        await simctl('boot', d.id)
+      }
+      if (background) {
+        await simctl('bootstatus', d.id)
+        return
+      }
     }
     if (action === 'start' || action === 'focus') {
-      return focusIOS(d.id)
+      return background ? undefined : focusIOS(d.id)
     }
   }
   if (d.kind === 'usb' && action === 'unlock' && d.online && d.transport) {
@@ -86,19 +102,25 @@ async function control(d, action) {
   }
   if (d.kind === 'avd') {
     if (action === 'start' && !d.online) {
+      if (launchedAvds.has(d.id)) {
+        return false
+      }
       const child = spawnProcess({
         program: emulatorPath(),
         args: [
           '-avd',
           d.id,
+          ...(background ? ['-no-window'] : []),
           ...(d.disableVulkan ? ['-no-snapshot-load', '-feature', '-Vulkan'] : [])
         ],
         detached: true,
         stdio: 'ignore'
       })
+      launchedAvds.add(d.id)
+      child.once('close', () => launchedAvds.delete(d.id))
       await once(child, 'spawn')
       child.unref()
-      return
+      return true
     }
     if (action === 'stop') {
       if (!d.online || !d.serial || !d.transport) {
@@ -168,7 +190,7 @@ export function deviceConsole(store, config, focusWindow, deviceLease) {
           return
         }
       }
-      await control(device, p.action)
+      await controlSimulator(device, p.action)
     },
     async identity(p) {
       const d = await resolve(p)

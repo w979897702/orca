@@ -130,13 +130,9 @@ export const WorkTodo = lazyZodSchema(() =>
 export const WorkRepositoryPreview = lazyZodSchema(() =>
   z.object({ groupName: group, workItemId: id.optional(), repositoryIds: z.array(id) })
 )
+const simulatorBindings = { androidSimulator: group, iosSimulator: group }
 export const WorkPrepare = lazyZodSchema(() =>
-  WorkVersion.extend({
-    repositories: repos,
-    resources,
-    androidSimulator: group,
-    iosSimulator: group
-  })
+  WorkVersion.extend({ repositories: repos, resources, ...simulatorBindings })
 )
 export const WorkContext = lazyZodSchema(() =>
   WorkId.extend({
@@ -164,12 +160,7 @@ export const WorkRepositoryUpdate = lazyZodSchema(() =>
   WorkId.extend({ name: id, defaultBranch: id })
 )
 export const WorkWorkspaceUpdate = lazyZodSchema(() =>
-  WorkId.extend({
-    name: id.optional(),
-    androidSimulator: group,
-    iosSimulator: group,
-    resources
-  })
+  WorkId.extend({ name: id.optional(), ...simulatorBindings, resources })
 )
 export const WorkWorkspaceRepository = lazyZodSchema(() =>
   WorkId.extend({ repositoryId: id, baseBranch: id.optional(), branchName: id.optional() })
@@ -194,6 +185,9 @@ export const WorkCleanupExecute = lazyZodSchema(() =>
 )
 export const WorkSimulatorStatus = lazyZodSchema(() =>
   z.object({ id: id.optional(), platform: z.enum(['android', 'ios']).optional() })
+)
+export const WorkSimulatorControl = lazyZodSchema(() =>
+  z.strictObject({ id, platform: z.enum(['android', 'ios']), leaseId: id })
 )
 export const WorkSimulator = lazyZodSchema(() =>
   WorkId.extend({

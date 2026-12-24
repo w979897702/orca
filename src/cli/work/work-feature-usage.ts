@@ -17,6 +17,8 @@ const commandFeatures: Record<string, UsageFeatureId> = {
   'work repo add': 'manageRepo',
   'work repo base': 'manageRepo',
   'work simulator status': 'leases',
+  'work simulator start': 'start',
+  'work simulator stop': 'stop',
   'work simulator release': 'release',
   'work simulator acquire': 'bind',
   'work simulator reclaim': 'reclaim'

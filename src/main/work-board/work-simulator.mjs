@@ -1,8 +1,148 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import { releaseDeviceLeases } from './device-lease-client.mjs'
+import { androidConnections, avdName, avds, iosDevices } from './device-inventory.mjs'
+import { avdRunning, controlSimulator } from './simulator-console.mjs'
 import { unlockAndroidPhysicalDevice } from './simulator-pool.mjs'
+
+const workLeaseTtl = 3 * 60 * 60
+
+async function connectedAvd(id) {
+  const devices = (await androidConnections()).filter((d) => d.emulator)
+  const online = devices.filter((d) => d.state === 'device')
+  const names = await Promise.allSettled(online.map((d) => avdName(d.serial)))
+  const found = online.filter((_, i) => names[i].status === 'fulfilled' && names[i].value === id)
+  if (found.length > 1) {
+    throw new Error(`多个连接报告相同的 AVD：${id}`)
+  }
+  // macOS 由 avdRunning 按目标进程判断，其他平台遇到身份未知的实例时避免重复启动。
+  if (
+    process.platform !== 'darwin' &&
+    !found.length &&
+    (online.length < devices.length || names.some((name) => name.status === 'rejected'))
+  ) {
+    return { pending: true }
+  }
+  return found[0]
+}
+
+async function waitForAvd(id) {
+  const deadline = performance.now() + 120_000
+  while (performance.now() < deadline) {
+    const device = await connectedAvd(id)
+    if (device?.serial) {
+      return device.serial
+    }
+    await delay(1000)
+  }
+  throw new Error(`等待 AVD ${id} 连接 ADB 超时，请核对设备状态`)
+}
+
+async function stopAvd(device, checkLease) {
+  await checkLease()
+  if ((await avdName(device.serial)) !== device.id) {
+    throw new Error('模拟器连接已变化，请重试')
+  }
+  await controlSimulator(device, 'stop')
+  // ADB 断开后 QEMU 可能仍在保存 QuickBoot 快照，等它退出再允许重新启动。
+  const deadline = performance.now() + 30_000
+  while (performance.now() < deadline) {
+    const connections = await androidConnections()
+    const connected = connections.some(
+      (d) => d.serial === device.serial && d.transport === device.transport
+    )
+    if (!connected && !(await avdRunning(device.id))) {
+      return
+    }
+    await delay(500)
+  }
+  throw new Error(`等待 AVD ${device.id} 退出超时，请核对设备状态`)
+}
+
+async function controlLease(action, lease, workspaces, checkLease) {
+  const { platform, selector, kind, leaseId, owner } = lease
+  const start = action === 'start'
+  const result = (changed, runtimeSerial) => ({
+    status: start ? 'started' : 'stopped',
+    platform,
+    kind,
+    selector,
+    leaseId,
+    changed,
+    online: start,
+    runtimeSerial
+  })
+  if (platform === 'android' && kind === 'usb') {
+    if (!start) {
+      throw new Error('物理真机不支持 stop')
+    }
+    const connected = (await androidConnections()).some(
+      (d) => !d.emulator && d.serial === selector && d.state === 'device'
+    )
+    if (!connected) {
+      throw new Error('物理真机离线，请检查 USB 连接')
+    }
+    return result(false, selector)
+  }
+  if (platform === 'ios' && kind === 'simulator') {
+    const device = (await iosDevices()).find((d) => d.id === selector)
+    if (!device) {
+      throw new Error('本机未找到租约对应的 iOS 模拟器')
+    }
+    if (start ? device.online : device.state === 'Shutdown') {
+      return result(false, start ? selector : null)
+    }
+    await checkLease()
+    await controlSimulator(device, action, { background: true })
+    if (start) {
+      await checkLease()
+    }
+    return result(!start || device.state !== 'Booting', start ? selector : null)
+  }
+  if (platform !== 'android' || kind !== 'emulator') {
+    throw new Error('租约设备类型与平台不匹配')
+  }
+
+  const current = await connectedAvd(selector)
+  const device = { kind: 'avd', id: selector, online: !!current?.serial, ...current }
+  if (!start) {
+    if (!device.online) {
+      if (current?.pending || (await avdRunning(selector))) {
+        throw new Error('模拟器尚未连接 ADB，请稍后再试')
+      }
+      return result(false, null)
+    }
+    await stopAvd(device, checkLease)
+    return result(true, null)
+  }
+  let changed = false
+  if (!current && !(await avdRunning(selector))) {
+    if (!(await avds()).some((d) => d.id === selector)) {
+      throw new Error(`本机未找到 AVD：${selector}`)
+    }
+    device.disableVulkan = workspaces.config.androidDisableVulkanAvds?.includes(selector)
+    await checkLease()
+    changed = await controlSimulator(device, 'start', { background: true })
+  }
+  const serial = current?.serial ?? (await waitForAvd(selector))
+  const active = await checkLease()
+  if (active.runtimeSerial !== serial) {
+    // device-lease 仅按 selector 续租时会重新探测运行串口。
+    const renewed = await workspaces.deviceLease.renew({
+      platform,
+      selector,
+      owner,
+      ttl: workLeaseTtl
+    })
+    if (renewed.leaseId !== leaseId || renewed.runtimeSerial !== serial) {
+      throw new Error('租约或模拟器连接已变化，请重新核对')
+    }
+  }
+  return result(changed, serial)
+}
 
 export function workSimulator({ store, items, workItems, workspaces, isCoordinator }) {
   const { deviceLease } = workspaces
+  const controls = new Map()
   return async function simulator(action, input, owner) {
     const { platform, leaseId } = input
     if (action === 'status') {
@@ -14,20 +154,46 @@ export function workSimulator({ store, items, workItems, workspaces, isCoordinat
     }
     const { item } = workItems.getItem(input.id)
     const workId = item.identifier
-    if (action === 'release') {
-      const { leases } = await deviceLease.status({ workId, owner, platform })
-      const target = leases.find(
-        (l) =>
-          l.workId === workId &&
-          l.owner === owner &&
-          l.platform === platform &&
-          (!leaseId || l.leaseId === leaseId)
-      )
-      if (!target) {
-        throw new Error('占用记录与当前会话或领取凭据不匹配')
+    if (action === 'start' || action === 'stop' || action === 'release') {
+      if (action !== 'release' && !leaseId) {
+        throw new Error('需要本轮设备租约凭据')
       }
-      await deviceLease.release({ leaseId: target.leaseId, owner, platform })
-      return { status: 'released' }
+      async function checkLease() {
+        const { leases } = await deviceLease.status({ workId, owner, platform })
+        const lease = leases.find(
+          (l) =>
+            l.workId === workId &&
+            l.owner === owner &&
+            l.platform === platform &&
+            (!leaseId || l.leaseId === leaseId)
+        )
+        if (!lease) {
+          throw new Error('设备租约不存在、已过期或与当前会话、Work、平台或领取凭据不匹配')
+        }
+        if (action !== 'release' && !(new Date(lease.expiresAt).getTime() > Date.now())) {
+          throw new Error('设备租约已过期，请重新领取')
+        }
+        return lease
+      }
+      const lease = await checkLease()
+      if (action === 'release') {
+        await deviceLease.release({ leaseId: lease.leaseId, owner, platform })
+        return { status: 'released' }
+      }
+      const pending = controls.get(leaseId)
+      if (pending) {
+        if (pending.action !== action) {
+          throw new Error('模拟器正在启停，请稍后重试')
+        }
+        return { ...(await pending.result), changed: false }
+      }
+      const result = controlLease(action, lease, workspaces, checkLease)
+      controls.set(leaseId, { action, result })
+      try {
+        return await result
+      } finally {
+        controls.delete(leaseId)
+      }
     }
     if (action === 'reclaim') {
       if (input.ownerStopped !== true) {
@@ -88,7 +254,7 @@ export function workSimulator({ store, items, workItems, workspaces, isCoordinat
         workId,
         workspaceId: workspace.id,
         label: workId,
-        ttl: 10800,
+        ttl: workLeaseTtl,
         preferSelector
       })
     } catch (error) {

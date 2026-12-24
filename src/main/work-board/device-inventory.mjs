@@ -25,7 +25,12 @@ export const simctl = (...args) => {
   if (process.platform !== 'darwin') {
     throw new Error('iOS 模拟器需要 macOS')
   }
-  return textCommand('/usr/bin/xcrun', ['simctl', ...args])
+  return textCommand(
+    '/usr/bin/xcrun',
+    ['simctl', ...args],
+    undefined,
+    args[0] === 'bootstatus' ? 120_000 : undefined
+  )
 }
 export function emulatorPath() {
   return path.join(
@@ -34,7 +39,7 @@ export function emulatorPath() {
     process.platform === 'win32' ? 'emulator.exe' : 'emulator'
   )
 }
-async function iosDevices() {
+export async function iosDevices() {
   if (process.platform !== 'darwin') {
     return []
   }
@@ -47,28 +52,48 @@ async function iosDevices() {
         kind: 'ios',
         id: d.udid,
         name: d.name,
+        state: d.state,
         online: d.state === 'Booted',
         version: runtime.split('.').at(-1).replace(/^iOS-/, '').replaceAll('-', '.'),
         model: d.deviceTypeIdentifier?.split('.').at(-1)
       }))
     )
 }
-async function avds() {
+export async function avds() {
   return (await textCommand(emulatorPath(), ['-list-avds']))
     .split(/\r?\n/)
     .filter(Boolean)
     .map((name) => ({ platform: 'android', kind: 'avd', id: name, name, online: false }))
 }
+export async function androidConnections() {
+  const [header, ...rows] = (await textCommand(androidSdkPaths().adb, ['devices', '-l'])).split(
+    /\r?\n/
+  )
+  if (!header.startsWith('List of devices attached')) {
+    throw new Error('无法确认 ADB 设备列表，请检查连接')
+  }
+  return rows.filter(Boolean).map((line) => {
+    const [serial, state, ...details] = line.trim().split(/\s+/)
+    const fields = Object.fromEntries(details.map((v) => v.split(':')))
+    const emulator = /^emulator-\d+$/.test(serial) && !fields.usb
+    return { serial, state, fields, transport: fields.transport_id, emulator }
+  })
+}
+export async function avdName(serial) {
+  const output = await textCommand(androidSdkPaths().adb, ['-s', serial, 'emu', 'avd', 'name'])
+  const name = output.split(/\r?\n/)[0]
+  if (!name || /^(OK$|KO\b|error:)/.test(name)) {
+    throw new Error(`无法确认 ${serial} 的 AVD 名称`)
+  }
+  return name
+}
 const phoneInfo = new Map()
 async function attached(warnings) {
   const { adb } = androidSdkPaths()
-  const rows = (await textCommand(adb, ['devices', '-l'])).split(/\r?\n/).slice(1)
+  const rows = await androidConnections()
   return (
     await Promise.all(
-      rows.map(async (line) => {
-        const [serial, state, ...details] = line.trim().split(/\s+/)
-        const fields = Object.fromEntries(details.map((v) => v.split(':')))
-        const transport = fields.transport_id
+      rows.map(async ({ serial, state, fields, transport, emulator }) => {
         if (!serial || !/^\d+$/.test(transport ?? '')) {
           return []
         }
@@ -77,12 +102,12 @@ async function attached(warnings) {
           textCommand(adb, ['-t', transport, 'shell', 'getprop', key], undefined, 3000)
         const warn = (error) => warnings.push(`ADB · ${serial} · ${error.message}`)
         const fallback = fields.model?.replaceAll('_', ' ')
-        if (serial.startsWith('emulator-')) {
+        if (emulator) {
           if (state !== 'device') {
             return []
           }
           const [avd, version] = await Promise.allSettled([
-            textCommand(adb, ['-s', serial, 'emu', 'avd', 'name']),
+            avdName(serial),
             property('ro.build.version.release')
           ])
           if (avd.status === 'rejected') {
@@ -92,7 +117,7 @@ async function attached(warnings) {
           if (version.status === 'rejected') {
             warn(version.reason)
           }
-          const name = avd.value.split(/\r?\n/)[0]
+          const name = avd.value
           return [
             {
               platform: 'android',

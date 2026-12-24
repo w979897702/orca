@@ -3,7 +3,7 @@ import { printResult } from '../output/command-result-output'
 import { details, flag, invalid, required } from './work-command-io'
 export async function simulator(
   ctx: HandlerContext,
-  action: 'status' | 'acquire' | 'release' | 'reclaim'
+  action: 'status' | 'acquire' | 'start' | 'stop' | 'release' | 'reclaim'
 ) {
   const id = action === 'status' && !ctx.flags.has('id') ? undefined : required(ctx, 'id')
   const platform = flag(ctx, 'platform', ['ios', 'android'])
@@ -35,6 +35,15 @@ export async function simulator(
   }
   if (!platform) {
     invalid('缺少 --platform')
+  }
+  if (action === 'start' || action === 'stop') {
+    const response = await ctx.client.call(
+      `workBoard.simulator.${action}`,
+      { id, platform, leaseId: required(ctx, 'lease-id') },
+      { timeoutMs: 210_000 }
+    )
+    printResult(response, ctx.json, details)
+    return
   }
   const params: Record<string, unknown> = { id, platform }
   if (action === 'release') {

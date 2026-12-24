@@ -220,6 +220,22 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['id']
   },
   {
+    path: ['work', 'simulator', 'start'],
+    summary: '后台启动本轮租约的模拟器，或检查真机连接',
+    usage:
+      'orca work simulator start <id-or-identifier> --platform <android|ios> --lease-id <id> [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'platform', 'lease-id'],
+    positionalArgs: ['id']
+  },
+  {
+    path: ['work', 'simulator', 'stop'],
+    summary: '关闭本轮租约的模拟器，保留租约',
+    usage:
+      'orca work simulator stop <id-or-identifier> --platform <android|ios> --lease-id <id> [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'platform', 'lease-id'],
+    positionalArgs: ['id']
+  },
+  {
     path: ['work', 'simulator', 'release'],
     summary: '归还当前会话的租约',
     usage:

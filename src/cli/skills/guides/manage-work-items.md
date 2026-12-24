@@ -49,11 +49,12 @@ description: 使用 Orca 读取工作项、准备专属仓库和领取设备。�
 - 验收派工记录可续派的原会话 ID。保留设备时回报原因和模拟器启动者。续派写清本次目标、上次验证的 commit、此后改动和未获准操作，只复验受影响部分。
 
 - 实际操作设备的会话用自己的身份执行 `ORCA work simulator acquire WORK-12 --platform android --json`。iOS 使用 `ios`。返回 `waiting` 时稍后重试，返回 `acquired` 后使用指定设备并保存本轮 `leaseId`。
-- Android 优先按 Work 绑定领取黑鲨，未绑定时按登记顺序优先选在线且空闲的黑鲨。真机用返回的 `selector` 作为 adb serial，AVD 按名称核对 serial，每条 adb 命令都指定该设备。iOS 指定返回的 UDID。复用已开机设备。
+- Android 优先按 Work 绑定领取黑鲨，未绑定时按登记顺序优先选在线且空闲的黑鲨。每条 adb 命令都指定本轮设备，真机用 `selector`，AVD 用 `runtimeSerial`。iOS 指定返回的 UDID。
+- 复用已开机设备。领取到未开机的模拟器时，统一用 `ORCA work simulator start <WORK> --platform android|ios --lease-id <本轮租约> --json` 后台启动，记录是否由本次启动（`changed`）和返回的 `runtimeSerial`。禁止用 `launchctl submit` 启动模拟器，禁止传 `-no-snapshot-save`。
 - 真机或模拟器遇到登录页拦截、登录态失效或鉴权失败时，先尝试用当前设备已有的账号直接登录，如已登录的 Google 或 Apple 账号，不自行换设备。仅当没有可用账号，或需要人工输入验证码、密码或扫码等操作时，才暂停并请用户在当前设备协助登录。
 - 有代码改动或验收的任务，本次代码 push 成功后才能归还租约并关闭自己启动的模拟器。等待用户确认截图、录屏或验收结果，以及复验期间，保留租约并保持设备运行，不得截完图就 `release`。用户明确要求提前释放，或确认无代码改动的纯只读调研已结束时，可直接归还。
 - 截图或取证完成后，立即用 `orbit mock rule disable <rule-id>` 停用本次创建的临时 Orbit Mock，避免影响其他设备或后续联调。需要重截时可用 `enable` 恢复，等用户确认收尾或提 PR 时再按 UUID 删除本次创建的规则。
-- 归还时保持真机运行，只关闭自己启动的模拟器，执行 `ORCA work simulator release WORK-12 --platform android --lease-id <本轮租约> --json`。断连或结果未知时，先用 `ORCA work simulator status WORK-12 --platform android --json` 核对。
+- 收尾时只用 `ORCA work simulator stop <WORK> --platform android|ios --lease-id <本轮租约> --json` 关闭自己启动的模拟器，保持真机和复用的模拟器运行。再执行 `ORCA work simulator release WORK-12 --platform android --lease-id <本轮租约> --json` 归还租约。断连或结果未知时，先用 `ORCA work simulator status WORK-12 --platform android --json` 核对。
 - 主控确认本轮代码已 push、无需等待确认或复验后，优先续派给原持有人执行 `release`。一次 `ORCA work simulator status WORK-12 --json` 可查双端。仅在确认原会话已停止且满足归还条件时，绑定主控才能精确代还。先用 status 核对原持有人、平台、设备和本轮租约，再以主控身份运行 `ORCA work simulator reclaim WORK-12 --platform android --owner <原会话> --selector <设备> --lease-id <本轮租约> --owner-stopped --json`。仅断连或暂时无响应时继续保留租约。
 
 ## 按用户要求管理工作项

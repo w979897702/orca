@@ -17,6 +17,8 @@ export const WORK_BOARD_SESSION_METHODS = [
   'workBoard.cleanup.execute',
   'workBoard.deleteWithCleanup',
   'workBoard.simulator.acquire',
+  'workBoard.simulator.start',
+  'workBoard.simulator.stop',
   'workBoard.simulator.release',
   'workBoard.simulator.reclaim'
 ] as const
