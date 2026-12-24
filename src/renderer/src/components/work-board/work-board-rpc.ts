@@ -112,6 +112,7 @@ export type Workspace = {
     worktreePath?: string | null
     branchName: string | null
     status: string
+    error?: string | null
   }[]
 }
 export type Todo = {

@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import type { DeliveryScope } from '../../shared/work-items/delivery-scope'
+import * as atomic from './atomic-text-file.mjs'
 import { tempRoot } from './work-board-service.fixture'
 import { syncWorkspaceAgents, syncWorkspaceWorkItemAgents } from './workspace-agents.mjs'
 
@@ -34,6 +35,32 @@ async function workspaceRules(names: readonly string[], deliveryScope: DeliveryS
   expect(await readFile(file, 'utf8')).toBe(rules)
   return rules
 }
+
+it('重复同步时跳过原子写入，只有工作区区块变化时仍更新 AGENTS.md', async () => {
+  const root = await tempRoot('orca-agents-')
+  const workspace = {
+    id: 'demo',
+    name: '初始名称',
+    workspacePath: root,
+    branchName: 'demo',
+    resources: [],
+    repositories: []
+  }
+  const item = { identifier: 'WORK-1', title: '确认完成', workflowPreset: 'standard' }
+  const sync = () => syncWorkspaceWorkItemAgents(workspace, item)
+  expect(sync().synced).toBe(true)
+  const write = vi.spyOn(atomic, 'writeAtomically').mockImplementation(() => {
+    throw new Error('重复同步不应进入原子写入')
+  })
+  try {
+    expect(sync()).toEqual({ synced: true, warning: null })
+  } finally {
+    write.mockRestore()
+  }
+  workspace.name = '变更后的名称'
+  expect(sync().synced).toBe(true)
+  expect(await readFile(path.join(root, 'AGENTS.md'), 'utf8')).toContain('变更后的名称')
+})
 
 it.each([
   ['fullstack', ['platform', 'mobile']],

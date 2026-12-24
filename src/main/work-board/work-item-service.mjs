@@ -213,6 +213,10 @@ export class WorkItemService {
   }
 
   updateItem(id, input, context = {}) {
+    return this.syncItem(this.updateItemRecord(id, input, context))
+  }
+
+  updateItemRecord(id, input, context = {}) {
     const changes = {}
     if (Object.hasOwn(input || {}, 'deliveryScope')) {
       changes.deliveryScope = normalizeEnum(input.deliveryScope, deliveryScopes, '交付范围')
@@ -253,7 +257,7 @@ export class WorkItemService {
     if (!Object.keys(changes).length) {
       throw new Error('没有可更新的 Work Item 字段')
     }
-    const item = this.store.updateItem(normalizeId(id, 'Work Item ID'), changes, {
+    return this.store.updateItem(normalizeId(id, 'Work Item ID'), changes, {
       ifVersion: input?.baseline ? undefined : normalizeVersion(input?.ifVersion),
       baseline: input?.baseline,
       confirmedTodoIds:
@@ -263,7 +267,6 @@ export class WorkItemService {
       threadId: normalizeOptionalId(context.threadId, '会话 ID'),
       actorType: context.actorType
     })
-    return this.syncItem(item)
   }
 
   moveItem(id, input, context = {}) {

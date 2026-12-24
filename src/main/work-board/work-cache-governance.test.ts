@@ -8,8 +8,9 @@ import { runWorkBoardCommand } from './work-board-command.mjs'
 import { inspectIosBuildCaches, removeIosBuildCache } from './ios-build-cache.mjs'
 import { assertIdle } from './work-reclaim.mjs'
 
-async function fixture() {
-  const { board, rows, item } = await coordinatorBoard()
+async function fixture(branchName?: string) {
+  const context = await coordinatorBoard()
+  const { board, item } = context
   onTestFinished(() => board.store.close())
   const dir = await tempRoot()
   const source = path.join(dir, 'source')
@@ -45,7 +46,7 @@ async function fixture() {
     defaultBranch: 'main'
   })
   const { workspace } = await board.environments.prepare(item.id, {
-    repositories: [{ repositoryId: repo.id, baseBranch: 'main' }],
+    repositories: [{ repositoryId: repo.id, baseBranch: 'main', branchName }],
     ifVersion: item.version
   })
   await board.workspaces.jobs.get(workspace.id)
@@ -71,8 +72,96 @@ async function fixture() {
     })
     return board.cleanup.getJob(previewId).job.result.results[0]
   }
-  return { space, root, git, board, rows, finish, item, remote, head, execute }
+  return { ...context, space, root, git, finish, remote, head, execute }
 }
+
+// 临时仓库要经过检出、完整清理和重新检出，预留 20 秒。
+it('完整清理后移回进行中，重新登记项目、迁移主控并离线检出原工作分支', async () => {
+  const { board, rows, records, item, launch, launches, space, git, root, head, execute } =
+    await fixture('feature/prior')
+  board.workspaces.deviceLease.release = async () => ({ released: [] })
+  const { session, key } = await board.openCoordinator(item.id, undefined, launch)
+  records.set(session.sessionId, {
+    provider: 'codex',
+    conversationName: '旧主控',
+    location: { executionHostId: 'local', workspaceId: session.worktreeId }
+  })
+  const current = board.workItems.getItem(item.id).item
+  const done = await board.mutate(
+    'update',
+    item.id,
+    { status: 'done', ifVersion: current.version },
+    {}
+  )
+  const preview = await board.cleanup.preview({
+    workItemId: item.id,
+    includeOrcaProjects: true,
+    rootContents: true,
+    mode: 'full'
+  })
+  const result = await execute(preview.previewId, 'full')
+  expect(result.status, result.message).toBe('cleaned')
+  expect(existsSync(space.workspacePath)).toBe(false)
+  expect(rows.size).toBe(0)
+  const reopened = await board.mutate(
+    'move',
+    item.id,
+    { targetStatus: 'in_progress', ifVersion: done.version },
+    {}
+  )
+  expect(reopened.contextSyncWarning).toBeUndefined()
+  const restored = board.workspaces.getWorkspace(space.id)
+  expect(restored.archivedAt).toBeNull()
+  expect(restored.repositories[0].status).toBe('cleaned')
+  const [linked] = reopened.orcaSessions
+  expect(linked.worktreeId).not.toBe(session.worktreeId)
+  expect(rows.get(linked.worktreeId)?.path).toBe(space.workspacePath)
+  expect((await board.openCoordinator(item.id, undefined, launch)).key).toBe(key)
+  expect(launches()).toBe(1)
+  const repository = space.repositories[0]
+  await git(
+    '-C',
+    repository.sourcePath,
+    'remote',
+    'set-url',
+    'origin',
+    path.join(repository.sourcePath, 'offline')
+  )
+  await board.workspaces.addRepository(space.id, { repositoryId: repository.repositoryId })
+  await board.workspaces.jobs.get(space.id)
+  const [repo] = board.workspaces.getWorkspace(space.id).repositories
+  expect(repo, repo.error).toMatchObject({
+    status: 'ready',
+    baseBranch: 'main',
+    baseCommit: head,
+    branchName: 'feature/prior'
+  })
+  expect(await git('-C', root, 'branch', '--show-current')).toBe('feature/prior')
+}, 20000)
+
+it('占用统计可并行，不修改预检记录，也不阻塞正式预检和回收', async () => {
+  const { board, item, finish } = await fixture()
+  finish()
+  const preview = (mode: string) => board.cleanup.preview({ workItemId: item.id, mode })
+  const pending = Promise.withResolvers<boolean>()
+  const inspect = vi.spyOn(board.workspaces.git, 'inspectWorkspaceDirectory')
+  inspect.mockReturnValueOnce(pending.promise)
+  board.cleanup.previews.set('expired', { expiresAt: 0 })
+  const usage = preview('usage')
+  try {
+    expect((await preview('usage')).entries[0].retained).toBe(true)
+    expect([...board.cleanup.previews.keys()]).toEqual(['expired'])
+    const full = preview('full')
+    await expect(preview('cache')).rejects.toThrow('正在预检')
+    expect((await full).entries[0].status).toBe('ready')
+    expect((await preview('cache')).previewId).toBeTruthy()
+    expect(await board.maintenance.reclaim()).toMatchObject([{ status: 'skipped' }])
+  } finally {
+    pending.resolve(true)
+    inspect.mockRestore()
+    await usage
+  }
+})
 
 // 创建真实 Git 工作树，预览和删除前都要逐项启动子进程核对文件，预留 20 秒。
 it('只删忽略的白名单构建产物，跳过未跟踪、已暂存、嵌套仓库和符号链接', async () => {

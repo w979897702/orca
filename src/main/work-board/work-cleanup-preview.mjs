@@ -43,9 +43,11 @@ export async function buildPreview(
   if (busy) {
     throw new Error('已有批量清理正在执行，请完成后再预检')
   }
-  for (const [id, preview] of previews) {
-    if (preview.expiresAt <= Date.now()) {
-      previews.delete(id)
+  if (mode !== 'usage') {
+    for (const [id, preview] of previews) {
+      if (preview.expiresAt <= Date.now()) {
+        previews.delete(id)
+      }
     }
   }
   const deadline = Date.now() + 90000
@@ -241,8 +243,6 @@ export async function buildPreview(
       entry.reason = message(error)
     }
   }
-  const previewId = randomUUID()
-  const expiresAt = Date.now() + PREVIEW_TTL
   if (mode === 'overview' || mode === 'usage') {
     return {
       entries: entries.map(
@@ -252,6 +252,8 @@ export async function buildPreview(
       mode
     }
   }
+  const previewId = randomUUID()
+  const expiresAt = Date.now() + PREVIEW_TTL
   while (previews.size >= 20) {
     previews.delete(previews.keys().next().value)
   }

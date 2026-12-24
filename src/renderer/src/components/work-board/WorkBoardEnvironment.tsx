@@ -1,3 +1,4 @@
+import { WorkEnvironmentRepositories } from './WorkEnvironmentRepositories'
 import { SameSourceWarning, ScopeRepositoryHint } from './WorkDeliveryScope'
 import { collapseHomePath } from '../../../../shared/skills/bundled/bundled-skill-locations'
 import { Cleanup } from './WorkBoardCleanup'
@@ -239,66 +240,7 @@ export function WorkEnvironment({
         )}
       </header>
       <ScopeRepositoryHint item={item} space={space} repos={data.repos} refresh={refresh} />
-      {space &&
-        space.repositories.map((r) => {
-          const git = item.workspaceGitStatus?.repositories?.find(
-            (g) => g.repositoryId === r.repositoryId
-          )
-          const dirty = git?.hasChanges
-          return (
-            <dl key={r.repositoryId} data-work-repository="">
-              <dt>{t('workBoard.native.repositoryName', 'Repository name')}</dt>
-              <dd className="font-medium">{r.name}</dd>
-              <dt>{t('workBoard.native.baseBranch', 'Base branch')}</dt>
-              <dd className="font-mono">{r.baseBranch || '-'}</dd>
-              <dt>{t('workBoard.native.workBranch', 'Work branch')}</dt>
-              <dd className="font-mono">{r.branchName ?? space.branchName}</dd>
-              <dt>{t('workBoard.native.gitStatus', 'Git status')}</dt>
-              <dd>
-                <span
-                  title={git?.error ?? undefined}
-                  className={
-                    dirty
-                      ? 'rounded-full bg-status-warning-foreground/10 px-2 py-0.5 text-xs text-status-warning-foreground'
-                      : 'text-xs text-muted-foreground'
-                  }
-                >
-                  {dirty
-                    ? t('workBoard.native.dirtyGit', 'Uncommitted or unpushed changes')
-                    : dirty === false && !git?.error
-                      ? t('workBoard.native.clean', 'Clean')
-                      : t('workBoard.native.unknownGit', 'Git status pending')}
-                </span>
-              </dd>
-              <dt>{t('workBoard.native.actions', 'Actions')}</dt>
-              <dd>
-                <Action
-                  size="xs"
-                  variant="ghost"
-                  disabled={!!space.archivedAt}
-                  run={async () => {
-                    if (
-                      window.confirm(
-                        t(
-                          'workBoard.native.removeTheRepositoryAndItsWorktree',
-                          'Remove the repository and its worktree?'
-                        )
-                      )
-                    ) {
-                      await boardRpc('workspace.repository.remove', {
-                        id: space.id,
-                        repositoryId: r.repositoryId
-                      })
-                      await refresh()
-                    }
-                  }}
-                >
-                  {t('workBoard.native.remove', 'Remove')}
-                </Action>
-              </dd>
-            </dl>
-          )
-        })}
+      {space && <WorkEnvironmentRepositories space={space} item={item} refresh={refresh} />}
       {space && space.workspaceAvailable !== false && (
         <Cleanup cacheOnly workItemId={item.id} refresh={refresh} />
       )}

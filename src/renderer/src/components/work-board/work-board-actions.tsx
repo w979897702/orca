@@ -259,65 +259,99 @@ export async function updateBoardItem(
       return
     }
   }
-  const updated = await boardRpc('update', {
-    id: item.id,
-    ifVersion: item.version,
-    ...patch,
-    confirmedTodoIds
+  // 移回活跃态可能已经落库，即使环境恢复失败也要展示恢复入口。
+  await withBoardActionCleanup(async () => {
+    const updated = await boardRpc('update', {
+      id: item.id,
+      ifVersion: item.version,
+      ...patch,
+      confirmedTodoIds
+    })
+    if (updated.contextSyncWarning) {
+      toast.warning(updated.contextSyncWarning)
+    }
+    if (patch.status === 'done' && item.status !== 'done') {
+      showCompletionToast(item, updated.version, t, refresh)
+    }
+  }, refresh)
+}
+
+function showCompletionToast(
+  item: Item,
+  version: number,
+  t: Translate,
+  refresh: () => Promise<void>
+) {
+  const checkUsage = item.workspaceBinding === 'exclusive' && !item.directDirectory
+  const title = t('workBoard.delivery.completed', '{{identifier}} marked as done', {
+    identifier: item.identifier
   })
-  if (updated.contextSyncWarning) {
-    toast.warning(updated.contextSyncWarning)
+  let closed = false
+  const close = () => {
+    closed = true
   }
-  if (patch.status === 'done' && item.status !== 'done') {
-    const preview =
-      item.workspaceBinding === 'exclusive' && !item.directDirectory
-        ? await boardRpc('cleanup.preview', { workItemId: item.id, mode: 'usage' }).catch(
-            () => null
-          )
-        : null
-    const entry = preview?.entries[0]
-    const retained = entry?.retained
-    toast.success(
-      t('workBoard.delivery.completed', '{{identifier}} marked as done', {
-        identifier: item.identifier
-      }),
-      {
-        ...(retained && {
-          duration: 10000,
-          description:
-            entry.totalBytes === null
-              ? t('workBoard.native.localKept', 'Local environment retained')
-              : t('workBoard.native.stillOnDisk', 'Local environment still uses about {{size}}', {
-                  size: formatBytes(entry.totalBytes)
-                }),
-          cancel: {
-            label: t('workBoard.native.cleanEnvironment', 'Clean environments'),
-            onClick: () => {
-              window.dispatchEvent(new CustomEvent(openCompletedCleanup, { detail: item.id }))
-            }
-          }
-        }),
-        action: {
-          label: t('workBoard.native.undo', 'Undo'),
-          onClick: async () => {
-            try {
-              const restored = await boardRpc('update', {
-                id: item.id,
-                ifVersion: updated.version,
-                status: item.status
-              })
-              if (restored.contextSyncWarning) {
-                toast.warning(restored.contextSyncWarning)
-              }
-            } catch (error) {
-              reportWorkError(error)
-            } finally {
-              await refresh()
-            }
-          }
+  const toastId = toast.success(title, {
+    onDismiss: close,
+    onAutoClose: close,
+    ...(checkUsage && {
+      duration: 10000,
+      description: t('workBoard.native.localKept', 'Local environment retained'),
+      cancel: {
+        label: t('workBoard.native.cleanEnvironment', 'Clean environments'),
+        onClick: () => {
+          close()
+          window.dispatchEvent(new CustomEvent(openCompletedCleanup, { detail: item.id }))
         }
       }
-    )
+    }),
+    action: {
+      label: t('workBoard.native.undo', 'Undo'),
+      onClick: async () => {
+        close()
+        try {
+          const restored = await boardRpc('update', {
+            id: item.id,
+            ifVersion: version,
+            status: item.status
+          })
+          if (restored.contextSyncWarning) {
+            toast.warning(restored.contextSyncWarning)
+          }
+        } catch (error) {
+          reportWorkError(error)
+        } finally {
+          await refresh()
+        }
+      }
+    }
+  })
+  if (!checkUsage) {
+    return
   }
-  await refresh()
+  void boardRpc('cleanup.preview', { workItemId: item.id, mode: 'usage' })
+    .then(({ entries: [entry] }) => {
+      if (closed || !toast.getToasts().some((current) => current.id === toastId)) {
+        return
+      }
+      if (entry?.retained === false) {
+        toast.success(title, {
+          id: toastId,
+          description: undefined,
+          cancel: undefined,
+          duration: undefined
+        })
+      } else if (entry?.retained && entry.totalBytes != null) {
+        toast.success(title, {
+          id: toastId,
+          description: t(
+            'workBoard.native.stillOnDisk',
+            'Local environment still uses about {{size}}',
+            {
+              size: formatBytes(entry.totalBytes)
+            }
+          )
+        })
+      }
+    })
+    .catch(() => {})
 }

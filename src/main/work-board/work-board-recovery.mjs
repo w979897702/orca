@@ -1,3 +1,4 @@
+import { lstat, mkdir, rmdir } from 'node:fs/promises'
 import { releaseDeviceLeases } from './device-lease-client.mjs'
 import { sameWorkspaceRoot } from './work-board-worktree-id.ts'
 import { isWorkspaceDirectory } from './workspace-directory.mjs'
@@ -39,13 +40,28 @@ export function workspaceRecovery({ host, items, workspaces, workItems, environm
 
   async function restore(item, workspace) {
     const { id, workspacePath } = workspace
-    if (directPath(workspacePath) !== workspacePath) {
-      throw new Error('工作区根目录已变化')
-    }
-    workspaces.restoreWorkspace(id)
+    const direct = isDirectWorkspace(workspace)
+    let created
     let row
     try {
-      row = await registerWorkspace(item, workspacePath, isDirectWorkspace(workspace))
+      if (!direct) {
+        if (item.workspaceBinding !== 'exclusive' || item.workspaceId !== id) {
+          throw new Error('工作区归属已变化，请刷新看板')
+        }
+        const exists = await workspaces.git.inspectWorkspaceDirectory({
+          ...workspace,
+          workspaceRoot: workspaces.store.getSettings().workspace_root
+        })
+        if (!exists) {
+          await mkdir(workspacePath, { recursive: false })
+          created = await lstat(workspacePath)
+        }
+      }
+      if (directPath(workspacePath) !== workspacePath) {
+        throw new Error('工作区根目录已变化')
+      }
+      workspaces.restoreWorkspace(id)
+      row = await registerWorkspace(item, workspacePath, direct)
       const previous = new Set(
         (item.orcaSessions ?? [])
           .map((s) => s.worktreeId)
@@ -62,13 +78,34 @@ export function workspaceRecovery({ host, items, workspaces, workItems, environm
           }
         })
       }
+      if (!direct) {
+        if (directPath(workspacePath) !== workspacePath) {
+          throw new Error('工作区根目录已变化')
+        }
+        workspaces.syncAgents(id)
+        const { contextSyncWarning } = environments.syncItem(items.getItem(item.id))
+        if (contextSyncWarning) {
+          throw new Error(contextSyncWarning)
+        }
+      }
     } catch (error) {
       if (workspace.archivedAt) {
         await workspaces.archiveWorkspace(id)
       }
+      if (created) {
+        try {
+          const current = await lstat(workspacePath)
+          if (current.dev === created.dev && current.ino === created.ino) {
+            await rmdir(workspacePath)
+          }
+        } catch (cleanupError) {
+          if (cleanupError.code !== 'ENOENT') {
+            console.warn('恢复失败，保留新建的工作区目录', workspacePath, cleanupError)
+          }
+        }
+      }
       throw error
     }
-    environments.refreshAgents(item.id)
     await host.retryArchivedSessions(id)
     return row
   }
@@ -128,19 +165,22 @@ export function workspaceRecovery({ host, items, workspaces, workItems, environm
       const previous = items.itemRow(key)
       const item =
         operation === 'move'
-          ? environments.syncItem(workItems.moveItem(key, input, actor))
-          : workItems.updateItem(key, input, actor)
+          ? workItems.moveItem(key, input, actor)
+          : workItems.updateItemRecord(key, input, actor)
       if (!historical(previous) && historical(item)) {
-        await releaseDeviceLeases(workspaces.deviceLease, { workId: item.identifier })
+        void releaseDeviceLeases(workspaces.deviceLease, { workId: item.identifier })
       }
       if (historical(previous) && !historical(item) && item.workspaceBinding === 'exclusive') {
         const workspace = workspaces.store.getWorkspace(item.workspaceId)
-        if (workspace?.archivedAt && isWorkspaceDirectory(workspace.workspacePath)) {
+        if (
+          workspace?.archivedAt &&
+          (!isDirectWorkspace(workspace) || isWorkspaceDirectory(workspace.workspacePath))
+        ) {
           await restore(item, workspace)
           return { ...item, orcaSessions: items.getItem(key).orcaSessions }
         }
       }
-      return item
+      return environments.syncItem(item)
     })
   }
   return { registerWorkspace, resolveLinked, restore, restoreWorkspace, mutate }

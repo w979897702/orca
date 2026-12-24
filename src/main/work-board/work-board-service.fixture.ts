@@ -40,12 +40,24 @@ export async function coordinatorBoard(roleRouting?: Record<string, object>) {
     await mkdir(path.join(root, 'work-board'))
     await writeFile(path.join(root, 'work-board', 'config.json'), JSON.stringify({ roleRouting }))
   }
-  const repoId = randomUUID()
+  const projects = new Map<string, { id: string; path: string; kind: 'folder' }>()
   const rows = new Map<string, WorkspaceRow>()
   const records = new Map<string, SessionRecord>()
   const host = {
     getWorktreePs: async () => ({ worktrees: Array.from(rows.values(), (row) => ({ ...row })) }),
-    listVisibleRepos: () => [],
+    listVisibleRepos: () => [...projects.values()],
+    deleteProjectHostSetup: async ({ setupId }: { setupId: string }) => {
+      rows.delete(`${setupId}::${projects.get(setupId)!.path}`)
+      projects.delete(setupId)
+    },
+    rekeyWorkspace: async (directory: string, target: string) => {
+      for (const { location } of records.values()) {
+        if (location.workspaceId.endsWith(`::${directory}`)) {
+          location.workspaceId = target
+        }
+      }
+    },
+    retryArchivedSessions: async () => {},
     updateProjectHostSetup: async () => {},
     showManagedWorktree: async (selector: string) => rows.get(selector.slice(3))!,
     updateManagedWorktreeMeta: async (
@@ -65,9 +77,11 @@ export async function coordinatorBoard(roleRouting?: Record<string, object>) {
       return { ...row }
     },
     addRepo: async (directory: string) => {
+      const repoId = randomUUID()
+      projects.set(repoId, { id: repoId, path: directory, kind: 'folder' })
       const worktreeId = `${repoId}::${directory}`
       rows.set(worktreeId, { worktreeId, path: directory, hostId: 'local' })
-      return { id: repoId, path: directory, kind: 'folder' }
+      return projects.get(repoId)!
     },
     openAgentSessionRecordStore: () => ({ getRecord: (id: string) => records.get(id) })
   }
@@ -78,7 +92,7 @@ export async function coordinatorBoard(roleRouting?: Record<string, object>) {
     worktreeId: selector.slice(3),
     outcome: { kind: 'structured', sessionId: `launched-${++launches}` }
   })
-  return { board, item, rows, records, launch, launches: () => launches }
+  return { board, item, rows, records, host, launch, launches: () => launches }
 }
 
 export async function directBoard(root: string) {

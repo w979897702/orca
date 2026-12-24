@@ -292,27 +292,17 @@ export class GitWorkspace {
       throw new Error(`worktree 目录已存在：${target}`)
     }
     await this.git(['-C', sourcePath, 'rev-parse', '--is-inside-work-tree'])
-    await this.#gitWithFallback(
-      [
-        '-C',
-        sourcePath,
-        'fetch',
-        'origin',
-        `+refs/heads/${repository.baseBranch}:refs/remotes/origin/${repository.baseBranch}`
-      ],
-      {
-        remoteUrl: repository.remoteUrl,
-        fallbackArgs: (httpsUrl) => [
-          '-C',
-          sourcePath,
-          'fetch',
-          httpsUrl,
-          `+refs/heads/${repository.baseBranch}:refs/remotes/origin/${repository.baseBranch}`
-        ]
-      }
-    )
     const baseRef = `refs/remotes/origin/${repository.baseBranch}`
-    const baseCommit = await this.git(['-C', sourcePath, 'rev-parse', baseRef])
+    // 重新检出时沿用原基准提交，版本分支可能已经下线。
+    let baseCommit = requireExistingBranch ? repository.baseCommit : null
+    if (!baseCommit) {
+      const refspec = `+refs/heads/${repository.baseBranch}:${baseRef}`
+      await this.#gitWithFallback(['-C', sourcePath, 'fetch', 'origin', refspec], {
+        remoteUrl: repository.remoteUrl,
+        fallbackArgs: (url) => ['-C', sourcePath, 'fetch', url, refspec]
+      })
+      baseCommit = await this.git(['-C', sourcePath, 'rev-parse', baseRef])
+    }
     const localExists = await this.#gitExists([
       '-C',
       sourcePath,
@@ -321,20 +311,22 @@ export class GitWorkspace {
       '--quiet',
       `refs/heads/${branchName}`
     ])
-    const remoteOutput = await this.#gitWithFallback(
-      ['-C', sourcePath, 'ls-remote', '--heads', 'origin', `refs/heads/${branchName}`],
-      {
-        remoteUrl: repository.remoteUrl,
-        fallbackArgs: (httpsUrl) => [
-          '-C',
-          sourcePath,
-          'ls-remote',
-          '--heads',
-          httpsUrl,
-          `refs/heads/${branchName}`
-        ]
-      }
-    )
+    const remoteOutput =
+      !localExists &&
+      (await this.#gitWithFallback(
+        ['-C', sourcePath, 'ls-remote', '--heads', 'origin', `refs/heads/${branchName}`],
+        {
+          remoteUrl: repository.remoteUrl,
+          fallbackArgs: (httpsUrl) => [
+            '-C',
+            sourcePath,
+            'ls-remote',
+            '--heads',
+            httpsUrl,
+            `refs/heads/${branchName}`
+          ]
+        }
+      ))
     const remoteExists = Boolean(remoteOutput)
     if (requireExistingBranch && !localExists && !remoteExists) {
       throw new Error(`工作分支不存在：${branchName}`)

@@ -402,8 +402,9 @@ export function syncWorkspaceWorkItemAgents(
   }
   const filePath = path.join(workspace.workspacePath, 'AGENTS.md')
   try {
+    const original = readRegularFile(filePath)
     const existing = withWorkspaceBlock(
-      readRegularFile(filePath),
+      original,
       workspace,
       filePath,
       item.deliveryScope,
@@ -414,7 +415,9 @@ export function syncWorkspaceWorkItemAgents(
     const content = range
       ? `${existing.slice(0, range.start)}${block}${existing.slice(range.end)}`
       : `${existing}${existing.endsWith('\n') ? '\n' : '\n\n'}${block}\n`
-    writeAtomically(filePath, content)
+    if (content !== original) {
+      writeAtomically(filePath, content)
+    }
     return { synced: true, warning: null }
   } catch (error) {
     return {

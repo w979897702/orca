@@ -266,26 +266,33 @@ export class WorkItemCleanupService {
   }
 
   async preview(input = {}) {
+    if (input.mode === 'usage') {
+      return this.#buildPreview(input)
+    }
     if (this.inspecting) {
       throw new Error('正在预检，请稍后重试')
     }
     this.inspecting = true
     try {
-      return await buildPreview(
-        {
-          workspaces: this.workspaces,
-          workItems: this.workItems,
-          projects: this.projects,
-          previews: this.previews,
-          busy: this.busy,
-          context: this.#context.bind(this),
-          inspect: this.#inspect.bind(this)
-        },
-        input
-      )
+      return await this.#buildPreview(input)
     } finally {
       this.inspecting = false
     }
+  }
+
+  #buildPreview(input) {
+    return buildPreview(
+      {
+        workspaces: this.workspaces,
+        workItems: this.workItems,
+        projects: this.projects,
+        previews: this.previews,
+        busy: this.busy,
+        context: this.#context.bind(this),
+        inspect: this.#inspect.bind(this)
+      },
+      input
+    )
   }
 
   getJob(id = this.latestJobId) {

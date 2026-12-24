@@ -172,6 +172,24 @@ export function WorkBoardWorkbench({
           />,
           header
         )}
+      {workspace?.archivedAt && item.status !== 'done' && item.status !== 'canceled' && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-muted px-4 py-2 text-sm text-muted-foreground">
+          {t(
+            'workBoard.native.restoreWorkspaceHint',
+            'This workspace is archived. Restore it to edit this Work and start sessions.'
+          )}
+          <Action
+            size="sm"
+            variant="default"
+            run={async () => {
+              await boardRpc('workspace.restore', { id: workspace.id })
+              await refresh()
+            }}
+          >
+            {t('workBoard.native.restoreWorkspace', 'Restore workspace')}
+          </Action>
+        </div>
+      )}
       <WorkBoardDocWatchBanner key={item.id} refresh={refresh} item={item} workspace={workspace} />
       {primaryWorktreeId ? (
         <WorkBoardNativeWorkspaceHost
