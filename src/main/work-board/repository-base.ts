@@ -137,7 +137,7 @@ function branchQueryEnvironments(sourcePath: string) {
   })
   const useBatchMode = !remoteEnv.GIT_SSH_COMMAND && !remoteEnv.GIT_SSH
   if (useBatchMode) {
-    remoteEnv.GIT_SSH_COMMAND = 'ssh -o BatchMode=yes'
+    remoteEnv.GIT_SSH_COMMAND = 'ssh -o BatchMode=yes -o ConnectTimeout=8'
   }
   if (process.platform === 'win32') {
     remoteEnv.WSL_UTF8 = '1'
@@ -159,7 +159,7 @@ async function readBranches(sourcePath: string): Promise<OriginBranches> {
     runWorkBoardCommand(
       'git',
       ['ls-remote', '--heads', 'origin', 'refs/heads/release/*', 'refs/heads/feature/*'],
-      { ...options, env: remoteEnv, timeout: 3500 }
+      { ...options, env: remoteEnv, timeout: 10_000 }
     ),
     runWorkBoardCommand(
       'git',
@@ -213,6 +213,11 @@ export class RepositoryBaseResolver {
       entry = { expires: now + 15_000, result: readBranches(key) }
       this.cache.set(key, entry)
     }
-    return matchRepositoryBase(plan, await entry.result)
+    const refs = await entry.result
+    // 正式领取可能已发起新查询，旧预览失败时只能清掉自己的缓存。
+    if (refs.source !== 'remote' && this.cache.get(key) === entry) {
+      this.cache.delete(key)
+    }
+    return matchRepositoryBase(plan, refs)
   }
 }

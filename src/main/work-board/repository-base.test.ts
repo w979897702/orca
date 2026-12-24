@@ -1,7 +1,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { expect, it, onTestFinished } from 'vitest'
+import * as processHost from '@orca/process-host'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { dottedReleaseVersion, normalizeVersionKey } from '../../shared/work-items/release-calendar'
 import { matchRepositoryBase, repositoryBasePlan, RepositoryBaseResolver } from './repository-base'
 import { runWorkBoardCommand } from './work-board-command.mjs'
@@ -98,4 +99,65 @@ it('origin 不可达时只读取本地的 origin 跟踪引用', async () => {
     baseBranch: 'feature/2.2.5',
     candidates: ['feature/2.2.5']
   })
+})
+
+const gitSuccess = { code: 0, signal: null, stdout: '', stderr: '', timedOut: false }
+const remoteRelease = { ...gitSuccess, stdout: 'abc\trefs/heads/release/2.2.5\n' }
+
+it.each(['local', 'unavailable'])(
+  '预览得到 %s 后可立即重试，只有远端结果复用 15 秒',
+  async (source) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: 0 })
+    let online = false
+    const git = vi.spyOn(processHost, 'runProcess').mockImplementation(async ({ args }) => {
+      if (args?.[0] === 'ls-remote') {
+        return online ? remoteRelease : { ...gitSuccess, timedOut: true }
+      }
+      return source === 'local'
+        ? { ...gitSuccess, stdout: 'feature/2.2.5\n' }
+        : { ...gitSuccess, code: 1 }
+    })
+    onTestFinished(() => {
+      git.mockRestore()
+      vi.useRealTimers()
+    })
+    const resolver = new RepositoryBaseResolver()
+    const preview = () => resolver.resolve(repo, repositoryBasePlan(repo, '225', []), true)
+    expect((await preview()).source).toBe(source)
+    online = true
+    expect(await preview()).toMatchObject({ source: 'remote', baseBranch: 'release/2.2.5' })
+    online = false
+    vi.setSystemTime(14_999)
+    expect((await preview()).source).toBe('remote')
+    vi.setSystemTime(15_001)
+    expect((await preview()).source).toBe(source)
+  }
+)
+
+it.each([
+  [undefined, undefined, 'ssh -o BatchMode=yes -o ConnectTimeout=8'],
+  ['ssh -F custom', undefined, 'ssh -F custom'],
+  [undefined, 'custom-ssh', undefined]
+])('远端预览允许慢握手并尊重 GIT_SSH_COMMAND=%s、GIT_SSH=%s', async (command, ssh, expected) => {
+  vi.stubEnv('GIT_SSH_COMMAND', command)
+  vi.stubEnv('GIT_SSH', ssh)
+  const git = vi
+    .spyOn(processHost, 'runProcess')
+    .mockImplementation(async ({ args }) =>
+      args?.[0] === 'ls-remote' ? remoteRelease : gitSuccess
+    )
+  onTestFinished(() => {
+    git.mockRestore()
+    vi.unstubAllEnvs()
+  })
+  const base = await new RepositoryBaseResolver().resolve(
+    repo,
+    repositoryBasePlan(repo, '225', []),
+    true
+  )
+  expect(base.baseBranch).toBe('release/2.2.5')
+  const remote = git.mock.calls.find(([spec]) => spec.args?.[0] === 'ls-remote')?.[0]
+  expect(remote?.timeoutMs).toBe(10_000)
+  expect(remote?.env?.GIT_SSH_COMMAND).toBe(expected)
+  expect(remote?.env?.GIT_SSH).toBe(ssh)
 })
