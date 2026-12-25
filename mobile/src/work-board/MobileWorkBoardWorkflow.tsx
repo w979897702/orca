@@ -35,8 +35,10 @@ export function MobileWorkBoardWorkflow({
   actions,
   prStatuses = EMPTY_PR_STATUSES,
   onRepair,
+  todos,
   children
 }: {
+  todos: ReactNode
   children: ReactNode
   item: MobileWorkBoardItem
   prStatuses?: MobileWorkBoardProps['prStatuses']
@@ -185,7 +187,7 @@ export function MobileWorkBoardWorkflow({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.detailContent}
       >
-        {children}
+        {todos}
         {!item.directDirectory && (
           <>
             <View style={styles.trackHeading}>
@@ -265,13 +267,16 @@ export function MobileWorkBoardWorkflow({
                 )}
               </View>
             )}
-            <WorkWorkflowOptions
-              item={item}
-              disabled={disabled}
-              update={update}
-              setPilot={setPilot}
-            />
           </>
+        )}
+        {children}
+        {!item.directDirectory && (
+          <WorkWorkflowOptions
+            item={item}
+            disabled={disabled}
+            update={update}
+            setPilot={setPilot}
+          />
         )}
         <DeliverySummary item={item} onError={setNotice} />
         {itemPrs(item, prStatuses, true).map(({ url, pr }) => (

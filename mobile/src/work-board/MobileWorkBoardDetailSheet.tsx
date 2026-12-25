@@ -80,6 +80,19 @@ export function MobileWorkBoardDetailSheet({
   const versionLabel = releaseEnabled && item && workVersionLabel(item.group, versionOptions)
   const properties = t('workBoard.detail.properties', 'Details')
   const tree = item?.primaryWorktreeId ?? item?.coordinator?.worktreeId
+  const todos = item && workflowActions?.todos && (
+    <MobileWorkBoardTodos
+      key={item.id + '-todos'}
+      id={item.id}
+      actions={workflowActions.todos}
+      readOnly={
+        !!item.stageContext?.archived ||
+        item.status === 'done' ||
+        item.status === 'canceled' ||
+        !item.version
+      }
+    />
+  )
   const details = item && (
     <>
       <DetailActions
@@ -93,57 +106,6 @@ export function MobileWorkBoardDetailSheet({
         properties={properties}
         toggleProperties={() => setExpandedItem(expanded ? null : item.id)}
       />
-      {itemPrs(item, prStatuses ?? {})
-        .filter(({ url }) => item.prDiscovery?.urls.includes(url))
-        .map(({ url, pr }) => (
-          <Text key={url} selectable variant="footnote" style={styles.deliveryText}>
-            {t('components.smartWorkspaceSourceRow.pullRequest', 'PR #{{number}}', {
-              number: Number(url.split('/').pop())
-            })}{' '}
-            · {prStatusLabel(pr, t)}
-            {pr.title && ' · ' + pr.title}
-          </Text>
-        ))}
-      {item.prDiscovery?.candidates.map((url) => (
-        <Text key={url} selectable variant="footnote">
-          {t('workBoard.sentinel.candidate', 'Unverified PR')} {url}
-        </Text>
-      ))}
-      {item.prDiscovery?.error && <Text variant="footnote">{item.prDiscovery.error}</Text>}
-      <MobileDocWatchCard
-        key={item.id + '-watch'}
-        item={item}
-        watch={docWatch}
-        action={onDocAction}
-      />
-      {tree &&
-        (item.workflowPreset !== 'release' || repos.length > 0) &&
-        !item.stageContext?.archived && (
-          <View style={styles.sectionBleed}>
-            <ListSection variant="insetGrouped">
-              <ListRow
-                title={t('workFirst.viewChanges', 'View changes')}
-                detail={repos.join(' · ')}
-                variant="navigation"
-                disabled={!onOpenChanges}
-                onPress={() => onOpenChanges?.(tree)}
-              />
-            </ListSection>
-          </View>
-        )}
-      {workflowActions?.todos && (
-        <MobileWorkBoardTodos
-          key={item.id + '-todos'}
-          id={item.id}
-          actions={workflowActions.todos}
-          readOnly={
-            !!item.stageContext?.archived ||
-            item.status === 'done' ||
-            item.status === 'canceled' ||
-            !item.version
-          }
-        />
-      )}
       {expanded && (
         <View style={styles.deliverySurface}>
           <View style={styles.cardTop}>
@@ -182,6 +144,44 @@ export function MobileWorkBoardDetailSheet({
           )}
         </View>
       )}
+      {itemPrs(item, prStatuses ?? {})
+        .filter(({ url }) => item.prDiscovery?.urls.includes(url))
+        .map(({ url, pr }) => (
+          <Text key={url} selectable variant="footnote" style={styles.deliveryText}>
+            {t('components.smartWorkspaceSourceRow.pullRequest', 'PR #{{number}}', {
+              number: Number(url.split('/').pop())
+            })}{' '}
+            · {prStatusLabel(pr, t)}
+            {pr.title && ' · ' + pr.title}
+          </Text>
+        ))}
+      {item.prDiscovery?.candidates.map((url) => (
+        <Text key={url} selectable variant="footnote">
+          {t('workBoard.sentinel.candidate', 'Unverified PR')} {url}
+        </Text>
+      ))}
+      {item.prDiscovery?.error && <Text variant="footnote">{item.prDiscovery.error}</Text>}
+      <MobileDocWatchCard
+        key={item.id + '-watch'}
+        item={item}
+        watch={docWatch}
+        action={onDocAction}
+      />
+      {tree &&
+        (item.workflowPreset !== 'release' || repos.length > 0) &&
+        !item.stageContext?.archived && (
+          <View style={styles.sectionBleed}>
+            <ListSection variant="insetGrouped">
+              <ListRow
+                title={t('workFirst.viewChanges', 'View changes')}
+                detail={repos.join(' · ')}
+                variant="navigation"
+                disabled={!onOpenChanges}
+                onPress={() => onOpenChanges?.(tree)}
+              />
+            </ListSection>
+          </View>
+        )}
     </>
   )
   return (
@@ -219,6 +219,7 @@ export function MobileWorkBoardDetailSheet({
               key={item.id}
               item={item}
               actions={workflowActions}
+              todos={todos}
               prStatuses={prStatuses}
               onRepair={onRepair}
             >
@@ -226,6 +227,7 @@ export function MobileWorkBoardDetailSheet({
             </MobileWorkBoardWorkflow>
           ) : (
             <ScrollView key={item.id} contentContainerStyle={styles.detailContent}>
+              {todos}
               {details}
             </ScrollView>
           )}
