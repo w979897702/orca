@@ -2097,6 +2097,7 @@
       "desktopUpdateFeature": "此手机需要那台电脑上有较新版本的 Orca。请在电脑上打开 Orca 并检查更新。",
       "refreshWorkspaceTitle": "刷新移动端工作区",
       "updateMobileTitle": "更新 Orca Mobile",
+      "newerMobileRequired": "此主机需要更高版本的 Orca Mobile。请安装兼容的版本后重新连接。",
       "updateRecoveryNote": "已经更新？请返回“主机”并刷新连接。如果仍显示此消息，请移除此主机并重新配对",
       "workspaceNeedsUpdateAppStore": "此主机的移动端工作区需要更新版本的 Orca Mobile。请从 App Store 更新 Orca Mobile，然后重新连接此主机",
       "workspaceNeedsUpdateGooglePlay": "此主机的移动端工作区需要更新版本的 Orca Mobile。请从 Google Play 更新 Orca Mobile，然后重新连接此主机",
@@ -4890,6 +4891,7 @@
       "yes": "是"
     },
     "tabsSheet": {
+      "mainChat": "主对话",
       "needsYou": "需要你",
       "working": "工作中",
       "everythingElse": "其他",

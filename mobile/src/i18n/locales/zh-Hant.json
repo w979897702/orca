@@ -2356,6 +2356,7 @@
       "desktopUpdateFeature": "若要在此手機上使用，那台電腦上需要有較新版本的 Orca。請在電腦上開啟 Orca 並檢查更新。",
       "refreshWorkspaceTitle": "重新整理行動版工作區",
       "updateMobileTitle": "更新 Orca Mobile",
+      "newerMobileRequired": "此主機需要較新版本的 Orca Mobile。請安裝相容的版本後重新連線。",
       "updateRecoveryNote": "已經更新了嗎？請返回「主機」並重新整理連線。如果仍顯示此訊息，請移除此主機並重新配對。",
       "workspaceNeedsUpdateAppStore": "此主機的行動版工作區需要較新版本的 Orca Mobile。請從 App Store 更新 Orca Mobile，再重新連線至此主機。",
       "workspaceNeedsUpdateGooglePlay": "此主機的行動版工作區需要較新版本的 Orca Mobile。請從 Google Play 更新 Orca Mobile，再重新連線至此主機。",
@@ -5155,6 +5156,7 @@
       "otherWorkspaces": "其他工作區"
     },
     "tabsSheet": {
+      "mainChat": "主對話",
       "needsYou": "需要你",
       "working": "工作中",
       "everythingElse": "其他",

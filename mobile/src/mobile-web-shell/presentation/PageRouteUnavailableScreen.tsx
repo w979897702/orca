@@ -78,8 +78,10 @@ export function PageRouteUnavailableScreen({
                   'This screen needs a newer Orca.'
                 )
           }
-          action={{ label: update.label, onPress: () => openExternalLink(update.url) }}
-          secondaryAction={back}
+          action={
+            update ? { label: update.label, onPress: () => openExternalLink(update.url) } : back
+          }
+          secondaryAction={update ? back : null}
         />
       )}
     </View>

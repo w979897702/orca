@@ -5,8 +5,17 @@ import type {
   MobileSessionTabSummary
 } from './mobile-session-tab-rows'
 import { isMobileTerminalTabRunningAgent } from './mobile-terminal-tab-agent'
+import { mobileCoordinatorKey, workCoordinatorTab } from './use-default-work-coordinator-tab'
 
 type Entry = MobileSessionTabEntry<MobileSessionTabRow>
+export type MobileSessionTabSectionGroup = 'coordinator' | MobileSessionTabGroup
+type Placement = { group: MobileSessionTabSectionGroup; older: boolean }
+const GROUP_ORDER: readonly MobileSessionTabSectionGroup[] = [
+  'coordinator',
+  'needs-you',
+  'working',
+  'other'
+]
 
 const DAY_MS = 24 * 60 * 60 * 1000
 /** Fewer tabs than this all fit on a screen or two, so nothing folds away. */
@@ -18,8 +27,18 @@ const settled = (row: MobileSessionTabRow) => row.dotState === 'done' || row.dot
 const isAgentTab = (tab: MobileSessionTabSummary['tab']) =>
   tab.type === 'agent-session' || (tab.type === 'terminal' && isMobileTerminalTabRunningAgent(tab))
 
-export const mobileSessionTabEntryGroup = (entry: Entry): MobileSessionTabGroup =>
-  entry.kind === 'tab' ? entry.tab.group : entry.group
+export function mobileSessionTabEntryGroup(
+  entry: Entry,
+  coordinatorKey: string | null = null
+): MobileSessionTabSectionGroup {
+  if (coordinatorKey) {
+    const tabs = entry.kind === 'tab' ? [entry.tab.tab] : entry.panes.map((row) => row.tab)
+    if (workCoordinatorTab(tabs, coordinatorKey)) {
+      return 'coordinator'
+    }
+  }
+  return entry.kind === 'tab' ? entry.tab.group : entry.group
+}
 
 /**
  * Where each entry sits while the sheet is open: its section, and whether it folds into Older (a
@@ -29,12 +48,19 @@ export const mobileSessionTabEntryGroup = (entry: Entry): MobileSessionTabGroup 
 export function placeMobileSessionTabEntries(
   entries: readonly Entry[],
   now: number,
-  activeTabId: string | null
-): ReadonlyMap<string, { group: MobileSessionTabGroup; older: boolean }> {
+  activeTabId: string | null,
+  coordinatorKey: string | null,
+  frozen?: ReadonlyMap<string, Placement>
+): ReadonlyMap<string, Placement> {
   const folds = entries.length >= OLDER_FOLD_MIN_TABS
   return new Map(
     entries.map((entry) => {
-      const group = mobileSessionTabEntryGroup(entry)
+      // 冻结状态分组，但主对话绑定可能在抽屉打开后才到达。
+      const group = mobileSessionTabEntryGroup(entry, coordinatorKey)
+      const previous = frozen?.get(entry.key)
+      if (previous && previous.group !== 'coordinator' && group !== 'coordinator') {
+        return [entry.key, previous]
+      }
       const older =
         folds &&
         group === 'other' &&
@@ -50,6 +76,18 @@ export function placeMobileSessionTabEntries(
   )
 }
 
+export function mobileSessionTabSections(
+  entries: readonly Entry[],
+  placement: ReadonlyMap<string, Placement>
+) {
+  const placed = entries.map((entry) => ({ entry, ...placement.get(entry.key)! }))
+  return GROUP_ORDER.map((group) => ({
+    group,
+    entries: placed.filter((item) => item.group === group && !item.older).map((item) => item.entry),
+    older: placed.filter((item) => item.group === group && item.older).map((item) => item.entry)
+  })).filter((section) => section.entries.length + section.older.length > 0)
+}
+
 /**
  * Agent tabs that finished and were read: done (an idle state can be a working one gone quiet),
  * still the agent's tab rather than a shell it returned to, not pinned, not a bot's Home
@@ -57,14 +95,24 @@ export function placeMobileSessionTabEntries(
  */
 export function finishedMobileSessionTabs<T extends MobileSessionTabSummary>(
   rows: readonly T[],
-  activeTabId: string | null
+  activeTabId: string | null,
+  coordinatorKey: string | null
 ): T[] {
+  // 旧绑定可能只指向某个 pane 的 providerSessionId，批关时保护它所在的整个标签页。
+  const coordinator = coordinatorKey
+    ? workCoordinatorTab(
+        rows.map((row) => row.tab),
+        coordinatorKey
+      )
+    : null
+  const protectedKey = mobileCoordinatorKey(coordinator)
   return rows.filter(
     ({ tab, dotState, unread, botAvatar }) =>
       dotState === 'done' &&
       !unread &&
       !botAvatar &&
       tab.id !== activeTabId &&
+      (!protectedKey || mobileCoordinatorKey(tab) !== protectedKey) &&
       tab.type !== 'markdown' &&
       tab.type !== 'file' &&
       tab.type !== 'browser' &&

@@ -19,12 +19,13 @@ import {
   groupMobileSessionSplitTabs,
   isForkedChatTab,
   type MobileSessionTabEntry,
-  type MobileSessionTabGroup,
   type MobileSessionTabRow,
   type MobileSessionTabSummary
 } from './mobile-session-tab-rows'
 import {
   finishedMobileSessionTabs,
+  mobileSessionTabSections,
+  type MobileSessionTabSectionGroup,
   placeMobileSessionTabEntries
 } from './mobile-session-tabs-sheet-sections'
 import { MobileSessionTabMark } from './MobileSessionTabMark'
@@ -43,14 +44,13 @@ import {
 } from './MobileSessionSidebarRow'
 import type { MobileSessionController } from '../use-mobile-session-controller'
 
-const GROUP_ORDER: readonly MobileSessionTabGroup[] = ['needs-you', 'working', 'other']
-
 type Entry = MobileSessionTabEntry<MobileSessionTabRow>
 
-/** Every tab in the workspace, what needs you first; tap one to go there, × to close it (a bot's Home has none). */
+/** 主对话置顶，其余标签页按状态分组。 */
 // Memoized: a session update that leaves the tabs alone redraws the sidebar's shell, not every row.
 export const MobileSessionSidebarTabs = memo(function MobileSessionSidebarTabs({
   activeSessionTabId,
+  coordinatorKey,
   handleCloseSessionTab,
   tabs,
   now,
@@ -61,6 +61,7 @@ export const MobileSessionSidebarTabs = memo(function MobileSessionSidebarTabs({
   onCurrentLayout
 }: {
   activeSessionTabId: MobileSessionController['activeSessionTabId']
+  coordinatorKey: MobileSessionController['coordinatorKey']
   handleCloseSessionTab: MobileSessionController['handleCloseSessionTab']
   tabs: readonly MobileSessionTabSummary[]
   now: number
@@ -83,25 +84,28 @@ export const MobileSessionSidebarTabs = memo(function MobileSessionSidebarTabs({
   // Why: the preview scans each agent's last message, so only the open sidebar pays for it (STA-15103).
   const rows = useMemo(() => tabs.map((tab) => buildMobileSessionTabRow(tab, t)), [tabs, t])
   const entries = useMemo(() => groupMobileSessionSplitTabs(rows), [rows])
-  // Rows hold their section and fold while the sidebar is shown, so none moves under a finger.
-  const [placement] = useState(() => placeMobileSessionTabEntries(entries, now, activeSessionTabId))
+  const [snapshot, setSnapshot] = useState(() =>
+    placeMobileSessionTabEntries(entries, now, activeSessionTabId, coordinatorKey)
+  )
   const [olderOpen, setOlderOpen] = useState(false)
   // Rows on their way out: folding shut, then gone while the computer answers; a refusal brings them back.
   const [leaving, setLeaving] = useState<ReadonlyMap<string, 'folding' | 'gone'>>(new Map())
   const closingKeysRef = useRef(new Set<string>())
-  const live = frozen ? null : placeMobileSessionTabEntries(entries, now, activeSessionTabId)
-  const placed = entries.map((entry) => ({
-    entry,
-    ...((live ?? placement).get(entry.key) ??
-      placeMobileSessionTabEntries([entry], now, activeSessionTabId).get(entry.key)!)
-  }))
-  const sections = GROUP_ORDER.map((group) => ({
-    group,
-    entries: placed.filter((item) => item.group === group && !item.older).map((item) => item.entry),
-    older: placed.filter((item) => item.group === group && item.older).map((item) => item.entry)
-  })).filter((section) => section.entries.length + section.older.length > 0)
-  const finished = finishedMobileSessionTabs(rows, activeSessionTabId)
-  const sectionTitles: Record<MobileSessionTabGroup, string> = {
+  const placement = placeMobileSessionTabEntries(
+    entries,
+    now,
+    activeSessionTabId,
+    coordinatorKey,
+    frozen ? snapshot : undefined
+  )
+  // 标签摘要可能晚于抽屉挂载，首次出现时也要记住分组。
+  if (frozen && entries.some((entry) => !snapshot.has(entry.key))) {
+    setSnapshot(placement)
+  }
+  const sections = mobileSessionTabSections(entries, placement)
+  const finished = finishedMobileSessionTabs(rows, activeSessionTabId, coordinatorKey)
+  const sectionTitles: Record<MobileSessionTabSectionGroup, string> = {
+    coordinator: t('session.tabsSheet.mainChat', 'Main chat'),
     'needs-you': t('session.tabsSheet.needsYou', 'Needs you'),
     working: t('session.tabsSheet.working', 'Working'),
     other: t('session.tabsSheet.everythingElse', 'Everything else')
@@ -281,8 +285,7 @@ export const MobileSessionSidebarTabs = memo(function MobileSessionSidebarTabs({
     <>
       {sections.map((section) => (
         <Fragment key={section.group}>
-          {/* One group needs no name: its rows sit a section's gap under the places. */}
-          {sections.length > 1 ? (
+          {sections.length > 1 || section.group === 'coordinator' ? (
             <SidebarLabel
               title={sectionTitles[section.group]}
               count={section.entries.length + section.older.length}

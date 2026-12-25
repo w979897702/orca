@@ -11,6 +11,7 @@ import {
 import { appStoreUpdateSource } from './app-store-update-source'
 import { createAppUpdateChecker, type AppUpdateState } from './app-update-checker'
 import type { AppUpdateSource } from './app-update-source'
+import { officialAppUpdatesEnabled } from './official-app-updates'
 import {
   ANDROID_RELEASE_TAG_PREFIX,
   createGithubReleaseUpdateSource,
@@ -20,16 +21,21 @@ import {
 // expoConfig is embedded binary manifest because app does not use expo-updates; SDK 55 removed nativeAppVersion. Revisit version source if adopting OTA updates.
 export const installedAppVersion: string | null = Constants.expoConfig?.version ?? null
 
-/** The GitHub APK's package. Orca moved to Google Play as dev.orca.app, so this app gets no more updates. */
+/** 旧版官方 APK 的迁移提醒也会引导用户下载官方应用。 */
 export const isRetiredGithubAndroidApp =
-  Platform.OS === 'android' && Constants.expoConfig?.android?.package === 'com.stably.orca.mobile'
+  officialAppUpdatesEnabled &&
+  Platform.OS === 'android' &&
+  Constants.expoConfig?.android?.package === 'com.stably.orca.mobile'
 
 /** Play delivers this install's updates and forbids other update channels. */
 export const isGooglePlayInstall =
   Platform.OS === 'android' && (OrcaPlayStorePresence?.isInstalledByPlayStore() ?? false)
 
 /** The channel that installed this binary. */
-function resolveAppUpdateSource(): AppUpdateSource | null {
+export function resolveAppUpdateSource(): AppUpdateSource | null {
+  if (!officialAppUpdatesEnabled) {
+    return null
+  }
   if (Platform.OS === 'android') {
     if (isGooglePlayInstall) {
       return null

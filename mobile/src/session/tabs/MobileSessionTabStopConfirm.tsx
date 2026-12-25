@@ -17,18 +17,21 @@ export {
 export function useMobileSessionTabStopConfirm(
   closeTab: (tab: MobileSessionTab, closingTogether: readonly string[]) => Promise<unknown>,
   rows: readonly MobileSessionTabSummary[],
-  activeTabId: string | null
+  activeTabId: string | null,
+  coordinatorKey: string | null
 ) {
   const t = useMobileTranslation()
   // The confirm answers after the sheet has gone; a named tab may have started working, or closed, since.
-  const latestRef = useRef({ rows, activeTabId })
+  const latestRef = useRef({ rows, activeTabId, coordinatorKey })
   useEffect(() => {
-    latestRef.current = { rows, activeTabId }
+    latestRef.current = { rows, activeTabId, coordinatorKey }
   })
-  const stillFinished = (tabIds: readonly string[]) =>
-    finishedMobileSessionTabs(latestRef.current.rows, latestRef.current.activeTabId)
+  const stillFinished = (tabIds: readonly string[]) => {
+    const latest = latestRef.current
+    return finishedMobileSessionTabs(latest.rows, latest.activeTabId, latest.coordinatorKey)
       .filter((row) => tabIds.includes(row.tab.id))
       .map((row) => row.tab)
+  }
   // Kept after the confirm closes, so its words hold still while it slides away.
   const [stop, setStop] = useState<MobileSessionTabStop | null>(null)
   const [open, setOpen] = useState(false)

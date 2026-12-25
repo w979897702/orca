@@ -45,7 +45,7 @@ import type { MobileSessionSidebar as SidebarState } from './use-mobile-session-
 
 const PILL_HEIGHT = 48
 
-/** The sidebar's contents: the workspace, its places, its tabs (what needs you first), other workspaces. */
+/** 工作区、常用入口、标签页和其他工作区。 */
 export function MobileSessionSidebar({
   controller,
   sidebar,
@@ -74,6 +74,7 @@ export function MobileSessionSidebar({
     worktreeName,
     client,
     activeSessionTabId,
+    coordinatorKey,
     switchSessionTab,
     handleCloseSessionTab,
     handleOpenNewTab,
@@ -84,7 +85,8 @@ export function MobileSessionSidebar({
   const stopConfirm = useMobileSessionTabStopConfirm(
     handleCloseSessionTab,
     tabs,
-    activeSessionTabId
+    activeSessionTabId,
+    coordinatorKey
   )
   const pick = (tab: MobileSessionTabSummary['tab']) => {
     if (tab.id !== activeSessionTabId) {
@@ -202,6 +204,7 @@ export function MobileSessionSidebar({
           <MobileSessionSidebarPlaces controller={controller} sidebar={sidebar} />
           <MobileSessionSidebarTabs
             activeSessionTabId={activeSessionTabId}
+            coordinatorKey={coordinatorKey}
             handleCloseSessionTab={closeTab}
             tabs={tabs}
             now={now}

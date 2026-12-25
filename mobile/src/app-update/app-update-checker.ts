@@ -51,7 +51,7 @@ export function createAppUpdateChecker(deps: AppUpdateCheckerDeps) {
 
   function buildSnapshot(): AppUpdateState {
     const latest = prefs.latest
-    // No source (a Play install): a release stored by an earlier GitHub install of this package is not ours to offer.
+    // 没有更新源时，旧版本留下的缓存不能触发更新提示。
     const available =
       deps.source &&
       latest &&
@@ -162,6 +162,9 @@ export function createAppUpdateChecker(deps: AppUpdateCheckerDeps) {
 
   /** Cold start: reads what the last run saw, then checks only if the cadence says it is due. */
   function start(): () => void {
+    if (!deps.source) {
+      return () => {}
+    }
     let active = true
     activeStarts += 1
     const unsubscribe = deps.subscribeForeground(runIfDue)

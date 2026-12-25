@@ -1,4 +1,5 @@
 import { isGooglePlayInstall, useWallAppUpdate } from '../../app-update/use-wall-app-update'
+import { officialAppUpdatesEnabled } from '../../app-update/official-app-updates'
 import { openExternalLink } from '../../platform/external-links/external-link'
 import { leaveHostRoute } from '../../host-route-exit'
 import { useRouteHandoff } from '../../navigation/route-handoff'
@@ -98,6 +99,12 @@ function blockBody(
       'The workspace cached for this host is older than the host expects. Reconnect to this host to download the current one.'
     )
   }
+  if (!officialAppUpdatesEnabled) {
+    return t(
+      'components.protocolBlockScreen.newerMobileRequired',
+      'This host requires a newer version of Orca Mobile. Install a compatible build, then reconnect.'
+    )
+  }
   if (verdict.reason === 'mobile-too-old') {
     switch (mobileUpdateChannel()) {
       case 'app-store':
@@ -137,9 +144,12 @@ function blockBody(
 }
 
 /** Where this phone gets a newer Orca Mobile: the known update, else its store. */
-export function useMobileUpdateLink(): { label: string; url: string } {
+export function useMobileUpdateLink(): { label: string; url: string } | null {
   const t = useMobileTranslation()
   const mobileUpdate = useWallAppUpdate()
+  if (!officialAppUpdatesEnabled) {
+    return null
+  }
   return mobileUpdate
     ? {
         label: t('components.protocolBlockScreen.getVersion', 'Get Orca {{version}}', {

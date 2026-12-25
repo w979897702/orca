@@ -1796,6 +1796,7 @@
     },
     "protocolBlockScreen": {
       "updateMobileTitle": "Update Orca Mobile",
+      "newerMobileRequired": "This host requires a newer version of Orca Mobile. Install a compatible build, then reconnect.",
       "refreshWorkspaceTitle": "Refresh the mobile workspace",
       "refreshWorkspaceBody": "The workspace cached for this host is older than the host expects. Reconnect to this host to download the current one.",
       "desktopUpdateFeature": "This phone needs a newer Orca there. On the computer, open Orca and check for updates.",
@@ -3920,6 +3921,7 @@
       "yes": "Yes"
     },
     "tabsSheet": {
+      "mainChat": "Main chat",
       "needsYou": "Needs you",
       "working": "Working",
       "everythingElse": "Everything else",
