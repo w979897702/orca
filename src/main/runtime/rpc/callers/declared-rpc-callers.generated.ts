@@ -2840,6 +2840,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'workBoard.cleanup.preview': { phone: 'refused', teammate: 'refused' },
   'workBoard.cleanup.previewCancel': { phone: 'refused', teammate: 'refused' },
   'workBoard.context': { phone: 'refused', teammate: 'refused' },
+  'workBoard.coordinator.handoff': { phone: 'refused', teammate: 'refused' },
   'workBoard.coordinatorChoices': { phone: 'refused', teammate: 'refused' },
   'workBoard.create': { phone: 'refused', teammate: 'refused' },
   'workBoard.delete': { phone: 'refused', teammate: 'refused' },

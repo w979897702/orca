@@ -11,6 +11,7 @@ import { resolveRepoPathArgument } from '../projects/repo-path-arguments'
 import {
   details,
   flag,
+  handoffWork,
   invalid,
   required,
   todoUpdateFields,
@@ -283,6 +284,7 @@ export const WORK_HANDLERS = withWorkUsage({
   'work resource add': (ctx) => resources(ctx, 'add'),
   'work resource list': (ctx) => resources(ctx, 'list'),
   'work create': (ctx) => write(ctx, true),
+  'work handoff': handoffWork,
   'work update': (ctx) => write(ctx, false),
   'work autopilot set': setAutoPilot,
   'work delivery set': setWorkDelivery,

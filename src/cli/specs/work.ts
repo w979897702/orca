@@ -48,6 +48,14 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
     ]
   },
   {
+    path: ['work', 'handoff'],
+    summary: '后台启动或复用目标 Work 主控，交接简报或启动阶段',
+    usage:
+      'orca work handoff <id> [--prompt <text> | --prompt-file <path|->] [--stage <stage>] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'prompt', 'prompt-file', 'stage'],
+    positionalArgs: ['id']
+  },
+  {
     path: ['work', 'update'],
     summary: '按版本更新 Work',
     usage:
@@ -98,7 +106,8 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['work', 'stage', 'run'],
-    summary: '启动标准需求或日常小改阶段并返回执行指令。版本总控请使用桌面或手机的版本专用入口',
+    summary:
+      '在目标 Work 内启动阶段并返回指令。外部会话用 work handoff，版本总控走桌面或手机专用入口',
     usage: 'orca work stage run <id> <stage> [--json]',
     allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'stage'],
     positionalArgs: ['id', 'stage']

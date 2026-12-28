@@ -7,6 +7,7 @@ const commandFeatures: Record<string, UsageFeatureId> = {
   'work resource add': 'edit',
   'work context': 'context',
   'work create': 'create',
+  'work handoff': 'handoff',
   'work update': 'edit',
   'work autopilot set': 'pilot',
   'work delivery set': 'delivery',

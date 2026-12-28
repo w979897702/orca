@@ -42,21 +42,26 @@ export const WorkDeliverySet = lazyZodSchema(() =>
     })
     .refine((p) => Object.keys(p).length > 1, '请指定交付单字段')
 )
+const workStage = lazyZodSchema(() => z.enum([...new Set(Object.values(workflowStageIds).flat())]))
+export const WorkCoordinatorHandoff = lazyZodSchema(() =>
+  WorkId.extend({ prompt: z.string().trim().min(1).optional(), stage: workStage.optional() })
+)
 export const WorkStageSet = lazyZodSchema(() =>
   WorkId.extend({
     stage: id,
     status: z.enum(workflowStageStatuses),
+    cwd: id.optional(),
     incrementRunCount: z.boolean().optional(),
     ifStageUpdatedAt: z.string().nullable().optional()
   })
 )
 export const MobileWorkStageSet = lazyZodSchema(() =>
-  WorkStageSet.extend({ incrementRunCount: z.literal(false).optional() })
+  WorkStageSet.omit({ cwd: true }).extend({ incrementRunCount: z.literal(false).optional() })
 )
 export const MobileWorkStageRun = lazyZodSchema(() =>
   z.union([
     WorkId.extend({
-      stage: z.enum([...new Set(Object.values(workflowStageIds).flat())]),
+      stage: workStage,
       ifStageUpdatedAt: z.string().nullable()
     }),
     WorkId.extend({ action: z.literal('review_docs') }),

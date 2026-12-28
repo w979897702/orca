@@ -5,6 +5,11 @@ import { Readable } from 'node:stream'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { readTextOrFileFlag } from './command-body-input'
+import { normalizeCommandPositionals, parseArgs, validateCommandAndFlags } from './args'
+import { dispatch } from '../dispatch/dispatch'
+import { RuntimeClient } from '../runtime/client'
+import { WORK_COMMAND_SPECS } from '../specs/work'
+import { OrchestrationRequestEvidence } from '../orchestration/identity/orchestration-compatibility-envelope'
 
 describe('readTextOrFileFlag --body-file from a WSL shell', () => {
   const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!
@@ -91,4 +96,73 @@ describe('readTextOrFileFlag --<flag>-file saved by a Windows editor', () => {
       Object.defineProperty(process, 'stdin', stdin)
     }
   })
+})
+
+it('work handoff 拒绝冲突参数，标准输入只投递一次，并输出完整 JSON 回执', async () => {
+  const client = new RuntimeClient(tmpdir(), 60000, null, null)
+  const requests: unknown[] = []
+  const result = {
+    item: { identifier: 'WORK-212' },
+    workspaceId: 'space',
+    workspacePath: '/work/212',
+    sessionId: 'work-chat',
+    delivered: true,
+    stage: 'implement'
+  }
+  vi.spyOn(client, 'call').mockImplementation(async (method, params) => {
+    if (method !== 'workBoard.usage.track') {
+      requests.push({ method, params })
+    }
+    return { id: 'rpc', ok: true, result, _meta: { runtimeId: 'local' } }
+  })
+  const paths = WORK_COMMAND_SPECS.map((spec) => spec.path)
+  const run = (args: string[]) => {
+    const parsed = normalizeCommandPositionals(
+      WORK_COMMAND_SPECS,
+      parseArgs(['work', ...args], paths, WORK_COMMAND_SPECS)
+    )
+    validateCommandAndFlags(WORK_COMMAND_SPECS, parsed)
+    return dispatch(parsed.commandPath, {
+      flags: parsed.flags,
+      client,
+      cwd: tmpdir(),
+      json: parsed.flags.has('json')
+    })
+  }
+  const original = Object.getOwnPropertyDescriptor(process, 'stdin')!
+  const output = vi.spyOn(console, 'log').mockImplementation(() => {})
+  const prompt = '保留 `git status`\n不要执行 $(echo test)'
+  Object.defineProperty(process, 'stdin', { value: Readable.from([prompt]), configurable: true })
+  try {
+    const args = ['handoff', 'WORK-212', '--prompt-file', '-']
+    await expect(run([...args, '--prompt', '冲突'])).rejects.toThrow(/--prompt.*--prompt-file/)
+    await expect(run(['handoff', 'WORK-212', '--prompt', '  '])).rejects.toThrow('不能为空')
+    expect(requests).toEqual([])
+    await run([...args, '--stage', 'implement', '--json'])
+    expect(requests).toEqual([
+      {
+        method: 'workBoard.coordinator.handoff',
+        params: { id: 'WORK-212', prompt, stage: 'implement' }
+      }
+    ])
+    expect(JSON.parse(output.mock.calls[0][0])).toMatchObject({ ok: true, result })
+    await run(['handoff', 'WORK-212', '--prompt', '交接'])
+    expect(output.mock.calls[1][0]).toMatch(/WORK-212.*已投递.*work-chat.*\/work\/212/s)
+    await run(['stage', 'run', 'WORK-212', 'implement'])
+    expect(requests[2]).toMatchObject({
+      method: 'workBoard.stage.set',
+      params: { cwd: tmpdir(), incrementRunCount: true }
+    })
+    const evidence = new OrchestrationRequestEvidence({ ORCA_AGENT_SESSION_ID: 'from-code' })
+    expect(
+      evidence.envelopeFor('workBoard.coordinator.handoff', {
+        remote: false,
+        mutation: true,
+        requestId: undefined
+      }).orchestrationCompatibilityEvidence?.agentSessionId
+    ).toBe('from-code')
+  } finally {
+    Object.defineProperty(process, 'stdin', original)
+    output.mockRestore()
+  }
 })

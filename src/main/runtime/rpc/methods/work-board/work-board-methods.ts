@@ -16,6 +16,7 @@ import {
   WorkPins,
   WorkContext,
   WorkCoordinator,
+  WorkCoordinatorHandoff,
   WorkCreate,
   WorkGroupMove,
   WorkId,
@@ -132,15 +133,13 @@ export const WORK_BOARD_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkStageSet,
-    handler: async (p, c) =>
-      workBoardCall(
-        c,
-        p.incrementRunCount && p.status === 'in_progress'
-          ? 'environments.startStage'
-          : 'workItems.setStage',
-        p.id,
-        p
-      )
+    handler: async (p, c) => {
+      if (!p.incrementRunCount || p.status !== 'in_progress') {
+        return workBoardCall(c, 'workItems.setStage', p.id, p)
+      }
+      const { runWorkStage } = await import('./work-coordinator-handoff')
+      return runWorkStage(p, c)
+    }
   }),
   defineMethod({
     name: 'workBoard.delete',
@@ -249,6 +248,17 @@ export const WORK_BOARD_METHODS = [
     handler: async (p, c) => workBoardCall(c, 'coordinatorChoices', p.id)
   }),
   ...WORK_BOARD_REVIEW_METHODS,
+  defineMethod({
+    name: 'workBoard.coordinator.handoff',
+    callers: { phone: 'refused', teammate: 'refused' },
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkCoordinatorHandoff,
+    handler: async (p, c) => {
+      const { handoffWork } = await import('./work-coordinator-handoff')
+      return handoffWork(p, c)
+    }
+  }),
   defineMethod({
     name: 'workBoard.openCoordinator',
     callers: { phone: 'refused', teammate: 'refused' },

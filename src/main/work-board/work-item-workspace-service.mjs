@@ -4,6 +4,7 @@ import {
   workflowStageInstruction
 } from '../../shared/work-items/workflow-stages.ts'
 import { directPath, isDirectWorkspace } from './direct-workspace.mjs'
+import { assertWorkStagePreset } from './work-stage-guard.ts'
 import { randomUUID } from 'node:crypto'
 import { isWorkspaceDirectory } from './workspace-directory.mjs'
 import { hasMediaPrep } from './workspace-media-prep.mjs'
@@ -27,11 +28,7 @@ export class WorkItemWorkspaceService {
     const { workspaces, workItems } = this
     const { stage } = input
     // 版本专用入口汇总分支和 PR 后才计次，通用启动不能替代。
-    const started = workItems.setStage(id, input, (preset) => {
-      if (preset === 'release') {
-        throw new Error('版本总控请从桌面或手机的版本专用入口运行，以便汇总版本改动')
-      }
-    })
+    const started = workItems.setStage(id, input, assertWorkStagePreset)
     let { workspace } = this.getContext(id)
     const scope = effectiveDeliveryScope(started.deliveryScope, workspace?.repositories)
     const mobileWorkflow = shouldUseMobileWorkflow(workspace?.repositories, scope)

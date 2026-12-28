@@ -1,11 +1,11 @@
 import {
   hasLegacyMainTrackWithoutFeatureTest,
   hasWorkFactAudit,
-  stageRunBlocker,
   autoPilotStages,
   workflowStageIds,
   workflowStageStatuses
 } from '../../shared/work-items/workflow-stages.ts'
+import { assertWorkStageRequirements } from './work-stage-guard.ts'
 import { normalizeVersionKey } from '../../shared/work-items/release-calendar.ts'
 import { rowPreset, storedPreset, stageContext } from './work-item-row.mjs'
 import { randomUUID } from 'node:crypto'
@@ -395,17 +395,7 @@ export function setStage(
     validateRun?.(preset)
     // 发送失败时允许原样回滚进行中状态，重新计次则必须再次验证。
     if (status === 'in_progress' && (incrementRunCount || previous?.status !== 'in_progress')) {
-      const blocker = stageRunBlocker(stageContext(store.db, item, stages, preset), stage)
-      if (blocker) {
-        throw new Error(
-          {
-            hidden: '当前工作项不适用需求 FACT 核对',
-            both: '需先完成功能开发、埋点开发（或跳过埋点）',
-            implement: '需先完成功能开发',
-            tracking_implement: '需先完成埋点开发（或跳过埋点）'
-          }[blocker]
-        )
-      }
+      assertWorkStageRequirements(stageContext(store.db, item, stages, preset), stage)
     }
     // 同一毫秒的连续操作也各有版本，发送失败只撤回自己的状态变更。
     const updatedAt = new Date(

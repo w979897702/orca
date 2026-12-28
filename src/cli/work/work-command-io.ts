@@ -11,6 +11,8 @@ import {
 } from '../arguments/flags'
 import type { HandlerContext } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
+import { readTextOrFileFlag } from '../arguments/command-body-input'
+import { WorkCoordinatorHandoff } from '#shared/work-items/work-board-params'
 
 export function invalid(message: string): never {
   throw new RuntimeClientError('invalid_argument', message)
@@ -114,12 +116,34 @@ export async function setWorkDelivery(ctx: HandlerContext) {
   printResult(await ctx.client.call('workBoard.delivery.set', params), ctx.json, details)
 }
 
+export async function handoffWork(ctx: HandlerContext) {
+  const id = required(ctx, 'id')
+  const stage = flag(ctx, 'stage', WorkCoordinatorHandoff.shape.stage.unwrap().options)
+  const prompt = await readTextOrFileFlag(ctx.flags, ctx.cwd, 'prompt', false)
+  if (prompt !== undefined && !prompt.trim()) {
+    invalid('交接简报不能为空')
+  }
+  const response = await ctx.client.call<{
+    item: { identifier: string }
+    sessionId: string
+    workspacePath: string
+    delivered: boolean
+  }>('workBoard.coordinator.handoff', { id, prompt, stage })
+  printResult(response, ctx.json, ({ item, sessionId, workspacePath, delivered }) =>
+    [
+      `${item.identifier} · ${delivered ? '已投递' : '已绑定，未投递'}`,
+      `主控会话 ${sessionId}`,
+      `专属工作区 ${workspacePath}`
+    ].join('\n')
+  )
+}
+
 export async function setWorkStage(ctx: HandlerContext, run = false) {
   const params = {
     id: required(ctx, 'id'),
     stage: required(ctx, 'stage'),
     status: run ? 'in_progress' : required(ctx, 'status'),
-    ...(run && { incrementRunCount: true })
+    ...(run && { incrementRunCount: true, cwd: ctx.client.isRemote ? undefined : ctx.cwd })
   }
   printResult(await ctx.client.call('workBoard.stage.set', params), ctx.json, details)
 }

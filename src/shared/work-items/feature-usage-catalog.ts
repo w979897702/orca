@@ -80,6 +80,7 @@ export const FEATURE_USAGE_CATALOG = [
   feature('detail', 'workbench', '打开或关闭详情', 'workbench', 'desktop', 'mobile'),
   feature('tab', 'workbench', '切换详情标签', 'workbench', 'desktop'),
   feature('coordinator', 'workbench', '启动或继续主控', 'workbench', 'desktop', 'mobile'),
+  feature('handoff', 'workbench', '交接给 Work 主控', 'orca work handoff', 'cli'),
   feature('native', 'workbench', '打开原生工作区', 'workbench', 'desktop'),
   feature('session', 'workbench', '新建关联会话', 'sessions', 'desktop'),
   feature('primary', 'workbench', '设为主控会话', 'sessionMenu', 'desktop'),
