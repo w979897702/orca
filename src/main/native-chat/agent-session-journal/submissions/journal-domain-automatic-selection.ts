@@ -1,4 +1,3 @@
-import { orchestrationMailNotice } from '#shared/agent-session/journal/agent-session-message-source'
 import { selectJournalEligibleQueueCard } from '../input-order/journal-domain-input-eligibility'
 import type { JournalSqlScope } from '../chat-reads/journal-sql-scope'
 import type { JournalAutomaticSelection } from '../journal-automatic-submission'
@@ -20,7 +19,7 @@ export function queuedCardSteerSettings(
   const differ = structuredMessageSteeringOptionsDiffer(selection.steering, options)
   // Decided at the claim, not admission: a held card may open its own turn on its own settings.
   const joinedOptions =
-    differ && (card.steerWithRunningTurnOptions || orchestrationMailNotice(card.body.from))
+    differ && card.steerWithRunningTurnOptions
       ? codexRunningTurnOptions(selection.steering, options)
       : null
   return { options, joinedOptions, joinsTurn: !differ || joinedOptions !== null }

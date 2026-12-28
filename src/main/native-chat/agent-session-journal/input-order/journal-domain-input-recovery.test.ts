@@ -130,7 +130,12 @@ function fixture() {
   const seed = (
     id: string,
     body = message(id),
-    fields?: Partial<Pick<QueuedMessageRow, 'deliveryMode' | 'options' | 'position'>>
+    fields?: Partial<
+      Pick<
+        QueuedMessageRow,
+        'deliveryMode' | 'options' | 'position' | 'steerWithRunningTurnOptions'
+      >
+    >
   ) =>
     insertJournalDomainQueueRow(db, target, {
       messageId: id,
@@ -568,7 +573,7 @@ it('Codex 本轮选项与默认值不同时，先认领协作邮件，再把不�
   const active = { model: 'old' }
   const defaults = { model: 'new' }
   f.seed('draft', message('user'), { position: 0, deliveryMode: 'steer', options: defaults })
-  f.seed('mail', { ...message('mail'), from })
+  f.seed('mail', { ...message('mail'), from }, { steerWithRunningTurnOptions: true })
 
   const facts: JournalWriterHostFacts = {
     ...f.facts,
@@ -674,7 +679,13 @@ it.each(['linked', 'direct'] as const)(
     }
     f.admit('user', { options }, linked ? { messageId: id, expect: 'waiting' } : undefined)
     const body = { ...message('mail'), from }
-    f.seed('mail', body, linked ? { options } : {})
+    f.seed(
+      'mail',
+      body,
+      linked
+        ? { options, steerWithRunningTurnOptions: true }
+        : { steerWithRunningTurnOptions: true }
+    )
     f.recover({
       kind: 'hold-unsent',
       fence: 1,
