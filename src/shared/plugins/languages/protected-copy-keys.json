@@ -2691,6 +2691,7 @@
     "workBoard.native.skippedEntries",
     "workBoard.native.skippedFiles",
     "workBoard.native.source",
+    "workBoard.native.stillOnDisk",
     "workBoard.native.undo",
     "workBoard.native.unknownSize",
     "workBoard.native.unregisterDescription",

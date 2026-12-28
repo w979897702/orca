@@ -1,8 +1,12 @@
+import { mapWithConcurrencyUntilFailure } from '../../shared/concurrency/map-with-concurrency.ts'
+import { PendingCleanup } from './pending-cleanup.mjs'
+import { inspectBoardDirectory } from './workspace-worktree-inspection.mjs'
 import { assertManagedDirectory } from './direct-workspace.mjs'
-import { lstat, readdir, realpath } from 'node:fs/promises'
+import { pruneWorktreeSources, verifyCleanedRoot } from './git-worktree-cleanup.mjs'
 import path from 'node:path'
 import {
   inspectIosBuildCaches,
+  iosCacheSnapshot,
   removeIosBuildCache,
   verifyIosBuildCache
 } from './ios-build-cache.mjs'
@@ -11,8 +15,16 @@ import { pruneArtifacts } from './work-build-artifacts.mjs'
 import { assertUnshared, listShells, workspaceShell, removeShell } from './workspace-shells.mjs'
 import { assertPushed, expiredWork } from './work-reclaim.mjs'
 
-import { buildPreview, identity, isLocalFolder, message } from './work-cleanup-preview.mjs'
+import {
+  buildPreview,
+  identity,
+  isLocalFolder,
+  message,
+  inspectWorktrees
+} from './work-cleanup-preview.mjs'
 export class WorkItemCleanupService {
+  #drainingPreview = Promise.resolve()
+
   constructor({ workItems, workspaces, projects, assertIdle }) {
     this.assertIdle = assertIdle
     this.projects = projects
@@ -22,6 +34,9 @@ export class WorkItemCleanupService {
     this.busy = false
     this.jobs = new Map()
     this.latestJobId = null
+    this.pending = new PendingCleanup(
+      path.join(path.dirname(workspaces.store.databasePath), 'cleanup-pending')
+    )
     this.db = workspaces.store?.db
     if (this.db) {
       this.db.exec(
@@ -62,8 +77,7 @@ export class WorkItemCleanupService {
     }
   }
 
-  #context(id, expected, { requireDone = true } = {}) {
-    const { item } = this.workItems.getItem(id)
+  #context(id, expected, { requireDone = true, item = this.workItems.getItem(id).item } = {}) {
     if (requireDone && item.status !== 'done') {
       throw new Error('工作项已不再是已完成状态')
     }
@@ -76,7 +90,7 @@ export class WorkItemCleanupService {
     ) {
       throw new Error('工作项已更新，请重新预检')
     }
-    const workspace = this.workspaces.getWorkspace(item.workspaceId)
+    const workspace = this.workspaces.getWorkspaceRecord(item.workspaceId)
     assertManagedDirectory(workspace)
     if (
       this.workspaces.jobs.has(workspace.id) ||
@@ -87,36 +101,10 @@ export class WorkItemCleanupService {
     if (expected && identity(workspace) !== expected.identity) {
       throw new Error('Workspace 仓库或路径已变化，请重新预检')
     }
-    return { item, workspace }
-  }
-
-  async #inspect(workspace, force = false, residuals = []) {
-    const inspections = []
-    for (const repository of workspace.repositories.filter((entry) => entry.status !== 'cleaned')) {
-      if (residuals.some((entry) => entry.repositoryId === repository.repositoryId)) {
-        continue
-      }
-      try {
-        const inspection = await this.workspaces.git.inspectCleanup({
-          repository,
-          branchName: workspace.branchName,
-          worktreePath: repository.worktreePath,
-          workspacePath: workspace.workspacePath,
-          allowDirty: force,
-          verifyOwnership: true
-        })
-        inspections.push({ repository, inspection })
-      } catch (error) {
-        const recorded = repository.worktreeProblem ? repository.recordedError : repository.error
-        const current = message(error)
-        if (!recorded) {
-          throw error
-        }
-        const same = recorded === current || recorded.endsWith(`；删除后核验：${current}`)
-        throw new Error(same ? recorded : `${recorded}；当前核验：${current}`, { cause: error })
-      }
+    if (expected && item.status === 'done') {
+      assertUnshared(this.workspaces.store, workspace)
     }
-    return inspections
+    return { item, workspace }
   }
 
   async cleanupForDeletion(id, ifVersion, removeItem) {
@@ -139,7 +127,7 @@ export class WorkItemCleanupService {
         identity: identity(workspace)
       }
       const context = () => this.#context(id, expected, { requireDone: false })
-      const inspections = await this.#inspect(workspace)
+      const inspections = await inspectWorktrees(this.workspaces.git, workspace)
       context()
       await this.workspaces.archiveWorkspace(workspace.id)
       started = true
@@ -170,7 +158,8 @@ export class WorkItemCleanupService {
     }
     this.busy = true
     try {
-      const { workspace } = this.#context(item.id)
+      await this.#drainingPreview
+      const workspace = await inspectBoardDirectory(this.#context(item.id).workspace)
       const expected = {
         version: item.version,
         workspaceId: item.workspaceId,
@@ -197,7 +186,7 @@ export class WorkItemCleanupService {
       ) {
         return
       }
-      const inspections = await this.#inspect(workspace)
+      const inspections = await inspectWorktrees(this.workspaces.git, workspace)
       if (!inspections.length) {
         return
       }
@@ -224,12 +213,12 @@ export class WorkItemCleanupService {
         })
       }
       for (const cache of caches) {
-        await removeIosBuildCache(cache, workspace, check)
+        await removeIosBuildCache(cache, workspace, check, this.pending)
       }
       check()
-      const shell = workspaceShell(this.workspaces, workspace.workspacePath)
+      const shell = await workspaceShell(this.workspaces, workspace.workspacePath)
       if (shell) {
-        removeShell(this.workspaces, shell)
+        await removeShell(this.workspaces, shell)
       }
       return { worktrees: inspections.length, caches: caches.length, shell: Boolean(shell) }
     } finally {
@@ -244,7 +233,7 @@ export class WorkItemCleanupService {
     this.busy = true
     const results = []
     try {
-      for (const shell of listShells(this.workspaces)) {
+      for (const shell of await listShells(this.workspaces)) {
         try {
           await this.#clearShell(shell)
           results.push({ id: shell.id, status: 'cleaned' })
@@ -262,25 +251,46 @@ export class WorkItemCleanupService {
     const owner = this.db.prepare('SELECT id FROM work_items WHERE workspace_id=?').get(shell.id)
     const item = owner ? this.workItems.getItem(owner.id).item : {}
     await this.assertIdle(item, { ...shell, repositories: [] })
-    removeShell(this.workspaces, shell)
+    await removeShell(this.workspaces, shell)
+  }
+
+  previewCancel({ requestId }) {
+    if (!requestId || this.inspecting?.id !== requestId) {
+      return { canceled: false }
+    }
+    const request = this.inspecting
+    this.#drainingPreview = request.done
+    this.inspecting = undefined
+    request.controller.abort()
+    return { canceled: true }
   }
 
   async preview(input = {}) {
+    const controller = new AbortController()
     if (input.mode === 'usage') {
-      return this.#buildPreview(input)
+      await this.#drainingPreview
+      return this.#buildPreview(input, controller.signal)
     }
     if (this.inspecting) {
       throw new Error('正在预检，请稍后重试')
     }
-    this.inspecting = true
+    const { promise: done, resolve } = Promise.withResolvers()
+    const request = { id: input.requestId, controller, done }
+    this.inspecting = request
     try {
-      return await this.#buildPreview(input)
+      // 先登记以便继续取消。即使等待期间被取消，仍须等前一批子进程全部退出。
+      await this.#drainingPreview
+      controller.signal.throwIfAborted()
+      return await this.#buildPreview(input, controller.signal)
     } finally {
-      this.inspecting = false
+      resolve()
+      if (this.inspecting === request) {
+        this.inspecting = undefined
+      }
     }
   }
 
-  #buildPreview(input) {
+  #buildPreview(input, signal) {
     return buildPreview(
       {
         workspaces: this.workspaces,
@@ -288,8 +298,8 @@ export class WorkItemCleanupService {
         projects: this.projects,
         previews: this.previews,
         busy: this.busy,
-        context: this.#context.bind(this),
-        inspect: this.#inspect.bind(this)
+        signal,
+        context: this.#context.bind(this)
       },
       input
     )
@@ -400,6 +410,9 @@ export class WorkItemCleanupService {
   }
 
   async #run(preview, forceIds, job) {
+    await this.#drainingPreview
+    await this.pending.resume()
+    const pruneSources = new Set()
     const recordProgress = (result) => {
       job.completedCount += 1
       job.result.results.push(result)
@@ -411,7 +424,9 @@ export class WorkItemCleanupService {
         job.result.skippedCount += 1
       }
       job.currentRepository = null
-      this.#saveJob(job)
+      if (result.status !== 'skipped') {
+        this.#saveJob(job)
+      }
     }
     for (const entry of preview.entries) {
       const result = {
@@ -440,6 +455,9 @@ export class WorkItemCleanupService {
         if (preview.mode === 'cache') {
           const current = () => {
             const state = this.#context(entry.workItemId, entry, { requireDone: false })
+            if (state.item.status !== 'done') {
+              assertUnshared(this.workspaces.store, state.workspace, state.item.id)
+            }
             if (
               state.workspace.repositories.some((r, i) => r.status !== entry.repositoryStates[i])
             ) {
@@ -448,7 +466,21 @@ export class WorkItemCleanupService {
             return state
           }
           const { workspace } = current()
-          const detail = await pruneArtifacts(this.workspaces, workspace, entry, current)
+          if (entry.problems) {
+            const checked = await inspectBoardDirectory(workspace)
+            if (
+              checked.repositories.some((repo, i) => repo.worktreeProblem !== entry.problems[i])
+            ) {
+              throw new Error('仓库状态已变化，请重新预览')
+            }
+          }
+          const detail = await pruneArtifacts(
+            this.workspaces,
+            workspace,
+            entry,
+            current,
+            this.pending
+          )
           recordProgress({
             ...result,
             ...detail,
@@ -486,9 +518,9 @@ export class WorkItemCleanupService {
             })
           }
           if (!entry.rootPlan) {
-            const shell = workspaceShell(this.workspaces, workspace.workspacePath)
+            const shell = await workspaceShell(this.workspaces, workspace.workspacePath)
             if (shell) {
-              removeShell(this.workspaces, shell)
+              await removeShell(this.workspaces, shell)
             }
             result.status = 'cleaned'
             result.message = `已强制清理残留：${entry.residuals.map((residual) => residual.worktreePath).join('、')}`
@@ -496,48 +528,50 @@ export class WorkItemCleanupService {
             continue
           }
         }
-        const inspections = await this.#inspect(
+        const inspections = await inspectWorktrees(
+          this.workspaces.git,
           this.#context(entry.workItemId, entry).workspace,
-          allowDirty
+          allowDirty ? entry.dirtyRepositories : false
         )
+        const snapshot = iosCacheSnapshot()
+        const verified = new Map()
         for (const cache of entry.iosCaches) {
-          await verifyIosBuildCache(cache, workspace)
+          verified.set(cache.path, await verifyIosBuildCache(cache, workspace, snapshot))
         }
-        this.#context(entry.workItemId, entry)
+        const current = () => this.#context(entry.workItemId, entry)
+        current()
         // 所有目标检查通过后才归档；未勾选脏环境或过期状态不会产生归档副作用。
-        await this.workspaces.archiveWorkspace(workspace.id)
+        await this.workspaces.archiveWorkspace(workspace.id, { recordOnly: true })
         started = true
-        for (const { repository } of inspections) {
-          this.#context(entry.workItemId, entry)
-          const inspection = await this.workspaces.git.inspectCleanup({
-            repository,
-            branchName: workspace.branchName,
-            worktreePath: repository.worktreePath,
-            workspacePath: workspace.workspacePath,
-            allowDirty: allowDirty && entry.dirtyRepositories.includes(repository.name),
-            verifyOwnership: true
-          })
-          this.#context(entry.workItemId, entry)
-          job.currentRepository = `${entry.identifier} / ${repository.name}`
+        const sources = Map.groupBy(
+          inspections,
+          ({ inspection }) => inspection.commonDir ?? inspection.sourcePath
+        )
+        await mapWithConcurrencyUntilFailure([...sources.values()], 2, async (group) => {
+          for (const { repository, inspection } of group) {
+            current()
+            job.currentRepository = `${entry.identifier} / ${repository.name}`
+            this.#saveJob(job)
+            await this.workspaces.removeWorkspaceWorktree(workspace.id, repository, inspection, {
+              force:
+                allowDirty && inspection.dirty && entry.dirtyRepositories.includes(repository.name),
+              preserveAgents: Boolean(entry.rootPlan),
+              beforeRemove: current,
+              pruneSources
+            })
+          }
+        })
+        for (const [slot, remove] of verified) {
+          job.currentRepository = slot
           this.#saveJob(job)
-          await this.workspaces.removeWorkspaceWorktree(workspace.id, repository, inspection, {
-            force: allowDirty && entry.dirtyRepositories.includes(repository.name),
-            preserveAgents: Boolean(entry.rootPlan)
-          })
-          job.currentRepository = null
-          this.#saveJob(job)
-        }
-        for (const cache of entry.iosCaches) {
-          job.currentRepository = cache.path
-          this.#saveJob(job)
-          await removeIosBuildCache(cache, workspace, () => this.#context(entry.workItemId, entry))
+          await remove(current, this.pending)
         }
         if (entry.rootPlan) {
           await this.workspaces.git.removeRootEntries(
             workspace,
-            workspaceRoot,
             entry.rootPlan,
-            () => this.#context(entry.workItemId, entry)
+            current,
+            pruneSources
           )
         }
         if (entry.orcaProject) {
@@ -560,28 +594,12 @@ export class WorkItemCleanupService {
           result.message = `已归档，已清理 ${inspections.length} 个 worktree 和 ${entry.iosCaches.length} 个 iOS 构建缓存`
         }
         if (entry.rootPlan) {
-          const root = workspace.workspacePath
-          const info = await lstat(root)
-          const agents = await lstat(path.join(root, 'AGENTS.md'))
-          if (
-            (await realpath(root)) !== root ||
-            !agents.isFile() ||
-            JSON.stringify([info.dev, info.ino, agents.dev, agents.ino]) !==
-              JSON.stringify(entry.rootPlan.identity)
-          ) {
-            throw new Error('Workspace 或原 AGENTS.md 已变化，请重新预检')
-          }
-          const names = await readdir(root)
-          if (names.length !== 1 || names[0] !== 'AGENTS.md') {
-            throw new Error(
-              `根目录复查未通过：${names.filter((name) => name !== 'AGENTS.md').join('、') || '缺少 AGENTS.md'}`
-            )
-          }
+          await verifyCleanedRoot(workspace, entry.rootPlan)
           result.message = 'Workspace 已清理，根目录仅保留 AGENTS.md'
         }
-        const shell = workspaceShell(this.workspaces, workspace.workspacePath)
+        const shell = await workspaceShell(this.workspaces, workspace.workspacePath)
         if (shell) {
-          removeShell(this.workspaces, shell)
+          await removeShell(this.workspaces, shell)
           result.message = '已清理环境和空壳目录，保留工作记录和分支'
         }
         if (entry.orcaProject) {
@@ -592,6 +610,10 @@ export class WorkItemCleanupService {
         result.message = `${started ? '部分目标可能已清理；' : ''}${message(error)}`
       }
       recordProgress(result)
+    }
+    const warnings = await pruneWorktreeSources(this.workspaces.git, pruneSources)
+    if (warnings.length) {
+      job.result.warnings = warnings
     }
   }
 }

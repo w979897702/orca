@@ -47,14 +47,14 @@ function* inspect(repository, { lstat, realpath, readFile }) {
   }
 }
 
-export function isRepairableWorktree(repository) {
+function* repairable(repository, stat) {
   try {
-    const target = lstatSync(repository.worktreePath)
+    const target = yield stat(repository.worktreePath)
     if (!target.isDirectory() || target.isSymbolicLink()) {
       return false
     }
     try {
-      lstatSync(path.join(repository.worktreePath, '.git'))
+      yield stat(path.join(repository.worktreePath, '.git'))
       return false
     } catch (error) {
       return error.code === 'ENOENT'
@@ -64,12 +64,7 @@ export function isRepairableWorktree(repository) {
   }
 }
 
-export function worktreeProblem(repository) {
-  const check = inspect(repository, {
-    lstat: lstatSync,
-    realpath: realpathSync,
-    readFile: readFileSync
-  })
+function inspectSync(check) {
   let step = check.next()
   while (!step.done) {
     step = check.next(step.value)
@@ -77,8 +72,21 @@ export function worktreeProblem(repository) {
   return step.value
 }
 
-async function boardProblem(repository) {
-  const check = inspect(repository, { lstat, realpath, readFile })
+export function isRepairableWorktree(repository) {
+  return inspectSync(repairable(repository, lstatSync))
+}
+
+export function worktreeProblem(repository) {
+  return inspectSync(
+    inspect(repository, {
+      lstat: lstatSync,
+      realpath: realpathSync,
+      readFile: readFileSync
+    })
+  )
+}
+
+async function inspectAsync(check) {
   let step = check.next()
   while (!step.done) {
     try {
@@ -90,7 +98,7 @@ async function boardProblem(repository) {
   return step.value
 }
 
-export async function inspectBoardDirectory(space) {
+export async function inspectBoardDirectory(space, { management = false } = {}) {
   const { workspacePath } = space
   let available = false
   if (path.isAbsolute(workspacePath) && path.resolve(workspacePath) === workspacePath) {
@@ -104,7 +112,7 @@ export async function inspectBoardDirectory(space) {
   for (const repo of space.repositories) {
     const problem =
       repo.status === 'ready' || (repo.status === 'failed' && repo.baseCommit)
-        ? await boardProblem(repo)
+        ? await inspectAsync(inspect(repo, { lstat, realpath, readFile }))
         : null
     repositories.push(
       problem
@@ -112,6 +120,7 @@ export async function inspectBoardDirectory(space) {
             ...repo,
             status: 'failed',
             worktreeProblem: problem,
+            ...(management && { worktreeRepairable: await inspectAsync(repairable(repo, lstat)) }),
             recordedError: repo.error,
             error: repo.error ? `${repo.error}；${problem}` : problem
           }
@@ -122,8 +131,12 @@ export async function inspectBoardDirectory(space) {
   return {
     ...space,
     repositories,
-    status: failed ? 'error' : space.status,
-    directoryChecked: true,
+    status: failed && (!management || !space.archivedAt) ? 'error' : space.status,
+    ...(!management && { directoryChecked: true }),
     workspaceAvailable: available && !failed
   }
+}
+
+export function inspectWorkspaceRecord(space) {
+  return inspectBoardDirectory(space, { management: true })
 }

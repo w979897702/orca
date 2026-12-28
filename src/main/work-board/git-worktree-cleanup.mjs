@@ -1,13 +1,15 @@
+import { mapSettledWithConcurrency } from '../../shared/concurrency/map-with-concurrency.ts'
 import { lstat, open, readdir, realpath, rm, readFile } from 'node:fs/promises'
 import { diskBytes, missing } from './ios-build-cache.mjs'
-import { constants, existsSync } from 'node:fs'
+import { constants } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 // 与 find -P 相同，只检查真实目录，不跟随符号链接。
-async function findGitMarkers(directory, firstOnly = false, ignoreRoot = false) {
+async function findGitMarkers(directory, firstOnly = false, ignoreRoot = false, signal) {
   const found = []
   const pending = [directory]
   while (pending.length) {
+    signal?.throwIfAborted()
     const current = pending.pop()
     for (const entry of await readdir(current, { withFileTypes: true })) {
       const filename = path.join(current, entry.name)
@@ -36,15 +38,17 @@ export async function inspectCleanup(
     worktreePath,
     workspacePath,
     allowDirty = false,
+    signal,
     verifyOwnership = false
   }
 ) {
+  const git = (args) => store.git(args, { signal })
   const workspace = path.resolve(workspacePath)
   const target = path.resolve(worktreePath)
   if (!isInside(workspace, target)) {
     throw new Error(`worktree 不在 Workspace 内：${target}`)
   }
-  if (!existsSync(target)) {
+  if (!(await lstat(target).catch(missing))) {
     return { sourcePath: repository.sourcePath, worktreePath: target, missing: true }
   }
   let current = workspace
@@ -67,28 +71,23 @@ export async function inspectCleanup(
       `${repository.name} 的 Git 标记已缺失，但目录仍有残留；请先核验并备份需要保留的文件，处理残留目录后重新清理`
     )
   }
-  const actualRoot = await realpath(await store.git(['-C', target, 'rev-parse', '--show-toplevel']))
+  const actualRoot = await realpath(await git(['-C', target, 'rev-parse', '--show-toplevel']))
   if (actualTarget !== actualRoot) {
     throw new Error(`worktree 根目录不匹配：${target}`)
   }
-  const changes = await store.git([
-    '-C',
-    target,
-    'status',
-    '--porcelain=v1',
-    '--untracked-files=all'
-  ])
+  const changes = await git(['-C', target, 'status', '--porcelain=v1', '--untracked-files=all'])
   if (changes && !allowDirty) {
     throw new Error(`${repository.name} 存在未提交修改，不能清理`)
   }
-  const currentBranch = await store.git(['-C', target, 'branch', '--show-current'])
+  const currentBranch = await git(['-C', target, 'branch', '--show-current'])
   if (!currentBranch) {
     throw new Error(`${repository.name} 当前处于 detached HEAD，请先将提交保留到分支再清理`)
   }
   // 分支可在工作期间切换或重命名；记录不一致时以来源归属和注册路径核验身份。
+  let sourceCommon
   if (verifyOwnership || currentBranch !== branchName) {
-    const sourceCommon = await realpath(
-      await store.git([
+    sourceCommon = await realpath(
+      await git([
         '-C',
         repository.sourcePath,
         'rev-parse',
@@ -97,15 +96,13 @@ export async function inspectCleanup(
       ])
     )
     const targetCommon = await realpath(
-      await store.git(['-C', target, 'rev-parse', '--path-format=absolute', '--git-common-dir'])
+      await git(['-C', target, 'rev-parse', '--path-format=absolute', '--git-common-dir'])
     )
-    const gitDir = await realpath(
-      await store.git(['-C', target, 'rev-parse', '--absolute-git-dir'])
-    )
+    const gitDir = await realpath(await git(['-C', target, 'rev-parse', '--absolute-git-dir']))
     if (sourceCommon !== targetCommon || gitDir === targetCommon) {
       throw new Error(`${repository.name} 不是来源仓库的受管 worktree`)
     }
-    const registered = await store.git([
+    const registered = await git([
       '-C',
       repository.sourcePath,
       'worktree',
@@ -119,13 +116,15 @@ export async function inspectCleanup(
   }
   return {
     sourcePath: repository.sourcePath,
+    commonDir: sourceCommon,
     worktreePath: target,
     missing: false,
     dirty: Boolean(changes)
   }
 }
 
-export async function inspectResidual(store, repository, workspacePath) {
+export async function inspectResidual(store, repository, workspacePath, signal) {
+  const git = (args) => store.git(args, { signal })
   if (!repository.baseCommit || repository.status === 'cleaned') {
     return null
   }
@@ -166,7 +165,7 @@ export async function inspectResidual(store, repository, workspacePath) {
     }
     const gitdir = path.resolve(target, pointer[1].trim())
     const common = await realpath(
-      await store.git([
+      await git([
         '-C',
         repository.sourcePath,
         'rev-parse',
@@ -186,7 +185,7 @@ export async function inspectResidual(store, repository, workspacePath) {
   if (source === target || isInside(target, source)) {
     throw new Error('残留路径与来源仓库重叠')
   }
-  const registered = await store.git(['-C', source, 'worktree', 'list', '--porcelain', '-z'])
+  const registered = await git(['-C', source, 'worktree', 'list', '--porcelain', '-z'])
   for (const field of registered.split('\0')) {
     if (!field.startsWith('worktree ')) {
       continue
@@ -200,12 +199,12 @@ export async function inspectResidual(store, repository, workspacePath) {
       throw new Error('残留目录仍包含已登记的工作树')
     }
   }
-  if ((await findGitMarkers(target, true, Boolean(marker))).length) {
+  if ((await findGitMarkers(target, true, Boolean(marker), signal)).length) {
     throw new Error('残留目录内含 Git 仓库，请先核对')
   }
   return {
     worktreePath: target,
-    bytes: await diskBytes(target),
+    bytes: await diskBytes(target, signal),
     identity: [info.dev, info.ino, info.mtimeMs, marker?.ino, marker?.mtimeMs].join(':')
   }
 }
@@ -231,8 +230,8 @@ export async function removeResidual(store, repository, workspacePath, expected,
 
 export async function removeWorktree(
   store,
-  { sourcePath, worktreePath, missing = false },
-  { force = false, beforeRemove } = {}
+  { sourcePath, commonDir, worktreePath, missing = false },
+  { force = false, beforeRemove, pruneSources } = {}
 ) {
   if (!missing) {
     await prepareReadonlyCache(store, worktreePath)
@@ -246,9 +245,23 @@ export async function removeWorktree(
       worktreePath
     ])
   }
-  if (!beforeRemove) {
+  if (pruneSources) {
+    pruneSources.add(commonDir ?? sourcePath)
+  } else if (!beforeRemove) {
     await store.git(['-C', sourcePath, 'worktree', 'prune'])
   }
+}
+
+export async function pruneWorktreeSources(store, sources) {
+  const directories = [...sources]
+  const results = await mapSettledWithConcurrency(directories, 2, (source) =>
+    store.git(['-C', source, 'worktree', 'prune'])
+  )
+  return results.flatMap((result, index) =>
+    result.status === 'rejected'
+      ? [`清理 Git 工作树登记失败：${directories[index]}：${errorMessage(result.reason)}`]
+      : []
+  )
 }
 
 async function prepareReadonlyCache(store, worktreePath, residual = false) {
@@ -385,7 +398,8 @@ export async function inspectWorkspaceDirectory(
   return existed
 }
 
-export async function inspectRootContents(store, workspace, workspaceRoot) {
+export async function inspectRootContents(store, workspace, workspaceRoot, signal) {
+  const git = (args) => store.git(args, { signal })
   const root = workspace.workspacePath
   if (
     !(await inspectWorkspaceDirectory(store, {
@@ -418,16 +432,10 @@ export async function inspectRootContents(store, workspace, workspaceRoot) {
     const stat = await lstat(target)
     const worktrees = []
     if (stat.isDirectory()) {
-      for (const marker of (await findGitMarkers(target)).sort()) {
+      for (const marker of (await findGitMarkers(target, false, false, signal)).sort()) {
         const worktreePath = path.dirname(marker)
         const sourcePath = await realpath(
-          await store.git([
-            '-C',
-            worktreePath,
-            'rev-parse',
-            '--path-format=absolute',
-            '--git-common-dir'
-          ])
+          await git(['-C', worktreePath, 'rev-parse', '--path-format=absolute', '--git-common-dir'])
         )
         if (sourcePath === root || isInside(root, sourcePath)) {
           throw new Error(`仓库源位于清理范围内：${worktreePath}`)
@@ -438,6 +446,7 @@ export async function inspectRootContents(store, workspace, workspaceRoot) {
           workspacePath: root,
           worktreePath,
           allowDirty: true,
+          signal,
           verifyOwnership: true
         })
         worktrees.push(inspection)
@@ -448,13 +457,14 @@ export async function inspectRootContents(store, workspace, workspaceRoot) {
   return { identity: [info.dev, info.ino, agents.dev, agents.ino], entries }
 }
 
-export async function removeRootEntries(store, workspace, workspaceRoot, expected, assertCurrent) {
+export async function removeRootEntries(store, workspace, expected, assertCurrent, pruneSources) {
   const root = workspace.workspacePath
-  const actual = await inspectRootContents(store, workspace, workspaceRoot)
-  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+  await verifyRootIdentity(root, expected)
+  const names = (await readdir(root)).filter((name) => name !== 'AGENTS.md').sort()
+  if (JSON.stringify(names) !== JSON.stringify(expected.entries.map((entry) => entry.name))) {
     throw new Error('Workspace 根目录清单已变化，请重新预检')
   }
-  for (const entry of actual.entries) {
+  for (const entry of expected.entries) {
     const target = path.join(root, entry.name)
     assertCurrent()
     if ((await realpath(root)) !== root) {
@@ -471,15 +481,11 @@ export async function removeRootEntries(store, workspace, workspaceRoot, expecte
     for (const tree of entry.worktrees.sort(
       (a, b) => b.worktreePath.length - a.worktreePath.length
     )) {
-      const repository = { name: tree.worktreePath, sourcePath: tree.sourcePath }
-      const inspection = await inspectCleanup(store, {
-        repository,
-        workspacePath: root,
-        worktreePath: tree.worktreePath,
-        allowDirty: tree.dirty,
-        verifyOwnership: true
+      await removeWorktree(store, tree, {
+        force: tree.dirty,
+        beforeRemove: assertCurrent,
+        pruneSources
       })
-      await removeWorktree(store, inspection, { force: tree.dirty })
     }
     if (!entry.worktrees.some((tree) => tree.worktreePath === target)) {
       assertCurrent()
@@ -487,6 +493,11 @@ export async function removeRootEntries(store, workspace, workspaceRoot, expecte
       if ((await realpath(root)) !== root || current.dev !== stat.dev || current.ino !== stat.ino) {
         throw new Error(`清理目标已变化：${target}`)
       }
+      // 预检后根目录内可能又被检出新仓库，绝不能把新仓库当作普通文件夹递归删除。
+      if (stat.isDirectory() && (await findGitMarkers(target, true)).length) {
+        throw new Error(`清理目标内仍有 Git 仓库：${target}`)
+      }
+      assertCurrent()
       await rm(target, { recursive: stat.isDirectory() })
     }
   }
@@ -538,4 +549,28 @@ export async function removeManagedRepositoryCache(store, sourcePath) {
     throw new Error('受管仓库缓存不能是符号链接')
   }
   await rm(target, { recursive: true, force: false })
+}
+
+async function verifyRootIdentity(root, expected) {
+  const info = await lstat(root)
+  const agents = await lstat(path.join(root, 'AGENTS.md'))
+  if (
+    (await realpath(root)) !== root ||
+    !agents.isFile() ||
+    JSON.stringify([info.dev, info.ino, agents.dev, agents.ino]) !==
+      JSON.stringify(expected.identity)
+  ) {
+    throw new Error('Workspace 或原 AGENTS.md 已变化，请重新预检')
+  }
+}
+
+export async function verifyCleanedRoot(workspace, expected) {
+  const root = workspace.workspacePath
+  await verifyRootIdentity(root, expected)
+  const names = await readdir(root)
+  if (names.length !== 1 || names[0] !== 'AGENTS.md') {
+    throw new Error(
+      `根目录复查未通过：${names.filter((name) => name !== 'AGENTS.md').join('、') || '缺少 AGENTS.md'}`
+    )
+  }
 }

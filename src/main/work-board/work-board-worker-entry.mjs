@@ -1,3 +1,4 @@
+import { inspectWorkspaceRecord } from './workspace-worktree-inspection.mjs'
 import { createFeatureUsageService } from './feature-usage-service.mjs'
 import { parentPort, workerData } from 'node:worker_threads'
 import { notificationScopes } from './notification-scopes.mjs'
@@ -29,6 +30,7 @@ const operations = new Set([
   'cleanup.execute',
   'cleanup.getJob',
   'cleanup.preview',
+  'cleanup.previewCancel',
   'coordinatorChoices',
   'deleteItem',
   'deleteWithCleanup',
@@ -155,6 +157,7 @@ parentPort.on('message', (request) => {
         'list',
         'listImportableWorkspaces',
         'coordinatorChoices',
+        'cleanup.previewCancel',
         'readDeliveryImage'
       ].includes(operation) &&
       !/\.(get|getJob|getSettings|getWorkspace|list|listRepositories|listTodos|listTodoDrafts|listWorkspaces|readContext|preview)$/.test(
@@ -201,6 +204,9 @@ async function dispatch(board, operation, args, request) {
   }
   if (operation === 'move' || operation === 'update') {
     return board.mutate(operation, ...args)
+  }
+  if (operation === 'workspaces.getWorkspace') {
+    return inspectWorkspaceRecord(board.workspaces.getWorkspaceRecord(args[0]))
   }
   if (!operations.has(operation)) {
     throw new Error('未知的任务中心操作')

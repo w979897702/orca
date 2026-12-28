@@ -56,7 +56,7 @@ export async function assertIdle(host, item, workspace) {
   }
 }
 
-export async function assertPushed(repository, live) {
+export async function assertPushed(repository, live, signal) {
   const git = async (...args) =>
     (
       await run('git', ['-C', repository.worktreePath, ...args], {
@@ -66,6 +66,7 @@ export async function assertPushed(repository, live) {
           GIT_SSH_COMMAND: 'ssh -o BatchMode=yes',
           GIT_OPTIONAL_LOCKS: '0'
         },
+        signal,
         timeout: 10000,
         maxBuffer: 1024 * 1024
       })

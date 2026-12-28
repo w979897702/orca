@@ -3,14 +3,14 @@ import { assertManagedDirectory } from './direct-workspace.mjs'
 import { rm } from 'node:fs/promises'
 import { assertWorkspaceRootDeletable } from './workspace-agents.mjs'
 
-export async function archiveWorkspace(store, id) {
-  const workspace = store.getWorkspace(id)
+export async function archiveWorkspace(store, id, { recordOnly = false } = {}) {
+  const workspace = recordOnly ? store.getWorkspaceRecord(id) : store.getWorkspace(id)
   if (workspace.archivedAt) {
     return workspace
   }
   const archived = store.store.archiveWorkspace(id)
   await releaseDeviceLeases(store.deviceLease, { workspaceId: id })
-  return store.decorate(archived)
+  return recordOnly ? archived : store.decorate(archived)
 }
 
 export function restoreWorkspace(store, id) {

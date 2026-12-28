@@ -165,8 +165,10 @@ export const WorkWorkspaceRepository = lazyZodSchema(() =>
   WorkId.extend({ repositoryId: id, baseBranch: id.optional(), branchName: id.optional() })
 )
 export const WorkPermanentDelete = lazyZodSchema(() => WorkId.extend({ confirmName: id }))
+export const WorkCleanupCancel = lazyZodSchema(() => z.strictObject({ requestId: id }))
 export const WorkCleanupPreview = lazyZodSchema(() =>
   z.object({
+    requestId: id.optional(),
     workItemId: id.optional(),
     mode: z.enum(['full', 'cache', 'overview', 'usage']).optional(),
     includeIosCaches: z.boolean().optional(),

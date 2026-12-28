@@ -8,6 +8,18 @@ const order = `ORDER BY CASE status WHEN 'todo' THEN 0 WHEN 'in_progress' THEN 1
   CASE WHEN status IN ('done','canceled') THEN id END DESC,
   sort_order, created_at, id`
 
+// 预检无需加载附件、会话历史及上下文正文。
+export function cleanupItems(db) {
+  return db
+    .prepare(`SELECT id, identifier, title, version, status, workspace_id AS workspaceId,
+    created_at AS createdAt, updated_at AS updatedAt, completed_at AS completedAt,
+    CASE WHEN EXISTS(SELECT 1 FROM work_item_workspace_owners o
+      WHERE o.work_item_id=work_items.id AND o.workspace_id=work_items.workspace_id)
+      THEN 'exclusive' ELSE 'legacy-shared' END AS workspaceBinding
+    FROM work_items WHERE deleted_at IS NULL ${order}`)
+    .all()
+}
+
 export function boardSummaries(db, prBranches) {
   // 仅在有待关联 PR 时随摘要读取分支，历史 Work 无需装配完整工作区。
   const branches = prBranches

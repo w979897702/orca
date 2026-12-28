@@ -43,7 +43,10 @@ async function cleanedWorkspace() {
   })
   const done = board.workItems.updateItem(item.id, { ifVersion: current.version, status: 'done' })
   await board.workspaces.archiveWorkspace(workspace.id)
-  removeShell(board.workspaces, workspaceShell(board.workspaces, workspace.workspacePath))
+  await removeShell(
+    board.workspaces,
+    await workspaceShell(board.workspaces, workspace.workspacePath)
+  )
   const activate = () =>
     board.workItems.moveItem(item.id, { targetStatus: 'todo', ifVersion: done.version })
   return { board, workspace, host, done, launch, activate }

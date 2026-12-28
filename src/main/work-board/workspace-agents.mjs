@@ -507,18 +507,22 @@ export function assertWorkspaceRootDeletable(workspace) {
       throw new Error(`Workspace 根目录仍包含未知内容：${name}`)
     }
     const content = readRegularFile(filePath)
-    const workspaceRange = managedRange(content, filePath)
-    if (!workspaceRange) {
-      throw new Error('AGENTS.md 缺少 Workspace 受管区块，不能永久删除 Workspace')
-    }
-    const withoutWorkspace = `${content.slice(0, workspaceRange.start)}${content.slice(workspaceRange.end)}`
-    const itemRange = workItemRange(withoutWorkspace, filePath)
-    const unmanaged = itemRange
-      ? `${withoutWorkspace.slice(0, itemRange.start)}${withoutWorkspace.slice(itemRange.end)}`
-      : withoutWorkspace
-    if (unmanaged.trim()) {
-      throw new Error('AGENTS.md 含有用户内容，不能永久删除 Workspace')
-    }
+    assertManagedAgents(content, filePath)
   }
   return { exists: true }
+}
+
+export function assertManagedAgents(content, filePath) {
+  const workspaceRange = managedRange(content, filePath)
+  if (!workspaceRange) {
+    throw new Error('AGENTS.md 缺少 Workspace 受管区块，不能永久删除 Workspace')
+  }
+  const withoutWorkspace = `${content.slice(0, workspaceRange.start)}${content.slice(workspaceRange.end)}`
+  const itemRange = workItemRange(withoutWorkspace, filePath)
+  const unmanaged = itemRange
+    ? `${withoutWorkspace.slice(0, itemRange.start)}${withoutWorkspace.slice(itemRange.end)}`
+    : withoutWorkspace
+  if (unmanaged.trim()) {
+    throw new Error('AGENTS.md 含有用户内容，不能永久删除 Workspace')
+  }
 }

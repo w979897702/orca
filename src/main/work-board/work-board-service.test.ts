@@ -806,9 +806,13 @@ it('原目录导入沿用 Git 会话与名称，编辑、清理和删除均保�
     ).toMatchObject({ key: 'orca:chat:existing' })
     const current = board.workItems.getItem(item.id).item
     const done = board.workItems.updateItem(item.id, { ifVersion: current.version, status: 'done' })
-    expect(
-      (await board.cleanup.preview({ workItemId: item.id, rootContents: true })).entries[0]
-    ).toMatchObject({ status: 'skipped', reason: expect.stringContaining('原目录直连') })
+    for (const mode of ['full', 'cache']) {
+      const preview = await board.cleanup.preview({ workItemId: item.id, mode, rootContents: true })
+      expect(preview.entries[0]).toMatchObject({
+        status: 'skipped',
+        reason: expect.stringContaining('原目录直连')
+      })
+    }
     await expect(board.deleteWithCleanup(item.id, { ifVersion: done.version })).rejects.toThrow(
       '原目录直连'
     )

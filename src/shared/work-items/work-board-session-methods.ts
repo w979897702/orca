@@ -14,6 +14,7 @@ export const WORK_BOARD_SESSION_METHODS = [
   'workBoard.todos.change',
   'workBoard.todos.changeDraft',
   'workBoard.cleanup.preview',
+  'workBoard.cleanup.previewCancel',
   'workBoard.cleanup.execute',
   'workBoard.deleteWithCleanup',
   'workBoard.simulator.acquire',

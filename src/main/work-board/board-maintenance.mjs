@@ -196,6 +196,7 @@ export function boardMaintenance({ cleanup, items, git, display, rows, invalidat
       return
     }
     started = true
+    void cleanup.pending.resume().catch((error) => console.warn('无法恢复暂存清理', error))
     setTimeout(daily, 60000).unref()
     watchDeletedItems(items)
     purgeOrphans()

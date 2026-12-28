@@ -10,7 +10,12 @@ import { createDeviceLeaseClient } from './device-lease-client.mjs'
 import { removeUnregisteredDevices } from './device-pool.mjs'
 import { normalizeLocalConfig, saveSimulatorSettings } from './local-config.mjs'
 import { releaseManagementReader } from './release-management.mjs'
-import { worktreeProblem, isRepairableWorktree } from './workspace-worktree-inspection.mjs'
+import { mapWithConcurrency } from '../../shared/concurrency/map-with-concurrency.ts'
+import {
+  worktreeProblem,
+  isRepairableWorktree,
+  inspectWorkspaceRecord
+} from './workspace-worktree-inspection.mjs'
 import {
   archiveWorkspace,
   restoreWorkspace,
@@ -292,19 +297,26 @@ export class WorkspaceService {
     return repository
   }
 
-  listWorkspaces() {
+  async listWorkspaces() {
+    const active = this.store.listWorkspaces({ archived: false })
+    const archived = this.store.listWorkspaces({ archived: true })
     return {
-      active: this.store.listWorkspaces({ archived: false }).map((item) => this.decorate(item)),
-      archived: this.store.listWorkspaces({ archived: true }).map((item) => this.decorate(item))
+      active: await mapWithConcurrency(active, 2, inspectWorkspaceRecord),
+      archived: await mapWithConcurrency(archived, 2, inspectWorkspaceRecord)
     }
   }
 
   getWorkspace(id) {
+    return this.decorate(this.getWorkspaceRecord(id))
+  }
+
+  // 清理路径由 Git 异步核验，读取版本和归属时无需同步遍历每个 .git。
+  getWorkspaceRecord(id) {
     const workspace = this.store.getWorkspace(id)
     if (!workspace) {
       throw new Error('Workspace 不存在')
     }
-    return this.decorate(workspace)
+    return workspace
   }
 
   decorate(workspace) {

@@ -6,6 +6,7 @@ import {
   ReleaseCalendarSync,
   ReleaseCalendarSaveVersion,
   ReleaseCalendarVersion,
+  WorkCleanupCancel,
   WorkCleanupExecute,
   WorkCleanupPreview,
   WorkId
@@ -86,6 +87,19 @@ export const WORK_BOARD_USAGE_CALENDAR_METHODS = [
         throw new Error('清理 Workspace 只能由用户确认')
       }
       return workBoardCall(c, 'cleanup.preview', p)
+    }
+  }),
+  defineMethod({
+    name: 'workBoard.cleanup.previewCancel',
+    callers: { phone: 'refused', teammate: 'refused' },
+    permission: 'workspace',
+    share: 'not-shared',
+    params: WorkCleanupCancel,
+    handler: async (p, c) => {
+      if (workActor(c).actorType === 'agent') {
+        throw new Error('清理 Workspace 只能由用户确认')
+      }
+      return workBoardCall(c, 'cleanup.previewCancel', p)
     }
   }),
   defineMethod({

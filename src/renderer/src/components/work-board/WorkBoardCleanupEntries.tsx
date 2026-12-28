@@ -13,7 +13,7 @@ export function CleanupEntries({
   labels,
   forced,
   setForced,
-  busy
+  submitting
 }: {
   eligible: Preview['entries']
   skipped: Preview['entries']
@@ -21,7 +21,7 @@ export function CleanupEntries({
   labels: Record<string, string>
   forced: string[]
   setForced: Dispatch<SetStateAction<string[]>>
-  busy: boolean
+  submitting: boolean
 }) {
   const t = useTranslate()
   return (
@@ -54,17 +54,28 @@ export function CleanupEntries({
             </header>
             <code className="break-all text-xs text-muted-foreground">{workspacePath}</code>
             <p className="font-medium">
-              {t(
-                'workBoard.native.diskEstimate',
-                'About {{total}} used · {{cache}} of build outputs can be removed',
-                {
-                  total:
-                    e.totalBytes === null
-                      ? t('workBoard.native.unknownSize', 'Unknown')
-                      : formatBytes(e.totalBytes),
-                  cache: formatBytes(e.cacheBytes)
-                }
-              )}
+              {cache
+                ? t(
+                    'workBoard.native.diskEstimate',
+                    'About {{total}} used · {{cache}} of build outputs can be removed',
+                    {
+                      total:
+                        e.totalBytes === null
+                          ? t('workBoard.native.unknownSize', 'Unknown')
+                          : formatBytes(e.totalBytes),
+                      cache: formatBytes(e.cacheBytes)
+                    }
+                  )
+                : e.totalBytes === null
+                  ? (e.skippedArtifacts.find((a) => a.path === workspacePath)?.reason ??
+                    t('workBoard.native.unknownSize', 'Unknown'))
+                  : t(
+                      'workBoard.native.stillOnDisk',
+                      'Local environment still uses about {{size}}',
+                      {
+                        size: formatBytes(e.totalBytes)
+                      }
+                    )}
             </p>
             {!cache && <p>{e.reason}</p>}
             {e.overdue && (e.unpublished.length > 0 || e.dirtyRepositories?.length) ? (
@@ -129,7 +140,7 @@ export function CleanupEntries({
             {e.status !== 'ready' && workspaceId && (
               <label className="flex items-center gap-2 border-t pt-2 text-destructive">
                 <Checkbox
-                  disabled={busy}
+                  disabled={submitting}
                   checked={forced.includes(workspaceId)}
                   onCheckedChange={(v) =>
                     setForced((prev) =>

@@ -200,6 +200,7 @@ type BoardResults = {
   'release.runPreReviewRegression': { workId: string; session: WorkBoardSession }
   openCoordinator: { key: string; session?: WorkBoardSession }
   'cleanup.preview': Preview
+  'cleanup.previewCancel': { canceled: boolean }
   'cleanup.execute': { job: Job }
   'cleanup.job': { job: Job | null }
 }

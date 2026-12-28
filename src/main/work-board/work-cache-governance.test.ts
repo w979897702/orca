@@ -1,11 +1,25 @@
-import { createHash } from 'node:crypto'
+import * as processHost from '@orca/process-host'
+import { setSpawnObserver } from '@orca/process-host/spawn-observer'
+import { PendingCleanup } from './pending-cleanup.mjs'
+import { createHash, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import {
+  chmod,
+  mkdir,
+  open,
+  readFile,
+  readdir,
+  rm,
+  symlink,
+  writeFile,
+  lstat,
+  rename
+} from 'node:fs/promises'
 import path from 'node:path'
 import { expect, it, vi, onTestFinished } from 'vitest'
 import { coordinatorBoard, tempRoot } from './work-board-service.fixture'
 import { runWorkBoardCommand } from './work-board-command.mjs'
-import { inspectIosBuildCaches, removeIosBuildCache } from './ios-build-cache.mjs'
+import { inspectIosBuildCaches, iosCacheSnapshot, removeIosBuildCache } from './ios-build-cache.mjs'
 import { assertIdle } from './work-reclaim.mjs'
 
 async function fixture(branchName?: string) {
@@ -190,10 +204,14 @@ it('只删忽略的白名单构建产物，跳过未跟踪、已暂存、嵌套�
   await mkdir(path.join(root, '.tmp/ios-staged'))
   await writeFile(path.join(root, '.tmp/ios-staged/code'), '保留')
   await board.workspaces.git.git(['-C', root, 'add', '-f', '.tmp/ios-staged/code'])
+  const inspect = vi.spyOn(board.workspaces.git, 'inspectCleanup')
   const preview = await board.cleanup.preview({ workItemId: item.identifier, mode: 'cache' })
+  expect(inspect).toHaveBeenCalledTimes(1)
+  inspect.mockClear()
   expect(preview.entries[0].cacheBytes, preview.entries[0].reason).toBeGreaterThan(0)
   const result = await execute(preview.previewId!, 'cache')
   expect(result.releasedBytes).toBe(preview.entries[0].cacheBytes)
+  expect(inspect).toHaveBeenCalledTimes(1)
   for (const file of files) {
     expect(existsSync(path.join(root, file)), file).toBe(false)
   }
@@ -314,6 +332,35 @@ it('每日回收严格检查完成时间、修改、未跟踪、远端和运行�
 }, 20000)
 
 it.skipIf(process.platform !== 'darwin')(
+  'lsof 退出码 1 仍解析有效记录，缺失或不完整的结果拦截清理',
+  async () => {
+    const slot = '/tmp/paramia-ios-nx-test'
+    const ps = { code: 0, signal: null, stdout: 'ps', stderr: '', timedOut: false }
+    const lsof = { ...ps, code: 1, stdout: `p123\0\nn${slot}/file\0` }
+    const command = vi.spyOn(processHost, 'runProcess')
+    onTestFinished(() => {
+      command.mockRestore()
+    })
+    const activity = (result: typeof ps) => {
+      command.mockResolvedValueOnce(ps).mockResolvedValueOnce(result)
+      return iosCacheSnapshot().activity()
+    }
+    const check = await activity(lsof)
+    expect(() => check(`${slot}-other`)).not.toThrow()
+    expect(() => check(slot)).toThrow('打开的文件')
+    for (const failure of [
+      { stdout: '' },
+      { timedOut: true },
+      { outputTruncated: true },
+      { code: 2 }
+    ]) {
+      await expect(activity({ ...lsof, ...failure })).rejects.toThrow('无法核实')
+    }
+  }
+)
+
+// 两种缓存槽位都要实测文件锁和活跃句柄，预留 60 秒。
+it.skipIf(process.platform !== 'darwin')(
   '真实路径散列同时识别新旧 iOS 槽位，持锁期间禁止删除',
   async () => {
     const root = await tempRoot()
@@ -363,7 +410,21 @@ it.skipIf(process.platform !== 'darwin')(
       packageInfo,
       JSON.stringify({ WorkspacePath: path.join(tree, 'ios/Packages/Foo') })
     )
-    const caches = await inspect()
+    const commands: string[] = []
+    setSpawnObserver((cmd) => commands.push(path.basename(cmd)))
+    onTestFinished(() => setSpawnObserver(null))
+    const snapshot = iosCacheSnapshot()
+    const caches = (
+      await Promise.all([slot, old].map((dir) => inspectIosBuildCaches(repo, link, snapshot, dir)))
+    ).flat()
+    expect(commands.slice(0, 2)).toEqual(['ps', 'lsof'])
+    expect(commands.filter((command) => command === 'lsof')).toHaveLength(1)
+    const handle = await open(packageInfo, 'r')
+    try {
+      expect((await inspect())[0].reason).toContain('打开的文件')
+    } finally {
+      await handle.close()
+    }
     expect(caches.map((c) => c.reason)).toEqual(['', ''])
     for (const name of ['.active.lock', '.Debug.dd.lock']) {
       const lock = path.join(slot, name)
@@ -431,7 +492,12 @@ it('软链根目录按真实路径清理历史空壳，保留用户补充和仍�
   const current = board.workItems.getItem(item.id).item
   board.workItems.updateItem(item.id, { status: 'done', ifVersion: current.version })
   await board.workspaces.archiveWorkspace(workspace.id)
-  const preview = await board.cleanup.preview()
+  const commands: string[] = []
+  setSpawnObserver((cmd) => commands.push(path.basename(cmd)))
+  onTestFinished(() => setSpawnObserver(null))
+  const preview = await board.cleanup.preview({ includeIosCaches: true })
+  expect(commands).not.toContain('du')
+  expect(commands).not.toContain('lsof')
   expect(preview.shells).toHaveLength(1)
   await writeFile(file, `${content}\n手写说明`)
   board.cleanup.execute({ previewId: preview.previewId, mode: 'shells', forceWorkspaceIds: [] })
@@ -444,6 +510,7 @@ it('软链根目录按真实路径清理历史空壳，保留用户补充和仍�
   expect(existsSync(workspace.workspacePath)).toBe(false)
 })
 
+// 临时仓库依次增删 mobile 并同步规则文件，预留 20 秒。
 it('按仓库交付时增删 mobile 同步工作项区块，只清理已隐藏的 FACT 截止阶段', async () => {
   const { board, space, item } = await fixture('work/fact')
   const work = board.workItems
@@ -491,3 +558,264 @@ it('按仓库交付时增删 mobile 同步工作项区块，只清理已隐藏�
   expect(await rules()).toContain('自动驾驶至 fact_audit')
   expect(await rules()).toContain('手动补充内容')
 }, 20000)
+
+it('取消在途预检会终止子进程，过期请求不能占住或覆盖新预检', async () => {
+  const { board, item, finish } = await fixture()
+  finish(0)
+  const ready = path.join(await tempRoot(), 'child.pid')
+  vi.spyOn(board.workspaces.git, 'inspectCleanup').mockImplementationOnce(async ({ signal }) => {
+    await runWorkBoardCommand(
+      process.execPath,
+      [
+        '-e',
+        "require('node:fs').writeFileSync(process.argv[1], String(process.pid)); setInterval(() => {}, 1000)",
+        ready
+      ],
+      { signal, timeout: 5000 }
+    )
+    throw new Error('不应自然结束')
+  })
+  const input = { workItemId: item.id, requestId: 'first' }
+  const pending = board.cleanup.preview(input)
+  const canceled = expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+  await vi.waitFor(() => expect(existsSync(ready)).toBe(true))
+  const pid = Number(await readFile(ready, 'utf8'))
+  expect(board.cleanup.previewCancel({ requestId: 'other' }).canceled).toBe(false)
+  expect(board.cleanup.previewCancel(input).canceled).toBe(true)
+  const next = board.cleanup.preview({ ...input, requestId: 'next' })
+  await canceled
+  expect(() => process.kill(pid, 0)).toThrow(expect.objectContaining({ code: 'ESRCH' }))
+  const preview = await next
+  expect(preview.entries[0].status).toBe('ready')
+  expect([...board.cleanup.previews.keys()]).toEqual([preview.previewId])
+})
+
+it.each(['preview', 'execute'])('连续取消后，%s 必须等最早的预检退出', async (action) => {
+  const { board, item } = await coordinatorBoard()
+  onTestFinished(() => board.store.close())
+  const cleanup = board.cleanup
+  const input = { workItemId: item.id, includeOrcaProjects: true }
+  const { previewId } = await cleanup.preview(input)
+  const started = Promise.withResolvers<void>()
+  const drain = Promise.withResolvers<void>()
+  const list = vi.spyOn(cleanup.projects, 'list').mockImplementationOnce(async () => {
+    started.resolve()
+    await drain.promise
+    return []
+  })
+  const first = cleanup.preview({ ...input, requestId: 'first' })
+  await started.promise
+  const resume = vi.spyOn(cleanup.pending, 'resume')
+  const canceled = [first]
+  cleanup.previewCancel({ requestId: 'first' })
+  canceled.push(cleanup.preview({ ...input, requestId: 'middle' }))
+  cleanup.previewCancel({ requestId: 'middle' })
+  const settled = Promise.allSettled(canceled)
+  const next =
+    action === 'preview'
+      ? cleanup.preview(input)
+      : cleanup.execute({ previewId, forceWorkspaceIds: [] })
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  const overlap = list.mock.calls.length > 1 || resume.mock.calls.length > 0
+  drain.resolve()
+  expect((await settled).map((r) => r.status)).toEqual(['rejected', 'rejected'])
+  await next
+  if (action === 'execute') {
+    await vi.waitFor(() => expect(cleanup.getJob(previewId).job.status).toBe('completed'))
+  }
+  expect(overlap).toBe(false)
+})
+
+// 真实 Git 需要两次检出、预览、复核和移除，预留 20 秒。
+it('完整预检不扫描产物，执行逐树核验一次，再按源仓合并清理 Git 登记', async () => {
+  const { board, finish, root, space, execute, git } = await fixture()
+  // 根目录额外检出的工作树以 .git 为源，受管仓则以仓库根目录为源。
+  await git('-C', root, 'worktree', 'add', '-b', 'extra', path.join(space.workspacePath, 'extra'))
+  await mkdir(path.join(root, '.next'))
+  await writeFile(path.join(root, '.next', 'output'), '缓存')
+  const other = board.workItems.createItem({ title: '第二个工作项' })
+  const { workspace } = await board.environments.prepare(other.id, {
+    repositories: [{ repositoryId: space.repositories[0].repositoryId, baseBranch: 'main' }],
+    ifVersion: other.version
+  })
+  await board.workspaces.jobs.get(workspace.id)
+  const current = board.workItems.getItem(other.id).item
+  board.workItems.updateItem(other.id, { status: 'done', ifVersion: current.version })
+  finish(0)
+  const calls: string[] = []
+  setSpawnObserver((program, args) => calls.push([path.basename(program), ...args].join(' ')))
+  onTestFinished(() => setSpawnObserver(null))
+  const preview = await board.cleanup.preview({ includeIosCaches: true, rootContents: true })
+  expect(preview.entries.map((entry) => entry.status)).toEqual(['ready', 'ready'])
+  expect(calls.filter((cmd) => cmd.includes(' status --porcelain'))).toHaveLength(3)
+  expect(
+    calls.some(
+      (cmd) => cmd.includes('ls-files') || cmd.startsWith('find ') || cmd.startsWith('lsof ')
+    )
+  ).toBe(false)
+  calls.length = 0
+  const inspectRoots = vi.spyOn(board.workspaces.git, 'inspectRootContents')
+  const result = await execute(preview.previewId!, 'full')
+  expect(result.status, result.message).toBe('cleaned')
+  expect(board.cleanup.getJob(preview.previewId).job.result.cleanedCount).toBe(2)
+  expect(inspectRoots).toHaveBeenCalledTimes(2)
+  expect(calls.filter((cmd) => cmd.includes(' status --porcelain'))).toHaveLength(3)
+  const gitChanges = calls.filter(
+    (cmd) => cmd.includes('worktree remove') || cmd.endsWith('worktree prune')
+  )
+  expect(gitChanges).toMatchObject([
+    expect.stringContaining('worktree remove'),
+    expect.stringContaining('worktree remove'),
+    expect.stringContaining('worktree remove'),
+    expect.stringContaining('worktree prune')
+  ])
+}, 20000)
+
+// 两个独立源仓需创建工作树并验证删除后的 Git 维护，预留 20 秒。
+it('单仓 prune 失败仍完成其余仓库维护并持久化告警', async () => {
+  const { board, finish, space, execute, git, remote } = await fixture()
+  await git('-C', remote, 'worktree', 'add', '-b', 'extra', path.join(space.workspacePath, 'extra'))
+  finish(0)
+  const preview = await board.cleanup.preview({ rootContents: true })
+  const run = board.workspaces.git.git.bind(board.workspaces.git)
+  const pruned: string[] = []
+  vi.spyOn(board.workspaces.git, 'git').mockImplementation(async (args, options) => {
+    if (args[3] === 'prune' && args[1] !== remote) {
+      throw new Error('仓库维护失败')
+    }
+    const output = await run(args, options)
+    if (args[3] === 'prune') {
+      pruned.push(args[1])
+    }
+    return output
+  })
+  const result = await execute(preview.previewId!, 'full')
+  expect(result.status).toBe('cleaned')
+  expect(pruned).toEqual([remote])
+  board.cleanup.jobs.clear()
+  expect(board.cleanup.getJob(preview.previewId).job).toMatchObject({
+    status: 'completed',
+    error: null,
+    result: { cleanedCount: 1, failedCount: 0, warnings: [expect.stringContaining('仓库维护失败')] }
+  })
+}, 20000)
+
+it('整批跳过时只持久化受理与最终结果，重读仍有每条原因', async () => {
+  const { board, item } = await coordinatorBoard()
+  onTestFinished(() => board.store.close())
+  for (const work of [item, board.workItems.createItem({ title: '无工作区' })]) {
+    board.workItems.updateItem(work.id, {
+      status: 'done',
+      ifVersion: board.workItems.getItem(work.id).item.version
+    })
+  }
+  const preview = await board.cleanup.preview()
+  const changes = () => Number(board.store.db.prepare('SELECT total_changes() AS n').get()?.n)
+  const before = changes()
+  board.cleanup.execute({ previewId: preview.previewId, forceWorkspaceIds: [] })
+  await vi.waitFor(() =>
+    expect(board.cleanup.getJob(preview.previewId).job.status).toBe('completed')
+  )
+  expect(changes() - before).toBe(2)
+  board.cleanup.jobs.clear()
+  expect(board.cleanup.getJob(preview.previewId).job.result).toMatchObject({
+    skippedCount: 2,
+    results: [{ message: '没有关联 Workspace' }, { message: '没有关联 Workspace' }]
+  })
+})
+
+it('暂存后原路径可立即重建，恢复只清理具备匹配凭据的旧目录', async () => {
+  const root = await tempRoot()
+  const directory = path.join(root, 'journal')
+  const old = path.join(root, 'build')
+  const other = path.join(root, `.orca-prune-${randomUUID()}`)
+  await mkdir(other)
+  await mkdir(old)
+  await writeFile(path.join(old, 'old'), '旧内容')
+  const { dev, ino } = await lstat(old)
+  const queue = new PendingCleanup(directory)
+  await queue.stage({ path: old, dev, ino }, root, async (dest: string) => {
+    await rename(old, dest)
+    expect(existsSync(old)).toBe(false)
+    expect(await readFile(path.join(dest, 'old'), 'utf8')).toBe('旧内容')
+    await mkdir(old)
+    await writeFile(path.join(old, 'new'), '新内容')
+  })
+  await vi.waitFor(async () => expect(await readdir(directory)).toEqual([]))
+  const id = randomUUID()
+  const fragment = path.join(root, `.orca-prune-${id}`)
+  await mkdir(fragment)
+  const readonly = path.join(fragment, 'readonly')
+  await mkdir(readonly)
+  await writeFile(path.join(readonly, 'file'), '缓存')
+  if (process.platform !== 'win32') {
+    await symlink(other, path.join(readonly, 'link'))
+    await chmod(readonly, 0o555)
+    onTestFinished(async () => {
+      if (existsSync(readonly)) {
+        await chmod(readonly, 0o755)
+      }
+    })
+  }
+  const info = await lstat(fragment)
+  await writeFile(
+    path.join(directory, id),
+    JSON.stringify({ parent: root, dev: info.dev, ino: info.ino })
+  )
+  await new PendingCleanup(directory).resume()
+  await vi.waitFor(() => expect(existsSync(fragment)).toBe(false))
+  expect(existsSync(other)).toBe(true)
+  expect(await readFile(path.join(old, 'new'), 'utf8')).toBe('新内容')
+})
+
+// 真实 Git 两次预览后分别验证默认跳过和勾选强制清理，预留 15 秒。
+it('预览后新增的未跟踪文件阻止清理，重新预览后仅勾选才能删除', async () => {
+  const { board, item, finish, space, root, execute } = await fixture()
+  finish(0)
+  const input = { workItemId: item.id }
+  const clean = await board.cleanup.preview(input)
+  const file = path.join(root, 'new.txt')
+  await writeFile(file, '未跟踪')
+  expect((await execute(clean.previewId!, 'full')).status).toBe('skipped')
+  expect(board.store.getWorkspace(space.id)?.archivedAt).toBeNull()
+  const dirty = await board.cleanup.preview(input)
+  expect(dirty.entries[0].status).toBe('dirty')
+  expect((await execute(dirty.previewId!, 'full')).status).toBe('skipped')
+  expect(await readFile(file, 'utf8')).toBe('未跟踪')
+  expect(
+    (await execute((await board.cleanup.preview(input)).previewId!, 'full', [space.id])).status
+  ).toBe('cleaned')
+  expect(existsSync(root)).toBe(false)
+}, 15000)
+
+it('预览后有仓库引用工作区，完整清理和构建清理都必须保留原文件', async () => {
+  const { board, root, finish, execute } = await fixture()
+  finish(0)
+  const file = path.join(root, '.next', 'output')
+  await mkdir(path.dirname(file))
+  await writeFile(file, '共享内容')
+  const full = await board.cleanup.preview({ mode: 'full' })
+  const cache = await board.cleanup.preview({ mode: 'cache' })
+  expect([full.entries[0].status, cache.entries[0].status]).toEqual(['ready', 'ready'])
+  board.store.createRepository({
+    id: 'shared',
+    name: 'shared',
+    remoteUrl: 'https://example.org/shared',
+    defaultBranch: 'main',
+    sourcePath: root,
+    sourceType: 'local'
+  })
+  for (const preview of [full, cache]) {
+    const result = await execute(preview.previewId!, preview.mode)
+    expect(result).toMatchObject({ status: 'skipped', message: expect.stringContaining('引用') })
+    expect(await readFile(file, 'utf8')).toBe('共享内容')
+  }
+})
+
+it('异步管理列表和写前检查对损坏的工作树给出相同的修复条件', async () => {
+  const { board, root, space } = await fixture()
+  await rm(path.join(root, '.git'))
+  const listing = await board.workspaces.listWorkspaces()
+  expect(listing.active).toEqual([board.workspaces.getWorkspace(space.id)])
+  expect(listing.active[0].repositories[0].worktreeRepairable).toBe(true)
+})

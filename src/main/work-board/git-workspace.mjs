@@ -106,7 +106,7 @@ export class GitWorkspace {
 
   /**
    * @param {string[]} args
-   * @param {{cwd?:string,secrets?:string[],timeoutMs?:number}} [options]
+   * @param {{cwd?:string,secrets?:string[],timeoutMs?:number,signal?:AbortSignal}} [options]
    */
   async git(args, options = {}) {
     const { cwd, secrets = [], timeoutMs = 300_000 } = options
@@ -115,7 +115,9 @@ export class GitWorkspace {
         cwd,
         encoding: 'utf8',
         maxBuffer: MAX_GIT_OUTPUT,
-        timeout: timeoutMs
+        timeout: timeoutMs,
+        signal: options.signal,
+        env: options.signal ? { ...process.env, GIT_OPTIONAL_LOCKS: '0' } : undefined
       })
       return stdout.trim()
     } catch (cause) {

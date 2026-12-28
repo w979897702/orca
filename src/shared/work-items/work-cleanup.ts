@@ -35,6 +35,7 @@ export type Job = {
   result: {
     cleanedCount: number
     failedCount: number
+    warnings?: string[]
     results: {
       releasedBytes?: number
       removed?: { path: string; bytes: number }[]

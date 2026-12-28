@@ -1,14 +1,95 @@
-import { formatBytes } from '../../../../shared/text/format-bytes'
+import { createNonSecureContextUuid } from '#shared/identifiers/non-secure-context-uuid'
+import { formatBytes } from '#shared/text/format-bytes'
 import { trackBoardUsage, boardRpc, type Preview, type Job } from './work-board-rpc'
 // @protected-copy scope=file
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { installWindowVisibilityTimeoutPoller } from '@/lib/window-activity/window-visibility-timeout-poller'
-import { useTranslate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { Action, BoardDialog, openCompletedCleanup } from './work-board-actions'
 import { Button } from '@/components/ui/button'
 import { CleanupEntries } from './WorkBoardCleanupEntries'
 import { RotateCw } from 'lucide-react'
+// 同一窗口的所有入口共用后台任务，关闭弹窗或离开看板不会中断通知。
+let runningJob: Job | undefined
+let activeStop: (() => void) | undefined
+const listeners = new Set<() => void>()
+function subscribeToJob(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+function publishJob(job?: Job) {
+  runningJob = job
+  listeners.forEach((listener) => listener())
+}
+function watchJob(
+  job: Job,
+  cache: boolean,
+  t: Translate,
+  refresh: Refresh['refresh'],
+  onReleased: (result: string) => void
+) {
+  activeStop?.()
+  publishJob(job)
+  let stopped = false
+  let reported = false
+  const stop = installWindowVisibilityTimeoutPoller({
+    getDelayMs: () => 1000,
+    run: async () => {
+      let current: Job | null
+      try {
+        current = (await boardRpc('cleanup.job', { id: job.id })).job
+        reported = false
+      } catch (e) {
+        if (!stopped && !reported) {
+          toast.error(String(e))
+          reported = true
+        }
+        return
+      }
+      if (stopped) {
+        return
+      }
+      if (current?.status === 'running') {
+        publishJob(current)
+        return
+      }
+      stop()
+      activeStop = undefined
+      publishJob()
+      if (!current) {
+        toast.error(t('workBoard.native.cleanupJobWasNotFound', 'Cleanup job was not found'))
+      } else if (current.status !== 'completed' || (current.result?.failedCount ?? 0) > 0) {
+        const failed = current.result?.results.find((entry) => entry.status === 'failed')
+        toast.error(t('workBoard.native.cleanupFailed', 'Environment cleanup failed'), {
+          description: current.error || (failed && `${failed.identifier} · ${failed.message}`)
+        })
+      } else if (cache && current.result) {
+        const bytes = current.result.results.reduce((n, r) => n + (r.releasedBytes ?? 0), 0)
+        const skipped = current.result.results.flatMap((r) => r.skipped ?? [])
+        const result = t('workBoard.native.pruneResult', 'Freed {{size}} · {{count}} skipped', {
+          size: formatBytes(bytes),
+          count: skipped.length
+        })
+        onReleased(result)
+        toast.success(result, { description: skipped[0]?.reason })
+      } else {
+        toast.success(
+          t('workBoard.native.cleanupCompleted', 'Cleanup complete · cleaned {{count}}', {
+            count: current.result?.cleanedCount ?? 0
+          })
+        )
+      }
+      await refresh()
+    }
+  })
+  activeStop = () => {
+    stopped = true
+    stop()
+  }
+}
 type Refresh = { refresh: () => Promise<void> }
 export function CompletedCleanup({ refresh }: Refresh) {
   const [request, setRequest] = useState<{ id: string; at: number }>()
@@ -36,7 +117,6 @@ export function Cleanup({
   const t = useTranslate()
 
   const [preview, setPreview] = useState<Preview>(),
-    [job, setJob] = useState<Job>(),
     [error, setError] = useState('')
   const [open, setOpen] = useState(autoOpen)
   const [cache, setCache] = useState(cacheOnly)
@@ -48,75 +128,43 @@ export function Cleanup({
   )
   const fullLabel = t('workBoard.native.fullEnvironment', 'Remove environments')
   const [forced, setForced] = useState<string[]>([])
-  const [busy, setBusy] = useState(false)
-  const jobId = job?.id
-  useEffect(() => {
-    if (!jobId) {
+  const [inspecting, setInspecting] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const request = useRef<string | undefined>(undefined)
+  const job = useSyncExternalStore(subscribeToJob, () => (open ? runningJob : undefined))
+  const cancelPreview = useCallback(() => {
+    const requestId = request.current
+    request.current = undefined
+    if (requestId) {
+      void boardRpc('cleanup.previewCancel', { requestId }).catch((error) => {
+        console.warn('无法取消环境清理预检', error)
+      })
+    }
+  }, [])
+  function close() {
+    if (submitting) {
       return
     }
-    const params = { id: jobId }
-    let canceled = false
-    async function poll() {
-      let current: Job | null
-      try {
-        current = (await boardRpc('cleanup.job', params)).job
-      } catch (e) {
-        if (!canceled) {
-          setError(String(e))
-        }
-        return
-      }
-      if (canceled) {
-        return
-      }
-      setError('')
-      if (current?.status === 'running') {
-        setJob(current)
-        return
-      }
-      setJob(undefined)
-      setOpen(false)
-      if (!current) {
-        toast.error(t('workBoard.native.cleanupJobWasNotFound', 'Cleanup job was not found'))
-      } else if (current.status !== 'completed' || (current.result?.failedCount ?? 0) > 0) {
-        const failed = current.result?.results.find((entry) => entry.status === 'failed')
-        toast.error(t('workBoard.native.cleanupFailed', 'Environment cleanup failed'), {
-          description: current.error || (failed && `${failed.identifier} · ${failed.message}`)
-        })
-      } else if (cache && current.result) {
-        const bytes = current.result.results.reduce((n, r) => n + (r.releasedBytes ?? 0), 0)
-        const skipped = current.result.results.flatMap((r) => r.skipped ?? [])
-        const result = t('workBoard.native.pruneResult', 'Freed {{size}} · {{count}} skipped', {
-          size: formatBytes(bytes),
-          count: skipped.length
-        })
-        setReleased(result)
-        toast.success(result, { description: skipped[0]?.reason })
-      } else {
-        toast.success(
-          t('workBoard.native.cleanupCompleted', 'Cleanup complete · cleaned {{count}}', {
-            count: current.result?.cleanedCount ?? 0
-          })
-        )
-      }
-      await refresh()
-    }
-    const stopPolling = installWindowVisibilityTimeoutPoller({ run: poll, getDelayMs: () => 1000 })
-    return () => {
-      canceled = true
-      stopPolling()
-    }
-  }, [jobId, refresh, t, cache])
+    cancelPreview()
+    setOpen(false)
+    setPreview(undefined)
+    setError('')
+    setInspecting(false)
+  }
   const inspect = useCallback(
     async (next: boolean) => {
+      cancelPreview()
+      const requestId = createNonSecureContextUuid()
+      request.current = requestId
       setCache(next)
-      setBusy(true)
+      setInspecting(true)
       setError('')
       setForced([])
       setPreview(undefined)
       try {
         const mode = next ? 'cache' : 'full'
         const checked = await boardRpc('cleanup.preview', {
+          requestId,
           workItemId,
           mode,
           includeIosCaches: true,
@@ -124,6 +172,9 @@ export function Cleanup({
           includeOrcaProjects: !next,
           rootContents: !next
         })
+        if (request.current !== requestId) {
+          return
+        }
         if (!checked.previewId || checked.mode !== mode) {
           setError(
             t('workBoard.native.cleanupUnsupported', 'Update Orca to use this cleanup mode.')
@@ -132,22 +183,29 @@ export function Cleanup({
           setPreview(checked)
         }
       } catch (e) {
-        setError(String(e))
+        if (request.current === requestId) {
+          setError(String(e))
+        }
       }
-      setBusy(false)
+      if (request.current === requestId) {
+        request.current = undefined
+        setInspecting(false)
+      }
     },
-    [workItemId, t]
+    [workItemId, t, cancelPreview]
   )
+  const jobId = job?.id
   useEffect(() => {
-    if (autoOpen) {
-      void inspect(false)
+    if (open && !jobId) {
+      void inspect(cacheOnly)
     }
-  }, [autoOpen, inspect])
+    return cancelPreview
+  }, [open, jobId, cacheOnly, inspect, cancelPreview])
   async function execute(mode: 'full' | 'cache' | 'shells') {
-    if (!preview?.previewId) {
+    if (!preview?.previewId || submitting || runningJob) {
       return
     }
-    setBusy(true)
+    setSubmitting(true)
     setError('')
     try {
       const r = await boardRpc('cleanup.execute', {
@@ -155,14 +213,14 @@ export function Cleanup({
         mode,
         forceWorkspaceIds: mode === 'full' ? forced : []
       })
-      setJob(r.job)
+      watchJob(r.job, mode === 'cache', t, refresh, setReleased)
       setPreview(undefined)
       setOpen(false)
       toast(t('workBoard.native.cleanupAccepted', 'Cleanup request accepted'))
     } catch (e) {
       setError(String(e))
     }
-    setBusy(false)
+    setSubmitting(false)
   }
   const eligible = (preview?.entries ?? []).filter((e) =>
     ['ready', 'dirty', 'residual'].includes(e.status)
@@ -187,7 +245,7 @@ export function Cleanup({
   }
   const alertClass =
     'rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive'
-  const waiting = busy || job?.status === 'running'
+  const waiting = submitting || Boolean(job)
   return (
     <>
       {!autoOpen && (
@@ -197,9 +255,6 @@ export function Cleanup({
           run={async () => {
             trackBoardUsage('openCleanup')
             setOpen(true)
-            if (!job) {
-              await inspect(cacheOnly)
-            }
           }}
         >
           {cacheOnly
@@ -231,22 +286,24 @@ export function Cleanup({
                   'Review the workspace paths and files before cleaning.'
                 )
           }
-          close={() => {
-            if (!busy) {
-              setOpen(false)
-            }
-          }}
+          busy={submitting}
+          close={close}
           footer={
             <>
-              <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
+              <Button size="sm" variant="ghost" disabled={submitting} onClick={close}>
                 {job
                   ? t('workBoard.native.closeDialog', 'Close')
                   : t('workBoard.native.cancelDialog', 'Cancel')}
               </Button>
-              <Action disabled={waiting} run={() => inspect(cache)}>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={waiting}
+                onClick={() => void inspect(cache)}
+              >
                 <RotateCw />
                 {t('workBoard.native.inspectAgain', 'Refresh preview')}
-              </Action>
+              </Button>
               {preview && (
                 <Action
                   variant="destructive"
@@ -301,9 +358,7 @@ export function Cleanup({
               {error}
             </div>
           )}
-          {busy && !preview && !job && (
-            <p role="status">{t('workBoard.native.checking', 'Checking…')}</p>
-          )}
+          {inspecting && !job && <p role="status">{t('workBoard.native.checking', 'Checking…')}</p>}
           {preview && (
             <>
               <div className="flex flex-wrap gap-x-3 gap-y-1 rounded-lg bg-muted px-3 py-2 text-xs">
@@ -364,7 +419,9 @@ export function Cleanup({
               {!preview.entries.length && (
                 <p>{t('workBoard.native.noWorkspacesToClean', 'No workspaces to clean')}</p>
               )}
-              <CleanupEntries {...{ eligible, skipped, cache, labels, forced, setForced, busy }} />
+              <CleanupEntries
+                {...{ eligible, skipped, cache, labels, forced, setForced, submitting }}
+              />
             </>
           )}
           {job && (
