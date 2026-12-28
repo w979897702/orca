@@ -18,6 +18,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import {
   mainTrackStages,
+  stageRunHint,
+  stageRunBlocker,
   nextWorkStage,
   trackingTrackStages,
   hasTrackingProgress,
@@ -63,7 +65,7 @@ export function MobileWorkBoardWorkflow({
     []
   )
   const preset = item.workflowPreset ?? 'standard'
-  const stages = mainTrackStages(preset, item.workflowStages)
+  const stages = mainTrackStages(item)
   const tracking = trackingTrackStages(preset)
   const skipped = isTrackingTrackSkipped(item.workflowStages)
   const [expanded, setExpanded] = useState(false)
@@ -143,7 +145,6 @@ export function MobileWorkBoardWorkflow({
       (preset === 'standard' && !collapsed && isTrackingTrackStage(picker)))
       ? picker
       : null
-  const status = selectedStage ? (item.workflowStages?.[selectedStage]?.status ?? 'idle') : 'idle'
   const labels = workStageLabels(t, preset)
   const todoIds = actions?.todos?.data ? pendingTodoIds(actions.todos.data) : undefined
   const count = confirmation?.ids?.length ?? todoIds?.length ?? item.todoCount
@@ -152,21 +153,25 @@ export function MobileWorkBoardWorkflow({
     preset,
     workFinishBlockers({ ...item, todoCount: count }, prStatuses)
   )
-  const execute = (id: WorkflowStageId) =>
-    void run((api, current) => api.runStage(item, id, current))
-  function shortcut(ids: readonly WorkflowStageId[]) {
+  const execute = (id: WorkflowStageId) => {
+    if (!stageRunBlocker(item, id)) {
+      void run((api, current) => api.runStage(item, id, current))
+    }
+  }
+  const nextStage = (ids: readonly WorkflowStageId[]) =>
+    nextWorkStage({ ...item, workflowStages: item.workflowStages ?? {} }, ids)?.next
+  const mainNext = nextStage(stages)
+  const mainHint = stageRunHint(item, mainNext, t)
+  function shortcut(next?: WorkflowStageId, hint?: string) {
     if (disabled) {
       return null
     }
-    const next = nextWorkStage(
-      { workflowPreset: preset, workflowStages: item.workflowStages ?? {} },
-      ids
-    )?.next
     return next ? (
       <Button
         size="sm"
         variant="secondary"
         icon={PlayIcon}
+        disabled={!!hint}
         label={t('workBoard.stages.next', 'Run: {{stage}}', { stage: labels[next] })}
         onPress={() => execute(next)}
       />
@@ -200,8 +205,9 @@ export function MobileWorkBoardWorkflow({
                     : t('workBoard.stages.label', 'Workflow stages')}{' '}
                 · {preset === 'release' ? releaseProgress(item.workflowStages) : stages.length}
               </Text>
-              {preset !== 'release' && shortcut(stages)}
+              {preset !== 'release' && shortcut(mainNext, mainHint)}
             </View>
+            {!disabled && !!mainHint && <Text style={styles.summaryLine}>{mainHint}</Text>}
             {strip(stages)}
             {preset === 'standard' && (
               <>
@@ -216,7 +222,7 @@ export function MobileWorkBoardWorkflow({
                           )
                       : `${t('workBoard.stages.tracking', 'Tracking')} · ${tracking.length}`}
                   </Text>
-                  {!collapsed && shortcut(tracking)}
+                  {!collapsed && shortcut(nextStage(tracking))}
                   {collapsed && !skipped ? (
                     <Button
                       variant="secondary"
@@ -256,9 +262,10 @@ export function MobileWorkBoardWorkflow({
                 />
                 {!ended && !item.stageContext?.archived && (
                   <MobileWorkBoardStageActions
+                    item={item}
+                    stage={selectedStage}
                     key={selectedStage + (item.workflowStages?.[selectedStage]?.updatedAt ?? '')}
                     name={labels[selectedStage]}
-                    status={status}
                     disabled={disabled}
                     execute={() => execute(selectedStage)}
                     setStatus={(value) =>

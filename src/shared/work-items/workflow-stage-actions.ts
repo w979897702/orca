@@ -128,6 +128,14 @@ export const instructions = {
 export type WorkflowStageId = keyof typeof instructions
 export const serverChecks = '核对服务端日志、指标和事件，在 PPE 联调验证，检查 DB、配置与回滚方案。'
 const serverSkip = `仅服务端改动通常无需端侧 UI 或客户端埋点验收，可按需直接跳过并标为 skipped。${serverChecks}`
+const workFactAudit = [
+  '按 mobile-fact-audit Skill（--mode work）在当前 Work 的 mobile 工作树执行。先运行 python3 ~/.agents/skills/mobile-fact-audit/scripts/collect_fact_scope.py --mode work --repo "<当前 mobile 工作树路径>" 锁定范围，记录基准、提交及未提交改动。工作树不可用或预检失败时暂停。',
+  '按专题并行派只读子代理核对 Android↔iOS、Android→FACT、iOS→FACT、FACT→代码，并核对 docs/releases/<x.y.z>.md。',
+  '发现 A 类（FACT 或版本记录缺口）或 B 类（双端实现差异）时，输出分层体检表，列证据、影响和建议，暂停等待用户确认。未经确认不得改仓。确认后派 Codex 修复，复跑预检无告警并复核通过后才可完成。',
+  '零阻断直接执行 orca work stage set <WORK-ID> fact_audit done，按当前进度和自动驾驶截止阶段继续，测试、验收和埋点门禁通过后进入 review_deliver。'
+].join('')
+const verifyWorkFact =
+  '交付前核验 fact_audit 已 done 或 skipped，并核对其后新增的 mobile 改动。未完成或改动使 FACT 结论失效时暂停交付，回到 FACT 核对。无需重复全检。'
 const mobileFactAudit =
   '交付前必须按 mobile-fact-audit Skill（--mode work）核对本次改动是否符合对应 FACT、Android/iOS 双端实现及双端 FACT 是否一致，并在交付摘要中写明核对结论。'
 const optionalTracking = '按所选仓库实际需要执行；无埋点需求时可直接跳过并标为 skipped。'
@@ -175,18 +183,30 @@ const scopedActions: Record<DeliveryScope, Partial<Record<WorkflowStageId, strin
   }
 }
 
-export function customStageAction(stage: WorkflowStageId, mobile?: boolean) {
-  const action = scopedActions.custom[stage]
-  return action && stage === 'review_deliver' && mobile ? action + mobileFactAudit : action
+export function customStageAction(stage: WorkflowStageId) {
+  return scopedActions.custom[stage]
 }
 
 export function stageAction(
   scope: DeliveryScope,
   stage: WorkflowStageId,
   mediaPrep?: boolean,
-  mobile?: boolean
+  mobile?: boolean,
+  preset: WorkflowPreset = 'standard',
+  workFact = false
 ) {
+  if (preset === 'standard' && stage === 'fact_audit') {
+    return workFactAudit
+  }
   const action = stageDetails(scope, stage, mediaPrep, mobile)
+  if (stage === 'review_deliver') {
+    if (preset === 'standard') {
+      return action + (workFact ? verifyWorkFact : '')
+    }
+    if (preset === 'quick_fix' && (scope === 'fullstack' || (scope !== 'server' && mobile))) {
+      return action + mobileFactAudit
+    }
+  }
   if (
     stage === 'implement' ||
     stage === 'feature_test' ||
@@ -204,7 +224,7 @@ function stageDetails(
   mediaPrep?: boolean,
   mobile?: boolean
 ) {
-  const action = scope === 'custom' ? customStageAction(stage, mobile) : scopedActions[scope][stage]
+  const action = scopedActions[scope][stage]
   if (scope === 'custom' && action) {
     const review = stage === 'review_deliver' || stage === 'tracking_review' ? prReview : ''
     return action + review
@@ -266,8 +286,7 @@ function baseAction(stage: WorkflowStageId, mediaPrep?: boolean, mobileWorkflow?
     mediaPrep && (stage === 'prd_design_review' || stage === 'ui_acceptance')
       ? '大图或录屏优先用 media-prep 生成轻量版或关键帧供 AI 审阅，保留高清原件用于人工验收。'
       : ''
-  const factAudit = mobileWorkflow && stage === 'review_deliver' ? mobileFactAudit : ''
-  return instructions[stage][1] + hint + factAudit
+  return instructions[stage][1] + hint
 }
 
 export function quickFixChecks(

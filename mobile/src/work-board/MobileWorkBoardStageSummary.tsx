@@ -75,6 +75,14 @@ export function MobileWorkBoardStageSummary({
   function lines() {
     switch (stage) {
       case 'fact_audit':
+        if (preset === 'standard') {
+          return [
+            t(
+              'workBoard.panel.workFactHint',
+              'Compare Android and iOS for this request, check both against FACT and back, and verify the release notes.'
+            )
+          ]
+        }
         return [`${t('workBoard.calendar.runFactAudit', 'FACT audit')} · mobile-fact-audit`]
       case 'pre_review_regression':
         return ['release-pre-review-regression · Android / iOS Release', ...simulators()]

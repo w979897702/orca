@@ -25,8 +25,13 @@ export class WorkItemWorkspaceService {
 
   async startStage(id, input) {
     const { workspaces, workItems } = this
-    const started = workItems.setStage(id, input)
     const { stage } = input
+    // 版本专用入口汇总分支和 PR 后才计次，通用启动不能替代。
+    const started = workItems.setStage(id, input, (preset) => {
+      if (preset === 'release') {
+        throw new Error('版本总控请从桌面或手机的版本专用入口运行，以便汇总版本改动')
+      }
+    })
     let { workspace } = this.getContext(id)
     const scope = effectiveDeliveryScope(started.deliveryScope, workspace?.repositories)
     const mobileWorkflow = shouldUseMobileWorkflow(workspace?.repositories, scope)

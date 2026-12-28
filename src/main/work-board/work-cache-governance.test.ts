@@ -443,3 +443,51 @@ it('软链根目录按真实路径清理历史空壳，保留用户补充和仍�
   await board.maintenance.reclaim()
   expect(existsSync(workspace.workspacePath)).toBe(false)
 })
+
+it('按仓库交付时增删 mobile 同步工作项区块，只清理已隐藏的 FACT 截止阶段', async () => {
+  const { board, space, item } = await fixture('work/fact')
+  const work = board.workItems
+  const current = () => work.getItem(item.id).item
+  const file = path.join(space.workspacePath, 'AGENTS.md')
+  const rules = () => readFile(file, 'utf8')
+  const mobile = space.repositories[0].repositoryId
+  work.updateItem(item.id, { ifVersion: current().version, deliveryScope: 'custom' })
+  const pilot = { untilStage: 'fact_audit' }
+  work.setAutoPilot(item.id, pilot)
+  await writeFile(file, `${await rules()}\n手动补充内容\n`)
+  board.store.createRepository({
+    id: 'platform',
+    name: 'platform',
+    remoteUrl: 'https://github.com/demo/platform',
+    defaultBranch: 'main',
+    sourcePath: await tempRoot(),
+    sourceType: 'local'
+  })
+  board.store.addWorkspaceRepository(space.id, {
+    repositoryId: 'platform',
+    baseBranch: 'main',
+    worktreePath: path.join(space.workspacePath, 'platform')
+  })
+  board.store.setWorkspaceRepositoryStatus(space.id, 'platform', 'cleaned')
+  expect(await rules()).toContain('自动驾驶至 fact_audit')
+  await board.workspaces.removeRepository(space.id, mobile)
+  expect(current().autoPilotUntil).toBeNull()
+  expect(await rules()).not.toContain('fact_audit')
+  await board.workspaces.addRepository(space.id, {
+    repositoryId: mobile,
+    baseBranch: 'main',
+    branchName: 'work/fact-again'
+  })
+  await board.workspaces.jobs.get(space.id)
+  const restored = board.workspaces
+    .getWorkspace(space.id)
+    .repositories.find((r: { repositoryId: string }) => r.repositoryId === mobile)
+  expect(restored.status, restored.error).toBe('ready')
+  expect(await rules()).toContain('- fact_audit：')
+  work.setStage(item.id, { stage: 'fact_audit', status: 'done' })
+  work.setAutoPilot(item.id, pilot)
+  await board.workspaces.removeRepository(space.id, mobile)
+  expect(current().autoPilotUntil).toBe('fact_audit')
+  expect(await rules()).toContain('自动驾驶至 fact_audit')
+  expect(await rules()).toContain('手动补充内容')
+}, 20000)

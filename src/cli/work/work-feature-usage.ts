@@ -10,6 +10,7 @@ const commandFeatures: Record<string, UsageFeatureId> = {
   'work update': 'edit',
   'work autopilot set': 'pilot',
   'work delivery set': 'delivery',
+  'work stage run': 'run',
   'work stage set': 'state',
   'work todos': 'todos',
   'work repo list': 'repos',

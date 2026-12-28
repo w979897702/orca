@@ -114,11 +114,12 @@ export async function setWorkDelivery(ctx: HandlerContext) {
   printResult(await ctx.client.call('workBoard.delivery.set', params), ctx.json, details)
 }
 
-export async function setWorkStage(ctx: HandlerContext) {
+export async function setWorkStage(ctx: HandlerContext, run = false) {
   const params = {
     id: required(ctx, 'id'),
     stage: required(ctx, 'stage'),
-    status: required(ctx, 'status')
+    status: run ? 'in_progress' : required(ctx, 'status'),
+    ...(run && { incrementRunCount: true })
   }
   printResult(await ctx.client.call('workBoard.stage.set', params), ctx.json, details)
 }

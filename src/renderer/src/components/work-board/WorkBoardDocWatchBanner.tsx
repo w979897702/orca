@@ -33,7 +33,7 @@ export async function reviewDocumentUpdates(
   try {
     const instruction = buildDocWatchReviewInstruction(
       item,
-      workspace?.repositories.map((r) => r.name) ?? [],
+      workspace?.repositories.map((r) => r.name),
       updates
     )
     await sendWorkCoordinatorInstruction(item.id, instruction)

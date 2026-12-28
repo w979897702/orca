@@ -286,6 +286,7 @@ export const WORK_HANDLERS = withWorkUsage({
   'work update': (ctx) => write(ctx, false),
   'work autopilot set': setAutoPilot,
   'work delivery set': setWorkDelivery,
+  'work stage run': (ctx) => setWorkStage(ctx, true),
   'work stage set': setWorkStage,
   'work todos': async (ctx) => {
     const response = await ctx.client.call('workBoard.todos.list', { id: required(ctx, 'id') })

@@ -9,8 +9,8 @@ import { workStageLabels } from '@/components/work-board/work-stage-labels'
 import type { Item } from '@/components/work-board/work-board-rpc'
 import type { WorkStageActions } from '@/components/work-board/use-work-stage-actions'
 import {
-  hasTrackingProgress,
-  isTrackingTrackSkipped,
+  stageRunHint,
+  trackingApplies,
   mainTrackStages,
   nextWorkStage,
   trackingTrackStages,
@@ -33,15 +33,10 @@ export function WorkStagePopover({
   const [open, setOpen] = useState(false)
   const t = useTranslate()
   const { readOnly, disabled, change, setPilot, pilotLabel } = stageActions
-  const { workflowPreset, workflowStages, deliveryScope } = item
+  const { workflowPreset, workflowStages } = item
   const labels = workStageLabels(t, workflowPreset)
-  const main = mainTrackStages(workflowPreset, workflowStages)
-  const tracking =
-    deliveryScope === 'server' ||
-    (deliveryScope === 'custom' && !hasTrackingProgress(workflowStages)) ||
-    isTrackingTrackSkipped(workflowStages)
-      ? []
-      : trackingTrackStages(workflowPreset)
+  const main = mainTrackStages(item)
+  const tracking = trackingApplies(item) ? trackingTrackStages(workflowPreset) : []
   const dual = tracking.length > 0
   const release = workflowPreset === 'release'
   const rows = release ? main : tracking
@@ -54,6 +49,7 @@ export function WorkStagePopover({
         nextWorkStage(item, main)?.next ??
         last ??
         stage)
+  const hint = stageRunHint(item, current, t)
   const label = labels[current]
   const status = workflowStages[current]?.status
   const finished = status === 'done' || status === 'skipped'
@@ -103,7 +99,7 @@ export function WorkStagePopover({
                 size="menu"
                 variant="ghost"
                 className={align}
-                disabled={finished || disabled}
+                disabled={finished || disabled || !!hint}
                 onClick={() => void change(current, undefined, () => setOpen(false))}
               >
                 <Play />
@@ -111,6 +107,7 @@ export function WorkStagePopover({
                   {t('workBoard.cockpit.run', 'Run: {{stage}}', { stage: label })}
                 </span>
               </Button>
+              {hint && <p className="px-2 text-xs text-muted-foreground">{hint}</p>}
               <Button
                 size="menu"
                 variant="ghost"

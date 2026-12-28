@@ -1,6 +1,8 @@
 import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { expect, it } from 'vitest'
+import { releaseStages } from '#shared/work-items/release-workflow'
+import { hasWorkFactAudit } from '#shared/work-items/workflow-stages'
 import { coordinatorBoard, tempRoot } from './work-board-service.fixture'
 
 it.each(['runFactAudit', 'runPreReviewRegression'] as const)(
@@ -81,6 +83,8 @@ it.each(['runFactAudit', 'runPreReviewRegression'] as const)(
         status: 'in_progress',
         workflowPreset: 'release'
       })
+      const stage = operation === 'runFactAudit' ? 'fact_audit' : 'pre_review_regression'
+      expect(ctx.item.workflowStages[stage]).toMatchObject({ status: 'in_progress', runCount: 2 })
       expect(ctx.workspace?.repositories).toEqual([])
       expect(ctx.workspace?.workspacePath).not.toBe(mobile)
       expect(commands[0]).toContain(
@@ -119,3 +123,150 @@ it.each(['runFactAudit', 'runPreReviewRegression'] as const)(
     }
   }
 )
+
+it('启动 FACT 时原子校验两项开发，拒绝时不落状态且不影响手动跳过', async () => {
+  const { board, item } = await coordinatorBoard()
+  const work = board.workItems
+  const stage = 'fact_audit'
+  const start = () =>
+    board.environments.startStage(item.id, {
+      stage,
+      status: 'in_progress',
+      incrementRunCount: true
+    })
+  try {
+    await expect(start()).rejects.toThrow('功能开发、埋点开发')
+    expect(work.getItem(item.id).item.version).toBe(item.version)
+    expect(work.setStage(item.id, { stage, status: 'skipped' }).workflowStages[stage].status).toBe(
+      'skipped'
+    )
+    work.setStage(item.id, { stage: 'implement', status: 'done' })
+    await expect(start()).rejects.toThrow('需先完成埋点开发')
+    expect(work.getItem(item.id).item.workflowStages[stage].status).toBe('skipped')
+    work.setStage(item.id, { stage: 'tracking_implement', status: 'done' })
+    const audit = await start()
+    expect(audit.workflowStages[stage]).toMatchObject({ status: 'in_progress', runCount: 1 })
+    expect(audit.stageInstruction).toContain('stage set WORK-1 fact_audit done')
+    const pilot = work.setAutoPilot(item.id, { untilStage: stage })
+    const server = work.updateItem(item.id, { ifVersion: pilot.version, deliveryScope: 'server' })
+    expect(server.autoPilotUntil).toBeNull()
+    expect(() => work.setAutoPilot(item.id, { untilStage: stage })).toThrow('截止阶段')
+    await expect(start()).rejects.toThrow('不适用')
+    const release = work.updateItem(item.id, {
+      ifVersion: server.version,
+      workflowPreset: 'release',
+      groupName: '2.3.0'
+    })
+    expect(release.workflowStages[stage]).toBeUndefined()
+    for (const releaseStage of releaseStages) {
+      await expect(
+        board.environments.startStage(item.id, {
+          stage: releaseStage,
+          status: 'in_progress',
+          incrementRunCount: true
+        })
+      ).rejects.toThrow('桌面或手机的版本专用入口')
+    }
+    expect(work.getItem(item.id).item.workflowStages).toEqual(release.workflowStages)
+    const restored = work.updateItem(item.id, {
+      ifVersion: release.version,
+      workflowPreset: 'standard',
+      deliveryScope: 'client'
+    })
+    expect(restored.workflowStages[stage]).toEqual(audit.workflowStages[stage])
+  } finally {
+    board.store.close()
+  }
+})
+
+it('直达交付保留新单 FACT 待办，切回客户端或按需领取 mobile 后恢复核对', async () => {
+  const { board, item } = await coordinatorBoard()
+  const work = board.workItems
+  const pilot = { untilStage: 'fact_audit' }
+  try {
+    const jumping = work.setStage(item.id, { stage: 'review_deliver', status: 'done' })
+    expect(jumping.workflowStages.fact_audit).toEqual({ status: 'idle' })
+    const server = work.createItem({ title: '接口', deliveryScope: 'server' })
+    work.updateItem(server.id, { ifVersion: server.version, deliveryScope: 'fullstack' })
+    expect(work.setAutoPilot(server.id, pilot).autoPilotUntil).toBe('fact_audit')
+    const custom = work.createItem({ title: '端侧', deliveryScope: 'custom' })
+    const { workspace } = await board.environments.prepare(custom.id, {
+      ifVersion: custom.version,
+      repositories: []
+    })
+    expect(() => work.setAutoPilot(custom.id, pilot)).toThrow('截止阶段')
+    board.store.createRepository({
+      id: 'mobile',
+      name: 'Mobile',
+      remoteUrl: 'https://github.com/demo/mobile',
+      defaultBranch: 'main',
+      sourcePath: await tempRoot(),
+      sourceType: 'local'
+    })
+    board.store.addWorkspaceRepository(workspace.id, {
+      repositoryId: 'mobile',
+      baseBranch: 'main',
+      worktreePath: path.join(workspace.workspacePath, 'mobile')
+    })
+    expect((await board.get(custom.id)).item.repos).toEqual(['Mobile'])
+    for (const mobile of [true, false]) {
+      const options = { mobile, historyLimit: 0 }
+      const snapshot = await board.snapshot(options)
+      expect(snapshot.items.find((i: { id: string }) => i.id === custom.id)?.repos).toEqual([
+        'Mobile'
+      ])
+    }
+    expect(work.setAutoPilot(custom.id, pilot).autoPilotUntil).toBe('fact_audit')
+    expect(
+      work.setStage(custom.id, { stage: 'review_deliver', status: 'in_progress' }).workflowStages
+        .fact_audit
+    ).toEqual({ status: 'idle' })
+  } finally {
+    board.store.close()
+  }
+})
+
+it('直接改成进行中也要校验前置，拒绝后不留进度或改变可见性', async () => {
+  const { board } = await coordinatorBoard()
+  const work = board.workItems
+  const stage = 'fact_audit'
+  try {
+    for (const deliveryScope of ['client', 'server', 'custom'] as const) {
+      const item = work.createItem({ title: deliveryScope, deliveryScope })
+      const start = () => work.setStage(item.id, { stage, status: 'in_progress' })
+      expect(start).toThrow(deliveryScope === 'client' ? '功能开发、埋点开发' : '不适用')
+      const current = work.getItem(item.id).item
+      expect(current.version).toBe(item.version)
+      expect(current.workflowStages).toEqual(item.workflowStages)
+      expect(hasWorkFactAudit(current)).toBe(deliveryScope === 'client')
+      for (const status of ['skipped', 'done', 'idle'] as const) {
+        expect(work.setStage(item.id, { stage, status }).workflowStages[stage].status).toBe(status)
+      }
+    }
+  } finally {
+    board.store.close()
+  }
+})
+
+it('前置重置后拒绝重新计次，发送失败仍能按版本回滚到进行中', async () => {
+  const { board, item } = await coordinatorBoard()
+  const work = board.workItems
+  const input = { stage: 'fact_audit', status: 'in_progress' }
+  try {
+    work.setStage(item.id, { stage: 'implement', status: 'done' })
+    expect(() => work.setStage(item.id, input)).toThrow('需先完成埋点开发')
+    work.setStage(item.id, { stage: 'tracking_implement', status: 'done' })
+    const started = work.setStage(item.id, { ...input, incrementRunCount: true })
+    const ifStageUpdatedAt = started.workflowStages.fact_audit.updatedAt
+    work.setStage(item.id, { stage: 'implement', status: 'idle' })
+    expect(() => work.setStage(item.id, { ...input, incrementRunCount: true })).toThrow('功能开发')
+    const rollback = () => work.setStage(item.id, { ...input, ifStageUpdatedAt })
+    expect(rollback().workflowStages.fact_audit).toMatchObject({
+      status: 'in_progress',
+      runCount: 1
+    })
+    expect(rollback).toThrow('阶段状态已变化')
+  } finally {
+    board.store.close()
+  }
+})

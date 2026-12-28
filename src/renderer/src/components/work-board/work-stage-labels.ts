@@ -4,7 +4,8 @@ import type { Translate } from '@/i18n/use-translate'
 import type { WorkflowPreset } from '../../../../shared/work-items/workflow-preset'
 import {
   activeWorkStages,
-  workflowStageIds,
+  nextWorkStage,
+  visibleWorkStages,
   standardProgress,
   type WorkflowStageId
 } from '../../../../shared/work-items/workflow-stages'
@@ -34,10 +35,17 @@ export function workStageLabels(t: Translate, preset: WorkflowPreset) {
 
 export { currentWorkStage, nextWorkStage } from '../../../../shared/work-items/workflow-stages'
 
+export function trackSuggestion(
+  item: Pick<Item, 'workflowPreset' | 'workflowStages' | 'deliveryScope' | 'repos'>,
+  ids: readonly WorkflowStageId[],
+  selectedStage: WorkflowStageId | null
+) {
+  const next = nextWorkStage(item, ids)?.next
+  return { next, run: next !== selectedStage ? next : undefined }
+}
+
 export function workStageIds(item: Item): readonly WorkflowStageId[] {
-  return item.summaryOnly || !item.workflowStages
-    ? []
-    : (workflowStageIds[item.workflowPreset] ?? [])
+  return item.summaryOnly || !item.workflowStages ? [] : visibleWorkStages(item)
 }
 
 export function activeStageNames(item: Item, t: Translate) {
@@ -62,8 +70,7 @@ export function trackProgress(item: Item, t: Translate) {
     return `${t('workBoard.native.presetRelease', 'Release management')} · ${releaseProgress(item.workflowStages)}`
   }
   return standardProgress(
-    item.workflowStages,
-    item.deliveryScope,
+    item,
     t('workBoard.stages.feature', 'Feature'),
     t('workBoard.stages.tracking', 'Tracking')
   )

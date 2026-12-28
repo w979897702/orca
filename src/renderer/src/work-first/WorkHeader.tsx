@@ -39,7 +39,7 @@ import { WorkStagePopover } from './WorkStagePopover'
 import type { WorkStageActions } from '@/components/work-board/use-work-stage-actions'
 import { trackProgress, workStageLabels } from '@/components/work-board/work-stage-labels'
 import {
-  workflowStageIds,
+  visibleWorkStages,
   isTrackingTrackStage,
   mainTrackStages,
   trackingTrackStages,
@@ -190,14 +190,14 @@ export function WorkHeader({
       ? [repo?.displayName, tree.branch.replace(/^refs\/heads\//, '')].filter(Boolean).join(' / ')
       : ''
   const labels = workStageLabels(t, item.workflowPreset)
-  const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
+  const stages: readonly WorkflowStageId[] = visibleWorkStages(item)
   const progress =
     item.workflowPreset !== 'quick_fix'
       ? trackProgress(item, t)
       : `${stages.indexOf(stage) + 1}/${stages.length}`
   const track = isTrackingTrackStage(stage)
     ? trackingTrackStages(item.workflowPreset)
-    : mainTrackStages(item.workflowPreset, item.workflowStages)
+    : mainTrackStages(item)
   const completed = track.filter((id) =>
     ['done', 'skipped'].includes(item.workflowStages[id]?.status ?? 'idle')
   ).length

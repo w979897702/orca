@@ -86,7 +86,7 @@ export const FEATURE_USAGE_CATALOG = [
   feature('get', 'workbench', '读取Work详情', 'orca work get', 'cli'),
   feature('context', 'workbench', '读取Work上下文', 'orca work context', 'cli'),
   feature('panel', 'workflow_delivery', '展开阶段面板', 'stage', 'desktop', 'mobile'),
-  feature('run', 'workflow_delivery', '执行或重跑阶段', 'stage', 'desktop', 'mobile'),
+  feature('run', 'workflow_delivery', '执行或重跑阶段', 'stage', 'desktop', 'mobile', 'cli'),
   feature('state', 'workflow_delivery', '手动改阶段状态', 'stage', 'desktop', 'mobile', 'cli'),
   feature(
     'deliveryScope',

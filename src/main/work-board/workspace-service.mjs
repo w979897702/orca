@@ -152,6 +152,7 @@ function workspaceRepositoryLink(repository, workspacePath, defaultBranch, exist
 export class WorkspaceService {
   constructor({
     store,
+    items,
     config,
     calendar,
     git = new GitWorkspace({
@@ -159,6 +160,7 @@ export class WorkspaceService {
     })
   } = {}) {
     this.store = store
+    this.items = items
     this.deviceLease = createDeviceLeaseClient(store)
     this.git = git
     this.repositories = new WorkspaceRepositories(store, git, calendar)
@@ -492,8 +494,7 @@ export class WorkspaceService {
       workspace.branchName,
       existing
     )
-    this.store.addWorkspaceRepository(id, link)
-    this.syncAgents(id)
+    this.#changeRepositories(id, () => this.store.addWorkspaceRepository(id, link))
     this.#scheduleProvision(id, [repository])
     return { ...this.getWorkspace(id), baseResolutions: resolutions }
   }
@@ -562,9 +563,13 @@ export class WorkspaceService {
       })
       await this.removeWorkspaceWorktree(id, repository, inspection)
     }
-    const updated = this.store.removeWorkspaceRepository(id, repositoryId)
-    this.syncAgents(id)
-    return this.decorate(updated)
+    this.#changeRepositories(id, () => this.store.removeWorkspaceRepository(id, repositoryId))
+    return this.getWorkspace(id)
+  }
+
+  #changeRepositories(id, change) {
+    const item = this.store.transaction(() => this.items.syncRepositoryStages(change()))
+    this.syncAgents(id, item)
   }
 
   retryWorkspace(...args) {
@@ -604,18 +609,20 @@ export class WorkspaceService {
     return deleteWorkspace(this, ...args)
   }
 
-  syncAgents(id) {
+  syncAgents(id, item) {
     const workspace = this.store.getWorkspace(id)
     if (!workspace || isDirectWorkspace(workspace)) {
       return
     }
-    const scope = workspaceDeliveryScope(this.store.db, id)
+    const scope = item?.deliveryScope ?? workspaceDeliveryScope(this.store.db, id)
     const result = syncWorkspaceAgents(
       workspace,
       scope,
       shouldUseMobileWorkflow(workspace.repositories, scope)
         ? this.trackingRepository()?.sourcePath
-        : undefined
+        : undefined,
+      item,
+      this.config.roleRouting
     )
     this.store.setWorkspaceAgentsError(id, result.warning)
   }

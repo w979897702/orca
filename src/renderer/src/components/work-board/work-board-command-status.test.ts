@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
+import { mainTrackStages } from '../../../../shared/work-items/workflow-stages'
+import { trackSuggestion } from './work-stage-labels'
 import { commandIndicator } from './work-board-command-items'
 import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import { useAppStore } from '@/store'
@@ -83,4 +85,33 @@ it('仅本 Work 未读亮点，真实运行中优先转圈', () => {
   for (const status of ['done', 'canceled'] as const) {
     expect(commandIndicator({ ...item, status, waiting: true }, {}, true)).toBeNull()
   }
+})
+
+it('展开当前推荐阶段时保留进度摘要，只让详情提供运行操作', () => {
+  const done = { status: 'done' } as const
+  const item = {
+    workflowPreset: 'standard',
+    workflowStages: {
+      prd_design_review: done,
+      tech_design: done,
+      implement: done,
+      feature_test: done,
+      ui_acceptance: done
+    }
+  } as const
+  const stages = mainTrackStages(item)
+  const action = { next: 'fact_audit', run: 'fact_audit' }
+  expect(trackSuggestion(item, stages, null)).toEqual(action)
+  expect(trackSuggestion(item, stages, 'fact_audit')).toEqual({
+    next: 'fact_audit',
+    run: undefined
+  })
+  expect(trackSuggestion(item, stages, 'ui_acceptance')).toEqual(action)
+  expect(
+    trackSuggestion(
+      { ...item, workflowStages: { ...item.workflowStages, fact_audit: { status: 'skipped' } } },
+      stages,
+      'fact_audit'
+    ).run
+  ).toBe('review_deliver')
 })

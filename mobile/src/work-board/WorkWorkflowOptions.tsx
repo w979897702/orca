@@ -16,7 +16,7 @@ import {
   type WorkBoardPatch
 } from './work-board-workflow'
 import {
-  workflowStageIds,
+  visibleWorkStages,
   mainTrackStages,
   type WorkflowStageId
 } from '../../../src/shared/work-items/workflow-stages'
@@ -40,8 +40,8 @@ export function WorkWorkflowOptions({
   const t = useMobileTranslation()
   const styles = useUiStyles(workBoardStylesSheet)
   const preset = item.workflowPreset ?? 'standard'
-  const stages = mainTrackStages(preset, item.workflowStages)
-  const all: readonly WorkflowStageId[] = workflowStageIds[preset]
+  const stages = mainTrackStages(item)
+  const all: readonly WorkflowStageId[] = visibleWorkStages(item)
   const names = workStageLabels(t, preset)
   const presets = workPresetLabels(t)
   const reviews = workReviewLabels(t)

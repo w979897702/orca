@@ -20,9 +20,10 @@ import {
 } from '@/components/ui/context-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { WorkBoardStagePanel, type StagePanelContext } from './WorkBoardStagePanel'
-import { workStageLabels, nextWorkStage } from './work-stage-labels'
+import { workStageLabels, trackSuggestion } from './work-stage-labels'
 import {
   mainTrackStages,
+  stageRunHint,
   trackingTrackStages,
   hasTrackingProgress,
   isTrackingTrackSkipped,
@@ -57,7 +58,7 @@ export function WorkBoardStageStrip({
     skipped: t('workBoard.stages.skipped', 'Skipped')
   }
   const [selectedStage, setSelectedStage] = useState<WorkflowStageId | null>(null)
-  const stages = mainTrackStages(item.workflowPreset, item.workflowStages)
+  const stages = mainTrackStages(item)
   const tracking = trackingTrackStages(item.workflowPreset)
   const standard = item.workflowPreset === 'standard'
   const skipped = isTrackingTrackSkipped(item.workflowStages)
@@ -122,7 +123,8 @@ export function WorkBoardStageStrip({
     trackingOpen || (selectedStage !== null && isTrackingTrackStage(selectedStage))
   const allStages = standard && !skipped ? [...stages, ...tracking] : stages
   function renderTrack(ids: readonly WorkflowStageId[], isTracking = false) {
-    const suggested = nextWorkStage(item, ids)
+    const { next, run } = trackSuggestion(item, ids, selectedStage)
+    const hint = stageRunHint(item, run, t)
     const hasSelection = selectedStage !== null && ids.includes(selectedStage)
     const open = isTracking ? trackingExpanded : hasSelection || featureOpen
     const setOpen = isTracking ? setTrackingOpen : setFeatureOpen
@@ -140,8 +142,8 @@ export function WorkBoardStageStrip({
           item.deliveryScope === 'server' &&
           !hasTrackingProgress(item.workflowStages)
         ? t('workBoard.stages.serverSkip', 'Tracking skipped by default for server only')
-        : suggested
-          ? labels[suggested.next]
+        : next
+          ? labels[next]
           : statuses.done
     const Chevron = open ? ChevronDown : ChevronRight
     return (
@@ -259,18 +261,18 @@ export function WorkBoardStageStrip({
               )
             })}
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 py-1.5 empty:hidden">
-              {!readOnly && suggested && suggested.next !== selectedStage && (
+              {!readOnly && run && (
                 <Button
                   size="xs"
                   variant="outline"
                   className="max-w-full"
-                  disabled={disabled}
-                  onClick={() => void change(suggested.next)}
+                  disabled={disabled || !!hint}
+                  onClick={() => void change(run)}
                 >
                   <Play />
                   <span className="truncate">
                     {t('workBoard.cockpit.run', 'Run: {{stage}}', {
-                      stage: labels[suggested.next]
+                      stage: labels[run]
                     })}
                   </span>
                 </Button>
@@ -297,6 +299,7 @@ export function WorkBoardStageStrip({
                   </SelectContent>
                 </Select>
               )}
+              {!readOnly && hint && <p className="w-full text-xs text-muted-foreground">{hint}</p>}
             </div>
           </div>
         </div>

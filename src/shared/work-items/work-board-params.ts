@@ -50,14 +50,13 @@ export const WorkStageSet = lazyZodSchema(() =>
     ifStageUpdatedAt: z.string().nullable().optional()
   })
 )
+export const MobileWorkStageSet = lazyZodSchema(() =>
+  WorkStageSet.extend({ incrementRunCount: z.literal(false).optional() })
+)
 export const MobileWorkStageRun = lazyZodSchema(() =>
   z.union([
     WorkId.extend({
-      stage: z.enum([
-        ...workflowStageIds.standard,
-        ...workflowStageIds.quick_fix,
-        ...workflowStageIds.release
-      ]),
+      stage: z.enum([...new Set(Object.values(workflowStageIds).flat())]),
       ifStageUpdatedAt: z.string().nullable()
     }),
     WorkId.extend({ action: z.literal('review_docs') }),

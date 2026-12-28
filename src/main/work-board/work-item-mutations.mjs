@@ -1,10 +1,13 @@
 import {
   hasLegacyMainTrackWithoutFeatureTest,
+  hasWorkFactAudit,
+  stageRunBlocker,
+  autoPilotStages,
   workflowStageIds,
   workflowStageStatuses
 } from '../../shared/work-items/workflow-stages.ts'
 import { normalizeVersionKey } from '../../shared/work-items/release-calendar.ts'
-import { rowPreset, storedPreset } from './work-item-row.mjs'
+import { rowPreset, storedPreset, stageContext } from './work-item-row.mjs'
 import { randomUUID } from 'node:crypto'
 const WORK_ITEM_UNDO_WINDOW_MS = 10000
 const now = () => new Date().toISOString()
@@ -134,12 +137,12 @@ export function updateItem(
     checkReleaseGroup(store, item.id, nextPreset, nextGroup, changes.status ?? item.status)
     if (changes.deliveryScope || nextPreset !== preset) {
       const stages = JSON.parse(item.workflow_stages_json)
-      if (
-        changes.workflowPreset &&
-        stages.$meta?.autoPilotUntil &&
-        !workflowStageIds[changes.workflowPreset].includes(stages.$meta.autoPilotUntil)
-      ) {
-        stages.$meta.autoPilotUntil = null
+      // 两种核对共用阶段 ID，切换预设时各自保留进度。
+      if ((nextPreset === 'release') !== (preset === 'release')) {
+        stages.$meta ??= {}
+        const other = stages.$meta.otherFactAudit
+        stages.$meta.otherFactAudit = stages.fact_audit
+        stages.fact_audit = other
       }
       if (nextPreset !== preset) {
         stages.$meta ??= {}
@@ -147,6 +150,14 @@ export function updateItem(
       }
       if (changes.deliveryScope) {
         stages.$meta = { ...stages.$meta, deliveryScope: changes.deliveryScope }
+      }
+      if (
+        stages.$meta?.autoPilotUntil &&
+        !autoPilotStages(stageContext(store.db, item, stages, nextPreset)).includes(
+          stages.$meta.autoPilotUntil
+        )
+      ) {
+        stages.$meta.autoPilotUntil = null
       }
       store.db
         .prepare('UPDATE work_items SET workflow_stages_json = ? WHERE id = ?')
@@ -358,7 +369,12 @@ export function undoDeleteItem(store, id) {
   return store.getSnapshot()
 }
 
-export function setStage(store, id, { stage, status, incrementRunCount, ifStageUpdatedAt }) {
+export function setStage(
+  store,
+  id,
+  { stage, status, incrementRunCount, ifStageUpdatedAt },
+  validateRun
+) {
   return store.transaction(() => {
     const item = store.itemRow(id)
     if (!item) {
@@ -376,6 +392,21 @@ export function setStage(store, id, { stage, status, incrementRunCount, ifStageU
     if (ifStageUpdatedAt !== undefined && ifStageUpdatedAt !== (previous?.updatedAt ?? null)) {
       throw new Error('阶段状态已变化，请刷新后重试')
     }
+    validateRun?.(preset)
+    // 发送失败时允许原样回滚进行中状态，重新计次则必须再次验证。
+    if (status === 'in_progress' && (incrementRunCount || previous?.status !== 'in_progress')) {
+      const blocker = stageRunBlocker(stageContext(store.db, item, stages, preset), stage)
+      if (blocker) {
+        throw new Error(
+          {
+            hidden: '当前工作项不适用需求 FACT 核对',
+            both: '需先完成功能开发、埋点开发（或跳过埋点）',
+            implement: '需先完成功能开发',
+            tracking_implement: '需先完成埋点开发（或跳过埋点）'
+          }[blocker]
+        )
+      }
+    }
     // 同一毫秒的连续操作也各有版本，发送失败只撤回自己的状态变更。
     const updatedAt = new Date(
       Math.max(Date.now(), (previous?.updatedAt ? Date.parse(previous.updatedAt) : 0) + 1)
@@ -392,6 +423,13 @@ export function setStage(store, id, { stage, status, incrementRunCount, ifStageU
       !hasLegacyMainTrackWithoutFeatureTest(stages)
     ) {
       stages.feature_test = { status: 'idle' }
+    }
+    if (
+      stage === 'review_deliver' &&
+      !stages.fact_audit &&
+      hasWorkFactAudit(stageContext(store.db, item, stages, preset))
+    ) {
+      stages.fact_audit = { status: 'idle' }
     }
     stages[stage] = {
       status,
@@ -416,7 +454,7 @@ export function updateWorkflowMeta(store, id, update) {
     const stages = JSON.parse(item.workflow_stages_json)
     const updatedAt = now()
     stages.$meta ??= {}
-    update(stages.$meta, item, updatedAt)
+    update(stages.$meta, item, updatedAt, stages)
     store.db
       .prepare(
         'UPDATE work_items SET workflow_stages_json = ?, version = version + 1, updated_at = ? WHERE id = ?'

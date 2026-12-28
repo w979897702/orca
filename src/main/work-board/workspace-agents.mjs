@@ -15,6 +15,7 @@ import {
 import { hasMediaPrep } from './workspace-media-prep.mjs'
 import {
   workflowStageIds,
+  hasWorkFactAudit,
   trackingSourceHint,
   quickFixChecks,
   autoPilotInstruction,
@@ -229,7 +230,6 @@ function roleTable(routes) {
 }
 
 const standardWorkflow = [
-  '- 主轨：PRD/设计评审、技术方案、开发、功能测试、UI 验收、复核交付。',
   `- 埋点：评审（tracking_review）、开发、验收。${trackingReviewStatus}`,
   '- YAML 定稿且页面或入口就绪即派 code 接线。复核交付前埋点全 done，无埋点全 skipped，否则补齐或经用户明确同意后补。',
   '- 仅拆独立任务，列平台、入口、范围、取舍、规则、接口、验收点。UI 先给依据、页面状态和操作结果，可引定稿，小改一句。',
@@ -238,7 +238,7 @@ const standardWorkflow = [
   '- 埋点另派，查事件、字段、顺序、漏报和重复，按需用 Orbit 抓包，交证据及复现步骤。'
 ]
 
-function customWorkflow(item, mobile) {
+function customWorkflow(item, fact) {
   if (item.autoPilotUntil) {
     return []
   }
@@ -248,8 +248,12 @@ function customWorkflow(item, mobile) {
     'feature_test',
     'ui_acceptance',
     'tracking_review',
+    ...(fact ? ['fact_audit'] : []),
     'review_deliver'
-  ].map((stage) => `- ${stage}：${customStageAction(stage, mobile)}`)
+  ].map(
+    (stage) =>
+      `- ${stage}：${stage === 'fact_audit' ? '按 manage-work-items 核对。' : customStageAction(stage)}`
+  )
 }
 
 // 完整设备规则占用较多篇幅，指南和阶段指令已展开的步骤只保留关键约束。
@@ -303,6 +307,7 @@ function renderWorkItem(item, routes, workspace) {
     ].join('\n')
   }
   const guidance = manualGuidance(item.identifier, devices)
+  const fact = hasWorkFactAudit({ ...item, repos: workspace.repositories.map((r) => r.name) })
   return [
     WORK_ITEM_START_MARKER,
     `# ${inline(item.identifier)} ${inline(item.title)}`,
@@ -320,12 +325,15 @@ function renderWorkItem(item, routes, workspace) {
           '- **日常小改直跑模式**跳过方案拍板和访谈，直接派工实现并验证。扩大范围、影响共享契约或有关键取舍时暂停请用户确认。'
         ]
       : custom
-        ? customWorkflow(item, mobile)
+        ? customWorkflow(item, fact)
         : server
           ? [
               '- 功能测试（feature_test）须在 PPE 验证接口、日志、指标、事件和回滚预案。无端侧改动时仅可跳过 UI 验收与客户端埋点。'
             ]
-          : standardWorkflow),
+          : [
+              `- 主轨：PRD/设计评审、技术方案、开发、功能测试、UI 验收、${fact ? 'FACT 核对、' : ''}复核交付。`,
+              ...standardWorkflow
+            ]),
     '- 用户指定仓库优先。',
     ...(!custom && !quickFix && !item.autoPilotUntil ? [guidance.resources] : []),
     ...(!item.autoPilotUntil && checks ? [checks] : []),
@@ -369,7 +377,21 @@ export function cleanupLegacyManagedDocuments(workspacePath) {
   return warnings
 }
 
-export function syncWorkspaceAgents(workspace, deliveryScope, trackingSourcePath) {
+function withWorkItemBlock(existing, filePath, workspace, item, routes) {
+  const range = workItemRange(existing, filePath)
+  const block = renderWorkItem(item, routes, workspace)
+  return range
+    ? `${existing.slice(0, range.start)}${block}${existing.slice(range.end)}`
+    : `${existing}${existing.endsWith('\n') ? '\n' : '\n\n'}${block}\n`
+}
+
+export function syncWorkspaceAgents(
+  workspace,
+  deliveryScope,
+  trackingSourcePath,
+  item,
+  routes = defaultRoleRouting
+) {
   if (!inspectRoot(workspace.workspacePath)) {
     return { synced: false, warning: 'Workspace 根目录不存在' }
   }
@@ -381,9 +403,12 @@ export function syncWorkspaceAgents(workspace, deliveryScope, trackingSourcePath
       workspace,
       filePath,
       deliveryScope,
-      trackingSourcePath
+      item?.workflowPreset === 'release' ? undefined : trackingSourcePath
     )
-    writeAtomically(filePath, content)
+    writeAtomically(
+      filePath,
+      item ? withWorkItemBlock(content, filePath, workspace, item, routes) : content
+    )
     const warnings = cleanupLegacyManagedDocuments(workspace.workspacePath)
     return { synced: true, warning: warnings.length ? warnings.join('；') : null }
   } catch (error) {
@@ -410,11 +435,7 @@ export function syncWorkspaceWorkItemAgents(
       item.deliveryScope,
       item.workflowPreset === 'release' ? undefined : trackingSourcePath
     )
-    const range = workItemRange(existing, filePath)
-    const block = renderWorkItem(item, routes, workspace)
-    const content = range
-      ? `${existing.slice(0, range.start)}${block}${existing.slice(range.end)}`
-      : `${existing}${existing.endsWith('\n') ? '\n' : '\n\n'}${block}\n`
+    const content = withWorkItemBlock(existing, filePath, workspace, item, routes)
     if (content !== original) {
       writeAtomically(filePath, content)
     }

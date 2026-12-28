@@ -68,7 +68,7 @@ description: 使用 Orca 读取工作项、准备专属仓库和领取设备。�
 
 仅在用户明确要求时，用 `ORCA work create --title <标题> --json` 创建工作项，或用 `ORCA work update WORK-12 --if-version <已读版本> --status <状态> --json` 更新。标记完成使用 `done`。有未决待办时先请用户处理。版本冲突或写入结果未知时，重新读取工作项并核对变化。任务执行结果直接回复当前会话。
 
-每个版本共用一个版本总控 Work 和主控对话。先用 `orca work list --group 2.2.0 --include-history --json` 核对已有总控，优先从版本页发起。手动创建时用 `orca work create --title "2.2.0 版本总控" --group 2.2.0 --preset release`。五个阶段可独立运行、完成或跳过。
+每个版本共用一个版本总控 Work 和主控对话。先用 `orca work list --group 2.2.0 --include-history --json` 核对已有总控。版本阶段请从桌面或手机的版本专用入口发起，以便汇总版本改动。`work stage run` 仅支持标准需求和日常小改。手动创建时用 `orca work create --title "2.2.0 版本总控" --group 2.2.0 --preset release`。五个阶段可独立运行、完成或跳过。
 
 - `fact_audit` 用 mobile-fact-audit 只读核对，输出体检表。
 - `pre_review_regression` 用 release-pre-review-regression 汇总改动并领取设备，用 Android 和 iOS Release 包实机回归留证。仅在构建或获准修改代码、FACT 时，按需用 `orca work repo add` 领入对应版本的 mobile 仓。
@@ -84,7 +84,10 @@ description: 使用 Orca 读取工作项、准备专属仓库和领取设备。�
 
 标准需求分两条轨道推进。
 
-- 功能主轨按 `prd_design_review` → `tech_design` → `implement` → `feature_test` → `ui_acceptance` → `review_deliver` 推进。自动驾驶只沿主轨执行。
+- 功能主轨按 `prd_design_review` → `tech_design` → `implement` → `feature_test` → `ui_acceptance` → `fact_audit` → `review_deliver` 推进。自动驾驶只沿主轨执行。
+- 仅客户端和全栈需求默认核对 FACT。按所选仓库交付时，关联 mobile 或已有核对进度才显示。仅服务端及已经进入交付且没有 FACT 记录的老单不增加这一步。
+- 功能开发完成，且埋点开发已完成或整条埋点轨已跳过，就能与功能测试和 UI 验收并行核对。按所选仓库交付且未开展埋点时，只要求功能开发完成。自动驾驶到此步时用 `ORCA work stage run WORK-12 fact_audit --json` 启动并执行返回的阶段指令。缺前置时暂停，说明缺项。手动跳过用 `ORCA work stage set WORK-12 fact_audit skipped`。
+- 在当前 mobile 工作树按 mobile-fact-audit 做单需求核对。先跑 `collect_fact_scope.py --mode work`，再按专题并行派只读子代理核对 Android↔iOS、Android→FACT、iOS→FACT、FACT→代码及 `docs/releases/<x.y.z>.md`。无阻断就标记 `done` 并继续。发现 A 类文档或版本记录缺口、B 类双端实现差异时，输出分层体检表并暂停。用户确认后才能派 Codex 修复，复跑预检无告警、复核通过后再标记完成。复核与交付时确认 FACT 已完成或跳过，检查此后的 mobile 改动是否影响结论。
 - 客户端和全栈需求的埋点子轨按 `tracking_review` → `tracking_implement` → `tracking_verify` 推进。提 PR 后保持评审进行中，须等 DA review、PR 合入且用户明确确认后才能完成评审。定稿 YAML 和对应页面或入口就绪后，可按 `code` 路由派发埋点开发，遵守同一工作树的并行限制。无埋点时将三步都标为 `skipped`。
 - 仅服务端和按所选仓库的需求按需执行埋点，未开始也可收口。客户端和全栈需求进入复核与交付前，若埋点三步既未全部完成，也未全部跳过，自动驾驶须暂停。先补齐埋点，或由用户明确确认先交付功能、后补埋点。
 

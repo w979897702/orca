@@ -22,7 +22,7 @@ export function useWorkDrawer(item: Item, startFirst: boolean) {
     setTaskView({ workId: item.id, tab: next })
   }
   const [target, request] = useState<{ workId: string; stage: WorkflowStageId }>()
-  const stages = mainTrackStages(item.workflowPreset, item.workflowStages)
+  const stages = mainTrackStages(item)
   const stage =
     currentWorkStage(item) ?? nextWorkStage(item, stages)?.next ?? stages.at(-1) ?? stages[0]
   function setDetails(open: boolean) {

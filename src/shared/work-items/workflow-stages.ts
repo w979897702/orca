@@ -27,6 +27,7 @@ export const standardMainTrackStages = [
   'implement',
   'feature_test',
   'ui_acceptance',
+  'fact_audit',
   'review_deliver'
 ] as const
 export const standardTrackingTrackStages = [
@@ -39,10 +40,8 @@ export const workflowStageIds = {
   release: releaseStages,
   quick_fix: ['implement', 'verify', 'review_deliver']
 } as const satisfies Record<WorkflowPreset, readonly WorkflowStageId[]>
-export const autoPilotStageIds = {
-  standard: standardMainTrackStages,
-  quick_fix: workflowStageIds.quick_fix,
-  release: []
+export function autoPilotStages(item: StageContext): readonly WorkflowStageId[] {
+  return item.workflowPreset === 'release' ? [] : mainTrackStages(item)
 }
 
 export function hasLegacyMainTrackWithoutFeatureTest(records?: WorkflowStages): boolean {
@@ -55,16 +54,52 @@ export function hasLegacyMainTrackWithoutFeatureTest(records?: WorkflowStages): 
   )
 }
 
-export function mainTrackStages(
-  preset: WorkflowPreset,
-  records?: WorkflowStages
-): readonly WorkflowStageId[] {
-  if (preset === 'standard' && hasLegacyMainTrackWithoutFeatureTest(records)) {
-    return standardMainTrackStages.filter((id) => id !== 'feature_test')
-  }
-
-  return preset === 'release' ? workflowStageIds.release : autoPilotStageIds[preset]
+type StageContext = {
+  workflowPreset?: WorkflowPreset
+  workflowStages?: WorkflowStages
+  deliveryScope?: DeliveryScope
+  repos?: readonly string[]
 }
+
+export function hasWorkFactAudit({
+  workflowPreset = 'standard',
+  workflowStages: records,
+  deliveryScope,
+  repos
+}: StageContext) {
+  if (workflowPreset !== 'standard' || deliveryScope === 'server') {
+    return false
+  }
+  const audit = records?.fact_audit
+  if (
+    !audit &&
+    ['in_progress', 'done', 'skipped'].includes(records?.review_deliver?.status ?? '')
+  ) {
+    return false
+  }
+  return (
+    deliveryScope !== 'custom' ||
+    (audit !== undefined && audit.status !== 'idle') ||
+    !!repos?.some((name) => name.toLowerCase() === 'mobile')
+  )
+}
+
+export function mainTrackStages(item: StageContext): readonly WorkflowStageId[] {
+  const preset = item.workflowPreset ?? 'standard'
+  if (preset !== 'standard') {
+    return workflowStageIds[preset]
+  }
+  return standardMainTrackStages.filter(
+    (id) =>
+      (id !== 'feature_test' || !hasLegacyMainTrackWithoutFeatureTest(item.workflowStages)) &&
+      (id !== 'fact_audit' || hasWorkFactAudit(item))
+  )
+}
+
+export function visibleWorkStages(item: StageContext): readonly WorkflowStageId[] {
+  return [...mainTrackStages(item), ...trackingTrackStages(item.workflowPreset ?? 'standard')]
+}
+
 export function trackingTrackStages(preset: WorkflowPreset) {
   return preset === 'standard' ? standardTrackingTrackStages : ([] as const)
 }
@@ -87,41 +122,73 @@ export function isTrackingTrackSettled(records?: WorkflowStages) {
   return isTrackingTrackSkipped(records) || !incompleteTrackingStages(records).length
 }
 
-export function standardProgress(
-  records: WorkflowStages | undefined,
-  scope: DeliveryScope | undefined,
-  feature: string,
-  tracking: string
-) {
-  const progress = (ids: readonly WorkflowStageId[]) =>
-    `${ids.filter((id) => ['done', 'skipped'].includes(records?.[id]?.status ?? 'idle')).length}/${ids.length}`
-  const main = `${feature} ${progress(mainTrackStages('standard', records))}`
-  return scope === 'server' ||
-    (scope === 'custom' && !hasTrackingProgress(records)) ||
-    isTrackingTrackSkipped(records)
-    ? main
-    : `${main} · ${tracking} ${progress(standardTrackingTrackStages)}`
+export function trackingApplies({ deliveryScope, workflowStages }: StageContext) {
+  return (
+    deliveryScope !== 'server' &&
+    (deliveryScope !== 'custom' || hasTrackingProgress(workflowStages)) &&
+    !isTrackingTrackSkipped(workflowStages)
+  )
 }
 
-type StagedWork = { workflowPreset: WorkflowPreset; workflowStages: WorkflowStages }
+export function stageRunBlocker(item: StageContext, stage?: WorkflowStageId) {
+  if (stage !== 'fact_audit' || (item.workflowPreset ?? 'standard') !== 'standard') {
+    return
+  }
+  if (!hasWorkFactAudit(item)) {
+    return 'hidden'
+  }
+  const feature = item.workflowStages?.implement?.status !== 'done'
+  const tracking =
+    trackingApplies(item) && item.workflowStages?.tracking_implement?.status !== 'done'
+  if (feature) {
+    return tracking ? 'both' : 'implement'
+  }
+  return tracking ? 'tracking_implement' : undefined
+}
+
+export function stageRunHint(
+  item: StageContext,
+  stage: WorkflowStageId | undefined,
+  t: (key: string, fallback: string) => string
+) {
+  switch (stageRunBlocker(item, stage)) {
+    case 'both':
+      return t(
+        'workBoard.stages.needBoth',
+        'Finish feature implementation, then finish or skip tracking.'
+      )
+    case 'implement':
+      return t('workBoard.stages.needFeature', 'Finish feature implementation first.')
+    case 'tracking_implement':
+      return t('workBoard.stages.needTracking', 'Finish tracking implementation or skip tracking.')
+    case 'hidden':
+    case undefined:
+      return ''
+  }
+}
+
+export function standardProgress(item: StageContext, feature: string, tracking: string) {
+  const progress = (ids: readonly WorkflowStageId[]) =>
+    `${ids.filter((id) => ['done', 'skipped'].includes(item.workflowStages?.[id]?.status ?? 'idle')).length}/${ids.length}`
+  const main = `${feature} ${progress(mainTrackStages(item))}`
+  return trackingApplies(item)
+    ? `${main} · ${tracking} ${progress(standardTrackingTrackStages)}`
+    : main
+}
+
+type StagedWork = StageContext & { workflowStages: WorkflowStages }
 
 export function activeWorkStages(item: StagedWork): WorkflowStageId[] {
-  const stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
-  return stages.filter((id) => item.workflowStages[id]?.status === 'in_progress')
+  return visibleWorkStages(item).filter((id) => item.workflowStages[id]?.status === 'in_progress')
 }
 
-export function nextWorkStage(
-  item: StagedWork,
-  stages: readonly WorkflowStageId[] = workflowStageIds[item.workflowPreset]
-) {
-  if (stages.some((id) => item.workflowStages[id]?.status === 'in_progress')) {
+export function nextWorkStage(item: StagedWork, stages?: readonly WorkflowStageId[]) {
+  const visible = visibleWorkStages(item)
+  const ids = stages ? stages.filter((id) => visible.includes(id)) : visible
+  if (ids.some((id) => item.workflowStages[id]?.status === 'in_progress')) {
     return undefined
   }
-  const next = stages.find(
-    (id) =>
-      (id !== 'feature_test' || !hasLegacyMainTrackWithoutFeatureTest(item.workflowStages)) &&
-      (item.workflowStages[id]?.status ?? 'idle') === 'idle'
-  )
+  const next = ids.find((id) => (item.workflowStages[id]?.status ?? 'idle') === 'idle')
   return next ? { next } : undefined
 }
 
@@ -148,6 +215,7 @@ type AutoPilotItem = {
   workflowPreset: WorkflowPreset
   deliveryScope?: DeliveryScope
   workflowStages?: WorkflowStages
+  repos?: readonly string[]
   autoPilotUntil?: WorkflowStageId | null
 }
 
@@ -187,20 +255,28 @@ export function autoPilotInstruction(
   }
   const scope = effectiveDeliveryScope(item.deliveryScope, repositories)
   const mobile = shouldUseMobileWorkflow(repositories, scope, mobileWorkflow)
+  const main = autoPilotStages({ ...item, repos: repositories?.map((r) => r.name) ?? item.repos })
+  const workFact = item.workflowPreset === 'standard' && main.includes('fact_audit')
+  const auditStatus = item.workflowStages?.fact_audit?.status ?? 'idle'
+  const auditPending = workFact && auditStatus === 'idle'
   return [
     stageScope(scope, item.groupName),
     item.workflowPreset === 'standard' &&
       requiresTracking(scope) &&
       '自动驾驶沿功能主轨顺序推进。埋点子轨可独立推进，写入须遵守同一工作树的并行限制。',
-    item.workflowPreset === 'standard' && isTrackingTrackStage(item.autoPilotUntil)
-      ? `历史截止阶段 ${item.autoPilotUntil} 属于埋点子轨，请暂停并等待用户重新选择主轨截止阶段。`
+    !main.includes(item.autoPilotUntil)
+      ? `历史截止阶段 ${item.autoPilotUntil} 不在当前主轨，请暂停并等待用户重新选择主轨截止阶段。`
       : `自动驾驶至 ${item.autoPilotUntil}（含该阶段）。仅对检查通过的主轨阶段运行 \`orca work stage set ${item.identifier} <stageId> done\`。`,
     `推进前读取 \`orca work get ${item.identifier} --json\` 核对最新目标、交付范围、预设和进度。范围变化时暂停，等用户确认后再调整指令。关闭自动驾驶、Work 已结束或已到达截止阶段时立即停止。按顺序跳过 done 和 skipped，在截止阶段以内将下一阶段标为 in_progress 并执行其指令。阶段顺序与要求如下：`,
     quickFixChecks({ ...item, deliveryScope: scope }, mobile),
-    ...mainTrackStages(item.workflowPreset, item.workflowStages).map(
-      (id) =>
-        `- ${id}：${stageAction(scope, id, mediaPrep, mobile).replace('<WORK-ID>', item.identifier)}`
-    ),
+    workFact &&
+      `推进到 fact_audit 时先读最新状态。done 或 skipped 继续，in_progress 等待核对结果，idle 时重新核实 implement 为 done，埋点适用时还须 tracking_implement 为 done（整轨 skipped 或 custom 未开展埋点时免查埋点）。缺项立即暂停并说明缺少功能开发或埋点开发。启动此步必须用 orca work stage run ${item.identifier} fact_audit --json 启动，执行返回的指令，禁止用 stage set 绕过检查。已启动的阶段不要重复启动。`,
+    ...main.map((id) => {
+      if (id === 'fact_audit' && !auditPending) {
+        return `- fact_audit：${auditStatus}，以最新进度为准，不重复启动。`
+      }
+      return `- ${id}：${stageAction(scope, id, mediaPrep, mobile, item.workflowPreset, workFact).replaceAll('<WORK-ID>', item.identifier)}`
+    }),
     stageCollaboration,
     '强制刹车红线：功能测试、复核或验收未通过时不得自动推进到下一阶段。',
     item.workflowPreset === 'standard' &&
@@ -243,6 +319,10 @@ export function workflowStageInstruction(
     scope,
     tracking?.mobileWorkflow
   )
+  const workFact = hasWorkFactAudit({
+    ...item,
+    repos: workspace?.repositories.map((r) => r.name) ?? item.repos
+  })
   const review = item.workflowStages?.tracking_review
   const checkTracking = requiresTracking(scope) && mobileWorkflow
   const needsTrackingRepo =
@@ -298,10 +378,14 @@ export function workflowStageInstruction(
     !item.autoPilotUntil && stageScope(scope, item.groupName, stage),
     missing.length &&
       `当前工作区缺少 ${missing.join('、')} 仓库，请先按 manage-work-items 补加并等待 ready 后再修改。`,
-    stageAction(scope, stage, workspace?.hasMediaPrep, mobileWorkflow).replace(
-      '<WORK-ID>',
-      item.identifier
-    ),
+    stageAction(
+      scope,
+      stage,
+      workspace?.hasMediaPrep,
+      mobileWorkflow,
+      item.workflowPreset,
+      workFact
+    ).replaceAll('<WORK-ID>', item.identifier),
     !item.autoPilotUntil && quickFixChecks({ ...item, deliveryScope: scope }, mobileWorkflow),
     autoPilotInstruction(item, workspace?.hasMediaPrep, mobileWorkflow, workspace?.repositories) ||
       stageCollaboration,

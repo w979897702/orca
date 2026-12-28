@@ -1,5 +1,6 @@
 import type { DocWatchChangeReason, DocWatchEntry } from './doc-watch'
 import { currentWorkStage, type WorkflowStages } from './workflow-stages'
+import type { DeliveryScope } from './delivery-scope'
 import type { WorkflowPreset } from './workflow-preset'
 
 const reasonLabels: Record<DocWatchChangeReason, string> = {
@@ -71,14 +72,17 @@ export function buildDocWatchReviewInstruction(
     identifier: string
     title: string
     workflowPreset: WorkflowPreset
+    deliveryScope?: DeliveryScope
+    repos?: string[]
     workflowStages: WorkflowStages
   },
-  repositories: string[],
+  workspaceRepositories: string[] | undefined,
   updates: DocWatchEntry[]
 ) {
+  const repositories = workspaceRepositories ?? item.repos ?? []
   return [
     `核对 ${item.identifier}「${item.title}」的 PRD / Figma 变更影响。`,
-    `当前阶段：${currentWorkStage(item) ?? '暂无运行中阶段'}。关联仓库：${repositories.join('、') || '未关联'}。`,
+    `当前阶段：${currentWorkStage({ ...item, repos: repositories }) ?? '暂无运行中阶段'}。关联仓库：${repositories.join('、') || '未关联'}。`,
     ...updates.map(
       (e) =>
         `${e.name} ${e.url} · ${e.reasons.map((reason) => reasonLabels[reason]).join('、')} · ${versionRange(e)}${e.nodeId ? ` · node-id=${e.nodeId}` : ''}${e.reasons.includes('comments_changed') ? ' · 请核对当前讨论及回复。' : ''}`

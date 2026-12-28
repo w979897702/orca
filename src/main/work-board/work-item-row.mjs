@@ -9,6 +9,19 @@ export function rowPreset(row, meta = JSON.parse(row.workflow_stages_json).$meta
   return meta?.workflowPreset === 'release' ? 'release' : row.workflow_preset
 }
 
+export function stageContext(db, row, stages, workflowPreset = rowPreset(row, stages.$meta)) {
+  const deliveryScope = stages.$meta?.deliveryScope
+  const repos =
+    deliveryScope === 'custom' && row.workspace_id
+      ? db
+          .prepare(`SELECT r.name FROM workspace_repositories wr JOIN repositories r ON r.id=wr.repository_id
+        WHERE wr.workspace_id=?`)
+          .all(row.workspace_id)
+          .map((repo) => repo.name)
+      : []
+  return { workflowPreset, deliveryScope, workflowStages: stages, repos }
+}
+
 export function mapItem(row, threadIds = [], workspaceBinding = 'none') {
   if (!row) {
     return null
@@ -61,7 +74,7 @@ export function currentItemContext(item, callerThreadId) {
 export function workspaceOwner(db, id) {
   return db
     .prepare(`
-        SELECT i.workflow_stages_json, i.group_name FROM work_item_workspace_owners o
+        SELECT i.id, i.workflow_stages_json, i.group_name FROM work_item_workspace_owners o
         JOIN work_items i ON i.id = o.work_item_id AND i.workspace_id = o.workspace_id
         WHERE o.workspace_id = ? AND i.deleted_at IS NULL
       `)

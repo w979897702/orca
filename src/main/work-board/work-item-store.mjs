@@ -1,5 +1,6 @@
 import { assemble, boardItems, boardSummaries } from './board-item-rows.mjs'
-import { currentItemContext } from './work-item-row.mjs'
+import { hasWorkFactAudit } from '../../shared/work-items/workflow-stages.ts'
+import { currentItemContext, workspaceOwner } from './work-item-row.mjs'
 import {
   createItem,
   setStage,
@@ -472,6 +473,24 @@ export class WorkItemStore {
       throw new Error('Work Item 不存在')
     }
     return this.#mapItem(row)
+  }
+
+  // 与工作区仓库增删共用事务，避免留下不可见的自动驾驶截止阶段。
+  syncRepositoryStages(workspace) {
+    const owner = workspaceOwner(this.db, workspace.id)
+    if (!owner) {
+      return
+    }
+    const current = this.getItem(owner.id)
+    if (
+      current.autoPilotUntil === 'fact_audit' &&
+      !hasWorkFactAudit({ ...current, repos: workspace.repositories.map((r) => r.name) })
+    ) {
+      return this.updateWorkflowMeta(owner.id, (meta) => {
+        meta.autoPilotUntil = null
+      })
+    }
+    return current
   }
 
   updateWorkflowMeta(...args) {

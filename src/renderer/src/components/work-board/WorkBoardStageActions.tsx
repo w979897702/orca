@@ -13,10 +13,14 @@ import type { WorkflowStageStatus } from '../../../../shared/work-items/workflow
 export function WorkBoardStageActions({
   status,
   pending,
+  runDisabled,
+  runLabel,
   change
 }: {
   status: WorkflowStageStatus
   pending: boolean
+  runDisabled: boolean
+  runLabel?: string
   change: (status?: WorkflowStageStatus) => void
 }) {
   const t = useTranslate()
@@ -27,14 +31,14 @@ export function WorkBoardStageActions({
     <footer className="flex shrink-0 flex-wrap items-center gap-1.5">
       <Button
         size="xs"
-        variant={active ? 'outline' : 'default'}
-        disabled={pending}
+        variant={active || runDisabled ? 'outline' : 'default'}
+        disabled={pending || runDisabled}
         onClick={() => change()}
       >
         {rerun ? <RotateCw /> : <Play />}
         {rerun
           ? t('workBoard.panel.rerun', 'Run again')
-          : t('workBoard.stages.run', 'Run this stage')}
+          : (runLabel ?? t('workBoard.stages.run', 'Run this stage'))}
       </Button>
       {status !== 'done' && (
         <Button

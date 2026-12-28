@@ -33,13 +33,14 @@ const displayedBoard = lazyZodSchema(() =>
       mobileWorkBoardItem
         .omit({
           group: true,
-          repos: true,
+
           modifiedRepos: true,
           cleanRepos: true,
           sessions: true,
           coordinator: true
         })
         .extend({
+          repos: mobileWorkBoardItem.shape.repos.optional(),
           orcaWorktreeIds: workUnreadTarget.shape.orcaWorktreeIds,
           orcaCoordinator: z.string().nullish(),
           orcaSessions: z.array(mobileLinkedSession).nullish(),
@@ -287,7 +288,7 @@ export async function readBoard(params: BoardPage | undefined, context: RpcConte
           status: display?.status ?? item.status,
           originalStatus: item.status,
           running: !!display?.runningCount,
-          repos: repositories.map((repo) => repo.name),
+          repos: item.repos ?? repositories.map((repo) => repo.name),
           cleanRepos: repositories
             .filter((repo) => !repo.error && repo.hasChanges === false)
             .map((repo) => repo.name),

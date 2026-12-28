@@ -7,7 +7,7 @@ import {
   activeWorkStages,
   currentWorkStage,
   standardProgress,
-  workflowStageIds,
+  visibleWorkStages,
   type WorkflowStageId,
   type WorkflowStageStatus
 } from '../../../src/shared/work-items/workflow-stages'
@@ -65,19 +65,18 @@ export function workReviewLabels(t: Translate) {
 
 export function workStageProgress(item: MobileWorkBoardItem, t: Translate, tile = false) {
   const preset = item.workflowPreset ?? 'standard'
-  const stages: readonly WorkflowStageId[] = workflowStageIds[preset]
+  const stages: readonly WorkflowStageId[] = visibleWorkStages(item)
   const records = item.workflowStages
   if (preset === 'release') {
     return `${workPresetLabels(t).release} · ${releaseProgress(records)}`
   }
   if (preset === 'standard' && !item.directDirectory && item.workflowPreset) {
     const labels = workStageLabels(t, preset)
-    const active = activeWorkStages({ workflowPreset: preset, workflowStages: records ?? {} })
+    const active = activeWorkStages({ ...item, workflowStages: records ?? {} })
       .map((id) => labels[id])
       .join(' + ')
     const progress = standardProgress(
-      records,
-      item.deliveryScope,
+      item,
       t('workBoard.stages.feature', 'Feature'),
       t('workBoard.stages.tracking', 'Tracking')
     )
@@ -89,7 +88,7 @@ export function workStageProgress(item: MobileWorkBoardItem, t: Translate, tile 
   if (!records || !stages.some((id) => records[id] && records[id].status !== 'idle')) {
     return null
   }
-  const active = currentWorkStage({ workflowPreset: preset, workflowStages: records })
+  const active = currentWorkStage({ ...item, workflowStages: records })
   const index = stages.indexOf(active)
   return active
     ? `${workStageLabels(t, preset)[active]} · ${index + 1}/${stages.length}`

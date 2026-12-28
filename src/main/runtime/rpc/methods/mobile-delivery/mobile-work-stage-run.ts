@@ -14,10 +14,10 @@ import { requireInstalledStructuredHost } from '../structured-sessions/creation/
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import {
   mobileWorkBoardSnapshot,
+  mobileStageWorkItem,
   mobileWorkBoardItem,
   mobileWorkflowStages
 } from '#shared/work-items/mobile-work-board'
-import { workflowPresets } from '#shared/work-items/workflow-preset'
 import type { MobileWorkStageRun } from '#shared/work-items/work-board-params'
 
 const stageItem = lazyZodSchema(() =>
@@ -36,16 +36,7 @@ export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, 
   }
   const { item, workspace } = z
     .object({
-      item: z.object({
-        id: z.string(),
-        title: z.string(),
-        workflowPreset: z.enum(workflowPresets),
-        identifier: z.string(),
-        status: mobileWorkBoardItem.shape.status,
-        deliverySummary: mobileWorkBoardItem.shape.deliverySummary,
-        orcaCoordinator: z.string().nullable(),
-        workflowStages: mobileWorkflowStages
-      }),
+      item: mobileStageWorkItem,
       workspace: z
         .object({
           branchName: z.string().optional(),
@@ -92,7 +83,7 @@ export async function runMobileWorkStage(p: z.infer<typeof MobileWorkStageRun>, 
     }
     instruction = buildDocWatchReviewInstruction(
       item,
-      workspace?.repositories.map((r) => r.name) ?? [],
+      workspace?.repositories.map((r) => r.name),
       updates
     )
   } else {

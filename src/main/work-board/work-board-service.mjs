@@ -66,7 +66,7 @@ export async function openWorkBoard(
     syncItem: (item, stage) => environments.syncItem(item, stage)
   })
   const calendar = new ReleaseCalendarService(path.dirname(store.databasePath))
-  const workspaces = new WorkspaceService({ store, config, calendar })
+  const workspaces = new WorkspaceService({ store, items, config, calendar })
   const { deviceLease } = workspaces
   const environments = new WorkItemWorkspaceService({ workItems, workspaces })
   const git = new WorkspaceGitStatus(workspaces)
@@ -300,6 +300,7 @@ export async function openWorkBoard(
       item.orcaSessions = projectLinkedSessions(rows, item.orcaSessions, linkedWorkers)
       decorated.push({
         ...item,
+        repos: workspace?.repositories.map((repo) => repo.name) ?? [],
         orcaWorktreeIds: primary
           ? [primary, ...matching.filter((r) => r !== primary)].map((r) => r.worktreeId)
           : [],

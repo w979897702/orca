@@ -7,9 +7,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { ResourceLink, WorkResourceLinks } from './WorkResourceLinks'
 import { releaseSkills } from '../../../../shared/work-items/workflow-stage-actions'
 import { workStageResources } from '../../../../shared/work-items/quick-intake'
-import type {
-  WorkflowStageId,
-  WorkflowStageStatus
+import {
+  stageRunHint,
+  type WorkflowStageId,
+  type WorkflowStageStatus
 } from '../../../../shared/work-items/workflow-stages'
 import type { WorkBoardSession } from '../../../../shared/work-items/work-board-session'
 import { useBoardLabels } from './work-board-labels'
@@ -87,7 +88,14 @@ function StageContent({
   }
   switch (stage) {
     case 'fact_audit':
-      return (
+      return item.workflowPreset === 'standard' ? (
+        <p>
+          {t(
+            'workBoard.panel.workFactHint',
+            'Compare Android and iOS for this request, check both against FACT and back, and verify the release notes.'
+          )}
+        </p>
+      ) : (
         <p>
           {t('workBoard.calendar.runFactAudit', 'Version FACT audit')} · {releaseSkills.fact}
         </p>
@@ -317,6 +325,7 @@ export function WorkBoardStagePanel({
   const t = useTranslate()
   const status = item.workflowStages[stage]?.status ?? 'idle'
   const label = workStageLabels(t, item.workflowPreset)[stage]
+  const hint = stageRunHint(item, stage, t)
   return (
     <section
       id="work-board-stage-panel"
@@ -348,7 +357,22 @@ export function WorkBoardStagePanel({
         )}
         <StageContent readOnly={readOnly} item={item} stage={stage} {...context} />
       </div>
-      {!readOnly && <WorkBoardStageActions status={status} pending={pending} change={change} />}
+      {!readOnly && (
+        <>
+          {hint && <p className="text-muted-foreground">{hint}</p>}
+          <WorkBoardStageActions
+            status={status}
+            pending={pending}
+            runDisabled={!!hint}
+            runLabel={
+              stage === 'fact_audit' && item.workflowPreset === 'standard'
+                ? t('workBoard.cockpit.run', 'Run: {{stage}}', { stage: label })
+                : undefined
+            }
+            change={change}
+          />
+        </>
+      )}
     </section>
   )
 }

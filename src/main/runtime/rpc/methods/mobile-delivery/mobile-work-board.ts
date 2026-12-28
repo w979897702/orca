@@ -29,7 +29,7 @@ import {
   WorkCreate,
   MobileWorkPins,
   WorkUpdate,
-  WorkStageSet,
+  MobileWorkStageSet,
   MobileWorkStageRun,
   WorkAutoPilotSet,
   WorkId,
@@ -197,7 +197,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
     callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
-    params: WorkStageSet,
+    params: MobileWorkStageSet,
     handler: recordUsage(
       'mobile',
       () => 'state',

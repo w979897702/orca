@@ -23,6 +23,7 @@ export type FinishWork = Pick<
   | 'running'
   | 'prDiscovery'
 > & {
+  repos?: readonly string[]
   display?: {
     status: MobileWorkBoardItem['status']
     runningCount?: number
@@ -47,7 +48,7 @@ export type WorkFinishBlocker =
 export function workFinishBlockers(item: FinishWork, prs: WorkPrStatuses): WorkFinishBlocker[] {
   const preset = item.workflowPreset ?? 'standard'
   const records = item.workflowStages ?? {}
-  const stages = mainTrackStages(preset, records).filter(
+  const stages = mainTrackStages(item).filter(
     (id) => !['done', 'skipped'].includes(records[id]?.status)
   )
   const missing: WorkFinishBlocker[] = []

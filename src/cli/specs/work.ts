@@ -97,6 +97,13 @@ export const WORK_COMMAND_SPECS: CommandSpec[] = [
     booleanFlags: ['clear-ui-images']
   },
   {
+    path: ['work', 'stage', 'run'],
+    summary: '启动标准需求或日常小改阶段并返回执行指令。版本总控请使用桌面或手机的版本专用入口',
+    usage: 'orca work stage run <id> <stage> [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'id', 'stage'],
+    positionalArgs: ['id', 'stage']
+  },
+  {
     path: ['work', 'stage', 'set'],
     summary: '更新当前预设中一个阶段的进度',
     usage: 'orca work stage set <id> <stage> <idle|in_progress|done|skipped> [--json]',

@@ -165,6 +165,24 @@ export const mobileWorkBoardItem = lazyZodSchema(() =>
   })
 )
 
+export const mobileStageWorkItem = lazyZodSchema(() =>
+  mobileWorkBoardItem
+    .pick({
+      id: true,
+      identifier: true,
+      title: true,
+      status: true,
+      deliveryScope: true,
+      deliverySummary: true
+    })
+    .extend({
+      repos: mobileWorkBoardItem.shape.repos.optional(),
+      workflowPreset: mobileWorkBoardItem.shape.workflowPreset.unwrap(),
+      workflowStages: mobileWorkflowStages,
+      orcaCoordinator: z.string().nullable()
+    })
+)
+
 export const mobileWorkBoardReviewResult = lazyZodSchema(() =>
   z.object({
     workId: z.string().min(1),
