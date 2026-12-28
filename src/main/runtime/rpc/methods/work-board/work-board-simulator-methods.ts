@@ -4,11 +4,12 @@ import {
   WorkSimulator,
   WorkSimulatorControl,
   WorkSimulatorStatus
-} from '../../../../../shared/work-items/work-board-params'
+} from '#shared/work-items/work-board-params'
 
 export const WORK_BOARD_SIMULATOR_METHODS = [
   defineMethod({
     name: 'workBoard.simulator.acquire',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkSimulator,
@@ -17,6 +18,7 @@ export const WORK_BOARD_SIMULATOR_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.simulator.start',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkSimulatorControl,
@@ -25,6 +27,7 @@ export const WORK_BOARD_SIMULATOR_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.simulator.stop',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkSimulatorControl,
@@ -33,6 +36,7 @@ export const WORK_BOARD_SIMULATOR_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.simulator.release',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkSimulator,
@@ -41,6 +45,7 @@ export const WORK_BOARD_SIMULATOR_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.simulator.reclaim',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkSimulator,
@@ -49,6 +54,7 @@ export const WORK_BOARD_SIMULATOR_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.simulator.status',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkSimulatorStatus,

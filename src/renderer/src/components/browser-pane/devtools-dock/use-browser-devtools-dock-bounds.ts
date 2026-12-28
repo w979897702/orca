@@ -5,7 +5,7 @@ import { registerBrowserClientPagePositionSync } from '../host-guest/viewport/br
 import {
   isWebviewDragPassthroughActive,
   registerWebviewDragPassthroughSurface
-} from '../host-guest/drag/webview-drag-passthrough'
+} from '@/lib/browser/guest/webview-drag-passthrough'
 
 export type BrowserDevToolsDockSnapshot = { url: string; width: number; height: number }
 

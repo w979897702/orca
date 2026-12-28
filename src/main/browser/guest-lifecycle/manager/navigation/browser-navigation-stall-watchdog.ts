@@ -2,8 +2,8 @@ import { navigationTiming } from '../../../sessions/requests/browser-navigation-
 import type {
   BrowserLoadStall,
   BrowserLoadStallPhase
-} from '../../../../../shared/browser/guest-lifecycle/browser-guest-events'
-import { isEligibleLocalCertificateHost } from '../../../../../shared/browser/navigation/browser-url'
+} from '#shared/browser/guest-lifecycle/browser-guest-events'
+import { isEligibleLocalCertificateHost } from '#shared/browser/navigation/browser-url'
 import { startSpan } from '../../../../observability/tracer'
 import { observeBrowserGuestRequests } from '../../../sessions/requests/browser-session-web-request-observer'
 import { isBrowserSessionWebRequestHeld } from '../../../sessions/requests/browser-session-web-request-owner'

@@ -1,3 +1,4 @@
+import type { MobileSessionGroups } from '../mobile-session-groups'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Pressable,
@@ -14,7 +15,6 @@ import { MotionView } from '../../components/motion/css-transition'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Plus } from 'lucide-react-native'
 import { pressFeedbackStyle } from '../../components/controls/press-feedback'
-import { StatusDot } from '../../components/feedback/StatusDot'
 import { useNow } from '../../hooks/use-now'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { triggerSelection } from '../../platform/haptics/haptics'
@@ -22,15 +22,18 @@ import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion
 import { feedback, radii, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import type { MobileSessionController } from '../use-mobile-session-controller'
 import type { MobileSessionTabSummary } from './mobile-session-tab-rows'
 import { MobileSessionOtherWorkspaces } from './MobileSessionOtherWorkspaces'
-import { MobileSessionSidebarPlaces } from './MobileSessionSidebarPlaces'
+import {
+  MobileSessionSidebarPlaces,
+  type MobileSessionSidebarPlacesController
+} from './MobileSessionSidebarPlaces'
 import { MobileSessionSidebarTabs } from './MobileSessionSidebarTabs'
 import {
   useTabSummaries,
   type MobileSessionTabSummaryChannel
 } from './use-mobile-session-tab-summaries'
+import { keepReturnedFile } from './pending-session-selection'
 import { SidebarFade } from './MobileSessionSidebarFade'
 import {
   useMobileSessionKeepRunningOnClose,
@@ -45,15 +48,28 @@ import type { MobileSessionSidebar as SidebarState } from './use-mobile-session-
 
 const PILL_HEIGHT = 48
 
-/** 工作区、常用入口、标签页和其他工作区。 */
+export type MobileSessionSidebarController = Pick<
+  MobileSessionGroups,
+  | 'route'
+  | 'connection'
+  | 'workspace'
+  | 'tabState'
+  | 'selection'
+  | 'tabSwitching'
+  | 'closeActions'
+  | 'presentation'
+  | 'panelRoutes'
+> &
+  MobileSessionSidebarPlacesController
+
+/** The sidebar's contents: the workspace, its places, its tabs (what needs you first), other workspaces. */
 export function MobileSessionSidebar({
   controller,
   sidebar,
   summaries,
-  place,
-  connectionIssue
+  place
 }: {
-  controller: MobileSessionController
+  controller: MobileSessionSidebarController
   sidebar: SidebarState
   /** The top bar's tab summaries, read here rather than built twice. */
   summaries: MobileSessionTabSummaryChannel
@@ -68,20 +84,13 @@ export function MobileSessionSidebar({
   const tabs = useTabSummaries(summaries)
   // The sidebar's one clock: the Older fold and the other workspaces' times read it.
   const now = useNow(60_000)
-  const {
-    hostId,
-    worktreeId,
-    worktreeName,
-    client,
-    activeSessionTabId,
-    coordinatorKey,
-    switchSessionTab,
-    handleCloseSessionTab,
-    handleOpenNewTab,
-    createTabBusy,
-    connState,
-    statusDot
-  } = controller
+  const { hostId, worktreeId } = controller.route
+  const { worktreeName, coordinatorKey } = controller.workspace
+  const { client, connState } = controller.connection
+  const { activeSessionTabId } = controller.tabState
+  const { switchSessionTab } = controller.tabSwitching
+  const { handleCloseSessionTab } = controller.closeActions
+  const { handleOpenNewTab, createTabBusy } = controller.panelRoutes
   const stopConfirm = useMobileSessionTabStopConfirm(
     handleCloseSessionTab,
     tabs,
@@ -89,10 +98,20 @@ export function MobileSessionSidebar({
     coordinatorKey
   )
   const pick = (tab: MobileSessionTabSummary['tab']) => {
+    const pending = controller.selection.pendingSelectionRef.current
     if (tab.id !== activeSessionTabId) {
       // The one tab switch that buzzes: the user picked it. Landing tabs, splits and links stay quiet.
       triggerSelection()
-      switchSessionTab(tab)
+      switchSessionTab(tab, { wakeWslDistro: true })
+    } else if (
+      (tab.type === 'terminal' || tab.type === 'agent-session') &&
+      pending?.kind === 'tab' &&
+      pending.tabId === tab.id &&
+      pending.fallbackTabId
+    ) {
+      switchSessionTab(tab, { wakeWslDistro: true })
+    } else {
+      keepReturnedFile(controller.selection.pendingSelectionRef, tab.id)
     }
     if (!sidebar.docked) {
       sidebar.close()
@@ -177,9 +196,6 @@ export function MobileSessionSidebar({
           {worktreeName || t('session.header.terminalTitle', 'Terminal')}
         </Text>
         <View style={styles.placeRow}>
-          {connectionIssue ? (
-            <StatusDot state={statusDot.state} verdict={statusDot.verdict} />
-          ) : null}
           <Text style={styles.placeText} numberOfLines={1}>
             {place}
           </Text>

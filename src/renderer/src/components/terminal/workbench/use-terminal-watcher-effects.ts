@@ -1,7 +1,7 @@
 import { useDisplayedWorkspace } from '@/work-first/workspace-presentation'
 import { workspaceEngineVisible } from '@/lib/workspace/activation/work-board-host'
 import { terminalViewMountTabIds } from '../workspace-mounting/terminal-provider-probe-holds'
-import { MountedTerminalWorktrees } from '../workspace-mounting/split-group-mount'
+import { MountedTerminalWorktrees } from '@/store/terminals/mounting/split-group-mount'
 import { useEffect, useRef } from 'react'
 import { useTerminalStartupActivation } from '../workspace-mounting/use-terminal-startup-activation'
 import { useTerminalParkingWorkspaceChanges } from '../../terminal-pane/parking/use-terminal-parking-workspace-changes'
@@ -17,7 +17,7 @@ import {
   pruneParkedTerminalWatchers,
   terminalWatcherLiveWorkspaceIds
 } from '../../terminal-pane/parking/output-watchers/terminal-parked-watcher-registry'
-import { clearPreservedParkedWatcherEviction } from '../../terminal-pane/parking/output-watchers/parked-watcher-eviction-preservation'
+import { clearPreservedParkedWatcherEviction } from '@/store/terminals/parking/parked-watcher-eviction-preservation'
 
 import { useAppStore } from '@/store'
 import type {
@@ -25,7 +25,7 @@ import type {
   TerminalWatcherInputSnapshot
 } from './terminal-watcher-input-snapshot'
 import { selectParkedEquivalentMountTabIds } from '../workspace-mounting/startup-terminal-tab-hold'
-import { withUnadmittedMountTabIds } from '../workspace-mounting/background-terminal-worktree-mount'
+import { withUnadmittedMountTabIds } from '@/store/terminals/mounting/background-terminal-worktree-mount'
 import { registerMountedWorktreeEvictionCoverage } from '../workspace-mounting/mounted-worktree-lru-eviction'
 
 // Why shared: surfaces without watchable live tabs need no per-pass allocation.
@@ -99,12 +99,11 @@ export function useTerminalWatcherEffects(controller: TerminalWatcherController)
     }
     if (previous) {
       if (
-        previous.activeTabId !== activeTabId ||
-        previous.backgroundMountRevision !== backgroundMountRevision
+        (previous.activeTabId !== activeTabId ||
+          previous.backgroundMountRevision !== backgroundMountRevision) &&
+        renderedActiveWorktreeId
       ) {
-        if (renderedActiveWorktreeId) {
-          dirty.add(renderedActiveWorktreeId)
-        }
+        dirty.add(renderedActiveWorktreeId)
       }
       if (
         previous.displayed !== displayed ||

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { createSessionTabsTabDeltaDecoder } from '../../../shared/remote-runtime/session-graph/session-tabs-tab-delta'
+import { createSessionTabsTabDeltaDecoder } from '#shared/remote-runtime/session-graph/session-tabs-tab-delta'
 import type { RpcResponse } from '../../runtime/rpc/core'
 
 export const Tabs = z.looseObject({

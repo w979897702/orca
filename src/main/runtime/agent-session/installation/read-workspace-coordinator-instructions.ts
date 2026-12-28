@@ -1,7 +1,7 @@
 import type { RuntimeStructuredAgentSessionHostBootstrapContext } from './runtime-structured-agent-session-bootstrap'
 import { workspaceCoordinatorInstructions } from '../launch/workspace-coordinator-instructions'
 import { resolveStructuredWorkerIdentityForSession } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
-import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
+import type { AgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-record'
 import { readWorkspaceRecord } from '../../workspaces/metadata/workspace-activity-records'
 
 export function readWorkspaceCoordinatorInstructions(

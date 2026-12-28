@@ -11,7 +11,7 @@ import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { isWorkspaceFlagSet } from '@/store/slices/workspace-attention/workspace-unread-flag-reads'
 import {
-  workspaceHasLiveMarkerForHost,
+  workspaceLiveMarkerKeysForHost,
   workspaceMarkerPaneKeysForHost
 } from '@/store/slices/workspace-attention/workspace-marker-host'
 import {
@@ -104,7 +104,7 @@ function workspaceUnread(state: UnreadState, id: string) {
   return (
     state.workspacesMarkedUnreadByUser[composeWorktreeHostIdentity('local', id)] ||
     isWorkspaceFlagSet(state, id, 'local') ||
-    workspaceHasLiveMarkerForHost(state, id, 'local') ||
+    !workspaceLiveMarkerKeysForHost(state, id, 'local').next().done ||
     workspaceMarkerPaneKeysForHost(state, id, 'local', manualPaneKeys(state)).size > 0
   )
 }

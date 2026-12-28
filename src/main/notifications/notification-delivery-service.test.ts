@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { getDefaultNotificationSettings } from '../../shared/notifications/notification-settings-defaults'
-import type { NotificationDispatchRequest } from '../../shared/notifications/notification-settings-types'
+import { getDefaultNotificationSettings } from '#shared/notifications/notification-settings-defaults'
+import type { NotificationDispatchRequest } from '#shared/notifications/notification-settings-types'
 import { createAnnouncedNotificationRegistry } from './announced-notification-registry'
 import { createNotificationDeliveryService } from './notification-delivery-service'
 
@@ -41,6 +41,7 @@ function viewedPromptDelivery(suppressWhenFocused: boolean) {
   const service = createNotificationDeliveryService({
     readNotificationSettings: () => ({ ...getDefaultNotificationSettings(), suppressWhenFocused }),
     findActiveWindow: () => null,
+    isAppFocused: () => false,
     isWindowVisible: () => true,
     setTrayAttention: () => {},
     isNotificationSupported: () => true,
@@ -109,6 +110,7 @@ it('仅转发已投递的桌面通知和测试通知，Webhook 等待响应期�
   const service = createNotificationDeliveryService({
     readNotificationSettings: () => settings,
     findActiveWindow: () => null,
+    isAppFocused: () => false,
     isWindowVisible: () => false,
     setTrayAttention: () => {},
     isNotificationSupported: () => true,

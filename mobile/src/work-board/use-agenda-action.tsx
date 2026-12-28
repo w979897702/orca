@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../src/shared/errors/error-message'
 import { useState, useRef, useEffect } from 'react'
 import { Button } from '../ui/components/Button'
 
@@ -36,7 +37,7 @@ export function useAgendaAction(showLoading = false) {
             await action(current)
           } catch (cause) {
             if (current()) {
-              setError(cause instanceof Error ? cause.message : String(cause))
+              setError(errorMessage(cause))
             }
           } finally {
             if (current()) {

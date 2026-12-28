@@ -1,3 +1,4 @@
+import { MOBILE_STAGED_FILE_SAVE_RUNTIME_CAPABILITY } from '../../../src/shared/file-write/staged-file-save'
 import { previewError, type MobileFilePreviewResult } from './preview/mobile-file-preview-response'
 import { workspaceMarkdownCopy } from './markdown/workspace-markdown-copy'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -98,6 +99,7 @@ export function MobileFilePreviewDocument({ route, routeKey }: Props) {
     previewSourceRef.current = previewSource
   })
 
+  const routeSupportsStagedSaves = useRouteCapability(MOBILE_STAGED_FILE_SAVE_RUNTIME_CAPABILITY)
   const routeWritesFiles = useRouteCapability(MOBILE_FILE_WRITE_RUNTIME_CAPABILITY)
   const [editRequested, setEditRequested] = useState(false)
   const isArtifact = previewSource?.source === 'terminalArtifact'
@@ -136,6 +138,7 @@ export function MobileFilePreviewDocument({ route, routeKey }: Props) {
   } = useMobileFilePreviewSave({
     client,
     source: previewSource,
+    supportsStagedSave: routeSupportsStagedSaves,
     canWrite: editing && draftLoaded,
     onSourceRefreshed: setPreviewSource,
     onSaved

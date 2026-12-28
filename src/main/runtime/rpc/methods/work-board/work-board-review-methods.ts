@@ -1,14 +1,15 @@
-import { recordUsage } from '../work-board/record-usage'
+import { recordUsage } from './record-usage'
 import { defineMethod } from '../../core'
 import { workBoardCall } from './host-work-board'
 import {
   ReleaseActionRun,
   DataReviewRun,
   DataReviewAck
-} from '../../../../../shared/work-items/work-board-params'
+} from '#shared/work-items/work-board-params'
 export const WORK_BOARD_REVIEW_METHODS = [
   defineMethod({
     name: 'workBoard.ackDataReview',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: DataReviewAck,
@@ -18,17 +19,19 @@ export const WORK_BOARD_REVIEW_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.runDataReview',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: DataReviewRun,
     handler: recordUsage(
       'desktop',
       () => 'data',
-      async (p, c) => (await import('../work-board/run-fact-audit')).runDataReview(p, c)
+      async (p, c) => (await import('./run-fact-audit')).runDataReview(p, c)
     )
   }),
   defineMethod({
     name: 'workBoard.release.runPreReviewRegression',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: ReleaseActionRun,
@@ -40,6 +43,7 @@ export const WORK_BOARD_REVIEW_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.runFactAudit',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: ReleaseActionRun,
@@ -47,7 +51,7 @@ export const WORK_BOARD_REVIEW_METHODS = [
       'desktop',
       () => 'fact',
       async (p, c) => {
-        const { runFactAudit } = await import('../work-board/run-fact-audit')
+        const { runFactAudit } = await import('./run-fact-audit')
         return runFactAudit(p, c)
       }
     )
@@ -56,6 +60,7 @@ export const WORK_BOARD_REVIEW_METHODS = [
 export const MOBILE_WORK_BOARD_REVIEW_METHODS = [
   defineMethod({
     name: 'mobileRelay.workBoard.ackDataReview',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: DataReviewAck,
@@ -65,17 +70,19 @@ export const MOBILE_WORK_BOARD_REVIEW_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.runDataReview',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: DataReviewRun,
     handler: recordUsage(
       'mobile',
       () => 'data',
-      async (p, c) => (await import('../work-board/run-fact-audit')).runDataReview(p, c)
+      async (p, c) => (await import('./run-fact-audit')).runDataReview(p, c)
     )
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.release.runPreReviewRegression',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: ReleaseActionRun,
@@ -87,6 +94,7 @@ export const MOBILE_WORK_BOARD_REVIEW_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.runFactAudit',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: ReleaseActionRun,
@@ -94,7 +102,7 @@ export const MOBILE_WORK_BOARD_REVIEW_METHODS = [
       'mobile',
       () => 'fact',
       async (p, c) => {
-        const { runFactAudit } = await import('../work-board/run-fact-audit')
+        const { runFactAudit } = await import('./run-fact-audit')
         return runFactAudit(p, c)
       }
     )

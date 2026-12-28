@@ -1,7 +1,7 @@
 // The one door from main to the owner's window: nothing aimed at a teammate's own workspace in a
 // shared agent's Home reaches it. Every notifier method and desktop channel has a row here, and one
 // without a row is refused, so a new relay cannot reach the window unread.
-import { isPersonWorkspaceKey } from '../../../../shared/workspace/identity/person-workspace-key'
+import { isPersonWorkspaceKey } from '#shared/workspace/identity/person-workspace-key'
 import { isTeammatePty } from '../../terminal/records/pty-audience'
 import type {
   RendererReply,
@@ -62,6 +62,7 @@ export const WINDOW_RELAY_TABLE: { [M in NotifierMethod]-?: WindowRelayRow<M> } 
   mcpServersChanged: 'host',
   accountSelectedElsewhere: 'host',
   workspaceCleanupRunFinished: 'host',
+  codexHistorySizeChanged: 'host',
   restartOffersChanged: 'host',
   sleepingMailChanged: 'host',
   // The owner's Agents-list read marks, across workspaces; a teammate writes none (teammate-rules.ts).
@@ -72,6 +73,8 @@ export const WINDOW_RELAY_TABLE: { [M in NotifierMethod]-?: WindowRelayRow<M> } 
   revealTerminalSession: act((worktreeId, opts) => ({ worktreeId, ptyId: opts.ptyId }), true),
   publishAgentLaunchTab: act((request) => ({ worktreeId: request.worktreeId }), true),
   agentLaunchPaneVerdict: notice((event) => ({ worktreeId: event.worktreeId })),
+  agentHookNotice: notice((ptyId) => ({ ptyId })),
+  agentHeldForUnsentText: notice((ptyId) => ({ ptyId })),
   rememberLaunchRecipe: notice((_recipe, worktreeId) => ({ worktreeId })),
   resolveLegacyWorkerTerminalRecovery: notice((_paneKey, _resolution, ptyId) => ({ ptyId })),
   splitTerminal: act((_tabId, _paneRuntimeId, opts) => ({ worktreeId: opts.worktreeId })),

@@ -1,9 +1,9 @@
-import { assertBotLinkOpenAuthority } from '../../../../../bots/bot-link-open-authority'
+import { assertBotLinkOpenAuthority } from '../../../../../bots/connectors/bot-link-open-authority'
 import { callerTabPerson } from '../../../../../bots/team-share/teammate-rules'
 import { holdAgentSessionPublicationFence } from '../../../../agent-session/agent-session-publication-fence'
 import { getStructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { StructuredWorkspaceUnavailable } from '../../../../session-tabs/chat/structured-workspace-authority'
-import type { StructuredSessionWorkspaceRemovedDetails } from '../../../../../../shared/agent-session/view/open-structured-agent-session'
+import type { StructuredSessionWorkspaceRemovedDetails } from '#shared/agent-session/view/open-structured-agent-session'
 // Republish an existing host-owned record's tab for history entries holding only session id; unpublished tabs disappear on sync.
 // Unlike ensure, read workspace/provider from host state so callers cannot redirect publication.
 
@@ -11,9 +11,8 @@ import {
   agentSessionRefusalFromReference,
   isAgentSessionRefusalError,
   isAgentSessionWireRefusalCode
-} from '../../../../../../shared/agent-session/failures/agent-session-wire-refusals'
+} from '#shared/agent-session/failures/agent-session-wire-refusals'
 import type { StructuredAgentSessionReveal } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-host-types'
-import '../../../../../native-chat/agent-session-wire/operations/structured-agent-session-mutation-admission'
 import { refuseAgentSessionMutation } from '../../../../../native-chat/agent-session-wire/operations/structured-agent-session-mutation-refusals'
 import { defineLayoutWriteMethod } from '../../../layout-write-method'
 import {
@@ -26,16 +25,17 @@ import {
   structuredSessionSurfaceIsCurrent,
   type StructuredSessionSurface
 } from '../../../../agent-session/lifecycle/structured-agent-session-close'
-import { RevealParams } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-params'
-import '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-continue-params'
-import '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-rename-params'
-import '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-queued-edit-params'
+import { RevealParams } from '#shared/rpc-contract/structured-agent-session/structured-agent-session-params'
 
 export const STRUCTURED_AGENT_SESSION_REVEAL_METHODS = [
   defineLayoutWriteMethod({
     name: 'agentSession.reveal',
     permission: 'workspace',
     share: 'not-shared',
+    callers: {
+      phone: 'execution-host',
+      teammate: { class: 'scoped', hostWindow: 'callerNavigation' }
+    },
     params: RevealParams,
     handler: async (params, ctx) => {
       const caller = params.navigation === 'caller' ? ctx.caller : undefined
@@ -58,8 +58,8 @@ export const STRUCTURED_AGENT_SESSION_REVEAL_METHODS = [
       let revealed: StructuredAgentSessionReveal
       try {
         const host = requireStructuredHost(ctx)
-        requireStructuredAgentAudience(ctx, host.sessionAgent(params.sessionId) ?? '')
-        revealed = await host.revealSession(params.sessionId)
+        requireStructuredAgentAudience(ctx, host.reads.sessionAgent(params.sessionId) ?? '')
+        revealed = await host.reads.revealSession(params.sessionId)
       } catch (error) {
         // Translate only typed host refusal codes; genuine faults must not masquerade as missing chats.
         const code = error instanceof Error ? error.message : ''
@@ -76,7 +76,9 @@ export const STRUCTURED_AGENT_SESSION_REVEAL_METHODS = [
         )
       }
       let workspace:
-        | Awaited<ReturnType<typeof ctx.runtime.prepareStructuredAgentSessionRevealWorkspace>>
+        | Awaited<
+            ReturnType<typeof ctx.runtime.parts.chats.prepareStructuredAgentSessionRevealWorkspace>
+          >
         | undefined
       let effects = false
       let saving = Promise.resolve()
@@ -103,7 +105,9 @@ export const STRUCTURED_AGENT_SESSION_REVEAL_METHODS = [
         ) {
           throw new StructuredWorkspaceUnavailable('obsolete')
         }
-        workspace = await ctx.runtime.prepareStructuredAgentSessionRevealWorkspace(record.location)
+        workspace = await ctx.runtime.parts.chats.prepareStructuredAgentSessionRevealWorkspace(
+          record.location
+        )
         const location = JSON.stringify(record.location)
         const current = () => {
           const now = host.deps.store.getConversation(revealed.sessionId)
@@ -126,7 +130,7 @@ export const STRUCTURED_AGENT_SESSION_REVEAL_METHODS = [
             throw new StructuredWorkspaceUnavailable('obsolete')
           }
         }
-        await ctx.runtime.publishStructuredAgentSessionTab({
+        await ctx.runtime.parts.chats.publishStructuredAgentSessionTab({
           person: callerTabPerson(ctx.callerScope),
           workspaceAuthority: {
             writerFence: publicationFence?.fence,
@@ -164,7 +168,7 @@ export const STRUCTURED_AGENT_SESSION_REVEAL_METHODS = [
         }
         if (
           caller?.kind === 'paired-device' &&
-          !(await ctx.runtime.reopenMobileSessionTabForClient(
+          !(await ctx.runtime.parts.tabEdits.clientTabNavigation.reopenChat(
             personList ?? revealed.workspaceId,
             revealed.sessionId,
             caller.deviceId

@@ -99,7 +99,7 @@ it('完整清理后移回进行中，重新登记项目、迁移主控并离线�
     rootContents: true,
     mode: 'full'
   })
-  const result = await execute(preview.previewId, 'full')
+  const result = await execute(preview.previewId!, 'full')
   expect(result.status, result.message).toBe('cleaned')
   expect(existsSync(space.workspacePath)).toBe(false)
   expect(rows.size).toBe(0)
@@ -149,7 +149,7 @@ it('占用统计可并行，不修改预检记录，也不阻塞正式预检和�
   board.cleanup.previews.set('expired', { expiresAt: 0 })
   const usage = preview('usage')
   try {
-    expect((await preview('usage')).entries[0].retained).toBe(true)
+    expect((await preview('usage')).entries[0]).toMatchObject({ retained: true })
     expect([...board.cleanup.previews.keys()]).toEqual(['expired'])
     const full = preview('full')
     await expect(preview('cache')).rejects.toThrow('正在预检')
@@ -192,7 +192,7 @@ it('只删忽略的白名单构建产物，跳过未跟踪、已暂存、嵌套�
   await board.workspaces.git.git(['-C', root, 'add', '-f', '.tmp/ios-staged/code'])
   const preview = await board.cleanup.preview({ workItemId: item.identifier, mode: 'cache' })
   expect(preview.entries[0].cacheBytes, preview.entries[0].reason).toBeGreaterThan(0)
-  const result = await execute(preview.previewId, 'cache')
+  const result = await execute(preview.previewId!, 'cache')
   expect(result.releasedBytes).toBe(preview.entries[0].cacheBytes)
   for (const file of files) {
     expect(existsSync(path.join(root, file)), file).toBe(false)
@@ -222,10 +222,14 @@ it('仅确认后清除指向已失效 gitdir 的残余，完整保留分支', as
   await rm(dir, { recursive: true })
   const preview = await board.cleanup.preview(input)
   expect(preview.entries[0].status, preview.entries[0].reason).toBe('residual')
-  expect(preview.entries[0].residuals[0].bytes).toBeGreaterThan(0)
-  expect((await execute(preview.previewId, 'full')).status).toBe('skipped')
+  const entry = preview.entries[0]
+  if (!('residuals' in entry) || !Array.isArray(entry.residuals)) {
+    throw new Error('缺少残留记录')
+  }
+  expect(entry.residuals[0].bytes).toBeGreaterThan(0)
+  expect((await execute(preview.previewId!, 'full')).status).toBe('skipped')
   expect(existsSync(root)).toBe(true)
-  const result = await execute((await board.cleanup.preview(input)).previewId, 'full', [space.id])
+  const result = await execute((await board.cleanup.preview(input)).previewId!, 'full', [space.id])
   expect(result.status, result.message).toBe('cleaned')
   expect(existsSync(space.workspacePath)).toBe(false)
   expect(
@@ -360,7 +364,7 @@ it.skipIf(process.platform !== 'darwin')(
       JSON.stringify({ WorkspacePath: path.join(tree, 'ios/Packages/Foo') })
     )
     const caches = await inspect()
-    expect(caches.map((c: { reason: string }) => c.reason)).toEqual(['', ''])
+    expect(caches.map((c) => c.reason)).toEqual(['', ''])
     for (const name of ['.active.lock', '.Debug.dd.lock']) {
       const lock = path.join(slot, name)
       const ready = path.join(root, `${name}.ready`)

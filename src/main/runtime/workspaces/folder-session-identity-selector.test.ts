@@ -1,10 +1,10 @@
 // `orca reference add` writes through the identity `reference.list` reports (#53244).
 import { expect, it } from 'vitest'
-import { normalizeFolderWorkspaces } from '../../../shared/folder-workspaces/folder-workspaces'
+import { normalizeFolderWorkspaces } from '#shared/folder-workspaces/folder-workspaces'
 import { partialRuntimeStore } from '../construction/test-context/runtime-store-partial-fixture'
 import { OrcaRuntimeService } from '../orca-runtime'
 import { OWNER_RPC_CALLER_SCOPE } from '../rpc/callers/rpc-caller-scope'
-import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
+import type { WorktreeMeta } from '#shared/worktree/meta-types'
 
 const REPO = {
   id: 'repo',
@@ -40,6 +40,8 @@ it('resolves the identity selector reference.list reports for a folder-project s
   }
   const runtime = new OrcaRuntimeService(
     partialRuntimeStore({
+      getProjectGroups: () => [],
+      getProjects: () => [],
       getRepos: () => [REPO],
       getRepo: (id) => (id === REPO.id ? REPO : undefined),
       getAllWorktreeMeta: () => rows,
@@ -139,4 +141,32 @@ it('多仓库文件夹的独立元数据经工作区接口改绑、清空并投�
   }
   unsubscribe()
   expect(changes).toEqual(['reposChanged', 'reposChanged'])
+})
+
+it('reads model settings from the registered task folder of only the selected instance', async () => {
+  const instance = '11111111-1111-4111-8111-111111111111'
+  const id = `repo::/proj::workspace:${instance}`
+  const rows: Record<string, WorktreeMeta> = {
+    'repo::/proj': meta('root'),
+    [id]: { ...meta(instance), taskFolderRoot: '/tasks/one' }
+  }
+  const runtime = new OrcaRuntimeService(
+    partialRuntimeStore({
+      getProjectGroups: () => [],
+      getProjects: () => [],
+      getRepos: () => [REPO, { ...REPO, executionHostId: 'runtime:paired' }],
+      getRepo: (key) => (key === REPO.id ? REPO : undefined),
+      getAllWorktreeMeta: () => rows,
+      getWorktreeMeta: (key) => rows[key]
+    })
+  )
+  expect((await runtime.showManagedWorktree(`id:${id}`)).path).toBe('/tasks/one')
+  expect(await runtime.parts.chats.modelCatalogWorkspaceFolder.resolve(`id:${id}`)).toBe(
+    '/tasks/one'
+  )
+  expect(
+    await runtime.parts.chats.modelCatalogWorkspaceFolder.resolve(
+      'id:repo::/proj::workspace:22222222-2222-4222-8222-222222222222'
+    )
+  ).toBeNull()
 })

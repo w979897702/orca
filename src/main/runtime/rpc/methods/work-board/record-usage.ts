@@ -1,6 +1,6 @@
 import type { RpcContext } from '../../core'
 import { isAgentRpcCaller } from '../../callers/rpc-caller-identity'
-import type { UsageFeatureId } from '../../../../../shared/work-items/feature-usage-catalog'
+import type { UsageFeatureId } from '#shared/work-items/feature-usage-catalog'
 import { workBoardCall } from './host-work-board'
 
 export function recordUsage<P, R>(

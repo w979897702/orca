@@ -19,6 +19,7 @@ export type MobileFilePreviewRouteParams = {
   nativeChatTab?: string
   nativeChatSession?: string
   readOnly?: '1'
+  confined?: '1'
   line?: string
   column?: string
   name?: string
@@ -49,6 +50,7 @@ type RawPreviewRouteParams = {
   nativeChatTab?: MobileFilePreviewParamValue
   nativeChatSession?: MobileFilePreviewParamValue
   readOnly?: MobileFilePreviewParamValue
+  confined?: MobileFilePreviewParamValue
   line?: MobileFilePreviewParamValue
   column?: MobileFilePreviewParamValue
   name?: MobileFilePreviewParamValue
@@ -88,6 +90,7 @@ export function normalizeMobileFilePreviewRouteParams(
             worktreeId,
             source,
             absolutePath,
+            ...(singleParam(params.confined) === '1' ? { confined: '1' as const } : {}),
             originPaneKey: optionalSingleParam(params.originPaneKey),
             name: optionalSingleParam(params.name)
           }
@@ -140,6 +143,7 @@ export function normalizeMobileFilePreviewRouteParams(
       worktreeId,
       relativePath,
       source: 'worktree',
+      ...(singleParam(params.confined) === '1' ? { confined: '1' as const } : {}),
       originPaneKey: optionalSingleParam(params.originPaneKey),
       originWorktreeId: optionalSingleParam(params.originWorktreeId),
       nativeChatTab: optionalSingleParam(params.nativeChatTab),

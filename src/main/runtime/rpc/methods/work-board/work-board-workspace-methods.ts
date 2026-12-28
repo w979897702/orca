@@ -1,5 +1,5 @@
 import { WORK_BOARD_REPOSITORY_METHODS } from './work-board-repositories-methods'
-import { recordUsage } from '../work-board/record-usage'
+import { recordUsage } from './record-usage'
 import type { RpcContext } from '../../core'
 import { simulatorClipboardApk } from '../../../../work-board/simulator-window-resources'
 import { simulatorWindowState } from '../../../../work-board/simulator-window-state'
@@ -25,7 +25,7 @@ import {
   WorkWorkspaceUpdate,
   WorkPermanentDelete,
   WorkWorkspaceRepository
-} from '../../../../../shared/work-items/work-board-params'
+} from '#shared/work-items/work-board-params'
 function desktopDeviceCall(context: RpcContext, operation: string, ...args: unknown[]) {
   if (context.caller?.kind !== 'desktop') {
     throw new Error('请从本机任务中心操作设备')
@@ -35,6 +35,7 @@ function desktopDeviceCall(context: RpcContext, operation: string, ...args: unkn
 export const WORK_BOARD_WORKSPACE_METHODS = [
   defineMethod({
     name: 'workBoard.devices.list',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: null,
@@ -42,6 +43,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.devices.control',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkDeviceControl,
@@ -53,6 +55,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.devices.identity',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkDeviceTarget,
@@ -60,6 +63,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.devices.debug',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkDeviceDebug,
@@ -71,6 +75,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.devices.clipboard',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkDeviceClipboard,
@@ -84,6 +89,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.devices.configure',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkDeviceConfig,
@@ -95,6 +101,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.devices.release',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkDeviceRelease,
@@ -107,6 +114,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
 
   defineMethod({
     name: 'workBoard.settings.updateSimulators',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkSimulatorSettings,
@@ -118,6 +126,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.settings.update',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkWorkspaceRoot,
@@ -126,6 +135,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.orcaWorkspaces',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: null,
@@ -133,6 +143,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.importDirect',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkImportDirect,
@@ -145,6 +156,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
 
   defineMethod({
     name: 'workBoard.workspace.move',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkWorkspaceOrder,
@@ -152,6 +164,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.workspace.retry',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkWorkspaceRetry,
@@ -163,6 +176,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.workspace.repository.branch',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkRepositoryBranch,
@@ -171,6 +185,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.workspace.repository.base',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkRepositoryBase,
@@ -179,6 +194,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.workspace.repository.preview',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkRepositoryPreview,
@@ -186,6 +202,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.workspace.prepare',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkPrepare,
@@ -197,6 +214,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.workspace.list',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: null,
@@ -204,6 +222,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.workspace.get',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
@@ -211,6 +230,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.workspace.update',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkWorkspaceUpdate,
@@ -222,6 +242,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.workspace.archive',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
@@ -229,6 +250,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.workspace.restore',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
@@ -236,6 +258,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.workspace.delete',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkPermanentDelete,
@@ -243,6 +266,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.workspace.repository.add',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkWorkspaceRepository,
@@ -254,6 +278,7 @@ export const WORK_BOARD_WORKSPACE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.workspace.repository.remove',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkWorkspaceRepository,

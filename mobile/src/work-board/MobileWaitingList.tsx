@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../src/shared/errors/error-message'
 import { useReleaseEnabled } from './mobile-cockpit'
 import { useState, useRef, useEffect } from 'react'
 import { View, Text, Pressable } from 'react-native'
@@ -51,7 +52,7 @@ export function useOpenWorkSession(
             )
           )
         } else {
-          setOpenError(e instanceof Error ? e.message : String(e))
+          setOpenError(errorMessage(e))
         }
       }
     } finally {

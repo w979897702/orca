@@ -7,14 +7,14 @@ import { isRuntimeCompatBlockError } from '@/runtime/rpc/compatibility/runtime-p
 import { sessionOpenDeps } from '@/lib/agent-session/open/session-open-deps'
 import * as sessions from './activate-ai-vault-structured-session'
 import { structuredSessionOpenFeedbackText } from './structured-session-open-feedback-text'
-import { isBotGroupMemberSession } from '../../../../../shared/bots/bot-group'
+import { isBotGroupMemberSession } from '../../../../../shared/bots/groups/bot-group'
 import { showChatOpenUnavailable } from './chat-open-failure-toast'
 import { pairedServerTerminalFeedback, terminalEnvironmentId } from './paired-server-open'
 import type { StructuredSessionOpenFeedback } from './activate-ai-vault-structured-session'
 import { useAppStore } from '@/store/index'
 import * as located from './open-located-agent-message-sender'
 import type { LookupFailure } from './open-located-agent-message-sender'
-import * as senderTarget from '@/components/native-chat/messages/agent-senders/native-chat-agent-message-sender-target'
+import * as senderTarget from '@/lib/agent-session/senders/native-chat-agent-message-sender-target'
 import { getKnownExecutionHostIdForWorktree } from '../../workspace/ownership/worktree-runtime-owner'
 import * as owner from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import type { OrchestrationCrewRow } from '../../../../../shared/orchestration/orchestration-crew'
@@ -22,8 +22,6 @@ import type { AgentMessageSource } from '../../../../../shared/agent-session/jou
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { unreachableOpenFailure } from '../../../../../shared/agent-session/view/structured-session-open-failure-detail'
 import { agentMessageShownName } from '../../../../../shared/agent-session/view/messages/agent-message-presentation'
-
-export { terminalEnvironmentId }
 
 type Sender = AgentMessageSource['senders'][number]
 const opensInFlight = new Map<string, Promise<void>>()

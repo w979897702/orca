@@ -1,6 +1,6 @@
 import type { WebContents } from 'electron'
 import { setTimeout as delay } from 'node:timers/promises'
-import type { GuardedMouseClickParams } from '../../../../shared/rpc-contract/browser/browser-params'
+import type { GuardedMouseClickParams } from '#shared/rpc-contract/browser/browser-params'
 import { activeRpcBrowserPagePicker } from '../../agent-browser/session-routing/person-pick-hold'
 import { BrowserError } from '../../browser-error'
 import { sendGuestCdpCommand } from '../debugger/guest-cdp-command'
@@ -89,22 +89,27 @@ export async function dispatchGuardedClicks(
             buttons: type === 'mousePressed' ? 1 : 0
           },
           undefined,
-          (actualType) => {
-            checkDocument()
-            if (actualType === 'mousePressed') {
-              const now = performance.now()
-              if (clickCount === 1) {
-                firstPressAt = now
-              } else if (now - firstPressAt >= MULTI_CLICK_INTERVAL_MS) {
-                throw new BrowserError('browser_double_click_timeout', '第二次按下已超过双击时限。')
-              }
-              dispatchStarted = true
-              pressAttempted = true
-              pressCdpPointerButton(state, 'left', clickCount)
-            } else if (actualType === 'mouseReleased') {
-              releaseAttempted = true
-              if (confirmedAt !== undefined && params.holdMs !== undefined) {
-                heldMs = performance.now() - confirmedAt
+          {
+            beforePointerSend: (actualType) => {
+              checkDocument()
+              if (actualType === 'mousePressed') {
+                const now = performance.now()
+                if (clickCount === 1) {
+                  firstPressAt = now
+                } else if (now - firstPressAt >= MULTI_CLICK_INTERVAL_MS) {
+                  throw new BrowserError(
+                    'browser_double_click_timeout',
+                    '第二次按下已超过双击时限。'
+                  )
+                }
+                dispatchStarted = true
+                pressAttempted = true
+                pressCdpPointerButton(state, 'left', clickCount)
+              } else if (actualType === 'mouseReleased') {
+                releaseAttempted = true
+                if (confirmedAt !== undefined && params.holdMs !== undefined) {
+                  heldMs = performance.now() - confirmedAt
+                }
               }
             }
           }

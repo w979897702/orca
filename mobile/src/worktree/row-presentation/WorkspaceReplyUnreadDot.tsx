@@ -1,3 +1,4 @@
+import { useNow } from '../../hooks/use-now'
 import { View } from 'react-native'
 import { agentDotState } from '../agent-lineage/agent-row-display'
 import { mainAgentState } from '../../../../src/shared/agent-status/lifecycle/main-agent-status'
@@ -45,7 +46,8 @@ function workspaceHasUnreadReply(
   })
 }
 
-export function WorkspaceReplyUnreadDot({ item, now }: { item: Worktree; now: number }) {
+export function WorkspaceReplyUnreadDot({ item }: { item: Worktree }) {
+  const now = useNow()
   const styles = useThemedStyles(worktreeListRowStylesSheet)
   const t = useMobileTranslation()
   return workspaceHasUnreadReply(item.agents ?? [], item.coordinatorKey ?? null, now) ? (

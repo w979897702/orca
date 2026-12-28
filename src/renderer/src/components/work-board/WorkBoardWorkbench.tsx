@@ -1,6 +1,6 @@
 import { withWorkWorkers } from './work-board-activity'
 import { WorkUpdated } from '@/work-first/WorkUpdated'
-import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
 import { useFinishCheck } from './WorkBoardFinishCheck'
 import { workFinishBlockers } from '../../../../shared/work-items/work-finish-blockers'
 import type { SessionFocusRequest } from './use-cockpit-session'

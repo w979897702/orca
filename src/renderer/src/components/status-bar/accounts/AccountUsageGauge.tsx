@@ -5,8 +5,12 @@ import { normalizeUsagePercentageDisplay } from '../../../../../shared/agent-usa
 import { normalizeStatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
 import { normalizeStatusBarUsageWindow } from '../../../../../shared/status-bar/status-bar-usage-window'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { getProviderDisplayName } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import {
+  getProviderDisplayName,
+  isSpendWithoutLimit
+} from '../../../../../shared/agent-usage/display/usage-provider-windows'
+import {
+  formatHeadlineWindowLabel,
   getTightestUsageResetAt,
   getUsageHeadlineSection,
   getTopScopedSection,
@@ -14,7 +18,7 @@ import {
   usedSections
 } from '../usage/usage-headline-sections'
 import { formatResetsInCaption } from '../usage/usage-reset-caption'
-import { useResetCountdownClock } from '../usage/useResetCountdownClock'
+import { useResetCountdownClock, useUsageAfterReset } from '../usage/useResetCountdownClock'
 import { getUsageRosterRowState } from '../usage/usage-roster-row-state'
 import { isClaudeUsageWaitingForClaude } from '../../../../../shared/agent-usage/status-copy/usage-error-copy'
 import {
@@ -22,7 +26,7 @@ import {
   formatScopedUsageTitle,
   formatUsagePercentageLabel
 } from '../usage/usage-percentage-label'
-import { getUsageHealthTone } from '../usage/usage-health-tone'
+import { getUsageHealthTone, STRONG_USAGE_TRACK_CLASS } from '../usage/usage-health-tone'
 import { UsageBar, UsageValue } from '../usage/usage-meter'
 import { formatSummaryPoolGroupLabel } from '../usage/usage-pool-label'
 import { InlineUsageBars } from '../usage/InlineProviderUsage'
@@ -89,7 +93,7 @@ export function isClaudeAccountNotChecked(limits: ProviderRateLimits | null | un
 
 /** One mini bar and value per account, or all windows in Detailed switcher rows. */
 export function AccountUsageGauge({
-  limits,
+  limits: reading,
   isFetching,
   detailed = false
 }: {
@@ -103,11 +107,14 @@ export function AccountUsageGauge({
   const display = normalizeUsagePercentageDisplay(useAppStoreKey('usagePercentageDisplay'))
   const windowPref = normalizeStatusBarUsageWindow(useAppStoreKey('statusBarUsageWindow'))
   const usageMode = normalizeStatusBarUsageMode(useAppStoreKey('statusBarUsageMode'))
+  const { limits } = useUsageAfterReset(reading)
   // Keep Fable-only accounts on the unchecked fallback; Detailed rows expand only when primary windows exist.
   const hasPrimaryInlineWindows = Boolean(
     !limits.buckets?.length && (limits.session || limits.weekly || limits.monthly)
   )
-  const showInlineBars = detailed && usageMode === 'verbose' && hasPrimaryInlineWindows
+  const showInlineBars =
+    isSpendWithoutLimit(limits.extraUsage) ||
+    (detailed && usageMode === 'verbose' && hasPrimaryInlineWindows)
   const headline = showInlineBars ? null : getUsageHeadlineSection(limits, t, 'primary', windowPref)
   const resetAt = headline ? getTightestUsageResetAt(limits, headline, t) : null
   const now = useResetCountdownClock([resetAt])
@@ -154,7 +161,8 @@ export function AccountUsageGauge({
   const secondaryPoolLabel = secondary
     ? formatSummaryPoolGroupLabel(limits, secondary.window)
     : null
-  const primaryAria = poolLabel ? `${poolLabel} ${usageLabel}` : usageLabel
+  const windowLabel = formatHeadlineWindowLabel(limits, headline.window, t)
+  const primaryAria = [poolLabel, windowLabel, usageLabel].filter(Boolean).join(' ')
   const ariaLabel = [
     primaryAria,
     secondary && secondaryPoolLabel
@@ -171,9 +179,17 @@ export function AccountUsageGauge({
       className={`flex min-w-0 flex-col items-end ${isFetching ? 'animate-pulse motion-reduce:animate-none' : ''}`}
     >
       <div className="flex w-full min-w-0 items-center justify-end gap-2">
-        {poolLabel ? (
-          <span className="min-w-0 truncate text-2xs text-muted-foreground" title={poolLabel}>
-            {poolLabel}
+        {/* Why wrap and clip: without room, the window name drops to a hidden second line. */}
+        {poolLabel || windowLabel ? (
+          <span className="flex h-[1lh] min-w-0 flex-wrap content-start justify-end gap-x-2 overflow-hidden text-2xs text-muted-foreground">
+            {poolLabel ? (
+              <span className="min-w-0 truncate" title={poolLabel}>
+                {poolLabel}
+              </span>
+            ) : null}
+            {windowLabel ? (
+              <span className="shrink-0 @max-[10rem]/usage:hidden">{windowLabel}</span>
+            ) : null}
           </span>
         ) : null}
         {/* Why health: account rows only render inside a provider's details card. */}
@@ -182,6 +198,7 @@ export function AccountUsageGauge({
           display={display}
           tone="health"
           className="h-[5px] w-[30px] shrink-0"
+          trackClassName={STRONG_USAGE_TRACK_CLASS}
         />
         <UsageValue
           usedPercent={headline.window.usedPercent}

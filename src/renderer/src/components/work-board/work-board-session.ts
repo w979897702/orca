@@ -1,6 +1,6 @@
 import { worktreeGitCopyHostId } from '@/lib/workspace/ownership/worktree-git-copy'
 import { isWorkspaceOwnedByThisWindow } from '@/lib/workspace/ownership/window-ownership-client'
-import { ownerInputs } from '@/components/native-chat/session/status/structured-agent-session-tab-owner-cache'
+import { ownerInputs } from '@/runtime/native-chat/tab-inventory/structured-agent-session-tab-owner-cache'
 import { trackBoardUsage, boardRpc } from './work-board-rpc'
 import { createWorkspaceTabCloseCommands } from '@/lib/workspace/tabs/close/workspace-tab-close-commands'
 import { closeTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-actions'
@@ -205,7 +205,7 @@ export async function sendWorkCoordinatorInstruction(workId: string, text: strin
 
 export async function loadWorkChatSender() {
   const { sendStructuredAgentSessionMessage } =
-    await import('@/components/native-chat/session/structured/delivery/structured-agent-session-message-sender')
+    await import('@/lib/agent-session/messaging/structured-delivery/structured-agent-session-message-sender')
   return (sessionId: string, text: string) =>
     sendStructuredAgentSessionMessage({
       sessionId,

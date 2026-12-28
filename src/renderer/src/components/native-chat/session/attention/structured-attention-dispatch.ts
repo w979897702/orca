@@ -7,6 +7,7 @@ import type {
   AgentSessionTurnCompletion
 } from '../../../../../../shared/agent-session/view/agent-session-turn-completion-wire'
 import {
+  agentSessionAttentionAssistantMessage,
   agentSessionAttentionKey,
   agentSessionAttentionNews,
   structuredAttentionOrigin,
@@ -18,9 +19,9 @@ import { useAppStore } from '@/store'
 import { noteWorktreeAgentActivity } from '@/store/slices/worktrees/session/worktree-agent-activity'
 import { readBots } from '@/lib/bot-catalog'
 import { readStructuredChatTabName } from '@/runtime/native-chat/naming/structured-chat-tab-name'
-import { findBotByWorkspace } from '@/components/bots/bot-workspace'
-import { isOwnBotHome } from '../../../../../../shared/bots/bot-home-of'
-import { isBotGroupMemberSession } from '../../../../../../shared/bots/bot-group'
+import { findBotByWorkspace } from '@/lib/bots/workspaces/bot-workspace'
+import { isOwnBotHome } from '../../../../../../shared/bots/chats/bot-home-of'
+import { isBotGroupMemberSession } from '../../../../../../shared/bots/groups/bot-group'
 import { isBotAttentionSilenced } from '../../../../../../shared/bot-notifications'
 import { isQuietBotResult, quietBotResultText } from '../../../../../../shared/bot-quiet-result'
 import { agentSessionPendingQuestionFields } from '../../../../../../shared/notifications/agent-turn-notification-fields'
@@ -31,7 +32,7 @@ import { reportsToCoordinator } from '../../../../../../shared/orchestration/wor
 import {
   botSpawnedChatNews,
   isBotSpawnedNewsMuted
-} from '../../../../../../shared/bots/bot-spawned-agent-mute'
+} from '../../../../../../shared/bots/work/bot-spawned-agent-mute'
 import {
   executionHostIdForNotificationOwner,
   readBotWorkspacePlace
@@ -51,7 +52,7 @@ import {
   isSharedBotHost,
   sharedBotHostOf
 } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
-import type { StructuredTab } from '../status/structured-agent-session-tabs'
+import type { StructuredTab } from '../../../../runtime/native-chat/tab-inventory/structured-agent-session-tabs'
 import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 
 export function dispatchStructuredTurnCompletionAttention(
@@ -134,7 +135,10 @@ function dispatchStructuredAttention(
   const statusSummary = subscriptionTarget
     ? getStructuredAgentSessionStatusFeed(subscriptionTarget).getSnapshot().get(sessionId)
     : undefined
-  const rawLastAssistantMessage = statusSummary?.lastAssistantMessage ?? row?.lastAssistantMessage
+  const rawLastAssistantMessage = agentSessionAttentionAssistantMessage(
+    edge,
+    statusSummary?.lastAssistantMessage ?? row?.lastAssistantMessage
+  )
   const isBotSession = botHome !== null || isBotGroupMemberSession(sessionId) || matchedBot !== null
   if (
     isBotSession &&

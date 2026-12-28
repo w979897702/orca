@@ -118,6 +118,8 @@ export type NotificationDispatchRequest = {
   agentState?: AgentStatusState
   /** 失败的回合也可能留下待答问题；投递使用输入提醒开关，正文仍说明失败原因。 */
   awaitingUser?: true
+  /** Hook time shared by the host and mirrors for this turn end or request for input. */
+  agentAttentionAt?: number
   agentPrompt?: string
   agentToolName?: string
   agentToolInput?: string

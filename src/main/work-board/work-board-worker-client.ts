@@ -1,15 +1,15 @@
 import { commitWorkspaceSessionRekeys } from '../runtime/session-tabs/chat/migrated-folder-workspace-rekey'
 import { retryArchivedSessions } from './archived-session-wake'
 import { sameWorkspaceRoot } from './work-board-worktree-id'
-import type { ReviewWindow } from '../../shared/work-items/data-review'
-import type { ConsoleDevice } from '../../shared/work-items/device-console'
+import type { ReviewWindow } from '#shared/work-items/data-review'
+import type { ConsoleDevice } from '#shared/work-items/device-console'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { simulatorWindowState } from './simulator-window-state'
 import type { MessagePort, Worker } from 'node:worker_threads'
 import type { RpcContext } from '../runtime/rpc/core'
-import type { WorkBoardSession } from '../../shared/work-items/work-board-session'
-import type { RoleRoute } from '../../shared/work-items/role-routing'
+import type { WorkBoardSession } from '#shared/work-items/work-board-session'
+import type { RoleRoute } from '#shared/work-items/role-routing'
 import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn'
 import {
   currentWorkerEntryLayout,
@@ -29,7 +29,12 @@ type HostOperation =
   | 'updateManagedWorktreeMeta'
 
 type HostRequest = { reply: MessagePort } & (
-  | { [K in HostOperation]: { operation: K; args: Parameters<Runtime[K]> } }[HostOperation]
+  | {
+      [K in HostOperation]: {
+        operation: K
+        args: Parameters<(Runtime & Pick<Runtime['parts']['overview'], 'getWorktreePs'>)[K]>
+      }
+    }[HostOperation]
   | { operation: 'focusSimulatorWindow'; args: [string, ConsoleDevice[]] }
   | { operation: 'listWorkspaceSessions'; args: [string] }
   | { operation: 'getChatActivityTimes'; args: [WorkBoardSession[]] }
@@ -46,8 +51,8 @@ async function runHostRequest(runtime: Runtime, request: HostRequest) {
     case 'listWorkspaceSessions': {
       const [worktreeId] = request.args
       const [frame, history, records] = await Promise.all([
-        runtime.listMobileSessionTabs(`id:${worktreeId}`),
-        runtime.listWorkspaceStructuredSessions(worktreeId),
+        runtime.parts.tabs.listMobileSessionTabs(`id:${worktreeId}`),
+        runtime.parts.chats.workspaceChatRecords.ofWorkspace(worktreeId),
         runtime.openAgentSessionRecordStore()
       ])
       const sessions = new Map<
@@ -159,7 +164,7 @@ async function runHostRequest(runtime: Runtime, request: HostRequest) {
     case 'deleteProjectHostSetup':
       return runtime.deleteProjectHostSetup(...request.args)
     case 'getWorktreePs':
-      return runtime.getWorktreePs(...request.args)
+      return runtime.parts.overview.getWorktreePs(...request.args)
     case 'addRepo':
       return runtime.addRepo(...request.args)
     case 'updateProjectHostSetup':

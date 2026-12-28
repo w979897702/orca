@@ -1,11 +1,4 @@
-import {
-  createElement,
-  isValidElement,
-  useLayoutEffect,
-  useRef,
-  type ReactElement,
-  type ReactNode
-} from 'react'
+import { createElement, useLayoutEffect, useRef, type ReactElement } from 'react'
 import type { NativeScrollEvent, NativeSyntheticEvent, ScrollViewProps } from 'react-native'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { MobileNativeChatPageList } from './MobileNativeChatPageList'
@@ -186,46 +179,6 @@ export function makeChatTestMessage(id: string, text = id): NativeChatMessage {
 
 export function PageListTestRow({ id, text }: { id: string; text: string }): ReactElement {
   return createElement('span', { 'data-row': id }, text)
-}
-
-type LayoutElementProps = {
-  id?: unknown
-  style?: { height?: unknown }
-  children?: ReactNode
-  'data-chat-bottom-spacer'?: unknown
-}
-
-export function extractPageListLayout(node: ReactNode): {
-  drawnIds: string[]
-  spacerHeight: number
-} {
-  const drawnIds: string[] = []
-  let spacerHeight = 0
-  const walk = (item: ReactNode) => {
-    if (Array.isArray(item)) {
-      for (const child of item) {
-        walk(child)
-      }
-      return
-    }
-    if (!isValidElement<LayoutElementProps>(item)) {
-      return
-    }
-    const { props } = item
-    if (item.type === PageListTestRow && typeof props.id === 'string') {
-      drawnIds.push(props.id)
-      return
-    }
-    if (item.type === 'div' && 'data-chat-bottom-spacer' in props) {
-      spacerHeight = Number(props.style?.height ?? 0)
-      return
-    }
-    if (props.children !== undefined) {
-      walk(props.children)
-    }
-  }
-  walk(node)
-  return { drawnIds, spacerHeight }
 }
 
 export function PageListTestHarness({

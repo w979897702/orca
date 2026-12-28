@@ -1,24 +1,24 @@
-import { buildDocWatchReviewInstruction } from '../../../../../shared/work-items/doc-watch-instruction'
+import { buildDocWatchReviewInstruction } from '#shared/work-items/doc-watch-instruction'
 import { notifyWorkBoardResources } from '../work-board/work-board-resource-methods'
 import {
   acknowledgeReviewedDocs,
   workDocUpdates,
   docWatchSnapshot
-} from '../../../../../shared/work-items/doc-watch'
+} from '#shared/work-items/doc-watch'
 import { sendWorkInstruction } from '../work-board/send-work-instruction'
-import { buildPrActionInstruction, workPrStatus } from '../../../../../shared/work-items/pr-status'
+import { buildPrActionInstruction, workPrStatus } from '#shared/work-items/pr-status'
 import * as z from 'zod'
 import type { RpcContext } from '../../core'
 import { openCoordinator, workBoardCall } from '../work-board/host-work-board'
 import { requireInstalledStructuredHost } from '../structured-sessions/creation/structured-agent-session-gate'
-import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import {
   mobileWorkBoardSnapshot,
   mobileWorkBoardItem,
   mobileWorkflowStages
-} from '../../../../../shared/work-items/mobile-work-board'
-import { workflowPresets } from '../../../../../shared/work-items/workflow-preset'
-import type { MobileWorkStageRun } from '../../../../../shared/work-items/work-board-params'
+} from '#shared/work-items/mobile-work-board'
+import { workflowPresets } from '#shared/work-items/workflow-preset'
+import type { MobileWorkStageRun } from '#shared/work-items/work-board-params'
 
 const stageItem = lazyZodSchema(() =>
   z.object({

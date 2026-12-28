@@ -1,26 +1,24 @@
 import { ChatAssistContext } from '../../composer/editor/use-chat-assist'
 import { useMemo } from 'react'
 import type { RefObject } from 'react'
-import { BotServerOutageCard } from '@/components/bots/BotServerOutageCard'
-import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/drafts/native-chat-draft-scope'
+import { structuredAgentSessionDraftScopeKey } from '@/store/native-chat/drafts/native-chat-draft-scope'
 import { NativeChatComposer } from '../../composer/NativeChatComposer'
-import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
+import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
 import { NativeChatInstallSlot } from '../../host-access/NativeChatInstallSlot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
+import { useUsageLimitHoldsQueue } from '../../queue/use-usage-limit-holds-queue'
 import { NativeChatDockStandaloneJoinedCardSlot } from './native-chat-dock-joined-card'
 
 type ComposerProps = Parameters<typeof NativeChatComposer>[0]
 
 /** Bottom of a structured chat's dock: standalone joined card (when no joinable surface is shown),
- *  bot server outage recovery, agent install slot, and the chat composer. */
+ *  agent install slot, and the chat composer. */
 export function NativeChatStructuredDockFooter({
   assist,
   pane,
   paneKey,
   composerRef,
   composerShown,
-  botServerDown,
-  hostOutage,
   install,
   setupFailedInCard,
   composerStopControls,
@@ -39,8 +37,6 @@ export function NativeChatStructuredDockFooter({
   paneKey: string
   composerRef: RefObject<NativeChatComposerHandle | null>
   composerShown: boolean
-  botServerDown: boolean
-  hostOutage: Parameters<typeof BotServerOutageCard>[0]['outage'] | null
   install: Parameters<typeof NativeChatInstallSlot>[0]['install'] & {
     unavailableHint?: string
   }
@@ -83,12 +79,10 @@ export function NativeChatStructuredDockFooter({
       isFocusedGroup
     ]
   )
+  const limitHeld = useUsageLimitHoldsQueue()
   return (
     <>
       <NativeChatDockStandaloneJoinedCardSlot />
-      {botServerDown && hostOutage ? (
-        <BotServerOutageCard key={hostOutage.environmentId} outage={hostOutage} />
-      ) : null}
       {composerShown && <NativeChatInstallSlot install={install} inCard={setupFailedInCard} />}
       {composerShown ? (
         <ChatAssistContext.Provider value={target}>
@@ -101,7 +95,7 @@ export function NativeChatStructuredDockFooter({
             agent={pane.agent}
             {...composerStopControls}
             unavailableHint={install.unavailableHint}
-            steerHead={steerHead}
+            steerHead={limitHeld ? undefined : steerHead}
             structuredTransport={transport}
             notices={notices}
             recallSource={{ messages, withoutImageMarkers: true }}

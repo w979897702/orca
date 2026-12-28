@@ -361,7 +361,7 @@ export async function openWorkBoard(
     devices: deviceConsole(store, config, host.focusSimulatorWindow, deviceLease),
     ...workBoardReviewActions({ workItems, store, calendar, prefs }),
     createDirectWork,
-    importDirectWorks({ items: entries, status }, actor) {
+    importDirectWorks({ items: entries, status = undefined }, actor) {
       return items.transaction(() =>
         entries.map(({ title, directory }) =>
           createDirectWork({ title, status, directDirectory: directory }, actor)

@@ -10,12 +10,12 @@ import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import { expect, it } from 'vitest'
-import { parseQuickIntakeInput } from '../../shared/work-items/quick-intake'
-import { workflowStageInstruction } from '../../shared/work-items/workflow-stages'
+import { parseQuickIntakeInput } from '#shared/work-items/quick-intake'
+import { workflowStageInstruction } from '#shared/work-items/workflow-stages'
 import { openWorkBoard } from './work-board-service.mjs'
 import { syncWorkspaceWorkItemAgents } from './workspace-agents.mjs'
 import { releaseWorks, releaseCalendar } from './release-readiness.fixture'
-import { boardVersions, releaseProgressSummary } from '../../shared/work-items/release-readiness'
+import { boardVersions, releaseProgressSummary } from '#shared/work-items/release-readiness'
 
 it('保留旧库和 WAL 中已提交的数据，重开沿用 Orca 新库', async () => {
   const root = await tempRoot()
@@ -28,7 +28,7 @@ it('保留旧库和 WAL 中已提交的数据，重开沿用 Orca 新库', async
   try {
     const board = await openWorkBoard(root, {}, { legacyPath, configPaths: [] })
     try {
-      expect(board.store.db.prepare('SELECT value FROM marker').get().value).toBe('已提交')
+      expect(board.store.db.prepare('SELECT value FROM marker').get()?.value).toBe('已提交')
       board.store.db.exec("UPDATE marker SET value='新库'")
     } finally {
       board.store.close()
@@ -36,7 +36,7 @@ it('保留旧库和 WAL 中已提交的数据，重开沿用 Orca 新库', async
     expect(await Promise.all([readFile(legacyPath), readFile(`${legacyPath}-wal`)])).toEqual(before)
     const reopened = await openWorkBoard(root, {}, { legacyPath, configPaths: [] })
     try {
-      expect(reopened.store.db.prepare('SELECT value FROM marker').get().value).toBe('新库')
+      expect(reopened.store.db.prepare('SELECT value FROM marker').get()?.value).toBe('新库')
     } finally {
       reopened.store.close()
     }
@@ -715,7 +715,7 @@ it('阶段 JSON 中的自动驾驶和交付摘要可独立回写，并同步专�
     const row = board.store.db
       .prepare('SELECT workflow_stages_json FROM work_items WHERE id=?')
       .get(item.id)
-    expect(JSON.parse(row.workflow_stages_json)).toEqual({
+    expect(JSON.parse(String(row?.workflow_stages_json))).toEqual({
       ...saved.workflowStages,
       $meta: {
         deliveryScope: 'client',
@@ -816,9 +816,9 @@ it('原目录导入沿用 Git 会话与名称，编辑、清理和删除均保�
     const next = board.createDirectWork({ title: '再次绑定', directDirectory: directory })
     expect(next.workspaceId).toBe(item.workspaceId)
     expect(() => board.undoDelete(item.id)).toThrow('已绑定其他 Work')
-    expect(board.store.db.prepare('SELECT COUNT(*) AS n FROM workspace_repositories').get().n).toBe(
-      0
-    )
+    expect(
+      board.store.db.prepare('SELECT COUNT(*) AS n FROM workspace_repositories').get()?.n
+    ).toBe(0)
     expect((await readFile(rules)).equals(original)).toBe(true)
   } finally {
     board.store.close()

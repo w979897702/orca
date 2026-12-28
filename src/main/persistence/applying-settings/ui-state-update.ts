@@ -1,35 +1,35 @@
-import { normalizeGitGraphFilters } from '../../../shared/git/history/git-graph-filters'
-import { normalizeExplorerDisplayRootByWorktree } from '../../../shared/file-listing/file-explorer-display-root'
-import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
-import { getDefaultUIState } from '../../../shared/orca-profiles/constants'
-import { capActivityReadMarks } from '../../../shared/agent-status/activity-marks/activity-mark-patch'
-import { normalizeAgentActivityDisplayMode } from '../../../shared/agent-status/presentation/agent-activity-display-mode'
-import { normalizeWorktreeCardProperties } from '../../../shared/worktree/row-display/card-properties'
+import { normalizeGitGraphFilters } from '#shared/git/history/git-graph-filters'
+import { normalizeExplorerDisplayRootByWorktree } from '#shared/file-listing/file-explorer-display-root'
+import type { PersistedState } from '#shared/orca-profiles/persisted-state-types'
+import { getDefaultUIState } from '#shared/orca-profiles/constants'
+import { capActivityReadMarks } from '#shared/agent-status/activity-marks/activity-mark-patch'
+import { normalizeAgentActivityDisplayMode } from '#shared/agent-status/presentation/agent-activity-display-mode'
+import { normalizeWorktreeCardProperties } from '#shared/worktree/row-display/card-properties'
 import {
   normalizeWorkspaceStatuses,
   clampWorkspaceBoardColumnWidth,
   clampWorkspaceBoardOpacity
-} from '../../../shared/workspace/status/workspace-statuses'
-import { normalizeUsagePercentageDisplay } from '../../../shared/agent-usage/display/usage-percentage-display'
-import { DEFAULT_ON_STATUS_BAR_FLAGS } from '../../../shared/status-bar/status-bar-defaults'
-import { normalizeStatusBarUsageMode } from '../../../shared/status-bar/status-bar-usage-mode'
-import { normalizeStatusBarUsageWindow } from '../../../shared/status-bar/status-bar-usage-window'
-import { normalizeUsageMachine } from '../../../shared/agent-usage/display/usage-machine'
-import { normalizeStatusBarUsageFormat } from '../../../shared/status-bar/status-bar-usage-format'
-import { clampMarkdownTocPanelWidth } from '../../../shared/editor/markdown/markdown-toc-panel-width'
-import { normalizeSidebarBotsHeight } from '../../../shared/sidebar-bots-height'
-import { normalizeSidebarThreadsPosition } from '../../../shared/sidebar-section-order'
-import { clampCombinedDiffFileTreeWidth } from '../../../shared/source-control/diff/combined-diff-file-tree-width'
+} from '#shared/workspace/status/workspace-statuses'
+import { normalizeUsagePercentageDisplay } from '#shared/agent-usage/display/usage-percentage-display'
+import { DEFAULT_ON_STATUS_BAR_FLAGS } from '#shared/status-bar/status-bar-defaults'
+import { normalizeStatusBarUsageMode } from '#shared/status-bar/status-bar-usage-mode'
+import { normalizeStatusBarUsageWindow } from '#shared/status-bar/status-bar-usage-window'
+import { normalizeUsageMachine } from '#shared/agent-usage/display/usage-machine'
+import { normalizeStatusBarUsageFormat } from '#shared/status-bar/status-bar-usage-format'
+import { clampMarkdownTocPanelWidth } from '#shared/editor/markdown/markdown-toc-panel-width'
+import { normalizeSidebarBotsHeight } from '#shared/sidebar-bots-height'
+import { normalizeSidebarThreadsPosition } from '#shared/sidebar-section-order'
+import { clampCombinedDiffFileTreeWidth } from '#shared/source-control/diff/combined-diff-file-tree-width'
 import {
   normalizeExecutionHostScope,
   normalizeVisibleExecutionHostIds,
   normalizeExecutionHostOrder
-} from '../../../shared/execution-host/execution-host'
-import { workspaceHostScopeForVisibleHosts } from '../../../shared/workspace-view/workspace-host-visibility'
-import { normalizeManualRepoOrder } from '../../../shared/repository/manual-repo-order'
-import { normalizeBrowserPageZoomLevel } from '../../../shared/browser/site-settings/browser-page-zoom'
-import { mergeWorkspaceCleanupUIState } from '../../../shared/workspace-cleanup/workspace-cleanup-ui-state'
-import { persistedUIValuesEqual } from '../../../shared/collections/persisted-ui-equality'
+} from '#shared/execution-host/execution-host'
+import { workspaceHostScopeForVisibleHosts } from '#shared/workspace-view/workspace-host-visibility'
+import { normalizeManualRepoOrder } from '#shared/repository/manual-repo-order'
+import { normalizeBrowserPageZoomLevel } from '#shared/browser/site-settings/browser-page-zoom'
+import { mergeWorkspaceCleanupUIState } from '#shared/workspace-cleanup/workspace-cleanup-ui-state'
+import { persistedUIValuesEqual } from '#shared/collections/persisted-ui-equality'
 import {
   PROTECTED_SECRET_SLOT,
   type ProtectedSecretPersistence
@@ -174,6 +174,9 @@ export function updatePersistedUI(
           ? sanitizedUpdates.sidebarThreadsHeight
           : operations.state.ui?.sidebarThreadsHeight
       ) ?? undefined,
+    sidebarThreadsSizedWithoutProjects:
+      (sanitizedUpdates.sidebarThreadsSizedWithoutProjects ??
+        operations.state.ui?.sidebarThreadsSizedWithoutProjects) === true,
     sidebarProjectsFirst:
       (sanitizedUpdates.sidebarProjectsFirst ?? operations.state.ui?.sidebarProjectsFirst) === true,
     sidebarThreadsPosition: normalizeSidebarThreadsPosition(

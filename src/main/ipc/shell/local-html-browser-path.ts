@@ -2,7 +2,7 @@ import { statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { localHtmlBrowserToken } from '../../../shared/shell/opening/local-html-browser-url'
+import { localHtmlBrowserToken } from '#shared/shell/opening/local-html-browser-url'
 
 export function resolveLocalHtmlBrowserPath(
   url: string,

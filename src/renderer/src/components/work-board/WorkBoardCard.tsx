@@ -2,6 +2,7 @@ import type { ReactNode, CSSProperties } from 'react'
 import { Zap } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
+import { WorkBoardCommandStatus } from './WorkBoardCommandStatus'
 import { useBoardLabels } from './work-board-labels'
 import type { BoardData } from './WorkBoardPage'
 import type { Item } from './work-board-rpc'
@@ -65,6 +66,7 @@ export function WorkBoardCard({
     >
       <div className="flex items-center gap-1.5">
         {handle}
+        <WorkBoardCommandStatus item={item} prs={data.prs} />
         <strong
           title={item.title}
           className="min-w-0 flex-1 truncate text-sm leading-5 font-medium"

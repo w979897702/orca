@@ -1,6 +1,6 @@
 import { prefixRpcMethodGroup, type LazyRpcMethodGroup } from '../lazy-rpc-method-group'
 
-export const LAZY_HOST_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
+export const LAZY_HOST_RPC_METHOD_GROUPS = [
   prefixRpcMethodGroup(
     [],
     async () => (await import('./host-management/recipe-vm-wake')).RECIPE_VM_WAKE_METHODS,
@@ -68,4 +68,4 @@ export const LAZY_HOST_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
       streamingNames: ['workspaceSpace.analyzeStream']
     }
   )
-]
+] as const satisfies readonly LazyRpcMethodGroup[]

@@ -1,9 +1,9 @@
 import { completionGate } from '../../notifications/agent-completion-notification-gate'
-import { app, Notification, ipcMain, powerMonitor } from 'electron'
+import { BaseWindow, app, Notification, ipcMain, powerMonitor } from 'electron'
 import { readDesktopAwayState } from '../../notifications/desktop-away-state'
 import type { Store } from '../../persistence/loading-store/store'
-import type * as Notice from '../../../shared/notifications/notification-settings-types'
-import { isNotificationAttentionAcknowledgement } from '../../../shared/notifications/notification-settings-types'
+import type * as Notice from '#shared/notifications/notification-settings-types'
+import { isNotificationAttentionAcknowledgement } from '#shared/notifications/notification-settings-types'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { setTrayAttention } from '../../tray/system-tray'
 import * as routing from './notification-owner-routing'
@@ -13,7 +13,7 @@ import { removeReadMacosNotifications } from './macos-notification-center'
 import type { NotificationDeliveryService } from '../../notifications/notification-delivery-service'
 import * as registry from '../../notifications/announced-notification-registry'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
-import { isStructuredAttentionRead } from '../../../shared/agent-session/view/agent-session-attention'
+import { isStructuredAttentionRead } from '#shared/agent-session/view/agent-session-attention'
 import { registerStructuredPromptSettleHandlers } from './structured-prompt-settle-ipc'
 import { isOwnerWorkPane } from '../../bots/team-share/work-person'
 
@@ -175,10 +175,10 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
         import('./notification-permission-probe'),
         import('./native-notification-delivery'),
         import('../../external-conversations/external-conversation-links'),
-        import('../../../shared/bots/bot-lookup-index'),
-        import('../../../shared/bots/bot-group'),
-        import('../../../shared/agent-session/view/chat-pane-address'),
-        import('../../../shared/workspace/identity/person-workspace-key')
+        import('#shared/bots/core/bot-lookup-index'),
+        import('#shared/bots/groups/bot-group'),
+        import('#shared/agent-session/view/chat-pane-address'),
+        import('#shared/workspace/identity/person-workspace-key')
       ]).then(
         ([
           { createNotificationDeliveryService: createService },
@@ -198,6 +198,7 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
             findActiveWindow: (request) => routing.findNotificationTargetWindow(request, runtime),
             isActiveWorktree: (request, win) => routing.isNotificationActive(request, win, runtime),
             isWindowVisible: isMainWindowVisible,
+            isAppFocused: () => BaseWindow.getFocusedWindow() !== null,
             setTrayAttention,
             isNotificationSupported: () => Notification.isSupported(),
             dispatchMobileNotification: runtime?.dispatchMobileNotification ?? null,

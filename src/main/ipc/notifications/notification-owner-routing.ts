@@ -1,6 +1,6 @@
 import { BrowserWindow, type WebContents } from 'electron'
-import type { NotificationDispatchRequest } from '../../../shared/notifications/notification-settings-types'
-import type { WorkspaceIdentity } from '../../../shared/window-ownership/window-claims'
+import type { NotificationDispatchRequest } from '#shared/notifications/notification-settings-types'
+import type { WorkspaceIdentity } from '#shared/window-ownership/window-claims'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { workspaceIdentityFor } from '../../runtime/window-ownership/workspace-identity-resolution'
 import {
@@ -10,11 +10,11 @@ import {
   windowOfSender
 } from '../../window/app-window-registry'
 import { ownerOfTab } from '../../window/app-window-routing'
-import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
+import { parsePaneKey } from '#shared/workspace-layout/stable-pane-id'
 import {
   scopeSharedFolderWorkspaceKey,
   shareIdOfSharedHostId
-} from '../../../shared/workspace/identity/shared-folder-workspace-id'
+} from '#shared/workspace/identity/shared-folder-workspace-id'
 
 export type NotificationWorkspaceRuntime = Pick<OrcaRuntimeService, 'resolveWorkspaceIdentity'>
 
@@ -87,7 +87,7 @@ export function scopeNotificationRequestToOwner(
     return request
   }
   const senderWindow = windowOfSender(sender)
-  // R4: in a split workspace the active-tab check belongs to the window drawing the notified pane.
+  // In a split workspace the active-tab check belongs to the window drawing the notified pane.
   const tabId = request.paneKey ? parsePaneKey(request.paneKey)?.tabId : undefined
   const senderOwnsWorkspace = senderWindow
     ? senderWindow.windowKey === ownerOfTab(ws, tabId)

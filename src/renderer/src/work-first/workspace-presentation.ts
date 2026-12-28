@@ -1,4 +1,4 @@
-import { codeVisible } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
+import { codeVisible } from '@/store/slices/right-sidebar/right-sidebar-visibility'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { displayedBoardWorkspace } from '@/lib/workspace/activation/work-board-host'
 

@@ -1,5 +1,5 @@
 import { formatBytes } from '../../../../shared/text/format-bytes'
-import type { ConfirmationDialogContextValue } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import type { ConfirmationDialogContextValue } from '@/lib/confirmation/confirmation-dialog-context'
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
 import { workFinishBlockers } from '../../../../shared/work-items/work-finish-blockers'
 import { WorkBoardFinishCheck } from './WorkBoardFinishCheck'

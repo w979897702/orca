@@ -25,6 +25,7 @@ import {
 } from '../../../../../shared/status-bar/status-bar-usage-window'
 import {
   getProviderDisplayName,
+  isSpendWithoutLimit,
   hasUsageData
 } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { ProviderIcon } from './provider-usage-labels'
@@ -38,6 +39,7 @@ import {
 } from '../../../../../shared/agent-usage/status-copy/usage-error-copy'
 import { getTightestUsageSection, getUsageHeadlineSection } from './usage-headline-sections'
 import { formatBareUsagePercentage } from './usage-percentage-label'
+import { getEarlierReadingLabel } from '../../../../../shared/agent-usage/status-copy/earlier-reading-copy'
 import { formatUsageChipTitle } from './usage-chip-title'
 import { ApiSpendChip } from './ApiSpendChip'
 import { formatBalanceOnlyLabel, formatCompactExtraUsage } from './format-compact-extra-usage'
@@ -56,17 +58,6 @@ import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCo
 import { useNow } from '@/lib/window-activity/use-now'
 
 const CALM_STALE_USAGE_MAX_AGE_MS = 30 * 60_000
-
-function MiniBar({
-  usedPct,
-  display
-}: {
-  usedPct: number
-  display: UsagePercentageDisplay
-}): React.JSX.Element {
-  // Why plain: usage is colored only inside a provider's details card, never in the status bar.
-  return <UsageBar usedPercent={usedPct} display={display} className="h-[6px] w-[48px] shrink-0" />
-}
 
 function WindowLabel({
   w,
@@ -257,6 +248,7 @@ export function ProviderSegment({
   measuring = false
 }: ProviderSegmentProps): React.JSX.Element {
   const t = useTranslate()
+  const intlLocale = useIntlLocale()
   const provider = p?.provider ?? 'claude'
   const usageFormat = useAppStoreKey('statusBarUsageFormat')
   const template = resolveStatusBarUsageTemplate(usageFormat, provider)
@@ -377,11 +369,14 @@ export function ProviderSegment({
 
   // Why: calm is honest only while the kept bars are recent; old ones still deserve the warning.
   // A notice (e.g. no subscription) is not a failure, so its kept bars never carry the alert.
+  const earlierReading = getEarlierReadingLabel(p, t, intlLocale)
   const isStale =
-    p.status === 'error' &&
-    !isUsageStatusNotice(p) &&
-    (!calm || calmClock - p.updatedAt > CALM_STALE_USAGE_MAX_AGE_MS)
-  const showBalance = isExtraUsageActive(p)
+    earlierReading !== null ||
+    (p.status === 'error' &&
+      !isUsageStatusNotice(p) &&
+      (!calm || calmClock - p.updatedAt > CALM_STALE_USAGE_MAX_AGE_MS))
+  const showBalance =
+    isExtraUsageActive(p) || (sections.length > 0 && isSpendWithoutLimit(p.extraUsage))
   const showGroupedPools =
     mode === 'verbose' && groupedBuckets.length > 0 && groupedBuckets.length === sections.length
   const sectionPoolLabels =
@@ -394,14 +389,22 @@ export function ProviderSegment({
   // Why the form, not barMode: a narrow Detailed chip is a bare percent too, so it needs the name.
   const compactTitle =
     mode === 'compact' && (sections.length > 0 || balanceLabel) && !measuring
-      ? [formatUsageChipTitle(p, sections[0], display, t), hostLabel].filter(Boolean).join('\n')
-      : undefined
+      ? [formatUsageChipTitle(p, sections[0], display, t), earlierReading, hostLabel]
+          .filter(Boolean)
+          .join('\n')
+      : (!measuring && earlierReading) || undefined
 
   return (
     <span className={chipClass} title={compactTitle}>
       <ProviderIcon provider={provider} size={12} />
       {miniBar ? (
-        <MiniBar usedPct={clampUsedPercent(miniBar.window.usedPercent)} display={display} />
+        // Why plain: usage is colored only inside a provider's details card, never in the status bar.
+        <UsageBar
+          usedPercent={clampUsedPercent(miniBar.window.usedPercent)}
+          display={display}
+          trackClassName="bg-foreground/20"
+          className="h-[6px] w-[48px] shrink-0 *:bg-muted-foreground"
+        />
       ) : null}
       {template ? (
         <CustomUsageText template={template} limits={p} display={display} now={activeNow} />
@@ -424,7 +427,7 @@ export function ProviderSegment({
               w={section.window}
               label={
                 mode === 'compact'
-                  ? section.label
+                  ? (section.windowLabel ?? section.label)
                   : formatStatusBarSectionLabel(p, section, activeNow, t, sectionPoolLabels)
               }
               display={display}

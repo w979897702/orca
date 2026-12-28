@@ -1,7 +1,7 @@
 import { createContext, useMemo, useContext, useState, type ReactNode } from 'react'
 import { CheckCheck, Copy, Link2, ListFilter, MessagesSquare, Tag, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
 import {
   ContextMenuItem,
   ContextMenuSeparator,

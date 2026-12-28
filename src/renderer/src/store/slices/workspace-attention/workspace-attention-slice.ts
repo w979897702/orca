@@ -16,9 +16,9 @@ import { removePanesAttention, removeTabsAttention } from './subject-attention-t
 import {
   markWorkspaceUnreadFlag,
   settleWorkspaceUnreadFlag,
-  noteWorkspaceRead,
-  forgetMarkerRaise
+  noteWorkspaceRead
 } from './workspace-unread-flag'
+import { forgetMarkerRaise, holdFlagAgain, noteMarkerRaisesOpened } from './workspace-marker-raises'
 import { isWorkspaceFlagSet, onScreenHostId } from './workspace-unread-flag-reads'
 import { paneKeyTabId } from './workspace-live-markers'
 import { workspaceAgentPaneKeys } from './workspace-agent-pane-index'
@@ -41,7 +41,7 @@ import {
   terminalBellBotSpawnedNews
 } from '@/attention/bot-spawned-agent'
 import { resolveTerminalNotificationOwner } from '@/attention/notification-subject-owner'
-import { isBotSpawnedNewsMuted } from '../../../../../shared/bots/bot-spawned-agent-mute'
+import { isBotSpawnedNewsMuted } from '../../../../../shared/bots/work/bot-spawned-agent-mute'
 import {
   isDispatchedWorkerPane,
   canonicalOrchestrationForRow
@@ -49,7 +49,7 @@ import {
 import { runtimeStatusSubscriptionsFor } from '@/store/slices/runtime-status/views/runtime-status-subscriptions'
 import { getTerminalTabOwnerWorktreeId } from '../../terminals/ownership/terminal-tab-owner-index'
 import { omitRecordKeys } from '../worktrees/teardown/record-key-omission'
-import { hasUnreadAgentSessionTab } from '@/components/terminal-pane/notifications/unread-agent-session-membership'
+import { hasUnreadAgentSessionTab } from '@/store/slices/workspace-attention/unread-agent-session-membership'
 
 const emptyTerminalTabs: AppState['tabsByWorktree'] = {}
 
@@ -61,6 +61,7 @@ export const createWorkspaceAttentionSlice: StateCreator<
 > = (set, get, api) => {
   const bellListeners = new Set<(target: TerminalPaneAttentionTarget) => void>()
   const markTabUnread = (tabId: string, reason: AgentAttentionUnreadReason): void => {
+    holdFlagAgain(set, tabId)
     const state = get()
     if (state.unreadTerminalTabs[tabId]) {
       return
@@ -76,6 +77,7 @@ export const createWorkspaceAttentionSlice: StateCreator<
     set((s) => ({ unreadTerminalTabs: { ...s.unreadTerminalTabs, [tabId]: reason } }))
   }
   const markCompletionUnread = (paneKey: string, reason: AgentAttentionUnreadReason): void => {
+    holdFlagAgain(set, paneKey)
     set((s) =>
       s.unreadAgentCompletionPanes[paneKey]
         ? s
@@ -203,7 +205,12 @@ export const createWorkspaceAttentionSlice: StateCreator<
           set((s) => ({
             workspaceUnreadRaisedByMarkers: {
               ...s.workspaceUnreadRaisedByMarkers,
-              ...Object.fromEntries(pending.map(({ identity }) => [identity, true]))
+              ...Object.fromEntries(
+                pending.map(({ identity }) => [
+                  identity,
+                  s.workspaceUnreadRaisedByMarkers[identity] ?? 'pending'
+                ])
+              )
             }
           }))
         }
@@ -234,6 +241,9 @@ export const createWorkspaceAttentionSlice: StateCreator<
       }
     },
     workspaceUnreadRaisedByMarkers: {},
+    noteWorkspaceOpenedOnRuntime: (worktreeId, environmentId) =>
+      noteMarkerRaisesOpened(set, get, worktreeId, environmentId),
+    unreadMarkersReadElsewhere: {},
     workspacesMarkedUnreadByUser: {},
     setWorkspaceUnreadByUser: (worktreeId, isUnread, executionHostId) => {
       setWorkspacesMarkedUnreadByUser(

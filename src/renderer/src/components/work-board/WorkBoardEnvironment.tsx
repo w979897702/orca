@@ -1,3 +1,4 @@
+import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
 import { WorkEnvironmentRepositories } from './WorkEnvironmentRepositories'
 import { SameSourceWarning, ScopeRepositoryHint } from './WorkDeliveryScope'
 import { collapseHomePath } from '../../../../shared/skills/bundled/bundled-skill-locations'
@@ -20,6 +21,7 @@ function WorkspaceActions({
   addRepository
 }: { space: Workspace; addRepository?: ReactNode } & Refresh) {
   const t = useTranslate()
+  const confirm = useConfirmationDialog()
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -38,11 +40,16 @@ function WorkspaceActions({
         run={async () => {
           if (
             !space.archivedAt &&
-            !window.confirm(
-              t('workBoard.native.archiveWorkspaceValue0', 'Archive workspace “{{value0}}”?', {
-                value0: space.name
-              })
-            )
+            !(await confirm({
+              title: t(
+                'workBoard.native.archiveWorkspaceValue0',
+                'Archive workspace “{{value0}}”?',
+                {
+                  value0: space.name
+                }
+              ),
+              confirmLabel: t('workBoard.native.archive', 'Archive')
+            }))
           ) {
             return
           }

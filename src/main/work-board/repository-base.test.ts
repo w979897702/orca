@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import * as processHost from '@orca/process-host'
 import { expect, it, onTestFinished, vi } from 'vitest'
-import { dottedReleaseVersion, normalizeVersionKey } from '../../shared/work-items/release-calendar'
+import { dottedReleaseVersion, normalizeVersionKey } from '#shared/work-items/release-calendar'
 import { matchRepositoryBase, repositoryBasePlan, RepositoryBaseResolver } from './repository-base'
 import { runWorkBoardCommand } from './work-board-command.mjs'
 

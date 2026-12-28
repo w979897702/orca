@@ -6,7 +6,7 @@ import {
   buildPrActionInstruction,
   normalizeWorkPrStatus,
   parseGitHubPrUrl
-} from '../../shared/work-items/pr-status'
+} from '#shared/work-items/pr-status'
 import { PrStatusService } from './pr-status-service.mjs'
 
 const url = 'https://github.com/orca-demo/client/pull/42'
@@ -74,7 +74,13 @@ it('同批登录失败仍持久化其他 PR，重启后可以按 Work 刷新', a
     if (args[2] === denied) {
       throw new Error('Run gh auth login.')
     }
-    return { stdout: JSON.stringify({ ...base, title: '测试 PR' }) }
+    return {
+      code: 0,
+      signal: null,
+      stderr: '',
+      timedOut: false,
+      stdout: JSON.stringify({ ...base, title: '测试 PR' })
+    }
   }
   try {
     const service = new PrStatusService(dir, items, run)

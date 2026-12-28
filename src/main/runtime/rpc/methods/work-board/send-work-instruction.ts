@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { agentSessionRefusalOperationState } from '../../../../../shared/agent-session/failures/agent-session-refusal-retry'
+import { agentSessionRefusalOperationState } from '#shared/agent-session/failures/agent-session-refusal-retry'
 import { sendStructuredAgentSessionForClient } from '../structured-sessions/conversation/structured-agent-session-send-compatibility'
 import {
   structuredAgentSessionMessageSendMutation,
   structuredAgentSessionSendBody
-} from '../../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
-import { createStructuredAgentSessionOperationId } from '../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
+} from '#shared/agent-session/requests/structured-agent-session-send-mutation'
+import { createStructuredAgentSessionOperationId } from '#shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import type { RpcContext } from '../../core'
 import type { requireInstalledStructuredHost } from '../structured-sessions/creation/structured-agent-session-gate'
 
@@ -18,7 +18,7 @@ export async function sendWorkInstruction(
 ) {
   const operation = createStructuredAgentSessionOperationId(randomUUID)
   const mutation = structuredAgentSessionMessageSendMutation({
-    sessionId: sessionId,
+    sessionId,
     clientOperationId: operation,
     expectedRuntimeFence: fence,
     delivery: 'queue-if-active',
@@ -36,7 +36,7 @@ export async function sendWorkInstruction(
     refusal = result.refusal.message
   } catch {
     // 断线或回执异常时查发送记录，避免重复执行或撤回已投递的阶段。
-    const answer = await host.sendAnswer(sessionId, operation).catch(() => null)
+    const answer = await host.reads.sendAnswer(sessionId, operation).catch(() => null)
     if (answer?.kind === 'waiting' || answer?.kind === 'accepted') {
       return { outcome: 'recorded' } as const
     }

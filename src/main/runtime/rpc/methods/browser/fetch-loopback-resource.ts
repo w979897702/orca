@@ -6,12 +6,12 @@ import {
   MAX_LOOPBACK_RESOURCE_BYTES,
   FetchLoopbackResource,
   type LoopbackResourceReply
-} from '../../../../../shared/rpc-contract/browser/browser-loopback-resource'
+} from '#shared/rpc-contract/browser/browser-loopback-resource'
 import {
   connectableLoopbackHost,
   isLoopbackHttpUrl,
   normalizeLocalhostHostname
-} from '../../../../../shared/workspace/ports/localhost-worktree-labels'
+} from '#shared/workspace/ports/localhost-worktree-labels'
 import { pinnedLookup } from '../../../../host/pinned-address-fetch'
 import { parseContentRange } from '../../../../speech/speech-model-download-response'
 
@@ -158,6 +158,7 @@ async function readSlice(
 
 export const FETCH_LOOPBACK_RESOURCE_METHOD = defineMethod({
   name: 'browser.fetchLoopbackResource',
+  callers: { phone: 'execution-host', teammate: 'refused' },
   permission: 'workspace',
   share: 'not-shared',
   params: FetchLoopbackResource,

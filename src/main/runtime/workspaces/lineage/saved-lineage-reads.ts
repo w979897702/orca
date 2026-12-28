@@ -1,12 +1,6 @@
-import {
-  parseWorkspaceKey,
-  worktreeWorkspaceKey
-} from '../../../../shared/workspace/identity/workspace-scope'
-import {
-  getRepoExecutionHostId,
-  type ExecutionHostId
-} from '../../../../shared/execution-host/execution-host'
-import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
+import { parseWorkspaceKey, worktreeWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import { getRepoExecutionHostId, type ExecutionHostId } from '#shared/execution-host/execution-host'
+import { getRepoIdFromWorktreeId } from '#shared/worktree/id'
 import { readAllWorktreeMetaForHost } from '../../../persistence/host-qualified-worktree-meta'
 import { getRepoOwnedWorktreeMeta } from '../../../workspaces/catalog/worktree-metadata-ownership'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'

@@ -1,7 +1,9 @@
+import { webClipboardWriteRevision } from '@/lib/clipboard/clipboard-copy-order'
 import { subscribeWebWorkspaceSleep } from '../workspaces/web-workspace-sleep-notices'
 import { savePastedTextAsWebAgentSessionAttachment } from '../agents/web-pasted-text-upload'
 import { createWebExplorerRootSync } from '../workspaces/web-explorer-root-sync'
 import { createWebStatusBarCompat, webStatusBarHostKey } from './web-status-bar-compat'
+import { sendNewHostUiKeysApart, type UIUpdates } from './web-new-host-ui-keys'
 import { createWebJiraFilterStateApi } from '../jira/web-jira-filter-state-api'
 import { WEB_PENDING_LINK_API } from './web-pending-link-api'
 import { createWebUiNativeWindowApi } from './web-ui-native-window'
@@ -14,7 +16,15 @@ import { normalizeFeatureInteractions } from '../../../../../shared/feature-educ
 import type { FeatureInteractionId } from '../../../../../shared/feature-education/interactions/feature-interaction-catalog'
 import { omitPairingLocalUiFields } from '../../../../../shared/remote-runtime/pairing/pairing-local-ui-fields'
 import type { PairedUiState } from '../../../../../shared/remote-runtime/pairing/pairing-local-ui-fields'
-import * as clipboard from '../clipboard/web-clipboard-api'
+import {
+  clipboardHasImage,
+  performWebSelectionAction,
+  readClipboardImageThumbnail,
+  saveWebClipboardImageAsTempFile,
+  writeWebClipboardImage,
+  writeWebSecretClipboardText,
+  writeWebClipboardText
+} from '../clipboard/web-clipboard-api'
 import {
   mergeContextualTourSeenIds,
   mergeFeatureInteractionState,
@@ -29,7 +39,6 @@ import { UI_STORAGE_KEY, noopUnsubscribe, writeJson } from '../web-storage'
 import { writeWebChatReadMarkEdits, type WebChatReadMarks } from './web-chat-read-mark-storage'
 import { withClientReadMarkKeys } from '@/runtime/activity-marks/activity-mark-client-pane-key'
 
-type UIUpdates = Parameters<PreloadApi['ui']['set']>[0]
 export type WebUiApi = NonNullable<PreloadApi['ui']> & {
   setPersistedUIWithAck: (
     updates: UIUpdates,
@@ -50,10 +59,12 @@ export function createWebUiApi(): WebUiApi {
     return { environmentId, hostKey: activeHostKey(), hostUpdates }
   }
   const sendHostUiSet = (hostKey: string | undefined, hostUpdates: UIUpdates) =>
-    statusBarCompat.send(hostKey, hostUpdates, {
-      sendRpc: (payload) => callRuntimeResult<{ ui?: PairedUiState }>('ui.set', payload, 15_000),
-      isStillActive: () => activeHostKey() === hostKey
-    })
+    sendNewHostUiKeysApart(hostUpdates, (updates) =>
+      statusBarCompat.send(hostKey, updates, {
+        sendRpc: (payload) => callRuntimeResult<{ ui?: PairedUiState }>('ui.set', payload, 15_000),
+        isStillActive: () => activeHostKey() === hostKey
+      })
+    )
   const sendHostUpdatesWithAck = async (updates: UIUpdates): Promise<void> => {
     const { environmentId, hostKey, hostUpdates } = prepareHostUpdates(updates)
     await sendHostUiSet(hostKey, hostUpdates)
@@ -171,30 +182,25 @@ export function createWebUiApi(): WebUiApi {
     readClipboardPasteContent: readWebClipboardPasteContent,
     readSelectionClipboardText: () =>
       Promise.reject(new Error('Selection clipboard is unavailable in the web client')),
-    saveClipboardImageAsTempFile: clipboard.saveWebClipboardImageAsTempFile,
+    saveClipboardImageAsTempFile: saveWebClipboardImageAsTempFile,
     savePastedTextAsFile: savePastedTextAsWebAgentSessionAttachment,
-    clipboardHasImage: clipboard.clipboardHasImage,
+    clipboardHasImage,
     // Why empty: a browser has no local paste folder, so restored pastes stay to attach again.
     restoreNativeChatPastes: async () => [],
     onAgentSessionUploadRemoved: () => noopUnsubscribe,
-    readClipboardImageThumbnail: () => clipboard.readClipboardImageThumbnail().catch(() => null),
-    writeClipboardText: clipboard.writeWebClipboardText,
-    writeTerminalClipboardText: clipboard.writeWebClipboardText,
-    writeSecretClipboardText: clipboard.writeWebSecretClipboardText,
+    readClipboardImageThumbnail: () => readClipboardImageThumbnail().catch(() => null),
+    clipboardWriteRevision: webClipboardWriteRevision,
+    writeClipboardText: writeWebClipboardText,
+    writeTerminalClipboardText: writeWebClipboardText,
+    writeSecretClipboardText: writeWebSecretClipboardText,
     writeSelectionClipboardText: () =>
       Promise.reject(new Error('Selection clipboard is unavailable in the web client')),
-    writeClipboardImage: clipboard.writeWebClipboardImage,
+    writeClipboardImage: writeWebClipboardImage,
     writeClipboardFile: () => Promise.resolve({ ok: false, reason: 'unsupported-platform' }),
     performNativePaste: () => {
       document.execCommand?.('paste')
     },
-    performNativeSelectionAction: async (action) => {
-      try {
-        return document.execCommand?.(action === 'copy' ? 'copy' : 'selectAll') === true
-      } catch {
-        return false
-      }
-    },
+    performNativeSelectionAction: performWebSelectionAction,
     onExportPdfRequested: () => noopUnsubscribe,
     onAppMenuPaste: () => noopUnsubscribe,
     onAppMenuSelectionAction: () => noopUnsubscribe,
@@ -225,6 +231,7 @@ export function createWebUiApi(): WebUiApi {
     onDeviceConsoleHotkey: () => noopUnsubscribe,
     onToggleWorktreePalette: () => noopUnsubscribe,
     onToggleFloatingTerminal: () => noopUnsubscribe,
+    onWindowShortcutConsumed: () => noopUnsubscribe,
     onTerminalShortcutCaptured: () => noopUnsubscribe,
     onToggleQuickOpen: () => noopUnsubscribe,
     onToggleQuickCommandsMenu: () => noopUnsubscribe,
@@ -283,6 +290,7 @@ export function createWebUiApi(): WebUiApi {
     onSplitTerminal: () => noopUnsubscribe,
     onRenameTerminal: () => noopUnsubscribe,
     onSetPaneTitle: () => noopUnsubscribe,
+    onDismissWorkspaceOverlays: () => noopUnsubscribe,
     onFocusTerminal: () => noopUnsubscribe,
     onFocusEditorTab: () => noopUnsubscribe,
     onCloseSessionTab: () => noopUnsubscribe,

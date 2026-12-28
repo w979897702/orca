@@ -6,7 +6,7 @@ import {
 } from '../../../../src/shared/work-items/work-coordinator-key'
 import { resolveMobileNativeChatSessionId } from '../native-chat/conversation/mobile-native-chat-eligibility'
 import type { MobileSessionTab } from './mobile-session-tabs'
-import type { MobileSessionTabSwitchingModel } from './use-mobile-session-tab-switching'
+import type { MobileSessionGroups } from '../mobile-session-groups'
 
 export function mobileCoordinatorKey(tab?: MobileSessionTab | null) {
   if (tab?.type === 'agent-session') {
@@ -33,13 +33,24 @@ export function workCoordinatorTab(tabs: readonly MobileSessionTab[], key: strin
 }
 
 export function useDefaultWorkCoordinatorTab(
-  scope: MobileSessionTabSwitchingModel,
+  scope: Pick<
+    MobileSessionGroups,
+    'route' | 'connection' | 'workspace' | 'terminalState' | 'tabState' | 'tabSwitching'
+  >,
   openNativeSession: ReturnType<typeof useMobileStructuredSessionOpening>,
   targeted: boolean
 ) {
-  const { coordinatorKey, terminalsLoaded, tabChoice, sessionTabs } = scope
+  const {
+    workspace: { coordinatorKey },
+    terminalState: { terminalsLoaded },
+    tabSwitching: { tabChoice },
+    tabState: { sessionTabs }
+  } = scope
   const tried = useRef<{ choice: typeof tabChoice; key: string } | null>(null)
-  const { worktreeId, connState } = scope
+  const {
+    route: { worktreeId },
+    connection: { connState }
+  } = scope
   useEffect(() => {
     if (
       targeted ||

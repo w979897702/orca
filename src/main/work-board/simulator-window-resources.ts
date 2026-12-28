@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
 export function simulatorClipboardApk() {
   const environment = getAppEnvironment()
   const root = environment.getAppPath()

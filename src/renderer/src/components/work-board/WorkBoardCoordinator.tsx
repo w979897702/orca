@@ -12,7 +12,7 @@ import { workSessionKey } from './work-board-session'
 import { readWorkBoardActivity } from './work-board-activity'
 import { useAppStore } from '@/store'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import { openHeaderCreateComposer } from '../sidebar/worktree-list/rows/header-create-workspace-target'
+import { openHeaderCreateComposer } from '../../lib/workspace/creation/header-create-workspace-target'
 
 export async function newWorkSession(
   item: Item,

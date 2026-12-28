@@ -4,7 +4,7 @@ import type { TerminalTab } from '../../../shared/workspace-layout/terminal-tab-
 import { mainAgentState } from '../../../shared/agent-status/lifecycle/main-agent-status'
 import { getWorktreeStatus } from '@/lib/workspace/activity/worktree-status'
 import { selectWorktreeTitleActivityStatus } from '@/components/sidebar/workspace-card/activity/use-worktree-activity-status'
-import { selectLiveAgentStatusEntriesForWorktree } from '@/components/sidebar/workspace-card/activity/worktree-agent-row-selectors'
+import { selectLiveAgentStatusEntriesForWorktree } from '@/lib/workspace/activity/worktree-agent-row-selectors'
 import { selectCoordinatorCardUnread } from '@/components/sidebar/workspace-card/activity/coordinator-card-unread'
 import { selectWorkspaceShowsUnread } from '@/components/sidebar/workspace-card/slots/worktree-card-slot-rollup'
 import {

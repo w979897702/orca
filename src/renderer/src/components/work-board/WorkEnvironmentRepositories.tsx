@@ -1,3 +1,4 @@
+import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
 import { useEffect } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { installWindowVisibilityTimeoutPoller } from '@/lib/window-activity/window-visibility-timeout-poller'
@@ -14,6 +15,7 @@ export function WorkEnvironmentRepositories({
   refresh: () => Promise<void>
 }) {
   const t = useTranslate()
+  const confirm = useConfirmationDialog()
   const preparing = space.repositories.some(
     (repo) => repo.status === 'creating' || repo.status === 'pending'
   )
@@ -98,12 +100,14 @@ export function WorkEnvironmentRepositories({
             disabled={!!space.archivedAt}
             run={async () => {
               if (
-                window.confirm(
-                  t(
+                await confirm({
+                  title: t(
                     'workBoard.native.removeTheRepositoryAndItsWorktree',
                     'Remove the repository and its worktree?'
-                  )
-                )
+                  ),
+                  confirmLabel: t('workBoard.native.remove', 'Remove'),
+                  confirmVariant: 'destructive'
+                })
               ) {
                 await boardRpc('workspace.repository.remove', {
                   id: space.id,

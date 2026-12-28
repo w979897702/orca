@@ -1,6 +1,7 @@
+import type { WorkUnreadRequest } from '#shared/work-items/work-board-session'
 import { readBoard, unreadScopes } from './mobile-work-board-snapshot'
 import { recordUsage } from '../work-board/record-usage'
-import { MobileWorkUsageTrack } from '../../../../../shared/work-items/feature-usage-params'
+import { MobileWorkUsageTrack } from '#shared/work-items/feature-usage-params'
 import { MOBILE_MY_OPEN_PRS_METHODS } from '../work-board/work-board-pr-methods'
 import { MOBILE_DOC_WATCH_METHODS } from '../work-board/work-board-doc-watch-methods'
 import { MOBILE_WORK_BOARD_REVIEW_METHODS } from '../work-board/work-board-review-methods'
@@ -13,7 +14,7 @@ import {
   mobileWorkTodos,
   pendingTodoIds,
   workUnreadTarget
-} from '../../../../../shared/work-items/mobile-work-board'
+} from '#shared/work-items/mobile-work-board'
 import { defineMethod } from '../../core'
 
 import type { RpcContext } from '../../core'
@@ -33,7 +34,7 @@ import {
   WorkAutoPilotSet,
   WorkId,
   WorkCoordinator
-} from '../../../../../shared/work-items/work-board-params'
+} from '#shared/work-items/work-board-params'
 async function updateWork(p: z.infer<typeof WorkUpdate>, c: RpcContext) {
   if (p.status === 'done' && !p.confirmedTodoIds) {
     const confirmation = pendingTodoIds(
@@ -46,9 +47,17 @@ async function updateWork(p: z.infer<typeof WorkUpdate>, c: RpcContext) {
   return workBoardCall(c, 'update', p.id, p, workActor(c))
 }
 
+function workBoardUnread(c: RpcContext, request: WorkUnreadRequest) {
+  const notifier = c.runtime.parts.window.notifier
+  if (!notifier?.workBoardUnread) {
+    throw new Error('runtime_unavailable')
+  }
+  return notifier.workBoardUnread(request)
+}
 export const MOBILE_WORK_BOARD_METHODS = [
   defineMethod({
     name: 'mobileRelay.workBoard.usage.get',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: null,
@@ -56,6 +65,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.usage.track',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: MobileWorkUsageTrack,
@@ -66,6 +76,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   ...MOBILE_MY_OPEN_PRS_METHODS,
   defineMethod({
     name: 'mobileRelay.workBoard',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: MobileBoardRead,
@@ -73,6 +84,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.pins.set',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: MobileWorkPins,
@@ -93,6 +105,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.unread.watch',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkUnreadWatch,
@@ -100,7 +113,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
       if (!unreadScopes.has(c.runtime)) {
         await readBoard({ mode: 'summary' }, c)
       }
-      return c.runtime.workBoardUnread({
+      return workBoardUnread(c, {
         kind: 'watch',
         items: unreadScopes.get(c.runtime)!.targets
       })
@@ -108,6 +121,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.read',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
@@ -115,12 +129,13 @@ export const MOBILE_WORK_BOARD_METHODS = [
       const { item } = z
         .object({ item: workUnreadTarget })
         .parse(await workBoardCall(c, 'get', p.id))
-      await c.runtime.workBoardUnread({ kind: 'read', item })
+      await workBoardUnread(c, { kind: 'read', item })
       return { ok: true }
     }
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.create',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkCreate,
@@ -128,6 +143,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.update',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkUpdate,
@@ -146,6 +162,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.workspace.restore',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
@@ -153,6 +170,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.todos.list',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
@@ -161,6 +179,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.todos.change',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: MobileWorkTodoChange,
@@ -175,6 +194,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.stage.set',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkStageSet,
@@ -186,6 +206,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.stage.run',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: MobileWorkStageRun,
@@ -207,6 +228,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.autoPilot.set',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkAutoPilotSet,
@@ -218,6 +240,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.coordinatorChoices',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
@@ -226,6 +249,7 @@ export const MOBILE_WORK_BOARD_METHODS = [
   ...MOBILE_WORK_BOARD_REVIEW_METHODS,
   defineMethod({
     name: 'mobileRelay.workBoard.openCoordinator',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkCoordinator,

@@ -1,4 +1,4 @@
-import type { ConsoleDevice } from '../../shared/work-items/device-console'
+import type { ConsoleDevice } from '#shared/work-items/device-console'
 
 export function simulatorWindowEnabled(platform: NodeJS.Platform, env: NodeJS.ProcessEnv) {
   return (

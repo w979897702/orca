@@ -1,14 +1,12 @@
-import { recordUsage } from '../work-board/record-usage'
+import { recordUsage } from './record-usage'
 import { defineMethod } from '../../core'
 import { workBoardCall } from './host-work-board'
-import {
-  WorkDeliverySet,
-  WorkDeliveryReadImage
-} from '../../../../../shared/work-items/work-board-params'
+import { WorkDeliverySet, WorkDeliveryReadImage } from '#shared/work-items/work-board-params'
 
 export const WORK_BOARD_DELIVERY_METHODS = [
   defineMethod({
     name: 'workBoard.delivery.set',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkDeliverySet,
@@ -27,6 +25,7 @@ export const WORK_BOARD_DELIVERY_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.delivery.readImage',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkDeliveryReadImage,

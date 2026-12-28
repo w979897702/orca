@@ -1,4 +1,5 @@
 import { warmupPhase } from '../startup/structured-agent-session-warmup-trace'
+import { noteStructuredAgentSessionCompacted } from '../host/structured-agent-session-compacted-context'
 import { providerRelayRebinding } from '../../../provider-relay/provider-relay-kept-rebind'
 import { withAttachAbort } from './structured-agent-session-acquisition'
 import { readAttachTelemetryCaller } from './structured-agent-session-attach-telemetry'
@@ -9,13 +10,13 @@ import {
   readBoundChildRewind,
   type AttachAttempt
 } from './structured-agent-session-attach-publish'
-import { agentSessionLeaseAdmitsWriter } from '../../../../shared/agent-session/lifecycle/leases/agent-session-lease-adjudication'
-import { refuse } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
+import { agentSessionLeaseAdmitsWriter } from '#shared/agent-session/lifecycle/leases/agent-session-lease-adjudication'
+import { refuse } from '#shared/agent-session/failures/agent-session-wire-refusals'
 import { randomUUID } from 'node:crypto'
 import type {
   AgentSessionAttachResult,
   AgentSessionMutationResult
-} from '../../../../shared/agent-session/agent-session-wire'
+} from '#shared/agent-session/agent-session-wire'
 import type { AgentSessionAttachParams } from './structured-agent-session-attach'
 import { performAttach } from './structured-agent-session-attach-flow'
 import { endStructuredAgentSessionReleasedChild } from './structured-agent-session-attach-failure'
@@ -24,7 +25,6 @@ import {
   pinnedAgentSessionLaunchArgs as pinArgs,
   pinnedAgentSessionLaunchEnv as pinEnv
 } from './structured-agent-session-launch-env'
-import '../termination/structured-agent-session-dead-generation-settlement'
 import { settleStaleStructuredAgentSessionState } from '../termination/structured-agent-session-stale-state-settlement'
 import { structuredAgentSessionFailureWordsContext } from '../operations/structured-agent-session-send-preparation'
 import {
@@ -264,16 +264,7 @@ async function runAttachUnderAbort(
           observeSettledTurns: (listener) =>
             context.sessions.observeSettledTurns(sessionId, journal, listener),
           onCompacted: () => {
-            context.deps.turnContext?.compacted?.(sessionId)
-            void context.deps.store
-              .updateRecord(sessionId, { kind: 'clear-bot-context-keys', fence })
-              .catch((error) =>
-                context.deps.logger.warn('failed to clear bot context keys after compaction', {
-                  scope: 'compaction-clear',
-                  sessionId,
-                  error
-                })
-              )
+            void noteStructuredAgentSessionCompacted(context.deps, sessionId, fence)
           }
         })
         const bound = { acquisitionGeneration, owner, fence, journal, current, eventSink }

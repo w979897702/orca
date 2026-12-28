@@ -7,7 +7,7 @@ import type { StructuredAgentSessionDeliveryLoopDeps } from './structured-agent-
 import { beginStructuredAgentSessionInputHandover } from './structured-agent-session-input-handover'
 import { withLiveBatchTurn } from '../providers/structured-agent-session-dispatch-input'
 import { followRestartSelection } from './structured-agent-session-input-readiness'
-import { agentSessionFailureFact } from '../../../../shared/agent-session/failures/agent-session-failure'
+import { agentSessionFailureFact } from '#shared/agent-session/failures/agent-session-failure'
 import type { StructuredAgentSessionStartClaim } from '../startup/structured-agent-session-agent-start'
 import type { StructuredAgentSessionProviderChildIdentity } from '../host/structured-agent-session-host-types'
 import {
@@ -16,6 +16,7 @@ import {
   startThatFailedWhileQueued
 } from '../startup/structured-agent-session-start-failure-row'
 import type { StructuredAgentSessionPendingHandover } from './structured-agent-session-handover'
+import { closeStructuredAgentSessionHandovers } from './structured-agent-session-handing-over'
 import { structuredAgentSessionNextHandover } from './structured-agent-session-opening-send'
 import { structuredAgentSessionCommandRunning } from '../operations/structured-agent-session-command-turn'
 import type { StructuredAgentSessionStartReadiness } from '../startup/structured-agent-session-start-readiness'
@@ -57,6 +58,10 @@ export class StructuredAgentSessionDeliveryLoop {
 
   dispose(): void {
     this.disposed = true
+    // The refusals this causes must read as a quit, not as a stop by the person.
+    for (const { journal } of this.deps.sessions.values()) {
+      closeStructuredAgentSessionHandovers(journal, 'hostRestarted')
+    }
     const ids = [...this.running.keys()]
     this.running.clear()
     ids.forEach((id) => this.deps.activityChanged?.(id))
@@ -264,7 +269,7 @@ export class StructuredAgentSessionDeliveryLoop {
       return this.stop(sessionId)
     }
     followRestartSelection(session, next)
-    if (waited || (await this.deps.childOnOtherAccount?.(sessionId))) {
+    if (waited || (await this.deps.childOnOtherAccount?.(sessionId, next))) {
       await this.deps.retireOutgrownChild(sessionId, undefined, next)
       if (session.child !== awaitedChild || awaitedChild.close) {
         return 'continue'

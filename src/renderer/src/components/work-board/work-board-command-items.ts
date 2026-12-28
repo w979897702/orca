@@ -22,12 +22,12 @@ export function attentionPrs(item: Item, prs: WorkPrStatuses) {
 }
 
 export function commandIndicator(item: Item, _prs: WorkPrStatuses, unread: boolean) {
+  if (item.display?.runningCount) {
+    return 'working'
+  }
   const status = item.display?.status ?? item.status
   if (status === 'done' || status === 'canceled') {
     return null
-  }
-  if (item.display?.runningCount) {
-    return 'working'
   }
   return unread ? 'attention' : null
 }

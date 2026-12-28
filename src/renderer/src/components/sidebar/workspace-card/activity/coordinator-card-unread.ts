@@ -9,7 +9,7 @@ import {
 } from '@/components/tab-bar/model/work-coordinator-binding'
 import { terminalTabHasUnreadActivity } from '@/components/tab-bar/terminal-tabs/terminal-tab-activity-status'
 import { isAgentSubjectUnread } from '@/attention/agent-attention-acknowledgement'
-import { readAgentRowTurnRecords } from '@/components/dashboard/rows/dashboard-row-bucket'
+import { readAgentRowTurnRecords } from '@/store/slices/agent-status/projection/dashboard-row-bucket'
 import { markerTabPaneKey } from '@/store/slices/workspace-attention/workspace-marker-host'
 import { markerTabAddressId } from '@/store/slices/workspace-attention/workspace-live-markers'
 import { mainAgentState } from '../../../../../../shared/agent-status/lifecycle/main-agent-status'

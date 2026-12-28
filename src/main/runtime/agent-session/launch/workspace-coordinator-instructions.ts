@@ -1,5 +1,5 @@
-import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
-import { matchesWorkCoordinator } from '../../../../shared/work-items/work-coordinator-key'
+import type { AgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-record'
+import { matchesWorkCoordinator } from '#shared/work-items/work-coordinator-key'
 import type { StructuredAgentSessionTurnContextPlan } from '../../../native-chat/agent-session-wire/structured-agent-session-turn-context'
 
 const instructions = `你是当前工作区的主对话。Orca 更新绑定时，从下一轮按新的角色工作。理解用户目标、拆解任务、汇总结论并评审改动，把大段业务代码的阅读和修改交给执行会话。遵循目标目录更具体的项目规则。

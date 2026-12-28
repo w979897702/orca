@@ -104,7 +104,12 @@ export class GitWorkspace {
     this.cacheRoot = path.resolve(expandHome(cacheRoot))
   }
 
-  async git(args, { cwd, secrets = [], timeoutMs = 300_000 } = {}) {
+  /**
+   * @param {string[]} args
+   * @param {{cwd?:string,secrets?:string[],timeoutMs?:number}} [options]
+   */
+  async git(args, options = {}) {
+    const { cwd, secrets = [], timeoutMs = 300_000 } = options
     try {
       const { stdout = '' } = await execFileAsync('git', args, {
         cwd,

@@ -12,25 +12,27 @@ import {
   AGENT_JOURNAL_THREAD_SCOPE,
   type AgentJournalMessageItem,
   type AgentJournalSubmission
-} from '../../../../shared/agent-session/journal/agent-session-journal-types'
+} from '#shared/agent-session/journal/agent-session-journal-types'
 import { liveInputNotDelivered } from '../providers/structured-agent-session-dispatch-input'
 import { StructuredAgentSessionInputNotAdmitted } from './structured-agent-session-input-admission'
 import type { AgentSessionHandoverContext } from '../host/structured-agent-session-host-types'
-import { agentSessionFailureFact } from '../../../../shared/agent-session/failures/agent-session-failure'
-import { agentSessionFailureWords } from '../../../../shared/agent-session/failures/agent-session-failure-words'
+import { agentSessionFailureFact } from '#shared/agent-session/failures/agent-session-failure'
+import { agentSessionFailureWords } from '#shared/agent-session/failures/agent-session-failure-words'
 import { resolveHandover } from '../operations/structured-agent-session-operation-settlement'
 import { tellPickedMessageAdmitted } from '../operations/structured-agent-session-message-admitted'
 import { readContextStructuredAgentSessionTurnScope } from '../observations/structured-agent-session-read-work'
 import type { AgentSessionDispatchOutcome } from '../providers/structured-agent-session-adapter'
-import { agentJournalSubmissionKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
+import { agentJournalSubmissionKey } from '#shared/agent-session/journal/agent-session-journal-item-key'
 import * as commandTurn from '../operations/structured-agent-session-command-turn'
 import {
   type StoppedHistoryDelivery,
   isPromptCommand,
   withStoppedHistory
-} from '../../../../shared/agent-session/lifecycle/stopping/agent-session-stopped-history'
+} from '#shared/agent-session/lifecycle/stopping/agent-session-stopped-history'
+import { noteChatSwitchHandover } from '../../../telemetry/native-chat-switch-outcome'
+import { errorMessage } from '#shared/errors/error-message'
 import {
-  buildStructuredAgentSessionProviderHandoffText,
+  buildStructuredAgentSessionProviderHandoffText as buildHandoffText,
   hasProviderHandoffBeenConsumed
 } from '../operations/structured-agent-session-provider-handoff'
 import { structuredAgentSessionRideAlong } from '../structured-agent-session-ride-along'
@@ -75,6 +77,10 @@ export async function beginSubmissionHandover(
   }
   // Join only current turns; persist stopped-history carry before writing to the provider.
   const turnScope = await readContextStructuredAgentSessionTurnScope(ctx)
+  // Quit closes only handovers already registered; nothing may await between this check and that.
+  if (ctx.quitting?.()) {
+    return null
+  }
   // Notify before registering handover abort/finalizer so a throwing listener cannot strand Close.
   tellPickedMessageAdmitted(ctx, submission, body, turnScope.kind !== 'thread')
   const executionOptions = effectiveHandoverExecutionOptions(ctx.record?.(), submission)
@@ -105,16 +111,14 @@ export async function beginSubmissionHandover(
     }
     providerHandoffPending = needsHandoff
     providerHandoffText = needsHandoff
-      ? await buildStructuredAgentSessionProviderHandoffText(
-          ctx.journal,
-          clientMessageId,
-          ctx.fence
-        )
+      ? await buildHandoffText(ctx.journal, clientMessageId, ctx.fence)
       : null
+    noteChatSwitchHandover(ctx.sessionId, submission, needsHandoff && !providerHandoffText)
   }
   let ownsChild = stillCurrent
   let closing: UnsentSendHold['cause'] | undefined
   let unwritten = false
+  let preparedFence = ctx.fence
   const release = ctx.deliveryOrder?.activateSend(ctx.sessionId, clientMessageId)
   // Pending rows precede the adapter’s held-send evidence.
   const released = beginStructuredAgentSessionHandover(
@@ -137,6 +141,7 @@ export async function beginSubmissionHandover(
       turnScope: scope,
       body
     })
+    preparedFence = fence
     carried = prepared.carried
     warmupPhase(ctx.sessionId, 'handover')
     await loadProviderHandoff()
@@ -261,7 +266,7 @@ export async function beginSubmissionHandover(
         } catch (error) {
           outcome = {
             state: 'unknown',
-            reason: error instanceof Error ? error.message : String(error)
+            reason: errorMessage(error)
           }
         } finally {
           markStructuredAgentSessionInputUnadmitted(ctx.journal, clientMessageId, released, false)
@@ -281,9 +286,8 @@ export async function beginSubmissionHandover(
             )
           }
           if (unwritten && closing) {
-            await (closing && ctx.holdClosedInput
-              ? ctx.holdClosedInput(clientMessageId, ctx.fence, closing)
-              : resolveHandover(ctx, clientMessageId, outcome))
+            await (ctx.holdClosedInput?.(clientMessageId, preparedFence, closing) ??
+              resolveHandover(ctx, clientMessageId, outcome))
           }
           if (!outcome || outcome.state === 'admitted') {
             await ctx.settleEndedInput?.(released)

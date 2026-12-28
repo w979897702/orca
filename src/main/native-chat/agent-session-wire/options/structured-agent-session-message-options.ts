@@ -1,23 +1,53 @@
-import { effectiveHandoverExecutionOptions } from '../delivery/structured-agent-session-handover-dispatch'
-import {
-  CODEX_MESSAGE_CONTROL_KEYS,
-  codexMessageInputOptions,
-  structuredMessageSteeringOptionsDiffer
-} from '../../../../shared/agent-session/options/codex-message-compiler'
-import type { AgentJournalSubmission } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import {
   restoreJournalSqlFailure,
   type JournalWriterSettled
 } from '../../agent-session-journal/journal-sql-failure'
-import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
+import { effectiveHandoverExecutionOptions } from '../delivery/structured-agent-session-handover-dispatch'
+import { isPickedSteer } from '../providers/structured-agent-session-dispatch-input'
+import {
+  CODEX_MESSAGE_CONTROL_KEYS,
+  codexMessageInputOptions,
+  codexRunningTurnOptions,
+  structuredMessageSteeringOptionsDiffer,
+  type StructuredMessageSteeringInputs
+} from '#shared/agent-session/options/codex-message-compiler'
+import type { AgentJournalSubmission } from '#shared/agent-session/journal/agent-session-journal-types'
+import type { AgentSessionJournal } from '../../agent-session-journal/store/journal-store'
+import type { AgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentSessionAdapter } from '../providers/structured-agent-session-adapter'
 import type {
+  StructuredAgentSessionHostDeps,
   StructuredAgentSessionProviderChild,
   StructuredAgentSessionHostSession
 } from '../host/structured-agent-session-host-types'
-import type { AgentSessionExecutionOptions } from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
+import { structuredAgentSessionImmediatePermission } from './structured-agent-session-launch-permission'
+import type { AgentSessionExecutionOptions } from '#shared/agent-session/options/protocol/agent-session-execution-options'
 
 /** A different Codex control needs a new turn: steer has no choice parameters. */
+export async function waitsForCodexTurnOptions(
+  record: Pick<AgentSessionRecord, 'provider' | 'sessionId' | 'providerSwitchedAtFence'> | null,
+  journal: AgentSessionJournal,
+  next: AgentJournalSubmission,
+  child: StructuredAgentSessionProviderChild,
+  adapter?: Pick<StructuredAgentSessionAdapter, 'captureMessageSteeringInputs'>
+): Promise<boolean> {
+  if (record?.provider !== 'codex') {
+    return false
+  }
+  const message = await journal.reads.messageOptions(next.clientMessageId)
+  if (!message.ordinaryMessage || !message.runningTurn) {
+    return false
+  }
+  const options = effectiveHandoverExecutionOptions(record, next)
+  return (
+    codexTurnOptionsDiffer(record, options, child, adapter) &&
+    !(
+      isPickedSteer(journal, next.clientMessageId) &&
+      codexRunningTurnOptions(codexSteeringInputs(record, child, adapter), options)
+    )
+  )
+}
+
 export async function deferForCodexTurnOptions(
   record: Pick<AgentSessionRecord, 'provider' | 'sessionId' | 'providerSwitchedAtFence'> | null,
   session: StructuredAgentSessionHostSession,
@@ -25,16 +55,7 @@ export async function deferForCodexTurnOptions(
   child: StructuredAgentSessionProviderChild,
   adapter?: Pick<StructuredAgentSessionAdapter, 'captureMessageSteeringInputs'>
 ): Promise<'requeued' | 'waiting' | null> {
-  if (record?.provider !== 'codex') {
-    return null
-  }
-  const options = await session.journal.reads.messageOptions(next.clientMessageId)
-  if (!options.ordinaryMessage || !options.runningTurn) {
-    return null
-  }
-  if (
-    !codexTurnOptionsDiffer(record, effectiveHandoverExecutionOptions(record, next), child, adapter)
-  ) {
+  if (!(await waitsForCodexTurnOptions(record, session.journal, next, child, adapter))) {
     return null
   }
   if (next.handedOverAt === undefined && session.child === child) {
@@ -56,6 +77,20 @@ export async function deferForCodexTurnOptions(
   return 'waiting'
 }
 
+function codexSteeringInputs(
+  record: Pick<AgentSessionRecord, 'sessionId'>,
+  child: Pick<StructuredAgentSessionProviderChild, 'fence' | 'generation'>,
+  adapter: Pick<StructuredAgentSessionAdapter, 'captureMessageSteeringInputs'> | undefined
+): StructuredMessageSteeringInputs {
+  return (
+    adapter?.captureMessageSteeringInputs?.({
+      sessionId: record.sessionId,
+      fence: child.fence,
+      acquisitionGeneration: child.generation
+    }) ?? { kind: 'codex-unavailable' }
+  )
+}
+
 export function codexTurnOptionsDiffer(
   record: Pick<AgentSessionRecord, 'provider' | 'sessionId'>,
   options: AgentSessionExecutionOptions | undefined,
@@ -65,12 +100,10 @@ export function codexTurnOptionsDiffer(
   if (record.provider !== 'codex') {
     return false
   }
-  const input = adapter?.captureMessageSteeringInputs?.({
-    sessionId: record.sessionId,
-    fence: child.fence,
-    acquisitionGeneration: child.generation
-  }) ?? { kind: 'codex-unavailable' }
-  return structuredMessageSteeringOptionsDiffer(input, options)
+  return structuredMessageSteeringOptionsDiffer(
+    codexSteeringInputs(record, child, adapter),
+    options
+  )
 }
 
 /** Codex's steer carries no settings, so one choosing others than the running turn's waits for a
@@ -90,6 +123,40 @@ export async function codexSteerNeedsNewTurn(
     return false
   }
   return ((await readWork())?.activeTurnId() ?? null) !== null
+}
+
+/** The running turn's settings, and whether the chat has since picked another approval mode. */
+export function captureCodexSteeringInputs(
+  deps: Pick<StructuredAgentSessionHostDeps, 'adapter' | 'agents' | 'isReadOnlySession'>,
+  record: Pick<AgentSessionRecord, 'provider' | 'sessionId' | 'permissionMode'>,
+  child: Pick<StructuredAgentSessionProviderChild, 'fence' | 'generation'>
+): StructuredMessageSteeringInputs {
+  const input = codexSteeringInputs(record, child, deps.adapter)
+  const running = deps.adapter.runningPermissionMode?.(record.sessionId)
+  return input.kind === 'codex' &&
+    running !== undefined &&
+    running !== (structuredAgentSessionImmediatePermission(deps, record) ?? 'own')
+    ? { ...input, approvalModeDiffers: true }
+    : input
+}
+
+/** A steer choosing other settings than the running turn's is queued; one whose sender chose none
+ *  still joins, unless Plan mode or the approval mode differs. */
+export async function codexSteerDelivery(
+  record: Parameters<typeof captureCodexSteeringInputs>[1],
+  options: AgentSessionExecutionOptions | undefined,
+  child: StructuredAgentSessionProviderChild | null | undefined,
+  readWork: Parameters<typeof codexSteerNeedsNewTurn>[3],
+  deps: Parameters<typeof captureCodexSteeringInputs>[0],
+  withRunningTurnOptions: boolean | undefined
+): Promise<'queue' | 'steer'> {
+  if (!child || !(await codexSteerNeedsNewTurn(record, options, child, readWork, deps.adapter))) {
+    return 'steer'
+  }
+  return withRunningTurnOptions &&
+    codexRunningTurnOptions(captureCodexSteeringInputs(deps, record, child), options)
+    ? 'steer'
+    : 'queue'
 }
 
 /** Whether a card's Codex choices differ from any send still opening a turn, which it would join

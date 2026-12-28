@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { expect, it, vi } from 'vitest'
-import type { DeliveryScope } from '../../shared/work-items/delivery-scope'
+import type { DeliveryScope } from '#shared/work-items/delivery-scope'
 import * as atomic from './atomic-text-file.mjs'
 import { tempRoot } from './work-board-service.fixture'
 import { syncWorkspaceAgents, syncWorkspaceWorkItemAgents } from './workspace-agents.mjs'

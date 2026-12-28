@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../src/shared/errors/error-message'
 import { useReleaseEnabled } from './mobile-cockpit'
 import {
   parseWorkVersionInput,
@@ -117,7 +118,7 @@ export function MobileWorkBoardCreateSheet({
       createdId.current = id
       close()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(errorMessage(err))
     } finally {
       submitting.current = false
       setBusy(false)

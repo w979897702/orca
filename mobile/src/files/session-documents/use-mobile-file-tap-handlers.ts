@@ -1,3 +1,4 @@
+import { decodeNativeChatLiteralFileHref } from '../../../../src/shared/native-chat/file-access/native-chat-href-routing'
 import { isChatAttachmentStorePath } from '../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
 import { translate } from '../../i18n/mobile-i18n'
 import { classifyMobileArtifact } from '../preview/mobile-artifact-kind'
@@ -34,7 +35,7 @@ type MobileFileTapHandlerOptions<T extends FileTapSessionTab> = {
   getSessionTabs: () => readonly T[]
   getActiveSessionTabId: () => string | null
   getActiveSessionTabType: () => string | null
-  switchSessionTab: (tab: T) => void
+  switchSessionTab: (tab: T, fromChatId?: string | null) => void
   scheduleDelayedAction: (callback: () => void, delayMs: number) => unknown
   reportChatTapFailure: (message: string) => void
   getSendCompletionGeneration: () => number
@@ -208,7 +209,8 @@ export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
 
   const handleNativeChatFileTap = useCallback((pathText: string, cwd?: string) => {
     const current = optionsRef.current
-    if (current.structuredAttachments && isChatAttachmentStorePath(pathText)) {
+    const path = decodeNativeChatLiteralFileHref(pathText) ?? pathText
+    if (current.structuredAttachments && isChatAttachmentStorePath(path)) {
       ++activationSeqRef.current
       routerRef.current.push(
         createMobileFilePreviewHref({
@@ -216,7 +218,7 @@ export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
           worktreeId: current.worktreeId,
           source: 'chatAttachment',
           originPaneKey: current.originPaneKey,
-          absolutePath: pathText
+          absolutePath: path
         })
       )
       return
@@ -279,13 +281,13 @@ export function useMobileFileTapHandlers<T extends FileTapSessionTab>(
         activeSessionTabId: current.getActiveSessionTabId(),
         activeTabType: current.getActiveSessionTabType()
       }),
-      switchSessionTab: current.switchSessionTab,
+      switchSessionTab: (tab) => current.switchSessionTab(tab, nativeChatTabId),
       scheduleDelayedAction: current.scheduleDelayedAction,
       onOpenFailed: ({ message }) =>
         current.reportChatTapFailure(
           message?.trim() ||
             translate('files.markdownFileLink.openFailed', "Couldn't open {{path}}", {
-              path: pathText
+              path
             })
         )
     })

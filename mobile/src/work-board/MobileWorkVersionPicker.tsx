@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../src/shared/errors/error-message'
 import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import {
@@ -125,7 +126,7 @@ export function MobileWorkVersionEditor({
       }
       setDraft(undefined)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
+      setError(errorMessage(cause))
     } finally {
       setBusy(false)
     }

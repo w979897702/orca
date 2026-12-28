@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../src/shared/errors/error-message'
 import { releaseProgress } from '../../../src/shared/work-items/release-workflow'
 import { workFinishBlockers } from '../../../src/shared/work-items/work-finish-blockers'
 import { pendingTodoIds } from '../../../src/shared/work-items/mobile-work-board'
@@ -103,7 +104,7 @@ export function MobileWorkBoardWorkflow({
       }
     } catch (error) {
       if (current()) {
-        setNotice(error instanceof Error ? error.message : String(error))
+        setNotice(errorMessage(error))
       }
     } finally {
       if (current()) {

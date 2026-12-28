@@ -9,13 +9,13 @@ import {
   normalizeFeishuCalendarEvents,
   normalizeVersionKey,
   releaseCountdown
-} from '../../shared/work-items/release-calendar'
+} from '#shared/work-items/release-calendar'
 import { parseLarkResponse, ReleaseCalendarService } from './release-calendar-service.mjs'
 import {
   buildReleaseMonthGrid,
   mergeCalendarMonthEvents,
   shiftMonthKey
-} from '../../shared/work-items/release-calendar-grid'
+} from '#shared/work-items/release-calendar-grid'
 
 describe('版本日历', () => {
   it('把全天与上海时区的定时日程转成闭区间，保留普通阶段并按 ID 去重', () => {

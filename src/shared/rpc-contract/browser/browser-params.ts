@@ -97,6 +97,7 @@ export const InterceptEnable = lazyZodSchema(() =>
 
 export const MouseXY = lazyZodSchema(() =>
   ExpectUrlBrowserTarget.extend({
+    skipPointerEffects: z.literal(true).optional(),
     x: z.custom<number>((v) => typeof v === 'number', {
       message: 'Missing required x and y coordinates'
     }),
@@ -168,6 +169,7 @@ export type ExpectedPointerGeometry = z.infer<typeof GuardedMouseDown>['expected
 
 export const MouseWheel = lazyZodSchema(() =>
   ExpectUrlBrowserTarget.extend({
+    skipPointerEffects: z.literal(true).optional(),
     dy: z.custom<number>((v) => typeof v === 'number', {
       message: 'Missing required --dy'
     }),

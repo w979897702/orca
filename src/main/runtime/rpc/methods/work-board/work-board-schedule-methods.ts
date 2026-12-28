@@ -1,14 +1,12 @@
-import { recordUsage } from '../work-board/record-usage'
+import { recordUsage } from './record-usage'
 import { defineMethod } from '../../core'
 import { workBoardCall } from './host-work-board'
-import {
-  ReleaseScheduleSync,
-  ReleaseScheduleImport
-} from '../../../../../shared/work-items/work-board-params'
+import { ReleaseScheduleSync, ReleaseScheduleImport } from '#shared/work-items/work-board-params'
 
 export const WORK_BOARD_SCHEDULE_METHODS = [
   defineMethod({
     name: 'workBoard.schedule.ackDiff',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: null,
@@ -16,6 +14,7 @@ export const WORK_BOARD_SCHEDULE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.schedule.get',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: null,
@@ -23,6 +22,7 @@ export const WORK_BOARD_SCHEDULE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.schedule.sync',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: ReleaseScheduleSync,
@@ -34,6 +34,7 @@ export const WORK_BOARD_SCHEDULE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.schedule.import',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: ReleaseScheduleImport,

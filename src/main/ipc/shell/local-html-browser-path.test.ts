@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { expect, it } from 'vitest'
-import { localHtmlBrowserToken } from '../../../shared/shell/opening/local-html-browser-url'
+import { localHtmlBrowserToken } from '#shared/shell/opening/local-html-browser-url'
 import { resolveLocalHtmlBrowserPath } from './local-html-browser-path'
 
 it('只读反查原文件，忽略链接文件名，并在库、记录或文件缺失时返回 null', async () => {

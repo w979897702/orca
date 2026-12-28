@@ -1,12 +1,12 @@
 import path from 'node:path'
-import { gitCredentialPromptGuardEnv } from '../../shared/git/commands/git-credential-prompt-env'
-import { addWslEnvKeys } from '../../shared/shell/wsl/wsl-env'
+import { gitCredentialPromptGuardEnv } from '#shared/git/commands/git-credential-prompt-env'
+import { addWslEnvKeys } from '#shared/shell/wsl/wsl-env'
 import {
   dottedReleaseVersion,
   normalizeVersionKey,
   type ReleaseVersionEntry
-} from '../../shared/work-items/release-calendar'
-import type { RepositoryBase } from '../../shared/work-items/repository-base'
+} from '#shared/work-items/release-calendar'
+import type { RepositoryBase } from '#shared/work-items/repository-base'
 import { runWorkBoardCommand } from './work-board-command.mjs'
 
 type Repository = {

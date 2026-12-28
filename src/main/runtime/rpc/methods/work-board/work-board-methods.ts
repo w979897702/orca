@@ -1,11 +1,11 @@
 import { WORK_BOARD_SIMULATOR_METHODS } from './work-board-simulator-methods'
-import { DesktopBoardRead } from '../../../../../shared/work-items/mobile-work-board'
+import { DesktopBoardRead } from '#shared/work-items/mobile-work-board'
 import { WORK_BOARD_USAGE_CALENDAR_METHODS } from './work-board-usage-calendar-methods'
-import { recordUsage } from '../work-board/record-usage'
+import { recordUsage } from './record-usage'
 
 import { WORK_BOARD_RESOURCE_METHODS } from './work-board-resource-methods'
 import { WORK_BOARD_DOC_WATCH_METHODS } from './work-board-doc-watch-methods'
-import { WORK_BOARD_REVIEW_METHODS } from '../work-board/work-board-review-methods'
+import { WORK_BOARD_REVIEW_METHODS } from './work-board-review-methods'
 import { WORK_BOARD_DELIVERY_METHODS } from './work-board-delivery-methods'
 import { WORK_BOARD_PR_METHODS } from './work-board-pr-methods'
 import { WORK_BOARD_SCHEDULE_METHODS } from './work-board-schedule-methods'
@@ -27,7 +27,7 @@ import {
   WorkTodo,
   WorkUpdate,
   WorkVersion
-} from '../../../../../shared/work-items/work-board-params'
+} from '#shared/work-items/work-board-params'
 export const WORK_BOARD_METHODS = [
   ...WORK_BOARD_USAGE_CALENDAR_METHODS,
 
@@ -40,6 +40,7 @@ export const WORK_BOARD_METHODS = [
 
   defineMethod({
     name: 'workBoard.pins.set',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkPins,
@@ -52,6 +53,7 @@ export const WORK_BOARD_METHODS = [
 
   defineMethod({
     name: 'workBoard.deleteWithCleanup',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkVersion,
@@ -69,6 +71,7 @@ export const WORK_BOARD_METHODS = [
 
   defineMethod({
     name: 'workBoard.list',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: DesktopBoardRead,
@@ -76,6 +79,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.get',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
@@ -83,6 +87,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.create',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkCreate,
@@ -90,6 +95,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.update',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkUpdate,
@@ -110,6 +116,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.autoPilot.set',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkAutoPilotSet,
@@ -121,6 +128,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.stage.set',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkStageSet,
@@ -136,6 +144,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.delete',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkVersion,
@@ -147,6 +156,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.undoDelete',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
@@ -158,6 +168,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.move',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkMove,
@@ -171,6 +182,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.group.move',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkGroupMove,
@@ -182,6 +194,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.todos.drafts',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
@@ -189,6 +202,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.todos.changeDraft',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkTodoDraft,
@@ -196,6 +210,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.todos.list',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
@@ -203,6 +218,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.todos.change',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkTodo,
@@ -214,6 +230,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.context',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkContext,
@@ -225,6 +242,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.coordinatorChoices',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
@@ -233,6 +251,7 @@ export const WORK_BOARD_METHODS = [
   ...WORK_BOARD_REVIEW_METHODS,
   defineMethod({
     name: 'workBoard.openCoordinator',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkCoordinator,
@@ -244,6 +263,7 @@ export const WORK_BOARD_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.sessions.link',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkSession,
@@ -252,6 +272,7 @@ export const WORK_BOARD_METHODS = [
 
   defineMethod({
     name: 'workBoard.settings',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: null,

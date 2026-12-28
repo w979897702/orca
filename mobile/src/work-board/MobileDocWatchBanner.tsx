@@ -1,4 +1,4 @@
-import type { MobileSessionController } from '../session/use-mobile-session-controller'
+import type { MobileSessionGroups } from '../session/mobile-session-groups'
 import { mobileCoordinatorKey } from '../session/tabs/use-default-work-coordinator-tab'
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
@@ -31,15 +31,15 @@ type Host = { hostId: string; client: RpcClient | null }
 export function MobileDocWatchBanner({
   controller
 }: {
-  controller: Pick<
-    MobileSessionController,
-    'hostId' | 'worktreeId' | 'client' | 'connState' | 'activeSessionTab'
-  >
+  controller: Pick<MobileSessionGroups, 'connection' | 'route' | 'selection'>
 }) {
   const onPairedHost = useWorkspaceOnPairedHost()
-  const { hostId, worktreeId, connState } = controller
-  const sessionKey = mobileCoordinatorKey(controller.activeSessionTab)
-  const client = connState === 'connected' ? controller.client : null
+  const {
+    route: { hostId, worktreeId },
+    connection: { connState }
+  } = controller
+  const sessionKey = mobileCoordinatorKey(controller.selection.activeSessionTab)
+  const client = connState === 'connected' ? controller.connection.client : null
   const { data } = useQuery({
     queryKey: ['work-board', hostId],
     queryFn: skipToken,

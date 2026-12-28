@@ -17,7 +17,6 @@ import { hostDiagnosticsAction, hostEditAction } from '../host-list-action-sheet
 import { NavBar, NavBarSubtitleText } from '../components/nav-bar/NavBar'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../components/nav-bar/PullDownMenu'
-import { StatusDot } from '../components/feedback/StatusDot'
 import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
 import { useRefreshHint } from '../query/refresh-hint'
 import { pressedStyle, spacing, type } from '../theme/mobile-theme'
@@ -27,6 +26,7 @@ import { useCalmConnectionState } from '../transport/connection/calm-connection-
 import {
   isConnectionOutage,
   verdictDisplayLabel,
+  verdictLabelBesideName,
   type ConnectionVerdict
 } from '../transport/connection/connection-health'
 import { useHostOfflineBanner } from '../components/host-connection/HostOfflineBanner'
@@ -57,7 +57,6 @@ export function HostConnectionStatus({
   const { client, catalog, connectionVerdict, connState, hostDisplay, lastConnectedAt } = controller
   // Why: a drop healed in a few seconds must not flash the host dot amber.
   const presentedConnState = useCalmConnectionState(connState, lastConnectedAt)
-  const calmed = presentedConnState !== connState && !isErrorVerdict(connectionVerdict)
   const outage = isConnectionOutage(connectionVerdict)
   // When the shown rows were last live: the drop this document saw, else when they were read.
   const offlineAsOf =
@@ -85,7 +84,7 @@ export function HostConnectionStatus({
       : connectionVerdict.kind === 'auth-failed'
         ? t('hostScreen.hostScreenHeader.notConnected', 'Not connected')
         : isErrorVerdict(connectionVerdict)
-          ? verdictDisplayLabel(connectionVerdict, t)
+          ? verdictLabelBesideName(connectionVerdict, t)
           : presentedConnState === 'connected'
             ? (hostDisplay.machineLine ??
               hostDisplay.descriptorLine ??
@@ -98,11 +97,6 @@ export function HostConnectionStatus({
   const reconnect = withReconnect && outage && shownRows > 0 ? controller.reconnect : null
   return (
     <>
-      {calmed ? (
-        <StatusDot state={presentedConnState} />
-      ) : (
-        <StatusDot state={connState} verdict={connectionVerdict} />
-      )}
       <NavBarSubtitleText>{statusText}</NavBarSubtitleText>
       {reconnect ? (
         <Pressable

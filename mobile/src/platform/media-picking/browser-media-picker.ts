@@ -76,7 +76,7 @@ export const browserMediaPicker: MediaPicker = {
     }
     return null
   },
-  pickFiles: async function* () {
+  async *pickFiles() {
     for (const file of await chooseFiles('*/*', true)) {
       yield await readFile(file)
     }

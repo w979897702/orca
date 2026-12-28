@@ -1,3 +1,5 @@
+import { followUpServerFlag } from '../hosts/remote-server-selection'
+import { isRecord } from '#shared/validation/record'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { getBrowserCommandTarget } from './browser-command-target'
@@ -12,6 +14,7 @@ import {
   getRequiredStringFlag
 } from '../arguments/flags'
 import {
+  atomicMouseClickIncompatibleMessage,
   dispatchPositionedMouseButton,
   getOptionalMouseClickButtonFlag,
   getOptionalMousePositionFlags
@@ -47,7 +50,8 @@ const mouseButtonHandler =
       button,
       position,
       target,
-      runtimeCapabilities
+      runtimeCapabilities,
+      serverFlag: followUpServerFlag(flags)
     })
     printResult(result, json, () =>
       position.x !== undefined
@@ -74,7 +78,7 @@ export const BROWSER_MOUSE_HANDLERS: Record<string, CommandHandler> = {
       const expectedGeometry = readMouseJsonFlag(flags, 'expect-geometry')
       const mode = getRequiredStringFlag(flags, 'mode')
       const target = await getBrowserCommandTarget(flags, cwd, client)
-      const result = await client.call<{ completedClicks: number }>('browser.mouseClickGuarded', {
+      const result = await client.call<unknown>('browser.mouseClickGuarded', {
         ...target,
         expectedGeometry,
         doubleTiming: flags.has('double-timing')
@@ -83,7 +87,15 @@ export const BROWSER_MOUSE_HANDLERS: Record<string, CommandHandler> = {
         holdMs: getOptionalNonNegativeIntegerFlag(flags, 'hold-ms'),
         mode
       })
-      printResult(result, json, (value) => `已完成 ${value.completedClicks} 次点击`)
+      printResult(result, json, (value) => {
+        if (!isRecord(value) || typeof value.completedClicks !== 'number') {
+          throw new RuntimeClientError(
+            'incompatible_runtime',
+            '运行端未返回已完成的点击次数，请先核对页面状态。'
+          )
+        }
+        return `已完成 ${value.completedClicks} 次点击`
+      })
       return
     }
     const x = getRequiredFiniteNumber(flags, 'x')
@@ -97,7 +109,7 @@ export const BROWSER_MOUSE_HANDLERS: Record<string, CommandHandler> = {
     if (!runtimeCapabilities?.includes(BROWSER_MOUSE_CLICK_EXPECT_URL_CAPABILITY)) {
       throw new RuntimeClientError(
         'incompatible_runtime',
-        'This Orca runtime is too old for atomic `orca mouse click`. Update Orca on it or use `orca mouse move`, `mouse down`, and `mouse up`.'
+        atomicMouseClickIncompatibleMessage(followUpServerFlag(flags))
       )
     }
     const result = await client.call<unknown>('browser.mouseClick', {

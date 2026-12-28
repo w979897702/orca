@@ -1,9 +1,13 @@
 import { resolveMobileNativeChatSessionId } from './conversation/mobile-native-chat-eligibility'
 import { useMemo } from 'react'
-import type { MobileSessionController } from '../use-mobile-session-controller'
+import type { MobileSessionGroups } from '../mobile-session-groups'
 
 export function useChatImageSource(
-  { client, hostId, worktreeId, activeSessionTab }: MobileSessionController,
+  {
+    connection: { client },
+    route: { hostId, worktreeId },
+    selection: { activeSessionTab }
+  }: Pick<MobileSessionGroups, 'connection' | 'route' | 'selection'>,
   executionHost: string | null | undefined
 ) {
   const imageSessionId = resolveMobileNativeChatSessionId(activeSessionTab)

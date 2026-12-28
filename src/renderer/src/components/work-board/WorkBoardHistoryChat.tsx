@@ -3,7 +3,7 @@ import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markd
 import { NativeChatLinkClickContext } from '@/components/native-chat/links/actions/native-chat-link-click-context'
 import { useNativeChatFileLinkContext } from '@/components/native-chat/links/actions/use-native-chat-file-link-context'
 import { openNativeChatFileHref } from '@/components/native-chat/links/actions/use-native-chat-file-link-click'
-import { showFileLinkUnresolvedToast } from '@/components/native-chat/links/actions/native-chat-file-link-toasts'
+import { showFileLinkUnresolvedToast } from '@/lib/files/open/native-chat-file-link-toasts'
 import { openMarkdownFileLinkWithSystemDefault } from '@/components/editor/markdown/link-routing/markdown-file-link-system-open'
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { routeNativeChatHref } from '../../../../shared/native-chat/file-access/native-chat-href-routing'

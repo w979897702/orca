@@ -1,15 +1,12 @@
-import { recordUsage } from '../work-board/record-usage'
-import {
-  DocWatchLink,
-  DocWatchMute,
-  DocWatchRefresh
-} from '../../../../../shared/work-items/work-board-params'
+import { recordUsage } from './record-usage'
+import { DocWatchLink, DocWatchMute, DocWatchRefresh } from '#shared/work-items/work-board-params'
 import { defineMethod } from '../../core'
 import { workBoardCall } from './host-work-board'
 
 export const WORK_BOARD_DOC_WATCH_METHODS = [
   defineMethod({
     name: 'workBoard.docWatch.get',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: null,
@@ -17,6 +14,7 @@ export const WORK_BOARD_DOC_WATCH_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.docWatch.ack',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: DocWatchLink,
@@ -28,6 +26,7 @@ export const WORK_BOARD_DOC_WATCH_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.docWatch.setMuted',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: DocWatchMute,
@@ -39,6 +38,7 @@ export const WORK_BOARD_DOC_WATCH_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.docWatch.refresh',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: DocWatchRefresh,
@@ -53,6 +53,7 @@ export const WORK_BOARD_DOC_WATCH_METHODS = [
 export const MOBILE_DOC_WATCH_METHODS = [
   defineMethod({
     name: 'mobileRelay.workBoard.docWatch.get',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: null,
@@ -60,6 +61,7 @@ export const MOBILE_DOC_WATCH_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.docWatch.ack',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: DocWatchLink,
@@ -71,6 +73,7 @@ export const MOBILE_DOC_WATCH_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.docWatch.setMuted',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: DocWatchMute,
@@ -82,6 +85,7 @@ export const MOBILE_DOC_WATCH_METHODS = [
   }),
   defineMethod({
     name: 'mobileRelay.workBoard.docWatch.refresh',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: DocWatchRefresh,

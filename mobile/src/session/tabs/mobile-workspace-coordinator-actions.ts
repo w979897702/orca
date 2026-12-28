@@ -1,10 +1,11 @@
+import { errorMessage } from '../../../../src/shared/errors/error-message'
 import { MessageSquare } from 'lucide-react-native'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { sessionWorktreeRecordSchema } from '../../worktree/catalog/session-worktree-record-reply-schema'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
 import { createMobileStructuredAgentSession } from '../native-chat/agent-session/mobile-structured-agent-session-launch'
-import type { MobileSessionController } from '../use-mobile-session-controller'
+import type { MobileSessionGroups } from '../mobile-session-groups'
 import type { MobileSessionTab } from './mobile-session-tabs'
 import { mobileCoordinatorKey, workCoordinatorTab } from './use-default-work-coordinator-tab'
 import { workspaceCoordinatorKey } from '../../../../src/shared/work-items/work-coordinator-key'
@@ -21,16 +22,24 @@ const setCoordinator = bindDeferredRpcOperation(
 )
 
 export function workspaceCoordinatorActions(
-  scope: MobileSessionController,
+  scope: Pick<
+    MobileSessionGroups,
+    'route' | 'workspace' | 'feedback' | 'nativeSessions' | 'connection' | 'bot'
+  >,
   t: Translate,
   tab?: MobileSessionTab | null
 ): ActionSheetAction[] {
-  const { client, worktreeId, coordinatorKey, showToast } = scope
+  const {
+    connection: { client },
+    route: { worktreeId },
+    workspace: { coordinatorKey },
+    feedback: { showToast }
+  } = scope
   if (
     !client ||
-    scope.connState !== 'connected' ||
-    scope.isFloatingWorkspaceRoute ||
-    scope.botNewTabActions
+    scope.connection.connState !== 'connected' ||
+    scope.route.isFloatingWorkspaceRoute ||
+    scope.bot.botNewTabActions
   ) {
     return []
   }
@@ -49,8 +58,7 @@ export function workspaceCoordinatorActions(
       )
     }
   }
-  const report = (error: unknown) =>
-    showToast(error instanceof Error ? error.message : String(error))
+  const report = (error: unknown) => showToast(errorMessage(error))
   if (tab) {
     const next = mobileCoordinatorKey(tab)
     if (!next) {
@@ -81,7 +89,7 @@ export function workspaceCoordinatorActions(
       )
     }
     await write(workspaceCoordinatorKey('chat', result.sessionId))
-    await scope.openNativeSession({
+    await scope.nativeSessions.openNativeSession({
       kind: 'history',
       structuredSession: { workspaceId: worktreeId, sessionId: result.sessionId }
     })

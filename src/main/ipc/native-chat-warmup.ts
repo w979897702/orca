@@ -1,6 +1,6 @@
 import type { IpcMainInvokeEvent } from 'electron'
-import type { ChatWarmup } from '../../shared/native-chat/chat-warmup'
-import { workspaceIdentityOf } from '../../shared/window-ownership/window-claims'
+import type { ChatWarmup } from '#shared/native-chat/chat-warmup'
+import { workspaceIdentityOf } from '#shared/window-ownership/window-claims'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { ownerOfWorkspaceTab } from '../runtime/window-ownership/window-ownership-reader'
 import { windowOfSender, isFullTrustWindowSender } from '../window/app-window-registry'

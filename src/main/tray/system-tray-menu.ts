@@ -1,4 +1,4 @@
-import { officialAppUpdatesEnabled } from '../../shared/updater/official-app-updates'
+import { officialAppUpdatesEnabled } from '#shared/updater/official-app-updates'
 import { translateMain } from '../i18n/main-i18n'
 import { pendingUpdaterSetupRegistration } from '../updater/lifecycle/updater-setup-registration'
 import { quitAndStopAllSessionsMenuText } from '../menu/app-menu-quit-item'

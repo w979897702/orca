@@ -1,9 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import {
-  WorkResourceAdd,
-  WorkResourceUnsubscribe
-} from '../../../../../shared/work-items/work-resource-params'
-import { WorkId } from '../../../../../shared/work-items/work-board-params'
+import { WorkResourceAdd, WorkResourceUnsubscribe } from '#shared/work-items/work-resource-params'
+import { WorkId } from '#shared/work-items/work-board-params'
 import { defineMethod, defineStreamingMethod, type RpcContext } from '../../core'
 import { bindStructuredAgentSessionStream } from '../structured-sessions/subscriptions/structured-agent-session-status-stream'
 import { workActor, workBoardCall } from './host-work-board'
@@ -23,6 +20,7 @@ export function notifyWorkBoardResources(ctx: RpcContext, except?: string) {
 export const WORK_BOARD_RESOURCE_METHODS = [
   defineMethod({
     name: 'workBoard.resource.list',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,
@@ -30,6 +28,7 @@ export const WORK_BOARD_RESOURCE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.resource.add',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkResourceAdd,
@@ -41,6 +40,7 @@ export const WORK_BOARD_RESOURCE_METHODS = [
   }),
   defineStreamingMethod({
     name: 'workBoard.resource.subscribe',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: null,
@@ -66,6 +66,7 @@ export const WORK_BOARD_RESOURCE_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.resource.unsubscribe',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkResourceUnsubscribe,

@@ -1,7 +1,8 @@
+import { getGitCurrentBranchName } from '#shared/git/refs/git-current-branch'
 import { createHash } from 'node:crypto'
-import type { DeliveryPush } from '../../../shared/git/remotes/delivery-push'
-import { resolveConfiguredGitPushTarget } from '../../../shared/git/remotes/git-push-target-resolution'
-import type { GitPushTarget } from '../../../shared/worktree/types'
+import type { DeliveryPush } from '#shared/git/remotes/delivery-push'
+import { resolveConfiguredGitPushTarget } from '#shared/git/remotes/git-push-target-resolution'
+import type { GitPushTarget } from '#shared/worktree/types'
 import {
   gitOptionsForWorktree,
   type GitRuntimeOptions
@@ -14,17 +15,18 @@ export async function resolvePush(
   target: GitPushTarget | undefined,
   options: GitRuntimeOptions
 ) {
+  const runGit = (args: string[]) => gitExecFileAsync(args, gitOptionsForWorktree(path, options))
   if (target) {
     await validateGitPushTarget(path, target, options)
+    // 同名标签不应造成歧义，分离头仍使用 Git 的短名保护。
+    const prefix = (await getGitCurrentBranchName(runGit)) ? 'refs/heads/' : ''
     return {
       kind: 'target' as const,
       remote: target.remoteName,
-      refspec: `HEAD:${target.branchName}`
+      refspec: `HEAD:${prefix}${target.branchName}`
     }
   }
-  return resolveConfiguredGitPushTarget((args) =>
-    gitExecFileAsync(args, gitOptionsForWorktree(path, options))
-  )
+  return resolveConfiguredGitPushTarget(runGit)
 }
 
 export async function deliveryPush(
@@ -48,7 +50,7 @@ export async function deliveryPush(
   }
   const destination =
     resolution.kind === 'target' && resolution.refspec.startsWith('HEAD:')
-      ? resolution.refspec.slice(5)
+      ? resolution.refspec.slice(5).replace(/^refs\/heads\//, '')
       : branch
   const publish = resolution.kind === 'first-publish'
   const proof = createHash('sha256')

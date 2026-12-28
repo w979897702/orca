@@ -2,7 +2,7 @@ import { trackBoardUsage } from '@/components/work-board/work-board-rpc'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { localHtmlBrowserToken } from '../../../../shared/shell/opening/local-html-browser-url'
-import { showFileLinkFolderUnavailableToast } from '@/components/native-chat/links/actions/native-chat-file-link-toasts'
+import { showFileLinkFolderUnavailableToast } from '@/lib/files/open/native-chat-file-link-toasts'
 import type { Translate } from '@/i18n/use-translate'
 import type { LinkAction, LinkActionRequest } from './link-action-request'
 

@@ -99,17 +99,11 @@ export async function assertPushed(repository, live) {
       ).split(/\s/)[0]
     : `refs/remotes/${remote}/${ref.slice(11)}`
   await git('merge-base', '--is-ancestor', head, tip)
-  if (live) {
-    if (
-      (await git(
-        'status',
-        '--porcelain=v1',
-        '--untracked-files=all',
-        '--ignore-submodules=none'
-      )) ||
-      head !== (await git('rev-parse', 'HEAD'))
-    ) {
-      throw new Error('存在未提交或未跟踪文件，或 HEAD 已变化')
-    }
+  if (
+    live &&
+    ((await git('status', '--porcelain=v1', '--untracked-files=all', '--ignore-submodules=none')) ||
+      head !== (await git('rev-parse', 'HEAD')))
+  ) {
+    throw new Error('存在未提交或未跟踪文件，或 HEAD 已变化')
   }
 }

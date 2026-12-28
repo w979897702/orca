@@ -1,6 +1,6 @@
-import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
-import type { WorkspaceAttachmentMutation } from '../../../shared/workspace-attachments/workspace-attachment-mutation'
-import type { DiffCommentBaseMutation } from '../../../shared/file-review/diff-comment-mutation'
+import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace-types'
+import type { WorkspaceAttachmentMutation } from '#shared/workspace-attachments/workspace-attachment-mutation'
+import type { DiffCommentBaseMutation } from '#shared/file-review/diff-comment-mutation'
 
 export type FolderWorkspaceUpdate = Partial<
   Pick<

@@ -1,6 +1,6 @@
 import type { WebContents } from 'electron'
-import type { ExpectedPointerGeometry } from '../../../../shared/rpc-contract/browser/browser-params'
-import { withTimeout } from '../../../../shared/concurrency/promise-timeout-fallback'
+import type { ExpectedPointerGeometry } from '#shared/rpc-contract/browser/browser-params'
+import { withTimeout } from '#shared/concurrency/promise-timeout-fallback'
 import { BrowserError } from '../../browser-error'
 import { readRemoteCliAdmittedPage } from '../../routing/input-ownership/remote-cli-page-admission'
 

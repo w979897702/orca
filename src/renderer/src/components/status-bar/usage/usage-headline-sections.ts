@@ -31,7 +31,7 @@ import {
 } from '../../../../../shared/status-bar/status-bar-usage-window'
 import { getWindowSections } from './provider-usage-labels'
 import { USAGE_URGENT_PERCENT } from './usage-health-tone'
-import { formatPoolRosterLabel } from './usage-pool-label'
+import { formatPoolRosterLabel, formatShortPoolWindowName } from './usage-pool-label'
 
 export type UsageSection = { label: string; window: RateLimitWindow }
 
@@ -136,29 +136,39 @@ function headlineSections(
   return scope === 'all' ? usedSections(p, t) : primarySections(p, t)
 }
 
-/** Most-consumed window within the scope. */
+function hasReset(window: RateLimitWindow, now: number): boolean {
+  const resetAt = validResetAt(window.resetsAt)
+  return resetAt !== null && resetAt <= now
+}
+
+/** Most-consumed window within the scope; a live one beats an equal one whose reset passed. */
 export function getTightestUsageSection(
   p: ProviderRateLimits,
   t?: Translate,
-  scope: UsageHeadlineScope = 'primary'
+  scope: UsageHeadlineScope = 'primary',
+  now: number = Date.now()
 ): UsageSection | null {
-  return tightestSection(p, headlineSections(p, t, scope), t)
+  return tightestSection(p, headlineSections(p, t, scope), t, now)
 }
 
 function tightestSection(
   p: ProviderRateLimits,
   sections: UsageSection[],
-  t?: Translate
+  t?: Translate,
+  now = Date.now()
 ): UsageSection | null {
   if (sections.length === 0) {
     return null
   }
   // Rank by consumption even when the displayed percentage means remaining allowance.
-  const tightest = sections.reduce((current, candidate) =>
-    clampUsedPercent(candidate.window.usedPercent) > clampUsedPercent(current.window.usedPercent)
+  const tightest = sections.reduce((current, candidate) => {
+    const more =
+      clampUsedPercent(candidate.window.usedPercent) - clampUsedPercent(current.window.usedPercent)
+    return more > 0 ||
+      (more === 0 && hasReset(current.window, now) && !hasReset(candidate.window, now))
       ? candidate
       : current
-  )
+  })
   return { ...tightest, label: shortUsageLabel(p, tightest, true, t) }
 }
 
@@ -226,6 +236,20 @@ export function getUsageHeadlineSection(
     }
   }
   return tightestSection(p, sections, t)
+}
+
+/** Short length ("5h", "wk") naming a headline's window; null when its own name already tells it apart. */
+export function formatHeadlineWindowLabel(
+  p: ProviderRateLimits,
+  window: RateLimitWindow,
+  t?: Translate
+): string | null {
+  if (isGroupedUsagePool(window)) {
+    return formatShortPoolWindowName(window, t) || null
+  }
+  const isNamed =
+    isScopedUsageWindow(p, window) || (p.buckets?.some((bucket) => bucket === window) ?? false)
+  return isNamed || window.windowMinutes <= 0 ? null : formatWindowLabel(window.windowMinutes)
 }
 
 /** The most-used scoped (Fable/MCP) window at or above minUsedPercent, labeled for the roster. */

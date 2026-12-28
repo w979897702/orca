@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../src/shared/errors/error-message'
 import {
   workVersionLabel,
   type ReleaseVersionEntry
@@ -312,7 +313,7 @@ function DetailActions({
       }
     } catch (err) {
       if (current()) {
-        setError(err instanceof Error ? err.message : String(err))
+        setError(errorMessage(err))
       }
     } finally {
       if (current()) {

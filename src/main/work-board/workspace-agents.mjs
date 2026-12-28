@@ -153,7 +153,7 @@ function render(workspace, deliveryScope, trackingSourcePath) {
     const agentsPath = path.join(repository.worktreePath, 'AGENTS.md')
     const agents = existsSync(agentsPath)
       ? `[${relative}/AGENTS.md](./${relative}/AGENTS.md)`
-      : '仓库根无 `AGENTS.md`'
+      : '无 `AGENTS.md`'
     return `- **${inline(repository.name)}**：目录 \`${relative}\`，基准 \`${inline(repository.baseBranch)}\`，分支 \`${inline(repository.branchName || workspace.branchName)}\`，状态 \`${inline(repository.status)}\`，${agents}。`
   })
   const resources = workspace.resources.map(
@@ -166,18 +166,18 @@ function render(workspace, deliveryScope, trackingSourcePath) {
     `## 仓库规则（默认分支 \`${inline(workspace.branchName)}\`）`,
     '',
     ...(repositories.length ? repositories : ['- 当前没有仓库。']),
-    '- 分支起点和 PR 目标须为各仓基准分支。`mobile` 相关仓普通需求和修复禁直合 `main`。',
+    '- 开发和 PR 均以各仓基准分支为准。`mobile` 相关仓普通需求和修复禁直合 `main`。',
     '',
     ...(hint ? [`- ${hint}`, ''] : []),
     ...deviceInstructions(workspace, devices),
     ...(resources.length ? ['## 资料链接', '', ...resources, ''] : []),
     '## 使用边界',
-    '- 构建复用主仓和本机共享缓存。禁将 GRADLE_USER_HOME、PARAMIA_IOS_*_DIR 指向当前工作树，禁设 PARAMIA_IOS_SKIP_TMP_PRUNE=1。',
+    '- 构建复用主仓和本机共享缓存。GRADLE_USER_HOME、PARAMIA_IOS_*_DIR 禁指向本工作树，禁设 PARAMIA_IOS_SKIP_TMP_PRUNE=1。',
     '',
     '- 深层 AGENTS.md 优先，按需查 README、事实源。仅缺失、变更或写冲突时补读需求、环境、授权。',
-    '- 派工、首次写入前核对路径。源仓和其他 Work 只读，禁切分支。',
+    '- 派工和首写前核对路径。源仓及其他 Work 只读，禁切分支。',
     '- 缺仓先 `orca work repo list <WORK> --full --json`，再 `orca work repo add <WORK> --repository-id <ID> --json`。仅改本 Work 的 ready 仓 worktreePath。',
-    '- 独立查询合并，依赖串行。长输出落盘，截断则缩小范围。限时低频轮询，保留必检。',
+    '- 独立查询合并，有依赖串行。长输出落盘，截断缩小范围。限时低频轮询，保留必检。',
     '- 工作区不决定角色、文件范围、版本门禁或 Git 交付状态。',
     '',
     repositoryDeliveryPolicy(),

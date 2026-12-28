@@ -91,10 +91,8 @@ export class WorkspaceGitStatus {
       const fingerprint = fingerprintFor(repositories)
       const row = cache.get(workspace.id)
       const cached = row?.fingerprint === fingerprint ? JSON.parse(row.payload) : null
-      if (needsGitRefresh(cached)) {
-        if (refresh && !this.pending.has(workspace.id)) {
-          this.pending.set(workspace.id, { workspace, repositories, fingerprint, cached })
-        }
+      if (needsGitRefresh(cached) && refresh && !this.pending.has(workspace.id)) {
+        this.pending.set(workspace.id, { workspace, repositories, fingerprint, cached })
       }
       return {
         ...item,

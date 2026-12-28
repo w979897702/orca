@@ -99,7 +99,7 @@ function ChatSlot({
                       visible={visible}
                     />
                   ) : tab?.agentSessionAgent ? (
-                    <NativeChatWorkBoardContext value={true}>
+                    <NativeChatWorkBoardContext value>
                       <NativeChatView
                         mode="structured"
                         tabId={tabId}

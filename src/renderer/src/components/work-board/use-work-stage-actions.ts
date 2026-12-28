@@ -1,7 +1,7 @@
-import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
 import { runWorkStage } from './run-work-stage'
 import { useAppStore } from '@/store'
-import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
+import { requestNativeChatComposerFocus } from '@/lib/text-input/focus/native-chat-composer-focus-intent'
 import { workChatTab } from './work-board-session'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -31,10 +31,10 @@ export function useWorkStageActions(
     }
     const previous = item.workflowStages[stage]?.status
     const reset = status === 'idle'
-    if (reset || (!status && (previous === 'done' || previous === 'in_progress'))) {
-      if (!(await confirm(stageConfirmation(t, labels[stage], reset)))) {
-        return
-      }
+    const needsConfirmation =
+      reset || (!status && (previous === 'done' || previous === 'in_progress'))
+    if (needsConfirmation && !(await confirm(stageConfirmation(t, labels[stage], reset)))) {
+      return
     }
     setPending(stage)
     const operation = status

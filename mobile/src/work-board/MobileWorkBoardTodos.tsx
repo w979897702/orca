@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../src/shared/errors/error-message'
 import { useRef, useState } from 'react'
 import { Pressable, View, Text } from 'react-native'
 import { Square, SquareCheck } from 'lucide-react-native'
@@ -44,7 +45,7 @@ export function MobileWorkBoardTodos({
         setTitle('')
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
+      setError(errorMessage(cause))
     } finally {
       lock.current = false
       setBusy(false)

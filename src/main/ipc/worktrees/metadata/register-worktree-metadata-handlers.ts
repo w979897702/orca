@@ -1,17 +1,16 @@
 import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import { worktreeLineageRevision } from './worktree-lineage-revision'
-import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
-import type { DiffCommentBaseMutation } from '../../../../shared/file-review/diff-comment-mutation'
-import { displayNameUpdatePinsLabel } from '../../../../shared/worktree/metadata/display-name-provenance'
-import { parseExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import type { WorktreeMeta } from '#shared/worktree/meta-types'
+import type { DiffCommentBaseMutation } from '#shared/file-review/diff-comment-mutation'
+import { displayNameUpdatePinsLabel } from '#shared/worktree/metadata/display-name-provenance'
+import { parseExecutionHostId } from '#shared/execution-host/execution-host'
 import { stripOrcaProvenanceMetaUpdates } from '../../../workspaces/removal/worktree-removal-safety'
-import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
-import {
-  isWorkspaceKey,
-  worktreeWorkspaceKey
-} from '../../../../shared/workspace/identity/workspace-scope'
-import { notifyWorktreesChanged } from '../worktree-change-notifications'
-import { parseWorktreeId } from '../paths/worktree-logic'
+import { getRepoIdFromWorktreeId } from '#shared/worktree/id'
+import { isWorkspaceKey, worktreeWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import { broadcastToFullWindowsOrFallback } from '../../../host/full-window-broadcast-port'
+import type { WorktreeUnreadChange } from '#shared/worktree/metadata/worktree-unread-change'
+import { notifyWorktreesChanged } from '../../../workspaces/catalog/worktree-change-notifications'
+import { parseWorktreeId } from '../../../workspaces/paths/worktree-logic'
 import {
   writeWorktreeSortOrder,
   type WorktreeSortOrderRequest
@@ -20,7 +19,7 @@ import { readBranchRenameFailureOutputForDisplay } from '../../../agent-hooks/fi
 import { normalizeLinkedWorkItemFields } from '../ipc-context-schemas'
 import { isRemovedFolderWorkspaceInstance } from '../../../workspaces/catalog/folder-workspace-meta-presence'
 import { resolveWorktreeMetaOwner } from '../../../persistence/host-qualified-worktree-meta'
-import { hostWorktreeTarget } from '../../../../shared/worktree/host-qualified-identity'
+import { hostWorktreeTarget } from '#shared/worktree/host-qualified-identity'
 import type { WorktreeIpcContext } from '../worktree-ipc-context'
 import {
   isWslMoveSourceHost,
@@ -85,10 +84,20 @@ export function registerWorktreeMetadataHandlers(
         return null
       }
       const meta = store.setWorktreeMeta(target, sanitizedUpdates)
+      if (sanitizedUpdates.isUnread !== undefined) {
+        const change: WorktreeUnreadChange = {
+          worktreeId: args.worktreeId,
+          hostId: target.hostId,
+          isUnread: meta.isUnread
+        }
+        broadcastToFullWindowsOrFallback(mainWindow, 'worktrees:unreadChanged', change)
+      }
       // Local optimistic state is current; notifying it would re-sort the sidebar (#209).
       if (args.updates.displayName !== undefined || args.updates.coordinatorKey !== undefined) {
         // Remote clients need rename pushes; per-click unread changes must remain event-free.
-        runtime.notifyWorktreesChangedForRemoteClients(getRepoIdFromWorktreeId(args.worktreeId))
+        runtime.parts.events.notifyWorktreesChangedForRemoteClients(
+          getRepoIdFromWorktreeId(args.worktreeId)
+        )
       }
       return meta
     }

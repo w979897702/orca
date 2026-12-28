@@ -1,4 +1,4 @@
-import type { GitStatusResult } from '../../../../shared/git/status/git-status-types'
+import type { GitStatusResult } from '#shared/git/status/git-status-types'
 
 type Entry = { result?: GitStatusResult; expires: number }
 const reads = new Map<string, Entry>()

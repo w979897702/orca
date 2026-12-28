@@ -9,9 +9,8 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { runtimeTargetForWorktreeOwner } from '@/store/slices/worktrees/listing/worktree-owner-target'
-import type { RuntimeWorktreeSetResult } from '../../../../../shared/worktree/catalog/runtime-worktree-contracts'
 import { selectKnownWorktreeById } from '@/store/workspaces/selection/known-worktree-selection'
-import { readHomeBotLookup } from '@/components/bots/bot-home-tab-order'
+import { readHomeBotLookup } from '@/lib/workspace/tabs/order/bot-home-tab-order'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import {
   workspaceCoordinatorKey,
@@ -27,7 +26,7 @@ async function bind(worktreeId: string, key: string | null, host?: ExecutionHost
   const row = selectKnownWorktreeById(state, worktreeId, host)
   const target = runtimeTargetForWorktreeOwner(state, worktreeId, host)
   const selector = row?.identity ? `identity:${row.identity.key}` : `id:${worktreeId}`
-  const result = await callRuntimeRpc<RuntimeWorktreeSetResult>(
+  const result = await callRuntimeRpc(
     target,
     'worktree.set',
     { worktree: selector, coordinatorKey: key },

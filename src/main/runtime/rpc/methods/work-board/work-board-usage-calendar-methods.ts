@@ -1,5 +1,5 @@
-import { recordUsage } from '../work-board/record-usage'
-import { WorkUsageTrack } from '../../../../../shared/work-items/feature-usage-params'
+import { recordUsage } from './record-usage'
+import { WorkUsageTrack } from '#shared/work-items/feature-usage-params'
 import { defineMethod } from '../../core'
 import { workBoardCall, workActor } from './host-work-board'
 import {
@@ -9,10 +9,11 @@ import {
   WorkCleanupExecute,
   WorkCleanupPreview,
   WorkId
-} from '../../../../../shared/work-items/work-board-params'
+} from '#shared/work-items/work-board-params'
 export const WORK_BOARD_USAGE_CALENDAR_METHODS = [
   defineMethod({
     name: 'workBoard.usage.get',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: null,
@@ -20,6 +21,7 @@ export const WORK_BOARD_USAGE_CALENDAR_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.usage.track',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkUsageTrack,
@@ -27,6 +29,7 @@ export const WORK_BOARD_USAGE_CALENDAR_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.usage.reset',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: null,
@@ -34,6 +37,7 @@ export const WORK_BOARD_USAGE_CALENDAR_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.calendar.get',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: null,
@@ -41,6 +45,7 @@ export const WORK_BOARD_USAGE_CALENDAR_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.calendar.sync',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: ReleaseCalendarSync,
@@ -48,6 +53,7 @@ export const WORK_BOARD_USAGE_CALENDAR_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.calendar.saveVersion',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: ReleaseCalendarSaveVersion,
@@ -59,6 +65,7 @@ export const WORK_BOARD_USAGE_CALENDAR_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.calendar.deleteVersion',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: ReleaseCalendarVersion,
@@ -70,6 +77,7 @@ export const WORK_BOARD_USAGE_CALENDAR_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.cleanup.preview',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkCleanupPreview,
@@ -82,6 +90,7 @@ export const WORK_BOARD_USAGE_CALENDAR_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.cleanup.execute',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkCleanupExecute,
@@ -98,6 +107,7 @@ export const WORK_BOARD_USAGE_CALENDAR_METHODS = [
   }),
   defineMethod({
     name: 'workBoard.cleanup.job',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: WorkId,

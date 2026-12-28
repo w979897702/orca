@@ -34,7 +34,12 @@ import {
   subscribeSoftKeyboard
 } from '../../platform/keyboard/keyboard-occlusion'
 import { hostOs } from '../../platform/host-os'
-import { hideDrawer, showDrawer, useBottomDrawerDrag } from './use-bottom-drawer-drag'
+import {
+  hideDrawer,
+  showDrawer,
+  useBottomDrawerDrag,
+  useDrawerDismissal
+} from './use-bottom-drawer-drag'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
 import { useThemedStyles } from '../../theme/themed-styles'
 
@@ -44,6 +49,8 @@ const HANDLE_AREA_HEIGHT = spacing.sm + 5 + spacing.md
 export type MountedBottomDrawerProps = {
   visible: boolean
   onClose: () => void
+  /** A user dismissal starts or the drawer reopens by drag or request. */
+  onDismissChange?: (dismissing: boolean) => void
   onHidden: () => void
   children: ReactNode
   // 在同一个 Modal 内覆盖抽屉，避开滚动容器的裁切。
@@ -68,6 +75,7 @@ export type MountedBottomDrawerProps = {
 export function MountedBottomDrawer({
   visible,
   onClose,
+  onDismissChange,
   onHidden,
   children,
   subSheet,
@@ -193,6 +201,7 @@ export function MountedBottomDrawer({
     }
   }, [visible, interactive, insets.bottom, fillAvailable])
 
+  const dismissal = useDrawerDismissal(visible, onDismissChange)
   const dismiss = useCallback(() => {
     // Never restart hide mid-close: cancellation prevents onHidden and leaves invisible Modal swallowing taps (Android Back).
     if (!visible || !dismissible) {
@@ -203,8 +212,9 @@ export function MountedBottomDrawer({
       return
     }
     Keyboard.dismiss()
+    dismissal?.begin()
     hideDrawer(motion, onClose)
-  }, [dismissible, onClose, motion, visible, subSheet])
+  }, [dismissible, onClose, dismissal, motion, visible, subSheet])
 
   // Top interactive sheet claims native/shell Back so Android closes drawer rather than screen; pinned-under sheet never owns key.
   useBackClaim(
@@ -225,7 +235,9 @@ export function MountedBottomDrawer({
       scrollOffsetY,
       contentScrollRef: contentScrollable && dragContentToDismiss ? scrollRef : null,
       onDismiss: onClose,
-      dismissible
+      onDragDismissChange: dismissal?.onDrag,
+      // A gesture in progress must not cancel the committed hide and strand its Modal.
+      dismissible: visible && dismissible
     }
   )
 

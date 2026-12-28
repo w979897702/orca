@@ -1,15 +1,16 @@
 import type { ClientPageList } from './runtime-browser-client-page'
 import { redactClientBrowserAutomationResult } from './browser-client-automation-result-metadata'
 import { browserClientNavigationFailure } from './browser-client-navigation-failure'
-import { redactBrowserMetadata } from '../../../../shared/browser/browser-metadata-redaction'
+import { redactBrowserMetadata } from '#shared/browser/browser-metadata-redaction'
 import { actOnRuntimeBrowserInitialization } from './runtime-browser-page-initialization-action'
-import { isSameBrowserUrl } from '../../../../shared/browser/client-hosting/browser-expected-url'
+import { isSameBrowserUrl } from '#shared/browser/client-hosting/browser-expected-url'
 import type { BrowserExecutionHostKeyResolution } from './runtime-browser-client-page-adoption'
 import { BrowserError } from '../../../browser/browser-error'
+import { stripWithheldActionEffectsPage } from '../../../browser/agent-browser/agent-browser-withheld-page-text'
 import {
   BrowserClientAutomationMethod,
   readGuardedClickImeReceipt
-} from '../../../../shared/browser/client-hosting/browser-client-automation-protocol'
+} from '#shared/browser/client-hosting/browser-client-automation-protocol'
 import {
   browserClientPageRefusal,
   readableBrowserClientPageRefusal
@@ -21,10 +22,11 @@ import type {
   RuntimeBrowserPageRegistry
 } from './runtime-browser-page-registry'
 import { isAgentRpcCaller, type RpcCallerIdentity } from '../../rpc/callers/rpc-caller-identity'
-import { isWindowsAbsolutePathLike } from '../../../../shared/file-access/cross-platform-path'
+import { isWindowsAbsolutePathLike } from '#shared/file-access/cross-platform-path'
 import { grantClientPageUploadReads } from './client-page-upload-reads'
 import { downloadClientPageToPath } from './client-page-download-to-path'
 import { browserClientPageDesktopDataRefusal } from '../../../browser/client-pages/execution/browser-client-page-desktop-data-refusal'
+import { isPlainRecord } from '#shared/validation/plain-record'
 
 export type ClientHostedBrowserRpcRoute = { handled: false } | { handled: true; result: unknown }
 
@@ -46,7 +48,7 @@ export async function routeRuntimeBrowserClientAutomation(
   options: ClientAutomationRoute
 ): Promise<ClientHostedBrowserRpcRoute> {
   const method = BrowserClientAutomationMethod.safeParse(options.method)
-  if (!method.success || !isRecord(options.params)) {
+  if (!method.success || !isPlainRecord(options.params)) {
     return { handled: false }
   }
   const page = await resolveTargetPage(
@@ -199,7 +201,11 @@ async function issueOnClientPage(
     )
     throw receipt ? new BrowserError(error.code, error.message, receipt) : error
   }
-  return redactClientBrowserAutomationResult(method, result.value, params)
+  const redacted = redactClientBrowserAutomationResult(method, result.value, params)
+  return stripWithheldActionEffectsPage(redacted, {
+    browserPageId: page.browserPageId,
+    workspaceId: page.workspaceId
+  })
 }
 
 async function resolveTargetPage(
@@ -237,8 +243,4 @@ function absoluteUploadPaths(params: Record<string, unknown>): string[] {
     (file): file is string =>
       typeof file === 'string' && (file.startsWith('/') || isWindowsAbsolutePathLike(file))
   )
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value && typeof value === 'object' && !Array.isArray(value))
 }

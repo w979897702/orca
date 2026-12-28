@@ -12,6 +12,8 @@ export type LinkActionRequest = {
   /** Copied instead of destination when the shown target differs from the resolved path. */
   copyValue?: string
   localHtmlBrowserUrl?: string
+  /** The file's host is still naming the path to copy; settles to copyValue when it can't, never rejects. */
+  pendingCopyValue?: Promise<string>
   kind: LinkActionKind
   primary: LinkAction
   alternate?: LinkAction

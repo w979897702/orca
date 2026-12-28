@@ -1,6 +1,6 @@
-import { mapPushAgentState } from '../../shared/notifications/mobile-push-alert'
-import { notificationAlertState } from '../../shared/notifications/notification-source-gate'
-import type { NotificationDispatchRequest } from '../../shared/notifications/notification-settings-types'
+import { mapPushAgentState } from '#shared/notifications/mobile-push-alert'
+import { notificationAlertState } from '#shared/notifications/notification-source-gate'
+import type { NotificationDispatchRequest } from '#shared/notifications/notification-settings-types'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import type {
@@ -177,7 +177,7 @@ export class AgentCompletionNotificationGate {
       }
     })
     // 侧栏没有订阅端时不发布 sidebarInputsChanged，终端退出仍会刷新活动数据。
-    const activity = this.runtime.sidebarFacts?.workspaceActivityFacts
+    const activity = this.runtime.parts.sidebar.sidebarFacts?.workspaceActivity.facts
     const stopActivity = activity?.onWorkspaceRefreshed(() => this.changed())
     const stopChanges = this.runtime.onClientEvent(
       ({ type }) => {

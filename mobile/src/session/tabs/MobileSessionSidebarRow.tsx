@@ -40,6 +40,7 @@ export function SidebarRow({
   const reduceMotion = useReduceMotion()
   const sidebarRowStyles = useThemedStyles(sidebarRowStylesSheet)
   const rowRef = useRef<HostInstance>(null)
+  const closeIcon = <X size={13} color={colors.textMuted} strokeWidth={2.2} />
   return (
     <Pressable
       ref={rowRef}
@@ -82,7 +83,7 @@ export function SidebarRow({
                 onClose()
               }}
             >
-              <X size={13} color={colors.textMuted} strokeWidth={2.2} />
+              {closeIcon}
             </Pressable>
           ) : opensPage ? (
             <View style={sidebarRowStyles.close}>
@@ -98,19 +99,28 @@ export function SidebarRow({
 /** The tab's mark with its agent's state on the corner, ringed in the sidebar's ground. */
 export function SidebarRowMark({
   mark,
+  unread,
   state
 }: {
   mark: ReactNode
+  unread?: boolean
   state: MobileSessionTabRow['dotState']
 }) {
   const sidebarRowStyles = useThemedStyles(sidebarRowStylesSheet)
-  const dot = state && state !== 'idle' ? state : undefined
+  const colors = useMobileColors()
+  const dot = state === 'working' ? state : undefined
   return (
     <View style={sidebarRowStyles.mark}>
       {mark}
       {dot ? (
         <View style={sidebarRowStyles.markBadge}>
           <AgentStateDot state={dot} decorative />
+        </View>
+      ) : unread ? (
+        <View style={sidebarRowStyles.markBadge}>
+          <View
+            style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accentBlue }}
+          />
         </View>
       ) : null}
     </View>

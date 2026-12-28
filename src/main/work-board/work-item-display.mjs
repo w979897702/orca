@@ -95,7 +95,8 @@ export function projectWorkItems(
       ...item,
       display: {
         status,
-        runningCount,
+        // 已结束的 Work 保留原分组，关联会话仍可在后台运行。
+        runningCount: workspaceRunning ? Math.max(1, runningCount) : runningCount,
         pendingQuestionThreadIds,
         unavailableCount: members.filter(
           (thread) => !thread || (!thread.archived && pending(thread))

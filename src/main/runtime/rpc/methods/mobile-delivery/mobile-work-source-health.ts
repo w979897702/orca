@@ -1,7 +1,7 @@
-import { isUnavailableEmptyCalendar } from '../../../../../shared/work-items/release-calendar'
+import { isUnavailableEmptyCalendar } from '#shared/work-items/release-calendar'
 import * as z from 'zod'
-import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
-import type { mobileWorkBoardSnapshot } from '../../../../../shared/work-items/mobile-work-board'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
+import type { mobileWorkBoardSnapshot } from '#shared/work-items/mobile-work-board'
 export type SourceHealth = NonNullable<z.infer<typeof mobileWorkBoardSnapshot>['sourceHealth']>
 const syncState = lazyZodSchema(() =>
   z.object({

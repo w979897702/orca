@@ -1,4 +1,4 @@
-import type { boardVersions } from '../../shared/work-items/release-readiness'
+import type { boardVersions } from '#shared/work-items/release-readiness'
 
 export const releaseWorks = [
   {

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../src/shared/errors/error-message'
 import { isRpcDeliveryUnknown } from '../transport/rpc/rpc-delivery-ambiguity'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { stageCoordinator, stageResult } from '../host-screen/work-board/work-board-results'
@@ -217,7 +218,7 @@ export function useDocAction(id: string, action?: DocWatchAction) {
           }
         } catch (cause) {
           if (current()) {
-            setError(cause instanceof Error ? cause.message : String(cause))
+            setError(errorMessage(cause))
           }
         } finally {
           if (current()) {

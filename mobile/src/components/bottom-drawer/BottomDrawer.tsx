@@ -25,6 +25,7 @@ import { KeyedBottomDrawer } from './keyed-bottom-drawer'
 type Props = {
   visible: boolean
   onClose: () => void
+  onDismissChange?: (dismissing: boolean) => void
   onAfterClose?: () => void
   children: ReactNode
   subSheet?: MountedBottomDrawerProps['subSheet']

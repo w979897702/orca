@@ -7,7 +7,7 @@ import {
   mapSchedulePriority,
   parseFeishuBaseUrl,
   parseScheduleRecord
-} from '../../shared/work-items/release-schedule'
+} from '#shared/work-items/release-schedule'
 import { openWorkBoard } from './work-board-service.mjs'
 import { ReleaseScheduleService } from './release-schedule-service.mjs'
 

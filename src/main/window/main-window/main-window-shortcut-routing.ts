@@ -3,11 +3,11 @@ import type { BrowserWindow } from 'electron'
 import {
   ModifierDoubleTapDetector,
   toModifierDoubleTapEvent
-} from '../../../shared/keybindings/modifier-double-tap-detector'
-import { normalizeTerminalShortcutPolicy } from '../../../shared/keybindings/effective'
-import { keybindingMatchesAction } from '../../../shared/keybindings/matching'
-import { keyTokenFromInput } from '../../../shared/keybindings/input-key-identities'
-import type { KeybindingMatchOptions, KeybindingOverrides } from '../../../shared/keybindings/types'
+} from '#shared/keybindings/modifier-double-tap-detector'
+import { normalizeTerminalShortcutPolicy } from '#shared/keybindings/effective'
+import { keybindingMatchesAction } from '#shared/keybindings/matching'
+import { keyTokenFromInput } from '#shared/keybindings/input-key-identities'
+import type { KeybindingMatchOptions, KeybindingOverrides } from '#shared/keybindings/types'
 import {
   getWindowShortcutActionId,
   matchesRecentTabSwitcherChord,
@@ -15,7 +15,7 @@ import {
   resolveWindowShortcutAction,
   windowShortcutActionCapturesTerminal,
   type WindowShortcutAction
-} from '../../../shared/keybindings/window-shortcut-policy'
+} from '#shared/keybindings/window-shortcut-policy'
 import type { NativeSettingsProjection } from '../../core-desktop/native-settings-projection'
 import type { CreateMainWindowOptions } from './main-window-contracts'
 import type { MainWindowFocusLifecycle } from './main-window-focus-lifecycle'
@@ -25,8 +25,8 @@ import { sendAppMenuPasteRequest } from '../editing/app-menu-paste-request'
 import {
   textInputOwnsComposition,
   type TextShortcutInput
-} from '../../../shared/keybindings/text-input-shortcut-policy'
-import { resolveWindowShortcutDispatch } from '../../../shared/keybindings/window-shortcut-dispatch'
+} from '#shared/keybindings/text-input-shortcut-policy'
+import { resolveWindowShortcutDispatch } from '#shared/keybindings/window-shortcut-dispatch'
 import { claimChordForPlugin } from '../../plugins/commands/plugin-chord-claims'
 
 export function installMainWindowShortcutRouting(args: {
@@ -60,6 +60,9 @@ export function installMainWindowShortcutRouting(args: {
       return false
     }
     event.preventDefault()
+    if (!isAutoRepeat) {
+      mainWindow.webContents.send('ui:windowShortcutConsumed')
+    }
     if (dispatch === 'consume') {
       return true
     }

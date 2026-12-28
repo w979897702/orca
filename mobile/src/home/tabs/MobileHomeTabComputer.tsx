@@ -2,7 +2,6 @@ import { ChevronDown } from 'lucide-react-native'
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet } from 'react-native'
 import { NavBarSubtitleText } from '../../components/nav-bar/NavBar'
-import { StatusDot } from '../../components/feedback/StatusDot'
 import { PickerModal, type PickerOption } from '../../components/sheets/PickerModal'
 import { pressedStyle, spacing } from '../../theme/mobile-theme'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
@@ -54,12 +53,11 @@ export function useHomeTabComputer(props: {
 // title) and its 12 pt bottom padding, so the target is 31 pt without moving anything.
 const LINE_HIT_SLOP = { top: 3, bottom: spacing.md, left: spacing.sm, right: spacing.sm } as const
 
-/** The page title's line under a tab's name, as a computer page's status line: dot, name, and a chevron to choose. */
+/** The page title's line under a tab's name, as a computer page's status line: name and a chevron to choose. */
 export function MobileHomeTabComputerLine({ computer }: { computer: HomeTabComputer }) {
   const colors = useMobileColors()
   const content = (
     <>
-      {computer.state ? <StatusDot state={computer.state} /> : null}
       <NavBarSubtitleText>{computer.label}</NavBarSubtitleText>
       {computer.choose ? (
         <ChevronDown size={12} color={colors.textSecondary} strokeWidth={2.2} />

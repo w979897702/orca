@@ -1,6 +1,6 @@
 import { workBoardNavigation } from './work-board-session-navigation'
 import { callStructuredSessionParty } from './structured-session-restore'
-import { findTerminalHandleTarget } from '@/components/terminal-pane/links/handles/terminal-handle-links'
+import { findTerminalHandleTarget } from '@/lib/terminal/handles/focus-terminal-handle'
 import { useAppStore } from '@/store'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { OrchestrationCrewRow } from '../../../../../shared/orchestration/orchestration-crew'

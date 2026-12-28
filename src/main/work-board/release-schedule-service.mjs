@@ -66,9 +66,17 @@ export class ReleaseScheduleService {
     }
   }
 
+  /**
+   * @template T
+   * @param {() => T | Promise<T>} run
+   * @returns {Promise<T>}
+   */
   enqueue(run) {
     const result = this.queue.then(run)
-    this.queue = result.catch(() => {})
+    this.queue = result.then(
+      () => {},
+      () => {}
+    )
     return result
   }
 
@@ -159,7 +167,7 @@ export class ReleaseScheduleService {
     })
   }
 
-  import({ recordIds, groupStyle, sourceUrl }) {
+  import({ recordIds, groupStyle = undefined, sourceUrl = undefined }) {
     return this.enqueue(async () => {
       const stored = this.stored()
       if (sourceUrl && stored.sourceUrl !== sourceUrl) {

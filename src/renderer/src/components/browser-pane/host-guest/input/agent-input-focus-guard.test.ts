@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, it } from 'vitest'
-import { webviewRegistry } from '../webview-registry'
+import { webviewRegistry } from '../../../../lib/browser/guest/webview-registry'
 import { beginAgentInputFocusGuard, watchUserComposition } from './agent-input-focus-guard'
 
 it('同窗已连接的后台页受组字保护，失焦后回到原输入框也能结束漏报的组字', () => {

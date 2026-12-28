@@ -5,17 +5,17 @@ import {
   type SourceHealth
 } from './mobile-work-source-health'
 import { projectSessions } from './mobile-work-sessions'
-import { workPrUrls, parseGitHubPrUrl } from '../../../../../shared/work-items/pr-status'
+import { workPrUrls, parseGitHubPrUrl } from '#shared/work-items/pr-status'
 import { isDeepStrictEqual } from 'node:util'
-import type { WorkUnreadTarget } from '../../../../../shared/work-items/work-board-session'
-import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
+import type { WorkUnreadTarget } from '#shared/work-items/work-board-session'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import {
   type BoardPage,
   mobileWorkBoardItem,
   mobileLinkedSession,
   mobileWorkBoardSnapshot,
   workUnreadTarget
-} from '../../../../../shared/work-items/mobile-work-board'
+} from '#shared/work-items/mobile-work-board'
 import type { RpcContext } from '../../core'
 import { workBoardCall } from '../work-board/host-work-board'
 import * as z from 'zod'

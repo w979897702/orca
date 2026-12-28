@@ -1,4 +1,4 @@
-import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
 import { workDocUpdates } from '../../../../shared/work-items/doc-watch'
 import { docReasons } from '../../../../shared/work-items/doc-watch-labels'
 import type { BoardData } from './WorkBoardPage'

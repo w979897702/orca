@@ -1,12 +1,9 @@
-import type { OrcaSessionId } from '../../../../../shared/agent-session/identity/orca-session-address'
+import type { OrcaSessionId } from '#shared/agent-session/identity/orca-session-address'
 import * as z from 'zod'
-import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
-import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
+import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import type { RpcContext } from '../../core'
-import type {
-  WorkCoordinator,
-  WorkCreate
-} from '../../../../../shared/work-items/work-board-params'
+import type { WorkCoordinator, WorkCreate } from '#shared/work-items/work-board-params'
 import { getCanonicalUserDataPath } from '../../../../persistence/loading-store/user-data-path'
 import {
   callWorkBoardWorker,

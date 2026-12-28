@@ -1,12 +1,6 @@
 import type { z } from 'zod'
-import type {
-  mobileLinkedSession,
-  MobileWorkBoardItem
-} from '../../../../../shared/work-items/mobile-work-board'
-import {
-  byRecentSessionActivity,
-  workSessionKey
-} from '../../../../../shared/work-items/work-board-session'
+import type { mobileLinkedSession, MobileWorkBoardItem } from '#shared/work-items/mobile-work-board'
+import { byRecentSessionActivity, workSessionKey } from '#shared/work-items/work-board-session'
 
 export function projectSessions(
   orcaSessions: z.infer<typeof mobileLinkedSession>[] | undefined | null,

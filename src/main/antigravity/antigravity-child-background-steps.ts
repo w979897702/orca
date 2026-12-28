@@ -1,4 +1,7 @@
-import { unquoteTranscriptArg, type TranscriptLine } from './antigravity-child-transcript-codec'
+import {
+  unquoteTranscriptArg,
+  type TranscriptLine
+} from './subagents/antigravity-child-transcript-codec'
 
 const TERMINAL_STEP = new Set(['DONE', 'ERROR', 'FAILED', 'CANCELED', 'CANCELLED', 'STOPPED'])
 const TIMESTAMPS = /^(?:Created At: [^\n]+\n(?:Completed At: [^\n]+\n)?)+/
@@ -20,6 +23,7 @@ function endedTaskId(result: string): string | undefined {
 
 export class ChildBackgroundSteps {
   private readonly steps = new Map<number | string, RunningStep>()
+  private readonly daemons = new Set<number>()
   private readonly schedules = new Map<number, Schedule>()
 
   get size(): number {
@@ -29,15 +33,20 @@ export class ChildBackgroundSteps {
   clear(): void {
     this.steps.clear()
     this.schedules.clear()
+    this.daemons.clear()
   }
 
   observe(entry: TranscriptLine): void {
     if (entry.type === 'PLANNER_RESPONSE') {
       // schedule 参数和后续工具结果可能分两次读到，按并行调用在本轮的位置关联。
       this.schedules.clear()
+      this.daemons.clear()
       const index = entry.step_index
       if (index !== undefined) {
         entry.tool_calls?.forEach((call, offset) => {
+          if (unquoteTranscriptArg(call.args?.IsDaemon) === 'true') {
+            this.daemons.add(index + offset + 1)
+          }
           if (call.name === 'schedule') {
             this.schedules.set(index + offset + 1, {
               cron: Boolean(unquoteTranscriptArg(call.args?.CronExpression)),
@@ -66,6 +75,9 @@ export class ChildBackgroundSteps {
           (typeof key === 'number' ? this.schedules.get(key) : undefined) ??
           prior?.schedule ??
           (/^Task Description: Timer:/m.test(content) ? { cron: false, condition: '' } : undefined)
+        if (schedule?.cron || (typeof key === 'number' && this.daemons.has(key))) {
+          return
+        }
         this.steps.set(key, { taskId: id ?? prior?.taskId, schedule })
       }
       return
@@ -103,6 +115,7 @@ export class ChildBackgroundSteps {
     }
     const [, sender, body] = message
     const finished =
+      /^finished with result:/i.test(body) ||
       /^Task id "([^"]+)" (?:finished|was cancell?ed|failed)\b/.exec(body)?.[1] === sender
     for (const [key, { taskId, schedule }] of this.steps) {
       // 一次性 Timer 只发提示正文，命中条件时甚至没有自己的结束通知。
