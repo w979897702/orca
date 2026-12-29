@@ -37452,6 +37452,8 @@
       "cancelDialog": "取消",
       "editTitleAndDescription": "編輯標題與描述",
       "removeDevice": "移除 {{name}}",
+      "reopen": "重新開啟",
+      "confirmDone": "確認完成",
       "history": "歷史",
       "collapsedSessions": "已收合（{{count}}）",
       "inProgress": "執行中",

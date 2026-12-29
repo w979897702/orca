@@ -38788,6 +38788,8 @@
       "cancelDialog": "Отмена",
       "editTitleAndDescription": "Изменить заголовок и описание",
       "removeDevice": "Удалить {{name}}",
+      "reopen": "Открыть снова",
+      "confirmDone": "Подтвердить завершение",
       "history": "История",
       "collapsedSessions": "Свёрнуто ({{count}})",
       "inProgress": "В работе",

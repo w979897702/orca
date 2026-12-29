@@ -10,8 +10,9 @@ import { WorkBoardNativeWorkspaceHost } from './WorkBoardNativeWorkspaceHost'
 import { useDisplayedWorkspace } from '@/work-first/workspace-presentation'
 import type { WorkLocation } from '@/work-first/work-tab-memory'
 import { useState, type RefCallback } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { WorkDescriptionDialog } from './WorkDescriptionDialog'
 import { WorkFacts, WorkInspectorNav } from '@/work-first/WorkInspector'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
@@ -20,7 +21,12 @@ import { WorkItemProperties, type WorkPatch } from './WorkItemProperties'
 import { AttachedWorkResources, WorkLinkSource, useWorkLinkSource } from './WorkResourceLinks'
 import { WorkDescriptionView, type WorkDescriptionDraft } from './WorkDescriptionView'
 import { WorkBoardDeleteDialog } from './WorkBoardDeleteDialog'
-import { Action, updateBoardItem } from './work-board-actions'
+import {
+  Action,
+  reportWorkError,
+  updateBoardItem,
+  withBoardActionCleanup
+} from './work-board-actions'
 import type { BoardData } from './WorkBoardPage'
 import { WorkTodos } from './WorkBoardTodos'
 import {
@@ -123,6 +129,31 @@ export function WorkBoardWorkbench({
   async function save(patch: WorkPatch) {
     await updateBoardItem(current, patch, t, refresh, data.prs, confirm)
   }
+  const [reopenState, setReopenState] = useState<'idle' | 'pending' | 'loading'>('idle')
+  async function reopen() {
+    setReopenState('pending')
+    const timer = setTimeout(() => setReopenState('loading'), 200)
+    await withBoardActionCleanup(
+      () => save({ status: 'in_review' }).catch(reportWorkError),
+      () => {
+        clearTimeout(timer)
+        setReopenState('idle')
+      }
+    )
+  }
+  const closed = item.status === 'done' || item.status === 'canceled'
+  const reopenButton = closed ? (
+    <Button
+      size="pill"
+      variant="outline"
+      disabled={reopenState !== 'idle'}
+      aria-busy={reopenState !== 'idle'}
+      onClick={reopen}
+    >
+      {reopenState === 'loading' ? <LoadingSpinner className="size-3" /> : <RotateCcw />}
+      {t('workBoard.native.reopen', 'Reopen')}
+    </Button>
+  ) : null
   const [editing, setEditing] = useState(false)
   function editDescription() {
     setEditing(true)
@@ -166,13 +197,14 @@ export function WorkBoardWorkbench({
             openStage={() => showStage(drawer.stage)}
             {...{ item, session, details, readOnly, openWorkspace, detailsRef, editDescription }}
             toggleDetails={drawer.toggleDetails}
+            reopenButton={reopenButton}
             onStartCoordinator={primaryWorktreeId && !item.orcaCoordinator ? onStarted : undefined}
             confirmDone={() => save({ status: 'done' })}
             onDelete={() => setDeleting(true)}
           />,
           header
         )}
-      {workspace?.archivedAt && item.status !== 'done' && item.status !== 'canceled' && (
+      {workspace?.archivedAt && !closed && (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-muted px-4 py-2 text-sm text-muted-foreground">
           {t(
             'workBoard.native.restoreWorkspaceHint',
@@ -329,7 +361,7 @@ export function WorkBoardWorkbench({
             {!item.directDirectory && (
               <TabsContent value="delivery">
                 <WorkBoardDeliveryTab
-                  {...{ finishCheck, summaryRef, item, workspace, refresh }}
+                  {...{ finishCheck, summaryRef, item, workspace, refresh, reopenButton }}
                   updateStatus={(status) => save({ status })}
                   runDataReview={async () => {
                     const { session } = await boardRpc('runDataReview', { workId: item.id })
@@ -342,10 +374,7 @@ export function WorkBoardWorkbench({
               </TabsContent>
             )}
             <TabsContent value="environment">
-              <fieldset
-                disabled={item.status === 'done' || item.status === 'canceled'}
-                className="min-w-0"
-              >
+              <fieldset disabled={closed} className="min-w-0">
                 <WorkEnvironment item={item} workspace={workspace} data={data} refresh={refresh} />
               </fieldset>
               {(item.contextSyncWarning || workspace?.agentsError) && (

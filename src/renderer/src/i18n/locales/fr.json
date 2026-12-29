@@ -38122,6 +38122,8 @@
       "cancelDialog": "Annuler",
       "editTitleAndDescription": "Modifier le titre et la description",
       "removeDevice": "Retirer {{name}}",
+      "reopen": "Rouvrir",
+      "confirmDone": "Confirmer la fin",
       "history": "Historique",
       "collapsedSessions": "Repliées ({{count}})",
       "inProgress": "En cours",

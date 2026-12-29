@@ -37456,6 +37456,8 @@
       "cancelDialog": "Abbrechen",
       "editTitleAndDescription": "Titel und Beschreibung bearbeiten",
       "removeDevice": "{{name}} entfernen",
+      "reopen": "Erneut öffnen",
+      "confirmDone": "Abschluss bestätigen",
       "history": "Verlauf",
       "collapsedSessions": "Eingeklappt ({{count}})",
       "inProgress": "In Bearbeitung",

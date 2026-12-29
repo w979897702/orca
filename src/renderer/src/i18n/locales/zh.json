@@ -37585,7 +37585,7 @@
       "removeProjects": "将移除的 Orca 本机项目",
       "removeTheRepositoryAndItsWorktree": "移除仓库及其工作树？",
       "removedDeviceHint": "移出名单后，已有 Work 绑定仍可保留或解绑，但不能新选该设备。",
-      "reopen": "重开",
+      "reopen": "重新打开",
       "repoCount": "{{count}} 个仓库",
       "repoDirectory": "仓库目录",
       "repositories": "仓库",

@@ -95,6 +95,7 @@ export function WorkBoardDeliveryTab({
   runDataReview,
   finishCheck,
   summaryRef,
+  reopenButton,
   updateStatus,
   item,
   workspace,
@@ -105,6 +106,7 @@ export function WorkBoardDeliveryTab({
   runDataReview: () => Promise<void>
   finishCheck: React.ReactNode
   summaryRef: React.RefObject<HTMLElement | null>
+  reopenButton: React.ReactNode
   updateStatus: (status: 'done' | 'in_progress') => Promise<void>
   workspace?: Workspace
   prs: WorkPrStatuses
@@ -142,6 +144,7 @@ export function WorkBoardDeliveryTab({
   return (
     <div className="grid divide-y text-xs">
       <section className="pb-3">
+        {reopenButton && <div className="mb-3 flex justify-end">{reopenButton}</div>}
         {!ended && <div className="mb-3">{finishCheck}</div>}
         <div className="mb-2 flex items-center justify-between">
           <h3 className="font-semibold">{t('workBoard.delivery.stages', 'Stage checklist')}</h3>

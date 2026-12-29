@@ -135,6 +135,7 @@ export function WorkHeader({
   readOnly,
   openWorkspace,
   onStartCoordinator,
+  reopenButton,
   confirmDone,
   onDelete,
   detailsRef
@@ -152,6 +153,7 @@ export function WorkHeader({
   editDescription: () => void
   onStartCoordinator?: (key: string) => Promise<void>
   openWorkspace: () => Promise<void>
+  reopenButton: React.ReactNode
   confirmDone: () => Promise<void>
   onDelete: () => void
   detailsRef: React.RefObject<HTMLButtonElement | null>
@@ -286,6 +288,7 @@ export function WorkHeader({
           </Button>
         </WorkStagePopover>
       )}
+      {reopenButton}
       <Button
         size="icon-sm"
         variant={details ? 'secondary' : 'ghost'}
@@ -336,7 +339,7 @@ export function WorkHeader({
           <DropdownMenuItem onSelect={() => switchShell(false)}>
             {t('workFirst.native', 'Switch to native Orca view')}
           </DropdownMenuItem>
-          {!readOnly && ['in_review', 'pending'].includes(status) && (
+          {!readOnly && !['done', 'canceled'].includes(item.status) && (
             <DropdownMenuItem onSelect={() => run(confirmDone)}>
               {t('workBoard.native.confirmDone', 'Confirm completion')}
             </DropdownMenuItem>

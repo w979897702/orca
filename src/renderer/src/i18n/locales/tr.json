@@ -37456,6 +37456,8 @@
       "cancelDialog": "İptal",
       "editTitleAndDescription": "Başlığı ve açıklamayı düzenle",
       "removeDevice": "{{name}} öğesini kaldır",
+      "reopen": "Yeniden aç",
+      "confirmDone": "Tamamlamayı onayla",
       "history": "Geçmiş",
       "collapsedSessions": "Daraltılanlar ({{count}})",
       "inProgress": "Devam ediyor",

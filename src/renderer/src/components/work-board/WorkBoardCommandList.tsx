@@ -4,7 +4,8 @@ import {
   type ReviewWindow
 } from '../../../../shared/work-items/data-review'
 import { trackBoardUsage, withBoardUsage, boardRpc, type Item } from './work-board-rpc'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import { WorkScrollArea } from '@/work-first/WorkScrollArea'
 import { createPortal } from 'react-dom'
 import {
@@ -159,6 +160,17 @@ export function WorkBoardCommandList({
     .join(' · ')
   const decisionLabel = t('workBoard.inbox.title', 'Decision inbox')
   const historyRows = history && !decisionsOnly ? groups.history.filter((i) => !i.summaryOnly) : []
+  const listRef = useRef<HTMLElement>(null)
+  const previousHistoryId = useRef<string | undefined>(undefined)
+  const historyId = historyRows.some((row) => row.id === selected) ? selected : undefined
+  useLayoutEffect(() => {
+    if (selected && previousHistoryId.current === selected && !historyId) {
+      listRef.current
+        ?.querySelector('[data-work-row][aria-current="true"]')
+        ?.scrollIntoView({ block: 'nearest', behavior: motionSafeScrollBehavior() })
+    }
+    previousHistoryId.current = historyId
+  }, [selected, historyId])
   const [dragId, setDragId] = useState<string | null>(null)
   const dragged = dragId ? snapshot.items.find((item) => item.id === dragId) : undefined
   const sensors = useSensors(
@@ -211,6 +223,7 @@ export function WorkBoardCommandList({
   }
   return (
     <nav
+      ref={listRef}
       aria-label={t('workBoard.cockpit.list', 'Command list')}
       className="flex min-h-0 flex-1 flex-col"
       onKeyDown={(e) => {

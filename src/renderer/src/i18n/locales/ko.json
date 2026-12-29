@@ -37424,6 +37424,8 @@
       "cancelDialog": "취소",
       "editTitleAndDescription": "제목 및 설명 편집",
       "removeDevice": "{{name}} 삭제",
+      "reopen": "다시 열기",
+      "confirmDone": "완료 확인",
       "history": "기록",
       "collapsedSessions": "접힌 세션 ({{count}})",
       "inProgress": "진행 중",

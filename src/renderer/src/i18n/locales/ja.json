@@ -37423,6 +37423,8 @@
       "cancelDialog": "キャンセル",
       "editTitleAndDescription": "タイトルと説明を編集",
       "removeDevice": "{{name}} を削除",
+      "reopen": "再開",
+      "confirmDone": "完了を確定",
       "history": "履歴",
       "collapsedSessions": "折りたたみ済み（{{count}}）",
       "inProgress": "進行中",

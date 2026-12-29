@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -32,6 +33,65 @@ it.each(['done', 'canceled'])('切换到 %s 后不等待设备租约释放即可
     board.store.close()
   }
 })
+
+it.each(['todo', 'in_progress'])('从 %s 确认完成时拒绝漏掉新增待办的旧确认', async (status) => {
+  const { board } = await coordinatorBoard()
+  onTestFinished(() => board.store.close())
+  board.workspaces.deviceLease.release = async () => ({ released: [] })
+  const item = board.workItems.createItem({ title: '交付确认', status })
+  const requestId = randomUUID()
+  const draft = { requestId, title: '复核交付', description: '' }
+  board.workItems.changeTodoDraft(item.id, { ...draft, action: 'save' }, {})
+  board.workItems.changeTodo(item.id, { ...draft, action: 'create' }, {})
+  board.workItems.changeTodoDraft(item.id, { requestId, action: 'acknowledge' }, {})
+  const finish = (confirmedTodoIds: string[]) =>
+    board.mutate(
+      'update',
+      item.id,
+      { status: 'done', ifVersion: item.version, confirmedTodoIds },
+      {}
+    )
+  await expect(finish([])).rejects.toThrow('未完成待办已变化')
+  expect(board.workItems.getItem(item.id).item.status).toBe(status)
+  expect(await finish([`${requestId}:1`])).toMatchObject({
+    status: 'done',
+    completedAt: expect.any(String)
+  })
+})
+
+it.each(['done', 'canceled'])(
+  '重新打开 %s 工作项时恢复归档工作区并保留阶段和主控',
+  async (status) => {
+    const { board, item, launch } = await coordinatorBoard()
+    onTestFinished(() => board.store.close())
+    board.workspaces.deviceLease.release = async () => ({ released: [] })
+    const { key } = await board.openCoordinator(item.id, undefined, launch)
+    const staged = board.workItems.setStage(item.id, { stage: 'prd_design_review', status: 'done' })
+    const closed = await board.mutate('update', item.id, { status, ifVersion: staged.version }, {})
+    await board.workspaces.archiveWorkspace(closed.workspaceId)
+    const archived = board.workspaces.getWorkspace(closed.workspaceId)
+    expect(archived.archivedAt).toBeTruthy()
+    if (status === 'done') {
+      expect(closed.completedAt).toBeTruthy()
+      await removeShell(
+        board.workspaces,
+        await workspaceShell(board.workspaces, archived.workspacePath)
+      )
+    }
+    await board.mutate('update', item.id, { status: 'in_review', ifVersion: closed.version }, {})
+    const restored = board.environments.getContext(item.id)
+    expect(restored.item).toMatchObject({
+      status: 'in_review',
+      completedAt: null,
+      orcaCoordinator: key,
+      workflowStages: { prd_design_review: { status: 'done' } }
+    })
+    expect(restored.workspace).toMatchObject({ id: archived.id, archivedAt: null })
+    expect(await readFile(path.join(archived.workspacePath, 'AGENTS.md'), 'utf8')).toContain(
+      '迁移验收'
+    )
+  }
+)
 
 async function cleanedWorkspace() {
   const { board, item, host, launch } = await coordinatorBoard()
