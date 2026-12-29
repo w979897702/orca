@@ -12,6 +12,11 @@ export function versionReviewActions(
     focus(workId, session)
   }
   return {
+    async createRelease(version: string) {
+      const item = await boardRpc('release.ensure', { version })
+      await refresh()
+      return item
+    },
     runFactAudit: (version: string) => open(boardRpc('runFactAudit', { version })),
     runPreReviewRegression: (version: string) =>
       open(boardRpc('release.runPreReviewRegression', { version })),
@@ -23,3 +28,5 @@ export function versionReviewActions(
     }
   }
 }
+
+export type VersionReviewActions = ReturnType<typeof versionReviewActions>

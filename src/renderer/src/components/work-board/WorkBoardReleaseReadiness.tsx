@@ -76,6 +76,7 @@ export function WorkBoardReleaseReadiness({
   dataReviews,
   ackDataReview,
   runDataReview,
+  createRelease,
   runFactAudit,
   runPreReviewRegression
 }: ReleaseActions & {
@@ -135,6 +136,7 @@ export function WorkBoardReleaseReadiness({
           row,
           openWork,
           runDataReview,
+          createRelease,
           runFactAudit,
           runPreReviewRegression,
           dataReviews,

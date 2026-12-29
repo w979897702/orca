@@ -1,3 +1,5 @@
+import * as z from 'zod'
+import type { MobileWorkBoardSnapshot } from '../../../src/shared/work-items/mobile-work-board'
 import type { ReviewWindow } from '../../../src/shared/work-items/data-review'
 export type VersionReviewAction = (
   version: string,
@@ -12,10 +14,10 @@ type ReviewMethod =
   | 'mobileRelay.workBoard.ackDataReview'
 export function versionReviewActions(
   request: (
-    method: ReviewMethod,
+    method: ReviewMethod | 'mobileRelay.workBoard.release.ensure',
     input: { version: string; window?: ReviewWindow }
   ) => Promise<unknown>,
-  refresh: () => Promise<unknown>,
+  refresh: () => Promise<{ data?: MobileWorkBoardSnapshot; error: Error | null }>,
   reveal: (response: unknown, current: () => boolean, close: () => void) => Promise<void>
 ) {
   function run(
@@ -28,6 +30,16 @@ export function versionReviewActions(
     }
   }
   return {
+    async onCreateRelease(version: string) {
+      const { id } = z
+        .object({ id: z.string().min(1) })
+        .parse(await request('mobileRelay.workBoard.release.ensure', { version }))
+      const { data, error } = await refresh()
+      if (error) {
+        throw error
+      }
+      return data?.items.find((item) => item.id === id)
+    },
     onRunFactAudit: run('mobileRelay.workBoard.runFactAudit'),
     onRunPreReviewRegression: run('mobileRelay.workBoard.release.runPreReviewRegression'),
     onRunDataReview: run('mobileRelay.workBoard.runDataReview'),

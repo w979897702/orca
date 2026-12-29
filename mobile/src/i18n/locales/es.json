@@ -11084,7 +11084,8 @@
     "brief": {
       "filterVersion": "Filtrar el panel por esta versión",
       "openRelease": "Abrir el Work de la versión",
-      "createRelease": "Al iniciar cualquier fase se crea un Work para la versión. Todas las fases usan el mismo Work.",
+      "createReleaseWork": "Crear el Work de la versión",
+      "createRelease": "Crear el Work de la versión no inicia ninguna fase. Al iniciar una fase también se crea el Work si aún no existe.",
       "overdue": "{{days}} días de retraso",
       "completed": "Completados: {{done}} / {{total}}",
       "decisions": "Pendientes de decisión: {{count}}",

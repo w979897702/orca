@@ -48,6 +48,7 @@ export type BoardChangeMethod =
   | DocWatchMethod
   | 'mobileRelay.workBoard.runDataReview'
   | 'mobileRelay.workBoard.ackDataReview'
+  | 'mobileRelay.workBoard.release.ensure'
   | 'mobileRelay.workBoard.runFactAudit'
   | 'mobileRelay.workBoard.release.runPreReviewRegression'
   | 'mobileRelay.workBoard.todos.change'

@@ -10873,7 +10873,8 @@
     "brief": {
       "filterVersion": "Çalışma alanını bu sürüme göre filtrele",
       "openRelease": "Sürüm Work kaydını aç",
-      "createRelease": "Herhangi bir aşamayı başlattığınızda tüm aşamaların kullanacağı bir sürüm Work kaydı oluşturulur.",
+      "createReleaseWork": "Sürüm Work kaydı oluştur",
+      "createRelease": "Sürüm Work kaydı oluşturmak hiçbir aşamayı başlatmaz. Bir aşamayı başlattığınızda da gerekirse Work kaydı oluşturulur.",
       "overdue": "{{days}} gün gecikti",
       "completed": "Tamamlanan: {{done}} / {{total}}",
       "decisions": "Karar bekleyen: {{count}}",

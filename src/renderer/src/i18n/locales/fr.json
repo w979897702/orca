@@ -37840,7 +37840,8 @@
     "brief": {
       "filterVersion": "Filtrer le tableau par version",
       "openRelease": "Ouvrir le Work de la version",
-      "createRelease": "Démarrez une étape pour créer le Work de la version. Toutes les étapes utilisent ce même Work.",
+      "createReleaseWork": "Créer le Work de la version",
+      "createRelease": "La création du Work de la version ne lance aucune étape. Le lancement d’une étape crée aussi le Work si nécessaire.",
       "title": "Priorités du jour",
       "versions": "Versions à venir",
       "blockers": "Blocages prioritaires",

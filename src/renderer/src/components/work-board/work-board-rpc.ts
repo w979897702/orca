@@ -158,6 +158,7 @@ type BoardResults = {
   'devices.identity': DeviceIdentity
   'devices.clipboard': string
   create: Item
+  'release.ensure': Item
   update: Item
   'autoPilot.set': Item
   'delivery.readImage': { dataUrl: string; mimeType: string; bytes: number }

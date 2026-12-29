@@ -1,5 +1,5 @@
 import type { WorkPrStatuses } from '../../../../shared/work-items/pr-status'
-import type { ReviewWindow } from '../../../../shared/work-items/data-review'
+import type { VersionReviewActions } from './version-review-actions'
 import type { DailyBrief } from '../../../../shared/work-items/daily-brief'
 import { trackBoardUsage, boardRpc, type Item } from './work-board-rpc'
 import { useState } from 'react'
@@ -25,7 +25,7 @@ import { WorkBoardReleaseDates } from './WorkBoardReleaseDates'
 import { WorkBoardReleaseScheduleTab } from './WorkBoardReleaseScheduleTab'
 
 type ReleaseTab = 'timeline' | 'schedule'
-type Props = {
+type Props = VersionReviewActions & {
   state?: ReleaseCalendarState
   error: string
   updated: (next: ReleaseCalendarState) => void
@@ -38,10 +38,6 @@ type Props = {
   refresh: () => Promise<void>
   prs: WorkPrStatuses
   brief: DailyBrief
-  ackDataReview: (version: string, window: ReviewWindow) => Promise<void>
-  runDataReview: (version: string, window?: ReviewWindow) => Promise<void>
-  runFactAudit: (version: string) => Promise<void>
-  runPreReviewRegression: (version: string) => Promise<void>
   openPr: (version: string, item: Item, url: string, external: boolean) => void
   viewVersion: (version: string | null, workId?: string) => void
 }
@@ -60,6 +56,7 @@ export function WorkBoardReleasesView({
   brief: { dataReviews, dataReviewAcks },
   ackDataReview,
   runDataReview,
+  createRelease,
   runFactAudit,
   runPreReviewRegression,
   openPr,
@@ -267,6 +264,7 @@ export function WorkBoardReleasesView({
                     openPr={(item, url, external) => openPr(row.version, item, url, external)}
                     row={row}
                     {...{
+                      createRelease,
                       runFactAudit,
                       runPreReviewRegression,
                       runDataReview,

@@ -332,9 +332,9 @@ function WorkBoardContent({
           events={calendar?.events ?? []}
           count={brief.scheduleChanges.count}
           changes={focusChanges}
-          open={(id, target) => {
+          open={(work, target) => {
             setAgenda(null)
-            const item = allItems.find((i) => i.id === id)
+            const item = typeof work === 'string' ? allItems.find((i) => i.id === work) : work
             if (!item) {
               return
             }

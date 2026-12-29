@@ -10905,7 +10905,8 @@
     "brief": {
       "filterVersion": "在工作台篩選此版本",
       "openRelease": "進入版本總控",
-      "createRelease": "啟動任一階段會自動建立版本總控 Work，後續階段共用此 Work。",
+      "createReleaseWork": "建立版本總控",
+      "createRelease": "建立總控不會啟動階段。啟動階段時也會自動建立總控。",
       "overdue": "逾期 {{days}} 天",
       "completed": "已完成 {{done}} / {{total}}",
       "decisions": "待決定 {{count}} 項",

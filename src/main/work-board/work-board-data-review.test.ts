@@ -1,5 +1,53 @@
 import { expect, it } from 'vitest'
+import { releaseStages } from '#shared/work-items/release-workflow'
 import { coordinatorBoard } from './work-board-service.fixture'
+
+it('双端并发创建同一版本总控时只准备一个空工作区，首次 FACT 复用它', async () => {
+  const { board, launch } = await coordinatorBoard()
+  try {
+    const [first, second] = await Promise.all([
+      board.ensureRelease({ version: '2.3.0' }, {}),
+      board.ensureRelease({ version: '230' }, {})
+    ])
+    expect(first).toMatchObject({
+      title: '2.3.0 版本总控',
+      workflowPreset: 'release',
+      groupName: '2.3.0',
+      status: 'in_progress',
+      workspaceBinding: 'exclusive'
+    })
+    expect(second.id).toBe(first.id)
+    expect(second.workspaceId).toBe(first.workspaceId)
+    expect(board.environments.getContext(first.id).workspace.repositories).toEqual([])
+    expect(releaseStages.map((stage) => first.workflowStages[stage]?.status ?? 'idle')).toEqual([
+      'idle',
+      'idle',
+      'idle',
+      'idle',
+      'idle'
+    ])
+    expect(() =>
+      board.workItems.createItem({ title: '重复总控', workflowPreset: 'release', groupName: '230' })
+    ).toThrow('该版本已有版本总控')
+    const audit = await board.runFactAudit(
+      { version: '230' },
+      {},
+      async (id: string) => (await board.openCoordinator(id, undefined, launch)).session
+    )
+    expect(audit.workId).toBe(first.id)
+    const again = await board.ensureRelease({ version: '2.3.0' }, {})
+    expect(again.id).toBe(first.id)
+    expect(again.workspaceId).toBe(first.workspaceId)
+    expect(again.workflowStages.fact_audit).toMatchObject({ status: 'in_progress', runCount: 1 })
+    board.workItems.updateItem(first.id, { status: 'done', ifVersion: again.version })
+    expect(await board.ensureRelease({ version: '230' }, {})).toMatchObject({
+      id: first.id,
+      status: 'done'
+    })
+  } finally {
+    board.store.close()
+  }
+})
 
 it('版本复盘复用独立工作区，投递后等待确认；单需求复用原 Work', async () => {
   const { board, launch } = await coordinatorBoard()

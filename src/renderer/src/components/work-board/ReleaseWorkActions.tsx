@@ -1,31 +1,25 @@
-import { BarChart3, ListChecks, ExternalLink, ShieldCheck } from 'lucide-react'
+import { BarChart3, ListChecks, ExternalLink, Plus, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { BoardVersion } from '../../../../shared/work-items/release-readiness'
-import {
-  reviewWindowLabel,
-  reviewWindows,
-  type ReviewWindow
-} from '../../../../shared/work-items/data-review'
+import { reviewWindowLabel, reviewWindows } from '../../../../shared/work-items/data-review'
 import type { DailyBrief } from '../../../../shared/work-items/daily-brief'
 import { releaseProgress, releaseStages } from '../../../../shared/work-items/release-workflow'
 import { Action } from './work-board-actions'
 import { workStageLabels } from './work-stage-labels'
+import type { VersionReviewActions } from './version-review-actions'
 import type { Item } from './work-board-rpc'
 
-export type ReleaseActions<Row = BoardVersion<Item>> = {
+export type ReleaseActions<Row = BoardVersion<Item>> = VersionReviewActions & {
   row: Row
   openWork: (id: string) => void
   dataReviewAcks: DailyBrief['dataReviewAcks']
   dataReviews: DailyBrief['dataReviews']
-  ackDataReview: (version: string, window: ReviewWindow) => Promise<void>
-  runDataReview: (version: string, window?: ReviewWindow) => Promise<void>
-  runFactAudit: (version: string) => Promise<void>
-  runPreReviewRegression: (version: string) => Promise<void>
 }
 export function ReleaseWorkActions({
   row,
   openWork,
+  createRelease,
   runDataReview,
   runFactAudit,
   runPreReviewRegression,
@@ -51,7 +45,7 @@ export function ReleaseWorkActions({
         <span className="text-xs text-muted-foreground tabular-nums">
           {releaseProgress(release?.workflowStages)}
         </span>
-        {release && (
+        {release ? (
           <Button
             size="xs"
             variant="ghost"
@@ -68,6 +62,19 @@ export function ReleaseWorkActions({
             </span>
             <ExternalLink />
           </Button>
+        ) : (
+          <Action
+            className="ml-auto"
+            size="xs"
+            variant="outline"
+            run={async () => {
+              const item = await createRelease(row.label)
+              openWork(item.id)
+            }}
+          >
+            <Plus />
+            {t('workBoard.brief.createReleaseWork', 'Create release Work')}
+          </Action>
         )}
       </div>
       <div className="flex flex-wrap gap-1.5">

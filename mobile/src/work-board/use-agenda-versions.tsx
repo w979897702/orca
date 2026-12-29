@@ -17,6 +17,7 @@ import { workStageLabels } from './work-board-workflow'
 import type { DailyBrief } from '../../../src/shared/work-items/daily-brief'
 import { daysSinceRelease, reviewWindows } from '../../../src/shared/work-items/data-review'
 import { normalizeVersionKey } from '../../../src/shared/work-items/release-calendar'
+import type { MobileWorkBoardItem } from './work-board-model'
 import type { VersionReviewActions } from './version-review-actions'
 import { useAgendaAction } from './use-agenda-action'
 
@@ -32,12 +33,17 @@ export function useAgendaVersions({
   today: string
   reviewActions?: VersionReviewActions
   close: () => void
-  open: (id: string, target?: 'details' | 'session') => void
+  open: (work: string | MobileWorkBoardItem, target?: 'details' | 'session') => void
   filter: (version: string) => void
 }) {
   const { dataReviews } = brief
-  const { onRunFactAudit, onRunPreReviewRegression, onRunDataReview, onAckDataReview } =
-    reviewActions ?? {}
+  const {
+    onCreateRelease,
+    onRunFactAudit,
+    onRunPreReviewRegression,
+    onRunDataReview,
+    onAckDataReview
+  } = reviewActions ?? {}
   const t = useMobileTranslation()
   const c = useUiColors()
   const s = useUiStyles(workBoardStylesSheet)
@@ -71,39 +77,50 @@ export function useAgendaVersions({
       skipped: t('workBoard.stages.skipped', 'Skipped')
     }
     const title = [heading, releaseProgress(release?.workflowStages)].join(' · ')
+    const inlineRow = !panel && s.inlineReleaseRow
     return (
       <View style={panel ? s.sheetContent : s.actionInsets}>
-        {panel ? (
-          <>
-            <Text style={s.cardTitle}>{title}</Text>
-            {release ? (
-              <View style={s.formChips}>
-                {actionButton(
-                  [t('workBoard.brief.openRelease', 'Open release Work'), release.identifier].join(
-                    ' · '
-                  ),
-                  async () => open(release.id, 'session'),
-                  true
-                )}
-                {actionButton(t('common.details', 'Details'), async () =>
-                  open(release.id, 'details')
-                )}
-              </View>
-            ) : (
-              <Text style={s.deliveryLabel}>
-                {t(
-                  'workBoard.brief.createRelease',
-                  'Start any stage to create the release Work. All stages use the same Work.'
-                )}
-              </Text>
+        <Text style={[panel ? s.cardTitle : s.deliveryLabel, inlineRow]}>{title}</Text>
+        <View style={[s.formChips, inlineRow]}>
+          {release ? (
+            <>
+              {actionButton(
+                [t('workBoard.brief.openRelease', 'Open release Work'), release.identifier].join(
+                  ' · '
+                ),
+                async () => open(release.id, 'session'),
+                panel
+              )}
+              {actionButton(t('common.details', 'Details'), async () =>
+                open(release.id, 'details')
+              )}
+            </>
+          ) : (
+            actionButton(
+              t('workBoard.brief.createReleaseWork', 'Create release Work'),
+              onCreateRelease &&
+                (async (current) => {
+                  const item = await onCreateRelease(version)
+                  if (!item) {
+                    throw new Error(
+                      t('workBoard.detail.refreshTask', 'Refresh the task and try again.')
+                    )
+                  }
+                  if (current()) {
+                    open(item, 'session')
+                  }
+                }),
+              panel
+            )
+          )}
+        </View>
+        {panel && !release && (
+          <Text style={s.deliveryLabel}>
+            {t(
+              'workBoard.brief.createRelease',
+              'Creating the release Work starts no stages. Starting a stage also creates the Work if needed.'
             )}
-          </>
-        ) : release ? (
-          actionButton([title, release.identifier].join(' · '), async () =>
-            open(release.id, 'details')
-          )
-        ) : (
-          <Text style={s.deliveryLabel}>{title}</Text>
+          </Text>
         )}
         {releaseStages.map((stage) => {
           const window = reviewWindows.find((w) => stage === `data_review_${w}`)
@@ -129,7 +146,7 @@ export function useAgendaVersions({
                 run && ((current) => run(version, current, close, window)),
                 window
                   ? !!review && !review.dispatch
-                  : stage === 'fact_audit' && !released && (!panel || !release)
+                  : stage === 'fact_audit' && !released && !panel
               )}
               {review &&
                 actionButton(

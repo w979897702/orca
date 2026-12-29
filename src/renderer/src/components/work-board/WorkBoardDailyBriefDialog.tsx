@@ -4,7 +4,7 @@ import { docReasons } from '../../../../shared/work-items/doc-watch-labels'
 import type { BoardData } from './WorkBoardPage'
 import { trackBoardUsage, type Item } from './work-board-rpc'
 import { WorkBoardBriefVersions } from './WorkBoardBriefVersions'
-import type { ReleaseActions } from './ReleaseWorkActions'
+import type { VersionReviewActions } from './version-review-actions'
 import {
   ArrowLeft,
   BarChart3,
@@ -72,6 +72,7 @@ function BriefSection({
 export function WorkBoardDailyBriefDialog({
   brief,
   waitingList,
+  createRelease,
   runFactAudit,
   runPreReviewRegression,
   runDataReview,
@@ -85,10 +86,7 @@ export function WorkBoardDailyBriefDialog({
   openSchedule,
   docsOnly,
   sourceError
-}: Pick<
-  ReleaseActions,
-  'runFactAudit' | 'runPreReviewRegression' | 'runDataReview' | 'ackDataReview'
-> & {
+}: VersionReviewActions & {
   docsOnly: boolean
   sourceError?: string
   waitingList: ReactNode
@@ -278,6 +276,7 @@ export function WorkBoardDailyBriefDialog({
               {...{
                 brief,
                 viewVersion,
+                createRelease,
                 runFactAudit,
                 runPreReviewRegression,
                 runDataReview,

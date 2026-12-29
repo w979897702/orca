@@ -11084,7 +11084,8 @@
     "brief": {
       "filterVersion": "Filtrar o painel por esta versão",
       "openRelease": "Abrir o Work da versão",
-      "createRelease": "Inicie qualquer etapa para criar o Work da versão. Todas as etapas usam o mesmo Work.",
+      "createReleaseWork": "Criar Work da versão",
+      "createRelease": "Criar o Work da versão não inicia nenhuma etapa. Iniciar uma etapa também cria o Work se necessário.",
       "overdue": "{{days}} dias de atraso",
       "completed": "Concluídos: {{done}} / {{total}}",
       "decisions": "Aguardando decisão: {{count}}",

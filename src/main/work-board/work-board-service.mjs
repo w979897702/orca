@@ -360,7 +360,7 @@ export async function openWorkBoard(
       invalidate: reader.invalidate
     }),
     devices: deviceConsole(store, config, host.focusSimulatorWindow, deviceLease),
-    ...workBoardReviewActions({ workItems, store, calendar, prefs }),
+    ...workBoardReviewActions({ workItems, store, calendar, prefs, withItem, context }),
     createDirectWork,
     importDirectWorks({ items: entries, status = undefined }, actor) {
       return items.transaction(() =>

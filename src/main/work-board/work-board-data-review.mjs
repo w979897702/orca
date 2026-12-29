@@ -67,7 +67,14 @@ export function prepareWorkDataReview(
   }
 }
 
-export function workBoardReviewActions({ workItems, store, calendar, prefs }) {
+export function workBoardReviewActions({
+  workItems,
+  store,
+  calendar,
+  prefs,
+  withItem,
+  context: prepareContext
+}) {
   const pending = new Map()
   async function send(workId, stage, instruction, dispatch, confirm) {
     const key = JSON.stringify([workId, stage])
@@ -84,6 +91,21 @@ export function workBoardReviewActions({ workItems, store, calendar, prefs }) {
     } finally {
       pending.delete(key)
     }
+  }
+
+  function releaseItem({ label, release }, actor) {
+    return (
+      release ??
+      workItems.createItem(
+        {
+          title: `${label} 版本总控`,
+          groupName: label,
+          workflowPreset: 'release',
+          status: 'in_progress'
+        },
+        actor
+      )
+    )
   }
 
   function runRelease(input, stage, actor, dispatch, window) {
@@ -106,18 +128,8 @@ export function workBoardReviewActions({ workItems, store, calendar, prefs }) {
       : stage === 'fact_audit'
         ? prepareFactAudit(store, scope)
         : preparePreReviewRegression(store, scope)
-    let item = release
-    if (!item) {
-      item = workItems.createItem(
-        {
-          title: `${label} 版本总控`,
-          groupName: label,
-          workflowPreset: 'release',
-          status: 'in_progress'
-        },
-        actor
-      )
-    } else if (item.status !== 'in_progress') {
+    let item = releaseItem(scope, actor)
+    if (item.status !== 'in_progress') {
       item = workItems.updateItem(
         item.id,
         { status: 'in_progress', ifVersion: item.version },
@@ -155,6 +167,16 @@ export function workBoardReviewActions({ workItems, store, calendar, prefs }) {
     )
   }
   return {
+    async ensureRelease({ version }, actor) {
+      const { id, created } = workItems.store.transaction(() => {
+        const scope = releaseScope(workItems, version)
+        return { id: releaseItem(scope, actor).id, created: !scope.release }
+      })
+      // 并发请求等首次准备完成后再读，复用时不改变已有工作区或阶段。
+      return withItem(id, async () =>
+        created ? (await prepareContext(id)).item : workItems.getItem(id).item
+      )
+    },
     async runDataReview(input, actor, dispatch) {
       const today = input.today ?? releaseCalendarDay()
       if (input.workId) {

@@ -14,8 +14,9 @@ export function releaseScope(workItems, version, target, stage) {
   if (!key || !label) {
     throw new Error('请输入版本号，例如 215 或 2.1.5')
   }
+  // 单独建总控只需按版本查重，启动阶段时才需要汇总完整需求。
   const related = workItems
-    .getSnapshot()
+    .getSnapshot({ summary: !stage })
     .items.filter(
       (item) => item.status !== 'canceled' && normalizeVersionKey(item.groupName ?? '') === key
     )

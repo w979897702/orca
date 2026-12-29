@@ -10863,7 +10863,8 @@
     "brief": {
       "filterVersion": "作業台でこのバージョンに絞り込む",
       "openRelease": "リリース管理を開く",
-      "createRelease": "いずれかのステージを開始すると、全ステージで共用するリリース管理用の Work が自動作成されます。",
+      "createReleaseWork": "リリース管理を作成",
+      "createRelease": "作成時にステージは開始されません。いずれかのステージを開始した場合も、必要に応じてリリース管理用の Work が作成されます。",
       "overdue": "{{days}} 日超過",
       "completed": "完了 {{done}} / {{total}}",
       "decisions": "判断待ち {{count}} 件",

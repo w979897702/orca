@@ -59,7 +59,7 @@ export function MobileWorkBoardAgenda({
   events: ReleaseCalendarEvent[]
   changes: NonNullable<MobileWorkBoardProps['scheduleChanges']>
   count: number
-  open: (id: string, target?: 'details' | 'session') => void
+  open: (work: string | MobileWorkBoardItem, target?: 'details' | 'session') => void
   filter: (version: string) => void
 }) {
   const { dataReviews, readyToFinish } = brief

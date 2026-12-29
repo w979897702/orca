@@ -79,7 +79,7 @@ export function WorkBoardBriefVersions({
               ? undefined
               : t(
                   'workBoard.brief.createRelease',
-                  'Start any stage to create the release Work. All stages use the same Work.'
+                  'Creating the release Work starts no stages. Starting a stage also creates the Work if needed.'
                 )
           }
           close={() => setVersion(undefined)}

@@ -2185,6 +2185,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'mobileRelay.workBoard.openCoordinator': { phone: 'paired-desktop', teammate: 'refused' },
   'mobileRelay.workBoard.pins.set': { phone: 'paired-desktop', teammate: 'refused' },
   'mobileRelay.workBoard.read': { phone: 'paired-desktop', teammate: 'refused' },
+  'mobileRelay.workBoard.release.ensure': { phone: 'paired-desktop', teammate: 'refused' },
   'mobileRelay.workBoard.release.runPreReviewRegression': {
     phone: 'paired-desktop',
     teammate: 'refused'
@@ -2870,6 +2871,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'workBoard.pins.set': { phone: 'refused', teammate: 'refused' },
   'workBoard.pr.get': { phone: 'refused', teammate: 'refused' },
   'workBoard.pr.refresh': { phone: 'refused', teammate: 'refused' },
+  'workBoard.release.ensure': { phone: 'refused', teammate: 'refused' },
   'workBoard.release.runPreReviewRegression': { phone: 'refused', teammate: 'refused' },
   'workBoard.repositories.addRemote': { phone: 'refused', teammate: 'refused' },
   'workBoard.repositories.import': { phone: 'refused', teammate: 'refused' },

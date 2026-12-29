@@ -5,6 +5,7 @@ export const WORK_BOARD_SESSION_METHODS = [
   'workBoard.update',
   'workBoard.resource.add',
   'workBoard.stage.set',
+  'workBoard.release.ensure',
   'workBoard.runFactAudit',
   'workBoard.release.runPreReviewRegression',
   'workBoard.runDataReview',

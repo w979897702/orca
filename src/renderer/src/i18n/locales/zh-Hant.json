@@ -37170,7 +37170,8 @@
     "brief": {
       "filterVersion": "在工作台篩選此版本",
       "openRelease": "進入版本總控",
-      "createRelease": "啟動任一階段會自動建立版本總控 Work，後續階段共用此 Work。",
+      "createReleaseWork": "建立版本總控",
+      "createRelease": "建立總控不會啟動階段。啟動階段時也會自動建立總控。",
       "title": "今日關注",
       "versions": "近期版本",
       "blockers": "高優先阻礙",

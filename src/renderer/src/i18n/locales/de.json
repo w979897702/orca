@@ -37174,7 +37174,8 @@
     "brief": {
       "filterVersion": "Workbench nach dieser Version filtern",
       "openRelease": "Release-Work öffnen",
-      "createRelease": "Beim Start der ersten Phase wird ein Release-Work erstellt. Alle Phasen verwenden dasselbe Work.",
+      "createReleaseWork": "Release-Work erstellen",
+      "createRelease": "Beim Erstellen des Release-Works startet keine Phase. Der Start einer Phase erstellt bei Bedarf das Release-Work.",
       "title": "Heute im Fokus",
       "versions": "Anstehende Releases",
       "blockers": "Dringende Blockaden",

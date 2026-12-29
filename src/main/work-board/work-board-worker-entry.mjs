@@ -44,6 +44,7 @@ const operations = new Set([
   'listImportableWorkspaces',
   'list',
   'snapshot',
+  'ensureRelease',
   'setDataReviewAck',
   'setPinnedWorkIds',
   'setMobilePinnedCollapsed',

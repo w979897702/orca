@@ -10953,7 +10953,8 @@
     "brief": {
       "filterVersion": "在工作台筛选该版本",
       "openRelease": "进入版本总控",
-      "createRelease": "启动任一阶段会自动创建版本总控 Work，后续阶段共用该 Work。",
+      "createReleaseWork": "创建版本总控",
+      "createRelease": "创建总控不会启动阶段。启动阶段时也会自动创建总控。",
       "overdue": "逾期 {{days}} 天",
       "completed": "已完成 {{done}} / {{total}}",
       "decisions": "待拍板 {{count}} 项",

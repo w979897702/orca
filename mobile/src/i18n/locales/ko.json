@@ -10863,7 +10863,8 @@
     "brief": {
       "filterVersion": "작업대에서 이 버전만 보기",
       "openRelease": "릴리스 관리 열기",
-      "createRelease": "단계를 시작하면 모든 단계에서 함께 사용할 릴리스 관리 Work가 자동으로 생성됩니다.",
+      "createReleaseWork": "릴리스 관리 생성",
+      "createRelease": "릴리스 관리 Work를 생성해도 단계가 시작되지 않습니다. 단계를 시작할 때 Work가 없으면 자동으로 생성됩니다.",
       "overdue": "{{days}}일 지연",
       "completed": "완료 {{done}} / {{total}}",
       "decisions": "결정 대기 {{count}}건",
